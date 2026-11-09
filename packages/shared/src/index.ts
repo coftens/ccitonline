@@ -60,3 +60,4 @@ export * from './farmResources';
 export * from './farmDecorations';
 export * from './farmSpecialWoodland';
 export * from './farmTreeMove';
+export * from './farmPlanterMove';
