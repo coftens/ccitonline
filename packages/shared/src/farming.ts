@@ -1,3 +1,4 @@
+import {farmFacilityContains} from './farmFacilityFootprint';
 import {farmTruffleItems,FARM_TRUFFLE_COOKING} from './farmTruffleCatalog';
 import type {FarmTruffleState,FarmTruffleAppearance,FarmTruffleMsg} from './farmTruffleForaging';
 import {farmMushroomItems,FARM_MUSHROOM_COOKING} from './farmMushroomCatalog';
@@ -301,7 +302,7 @@ export function farmTreePlacementProblem(view:FarmTreePlacementView,c:number,r:n
   if(space==='field'&&(view.restoration??view.tools?.restoration)?.reserved&&clearance.some(([x,y])=>farmRestorationCell(x,y)))return '这里是旧温室修复区，请在其他空地种树';
   if(view.plots.some(p=>p.c===c&&p.r===r))return '树苗需要未开垦地面；空耕地可先用镐还原';
   if(clearance.some(([x,y])=>farmDecorationOccupied(view,x,y)))return options.mature?'树根不能覆盖路面或布置物':'幼树周围八格请先清空路面和布置物';
-  if(clearance.some(([x,y])=>view.giants?.some(g=>farmGiantContains(g,x,y))||view.plots.some(p=>p.c===x&&p.r===y&&!!p.crop)||view.devices?.some(d=>d.c===x&&d.r===y)||view.facilities?.some(f=>f.c===x&&f.r===y)||view.debris?.some(d=>d.c===x&&d.r===y)||view.pots?.some(p=>p.c===x&&p.r===y)||view.tea?.some(t=>t.c===x&&t.r===y)))return options.mature?'树根位置已有作物、杂物、花盆或设备':'幼树周围八格需要清空作物、杂物、花盆和设备';
+  if(clearance.some(([x,y])=>view.giants?.some(g=>farmGiantContains(g,x,y))||view.plots.some(p=>p.c===x&&p.r===y&&!!p.crop)||view.devices?.some(d=>d.c===x&&d.r===y)||view.facilities?.some(f=>farmFacilityContains(f,x,y))||view.debris?.some(d=>d.c===x&&d.r===y)||view.pots?.some(p=>p.c===x&&p.r===y)||view.tea?.some(t=>t.c===x&&t.r===y)))return options.mature?'树根位置已有作物、杂物、花盆或设备':'幼树周围八格需要清空作物、杂物、花盆和设备';
   return null;
 }
 export const farmAreaForSpace=(space:FarmSpace)=>space==='greenhouse'?FARM_GREENHOUSE_AREA:{...FARM_AREA,c:0,r:0};
@@ -318,7 +319,7 @@ export const farmSpaceBlocker={circleBlocked(x:number,y:number,radius:number):bo
 /** Debris occupies only its base; foliage and crop leaves never block walking. */
 export const farmLiveTrellis=(p:Pick<FarmPlot,'crop'|'witheredAt'>)=>!!p.crop&&!!FARM_PLANT_BY_ID[p.crop]?.trellis&&!p.witheredAt;
 export const FARM_TRELLIS_HALF=.72;
-export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:Pick<FarmFacility,'c'|'r'>[]=[],space:FarmSpace='field',greenhouseOwned=false,trees:Pick<FarmFruitTree,'c'|'r'>[]=[],restorationReserved=false,plots:Pick<FarmPlot,'c'|'r'|'crop'|'witheredAt'>[]=[])=>{
+export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:(Pick<FarmFacility,'c'|'r'>&{kind?:FarmFacility['kind']})[]=[],space:FarmSpace='field',greenhouseOwned=false,trees:Pick<FarmFruitTree,'c'|'r'>[]=[],restorationReserved=false,plots:Pick<FarmPlot,'c'|'r'|'crop'|'witheredAt'>[]=[])=>{
  const trellises=new Set(plots.filter(p=>farmLiveTrellis(p)&&farmCellSpace(p.c,p.r)===space).map(p=>`${p.c},${p.r}`));
  return {circleBlocked(x:number,y:number,radius:number):boolean{
   if(space==='field'?farmSpaceBlocker.circleBlocked(x,y,radius):!farmInSpace(x,y,space,-radius))return true;
@@ -328,7 +329,7 @@ export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:Pick<FarmFacili
   const cell=farmCellAt(x,y),span=Math.ceil((FARM_TRELLIS_HALF+radius)/FARM_AREA.cell);
   for(let r=cell.r-span;r<=cell.r+span;r++)for(let c=cell.c-span;c<=cell.c+span;c++)if(trellises.has(`${c},${r}`)){const at=farmCellCenter(c,r);if(Math.abs(x-at.x)<FARM_TRELLIS_HALF+radius&&Math.abs(y-at.y)<FARM_TRELLIS_HALF+radius)return true;}
   if(trees.some(t=>{if(farmCellSpace(t.c,t.r)!==space)return false;const at=farmCellCenter(t.c,t.r);return Math.abs(x-at.x)<.45+radius&&Math.abs(y-at.y)<.28+radius;}))return true;
-  if(facilities.some(f=>{if(farmCellSpace(f.c,f.r)!==space)return false;const at=farmCellCenter(f.c,f.r);return Math.abs(x-at.x)<.65+radius&&Math.abs(y-at.y)<.4+radius;}))return true;
+  if(facilities.some(f=>{if(farmCellSpace(f.c,f.r)!==space)return false;const at=farmCellCenter(f.c,f.r);return f.kind==='truffle_shelter'?Math.abs(x-at.x-1)<2+radius&&Math.abs(y-at.y-1)<2+radius:Math.abs(x-at.x)<.65+radius&&Math.abs(y-at.y)<.4+radius;}))return true;
   return debris.some(d=>{
     if(farmCellSpace(d.c,d.r)!==space)return false;
     if(d.kind==='weed')return false;
