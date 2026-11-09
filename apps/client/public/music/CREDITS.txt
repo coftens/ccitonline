@@ -1,0 +1,32 @@
+像素常信 · 校园背景音乐
+
+1. Spring Morning（春日田园）
+2. Morning Brew（清晨咖啡）
+3. Cozy Tavern（午后茶歇）
+4. Pumpkin Patch（南瓜小径）
+5. Snowy Village（冬日小镇）
+6. Late Night Study（深夜自习）
+
+以上六曲来自 "Cozy Music Sampler" by Spaceyyy (aquumgifts.itch.io)。
+作品页：https://opengameart.org/content/cozy-music-sampler-%E2%80%94-7-seamless-loops-lofi-farm-fantasy-tavern-halloween-winter-caf%C3%A9-space
+作者：https://aquumgifts.itch.io/
+授权：Creative Commons Attribution 4.0 International (CC BY 4.0)
+授权链接：https://creativecommons.org/licenses/by/4.0/
+原始文件为 OGG；本项目转码为 160 kbps MP3，音乐内容未改编。
+作者附带的授权说明保存于 SPACEYYY-LICENSE.txt。
+
+7. Apple Cider（秋日收获）— Zane Little Music
+作品页：https://opengameart.org/content/apple-cider
+原文件：https://opengameart.org/sites/default/files/apple_cider.ogg
+
+8. Hush Hamlet（宁静夜晚）— Zane Little Music
+作品页：https://opengameart.org/content/hush-hamlet
+原文件：https://opengameart.org/sites/default/files/hush_hamlet_loop_0.wav
+使用作者提供的循环版本。
+
+以上两曲授权：CC0 1.0 Universal
+授权链接：https://creativecommons.org/publicdomain/zero/1.0/
+本项目分别由 OGG / WAV 转码为 160 kbps MP3，音乐内容未改编。
+
+下载与来源核对：2026-11-05。
+以上为独立作者的田园、咖啡厅、季节与夜晚音乐，不是《星露谷物语》原声。

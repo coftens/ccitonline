@@ -1,0 +1,23 @@
+{
+  "_doc": "Ground classes shared by tools/mapgen (Python) and the client/server (TS). id is the byte value in campus.bin. color = flat colour for the overview map / minimap; the close-up look is painted procedurally in apps/client/src/art/ground.ts. Paint priority lives in tools/mapgen/build_world.py.",
+  "classes": [
+    { "id": 0,  "key": "void",      "name": "界外",     "color": "#1b2a1f", "blocked": true },
+    { "id": 1,  "key": "grass",     "name": "草地",     "color": "#79b04d", "blocked": false },
+    { "id": 2,  "key": "asphalt",   "name": "车行道",   "color": "#565b66", "blocked": false },
+    { "id": 3,  "key": "sidewalk",  "name": "人行道",   "color": "#a8988c", "blocked": false },
+    { "id": 4,  "key": "plaza",     "name": "花岗岩广场", "color": "#cfc9bd", "blocked": false },
+    { "id": 5,  "key": "tile",      "name": "广场砖",   "color": "#dccb9f", "blocked": false },
+    { "id": 6,  "key": "path",      "name": "园路",     "color": "#c2a378", "blocked": false },
+    { "id": 7,  "key": "concrete",  "name": "水泥地",   "color": "#aeaba3", "blocked": false },
+    { "id": 8,  "key": "parking",   "name": "停车场",   "color": "#62676f", "blocked": false },
+    { "id": 9,  "key": "water",     "name": "水面",     "color": "#3d86c6", "blocked": true },
+    { "id": 10, "key": "bridge",    "name": "桥",       "color": "#b79a74", "blocked": false },
+    { "id": 11, "key": "track",     "name": "跑道",     "color": "#bd5a3e", "blocked": false },
+    { "id": 12, "key": "pitch",     "name": "草坪球场", "color": "#4f9c48", "blocked": false },
+    { "id": 13, "key": "court",     "name": "篮球场",   "color": "#3f7fa6", "blocked": false },
+    { "id": 14, "key": "court_green", "name": "网球/排球场", "color": "#4d8f6a", "blocked": false },
+    { "id": 15, "key": "building",  "name": "建筑",     "color": "#8f96a0", "blocked": true },
+    { "id": 16, "key": "wall",      "name": "围栏",     "color": "#4b4f57", "blocked": true },
+    { "id": 17, "key": "outer_building", "name": "校外建筑", "color": "#7d8088", "blocked": true }
+  ]
+}

@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:," />
+<title>像素常信 · 管理后台</title>
+<style>
+  :root {
+    --ink: #3e2512; --dim: #7a5532; --paper: #fbe6b8; --card: #fff6e0; --line: #dcc08a; --accent: #ea5415; --bg: #f3ead6;
+    --side: #4a2410; --side-ink: #f6dfb4; --ok: #3f7a22; --ok-bg: #dcf0c8; --bad: #b0401a; --bad-bg: #ffdccc; --warn-bg: #fff0b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.6 system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+  a { color: #a6400f; text-decoration: none; cursor: pointer; } a:hover { text-decoration: underline; }
+  input, textarea, select, button { font: inherit; color: var(--ink); }
+  input, textarea, select { border: 1px solid #b08a52; background: #fffaf0; padding: 4px 8px; border-radius: 3px; max-width: 100%; }
+  textarea { width: 100%; min-height: 90px; resize: vertical; }
+  button { border: 1px solid #8a5a2a; background: #fff3d6; padding: 3px 12px; cursor: pointer; border-radius: 3px; white-space: nowrap; }
+  button:hover { background: #ffe2a8; } button:disabled { opacity: .5; cursor: default; }
+  button.pri { background: var(--accent); border-color: #a83a0c; color: #fff; } button.pri:hover { background: #d4480f; }
+  button.ok { background: var(--ok-bg); border-color: var(--ok); } button.bad { background: var(--bad-bg); border-color: var(--bad); }
+  button.sm { padding: 0 8px; font-size: 12px; }
+  .dim { color: var(--dim); font-size: 12px; }
+  .tag { display: inline-block; padding: 0 6px; font-size: 12px; background: #e9d3a6; border-radius: 2px; margin-right: 2px; white-space: nowrap; }
+  .tag.hot { background: var(--accent); color: #fff; } .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.bad { background: var(--bad-bg); color: var(--bad); }
+  .tag.warn { background: var(--warn-bg); }
+  pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; }
+  code { font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  [hidden] { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 5; background: #5a2a0c; color: #fff3d6; height: 48px; padding: 0 14px; display: flex; gap: 12px; align-items: center; }
+  header b { font-size: 16px; white-space: nowrap; }
+  header .grow { flex: 1; }
+  header button { background: transparent; color: #fff3d6; border-color: #c08a5a; }
+  header button:hover { background: #7a3a14; }
+  #hd-online { font-size: 12px; opacity: .85; white-space: nowrap; }
+  #menu { display: none; }
+
+  #app { display: flex; min-height: calc(100vh - 48px); }
+  #nav { width: 190px; flex: none; background: var(--side); color: var(--side-ink); padding: 10px 0 30px; position: sticky; top: 48px; height: calc(100vh - 48px); overflow-y: auto; }
+  #nav h6 { margin: 14px 16px 4px; font-size: 11px; font-weight: normal; letter-spacing: 2px; opacity: .6; }
+  #nav a { display: flex; align-items: center; padding: 6px 16px; color: var(--side-ink); text-decoration: none; }
+  #nav a:hover { background: #63321a; } #nav a.on { background: var(--accent); color: #fff; }
+  #nav a i { margin-left: auto; font-style: normal; font-size: 11px; background: var(--accent); color: #fff; padding: 0 6px; border-radius: 8px; }
+  #nav a.on i { background: #fff; color: var(--accent); }
+  #nav a i:empty { display: none; }
+  main { flex: 1; min-width: 0; padding: 18px 22px 60px; }
+  main h2 { margin: 0 0 12px; font-size: 20px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  main h2 small { font-size: 12px; font-weight: normal; color: var(--dim); }
+  section { display: none; max-width: 1200px; } section.on { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .row.end { justify-content: flex-end; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .bar .grow { flex: 1; min-width: 140px; }
+  .note { font-size: 12px; color: var(--dim); background: #fbf1d8; border-left: 3px solid var(--line); padding: 6px 10px; margin-bottom: 10px; }
+  .empty { padding: 24px; text-align: center; color: var(--dim); }
+
+  .tbl { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ecd8ad; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f4e2b8; font-weight: 600; font-size: 13px; white-space: nowrap; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  tr.off td { opacity: .5; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.act { white-space: nowrap; text-align: right; }
+  td.act button { margin-left: 4px; }
+  .more { text-align: center; padding: 8px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 12px; color: var(--dim); }
+  a.kpi { color: inherit; } a.kpi:hover { text-decoration: none; border-color: var(--accent); }
+  .kpi.todo { background: var(--warn-bg); border-color: #e0b84a; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chart { display: flex; gap: 6px; align-items: flex-end; height: 140px; padding-top: 10px; }
+  .chart .d { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; justify-content: flex-end; font-size: 11px; color: var(--dim); }
+  .chart .bars { display: flex; gap: 2px; align-items: flex-end; height: 100%; }
+  .chart .bars i { width: 12px; background: var(--accent); display: block; min-height: 1px; }
+  .chart .bars i.b { background: #c99b52; }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; vertical-align: -1px; }
+
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .photos img { width: 100%; height: 180px; object-fit: cover; background: #e9d3a6; display: block; cursor: zoom-in; border-radius: 3px; }
+  .thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 3px; background: #e9d3a6; vertical-align: middle; }
+
+  dialog { border: 1px solid var(--line); border-radius: 6px; padding: 0; background: var(--card); color: var(--ink); max-width: min(520px, 94vw); width: 100%; }
+  dialog::backdrop { background: rgba(40, 20, 6, .45); }
+  dialog form { padding: 16px 18px; }
+  dialog h3 { margin: 0 0 10px; }
+  .fld { display: block; margin: 8px 0; } .fld > span { display: block; font-size: 12px; color: var(--dim); margin-bottom: 2px; }
+  .fld input, .fld select, .fld textarea { width: 100%; }
+  #drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; max-width: min(640px, 100vw); border-radius: 0; }
+  #drawer .in { padding: 16px 18px 40px; }
+  #drawer h3 { margin: 18px 0 6px; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+  .stats div { background: #fbf1d8; padding: 6px 8px; border-radius: 3px; } .stats b { display: block; font-size: 16px; } .stats span { font-size: 12px; color: var(--dim); }
+  .secret { font: 20px/1.4 ui-monospace, Consolas, monospace; background: #fff; border: 1px dashed var(--accent); padding: 8px 12px; text-align: center; user-select: all; }
+
+  #login { max-width: 380px; margin: 12vh auto; }
+  #toast { position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  #toast div { background: #3e2512; color: #fff3d6; padding: 8px 14px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); max-width: 80vw; }
+  #toast div.bad { background: var(--bad); }
+
+  @media (max-width: 760px) {
+    #menu { display: inline-block; }
+    header b span { display: none; }
+    #nav { position: fixed; left: 0; top: 48px; z-index: 6; transform: translateX(-100%); transition: transform .15s; box-shadow: 4px 0 12px rgba(0,0,0,.3); }
+    body.nav-open #nav { transform: none; }
+    main { padding: 14px 12px 60px; }
+    .grid2 { grid-template-columns: 1fr; }
+    /* tables scroll sideways instead of breaking every cell into a column of single characters */
+    th, td { white-space: nowrap; }
+    td pre { min-width: 180px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="menu" title="菜单">☰</button>
+  <b>像素常信<span> · 管理后台</span></b>
+  <span id="hd-online"></span>
+  <span class="grow"></span>
+  <button id="refresh" hidden>刷新</button>
+  <button id="logout" hidden>退出</button>
+</header>
+
+<div id="login" class="card" hidden>
+  <h3>登录管理后台</h3>
+  <p class="dim">管理口令在服务器的 <code>apps/server/data/admin-token.txt</code>（或环境变量 ADMIN_TOKEN）。口令只保存在这个浏览器标签页里，关掉就要重新输入。</p>
+  <form id="login-form"><div class="row"><input id="token" type="password" placeholder="管理口令" autocomplete="off" style="flex:1" required /><button class="pri">进入</button></div></form>
+  <div id="login-err" class="dim" style="color:var(--bad)"></div>
+</div>
+
+<div id="app" hidden>
+  <nav id="nav">
+    <a href="#overview" data-page="overview">概览</a>
+    <h6>待处理</h6>
+    <a href="#students" data-page="students">学生认证<i data-badge="pendingStudents"></i></a>
+    <a href="#photos" data-page="photos">照片审核<i data-badge="pendingPhotos"></i></a>
+    <a href="#reports" data-page="reports">动物举报<i data-badge="pendingReports"></i></a>
+    <a href="#feedback" data-page="feedback">意见反馈<i data-badge="feedbackNew"></i></a>
+    <a href="#clubs" data-page="clubs">社团展位<i data-badge="pendingClubs"></i></a>
+    <a href="#band" data-page="band">果子乐队</a>
+    <h6>玩家</h6>
+    <a href="#online" data-page="online">在线玩家<i data-badge="onlinePlayers" style="background:#6a8a3a"></i></a>
+    <a href="#accounts" data-page="accounts">账号管理</a>
+    <a href="#chat" data-page="chat">聊天记录</a>
+    <h6>校园内容</h6>
+    <a href="#notices" data-page="notices">公告栏</a>
+    <a href="#intros" data-page="intros">交互点简介</a>
+    <a href="#broadcast" data-page="broadcast">全服广播</a>
+    <h6>小动物与评价</h6>
+    <a href="#animals" data-page="animals">小动物</a>
+    <a href="#texts" data-page="texts">提名 / 留言</a>
+    <a href="#ratings" data-page="ratings">食堂评价</a>
+    <h6>系统</h6>
+    <a href="#system" data-page="system">运行状态</a>
+    <a href="#errors" data-page="errors">客户端错误</a>
+    <a href="#log" data-page="log">操作记录</a>
+  </nav>
+
+  <main>
+    <!-- 概览 -->
+    <section id="p-overview"><h2>概览 <small id="ov-at"></small></h2><div id="ov"></div></section>
+
+    <!-- 待处理 -->
+    <section id="p-students">
+      <h2>学生认证</h2>
+      <div class="note">核对姓名和学号后通过。通过后可以评价食堂、登记小动物、提名、留言、传照片。驳回理由会记在申请上，玩家可以改了再交。</div>
+      <div class="bar"><select id="st-status"><option value="pending">待审核</option><option value="ok">已通过</option><option value="rejected">已驳回</option></select></div>
+      <div id="st-list"></div>
+    </section>
+    <section id="p-clubs">
+      <h2>社团展位</h2>
+      <div class="note">二食堂门口 20 个展位，先到先得。本校学生在空展位前申请认领（选名单里的社团或自定义），这里同意后申请人就是社长，展位换上社团的造型；驳回后展位空出来。名单里的社团只能占一个展位、一人只能当一个社团的社长。核对申请人的认证姓名 / 学号和社团对不对得上（比如问社团群）。社长 30 天没上线，社团自动解散。</div>
+      <div class="bar"><select id="cl-status"><option value="pending">待审核</option><option value="active">已认领</option><option value="rejected">已驳回</option><option value="closed">已解散</option></select></div>
+      <div id="cl-list"></div>
+    </section>
+    <section id="p-band">
+      <h2>果子乐队</h2>
+      <div class="note">核实真实乐队队长身份后批准。正式成员由队长在游戏内审核。管理员可在下方设置每日演出时间段，统一按北京时间执行。</div>
+      <div id="band-admin"></div>
+    </section>
+    <section id="p-photos">
+      <h2>照片审核</h2>
+      <div class="note">登记照片和日常照片都要审核后才公开（上传者自己能先看到）。封面 = 点赞最多的公开照片。点图片看大图。</div>
+      <div class="bar"><select id="ph-status"><option value="pending">待审核</option><option value="ok">已公开</option><option value="hidden">已隐藏</option></select></div>
+      <div id="ph-list" class="photos"></div>
+    </section>
+    <section id="p-reports">
+      <h2>动物举报</h2>
+      <div class="note">「重复动物」通过后，被举报的那只自动并入它重复的那只（照片、留言、亲密度、互动热点都合并），然后从地图上消失。其他类型「通过」只是记录，具体处理到「小动物」「照片审核」「提名 / 留言」里做。</div>
+      <div class="bar"><select id="rp-status"><option value="pending">待处理</option><option value="ok">已通过</option><option value="rejected">已驳回</option></select></div>
+      <div id="rp-list"></div>
+    </section>
+    <section id="p-feedback">
+      <h2>意见反馈</h2>
+      <div class="note">「采纳」会给提交的玩家声望 +10（要登录后提交的才有，只给一次）。</div>
+      <div class="bar">
+        <select id="fb-status"><option value="">全部状态</option><option value="new">新</option><option value="seen">已看</option><option value="done">已处理</option><option value="adopted">已采纳</option><option value="spam">垃圾</option></select>
+        <select id="fb-kind"><option value="">全部类型</option></select>
+        <input id="fb-q" class="grow" placeholder="搜索内容 / 联系方式" />
+      </div>
+      <div id="fb-list"></div>
+    </section>
+
+    <!-- 玩家 -->
+    <section id="p-online">
+      <h2>在线玩家 <small>每 10 秒刷新</small></h2>
+      <div class="bar">
+        <select id="on-kind"><option value="">全部</option><option value="acct">登录玩家</option><option value="guest">游客（幽灵）</option></select>
+        <input id="on-q" class="grow" placeholder="搜索名字 / 位置 / IP" />
+        <button data-act="broadcast-go">全服广播…</button>
+      </div>
+      <div id="on-list"></div>
+    </section>
+    <section id="p-accounts">
+      <h2>账号管理</h2>
+      <div class="bar">
+        <input id="ac-q" class="grow" placeholder="账号 / 昵称 / id，回车搜索" />
+        <select id="ac-filter"><option value="">全部账号</option><option value="student">本校学生</option><option value="player">玩家</option><option value="today">今天登录过</option><option value="banned">封禁中</option><option value="muted">禁言中</option></select>
+        <select id="ac-sort"><option value="">最新注册</option><option value="login">最近登录</option><option value="rep">声望最高</option><option value="credit">信用最低</option><option value="coins">校园币最多</option></select>
+      </div>
+      <div id="ac-list"></div>
+    </section>
+    <section id="p-chat">
+      <h2>聊天记录</h2>
+      <div class="note">按服务器日期（UTC）一天一个文件，显示最新的 500 条。私聊也在里面（「→ 对方编号」开头）。聊天违规可以直接禁言或扣信用。</div>
+      <div class="bar">
+        <select id="ch-day"></select>
+        <select id="ch-scope"><option value="">全部范围</option><option value="near">附近</option><option value="line">本线</option><option value="dm">私聊</option></select>
+        <input id="ch-q" class="grow" placeholder="搜索名字 / 内容 / IP，回车" />
+        <span id="ch-acct"></span>
+      </div>
+      <div id="ch-list"></div>
+    </section>
+
+    <!-- 校园内容 -->
+    <section id="p-notices">
+      <h2>公告栏</h2>
+      <div class="card">
+        <h3 id="n-head">新公告</h3>
+        <input type="hidden" id="n-id" />
+        <div class="row"><input id="n-title" maxlength="60" placeholder="标题" style="flex:1" /><input id="n-date" placeholder="日期，如 2026-11-04" style="width:170px" /></div>
+        <textarea id="n-body" maxlength="2000" placeholder="内容（游戏里公告栏每条一页）"></textarea>
+        <div class="row"><label><input type="checkbox" id="n-pinned" /> 置顶</label><label><input type="checkbox" id="n-hidden" /> 暂不显示</label>
+          <span class="grow" style="flex:1"></span><button id="n-new">清空 / 新建</button><button id="n-save" class="pri">保存</button></div>
+      </div>
+      <div id="n-list"></div>
+    </section>
+    <section id="p-intros">
+      <h2>交互点简介</h2>
+      <div class="note">玩家在地图上靠近地点按 E 看到的介绍。默认文字在 <code>apps/client/public/campus/intros.json</code>；这里保存的会覆盖默认，「恢复默认」删掉覆盖。每页一段，用空行分开，最多 6 页。</div>
+      <div class="grid2">
+        <div><div class="bar"><input id="i-q" class="grow" placeholder="搜索地点名 / id" /><select id="i-show"><option value="">全部地点</option><option value="has">有简介的</option><option value="over">后台改过的</option></select></div><div id="i-list" class="tbl" style="max-height:70vh"></div></div>
+        <div class="card" id="i-edit"><div class="empty">在左边选一个地点</div></div>
+      </div>
+    </section>
+    <section id="p-broadcast">
+      <h2>全服广播</h2>
+      <div class="card">
+        <div class="note">发给当前所有在线玩家的一条系统消息（聊天框里显示「【公告】…」）。长期要看的通知请发到「公告栏」。只想对一个人说，到「在线玩家」或账号详情里发。</div>
+        <div class="row"><input id="b-text" maxlength="120" placeholder="最多 120 字" style="flex:1" /><button id="b-send" class="pri">发送</button></div>
+      </div>
+      <h3 style="font-size:15px">最近的广播</h3>
+      <div id="b-list"></div>
+    </section>
+
+    <!-- 小动物与评价 -->
+    <section id="p-animals">
+      <h2>小动物</h2>
+      <div class="note">改名 = 管理员定名（其他名字提名会被隐藏）。下架并扣信用 = 登记人信用 −5。已经合并的只做记录。</div>
+      <div class="bar"><input id="an-q" class="grow" placeholder="搜索名字 / 登记人 / 地点" /><select id="an-show"><option value="">全部</option><option value="on">在地图上</option><option value="off">已下架 / 合并</option><option value="pending">有待审照片</option></select></div>
+      <div id="an-list"></div>
+    </section>
+    <section id="p-texts">
+      <h2>提名 / 留言</h2>
+      <div class="note">隐藏后不再显示，提名也不再参与点赞排名（会自动换成票数第二的）。</div>
+      <div class="bar"><select id="tx-table"><option value="proposals">名字 / 性格 / 介绍提名</option><option value="comments">留言</option></select>
+        <select id="tx-show"><option value="">全部</option><option value="on">显示中</option><option value="off">已隐藏</option></select>
+        <input id="tx-q" class="grow" placeholder="搜索内容 / 动物 / 作者" /></div>
+      <div id="tx-list"></div>
+    </section>
+    <section id="p-ratings">
+      <h2>食堂店铺与评价</h2>
+      <div class="note">店铺仅设在两座食堂的 1 / 2 楼。新增申请审核通过后公开；历史食堂总评价单独保留，不计入店铺榜单。</div>
+      <div class="bar"><button id="cs-new" class="pri">新增店铺</button><button id="cs-refresh">刷新</button></div>
+      <h3>待审核的店铺补充</h3><div id="cs-requests"></div>
+      <h3>店铺管理</h3><div id="cs-shops"></div>
+      <h3>店铺评价</h3><div id="cs-reviews"></div>
+      <h3>历史食堂总评价</h3>
+      <div id="ra-sum" class="kpis"></div>
+      <div class="bar"><select id="ra-place"><option value="">全部食堂</option><option value="canteen1">第一食堂</option><option value="canteen2">第二食堂</option></select><input id="ra-q" class="grow" placeholder="搜索内容 / 作者" /></div>
+      <div id="ra-list"></div>
+    </section>
+
+    <!-- 系统 -->
+    <section id="p-system"><h2>运行状态</h2><div id="sy"></div></section>
+    <section id="p-errors">
+      <h2>客户端错误</h2>
+      <div class="note">玩家浏览器里出的脚本错误（同一个错误合并成一行）。按服务器日期（UTC）分文件。</div>
+      <div class="bar"><select id="er-day"></select></div>
+      <div id="er-list"></div>
+    </section>
+    <section id="p-log">
+      <h2>操作记录</h2>
+      <div class="note">后台的每一次修改（审核、封禁、改数值、发公告…）都记在这里，最新的 300 条。重置的密码不会记下来。</div>
+      <div class="bar"><input id="lg-q" class="grow" placeholder="搜索，如 accounts/12、ban、notices，回车" /></div>
+      <div id="lg-list"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg"></dialog>
+<dialog id="drawer"><div class="in" id="drawer-in"></div></dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const API = location.pathname.replace(/\/admin\/?$/, '') + '/api/';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const FOREVER = Date.UTC(2100, 0, 1);
+const pad = (n) => String(n).padStart(2, '0');
+function when(t, withYear) {
+  if (!t) return '';
+  const d = new Date(t);
+  const md = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return withYear || d.getFullYear() !== new Date().getFullYear() ? `${d.getFullYear()}-${md}` : md;
+}
+function ago(t) {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  return s < 60 ? '刚刚' : s < 3600 ? `${Math.floor(s / 60)} 分钟` : s < 86400 ? `${Math.floor(s / 3600)} 小时 ${Math.floor((s % 3600) / 60)} 分` : `${Math.floor(s / 86400)} 天`;
+}
+const dur = (sec) => (sec < 3600 ? `${Math.round(sec / 60)} 分钟` : `${Math.floor(sec / 3600)} 小时 ${Math.round((sec % 3600) / 60)} 分`);
+const until = (ms) => (ms >= FOREVER ? '永久' : `到 ${when(ms)}`);
+const active = (ms) => ms > Date.now();
+const ROLES = { guest: '游客', player: '玩家', student: '本校学生' };
+const FIELDS = { name: '名字', persona: '性格', intro: '介绍' };
+const PERSONA = { friendly: '亲人', aloof: '高冷', greedy: '贪吃', sleepy: '爱睡觉', active: '好动' };
+const REPORT_KINDS = { dup: '重复动物', name: '名字不合适', photo: '照片不合适', other: '其他' };
+const PLACES = { canteen1: '第一食堂', canteen2: '第二食堂' };
+const FB_KINDS = { bug: '问题', idea: '建议', art: '画面', report: '举报', other: '其他' };
+const FB_STATUS = { new: '新', seen: '已看', done: '已处理', adopted: '已采纳', spam: '垃圾' };
+const SCOPES = { near: '附近', line: '本线', dm: '私聊' };
+const LOG_KINDS = {
+  login: '每日登录', stamp: '盖章', npc: 'NPC 对话', pet: '和小动物互动', rate: '食堂评价', quest: '跑腿', adopted: '反馈被采纳', admin: '管理员调整',
+  'credit:active': '活跃一天', 'credit:admin': '管理员调整', 'credit:takedown': '登记的动物被下架', 'coins:admin': '管理员调整',
+};
+const roleTag = (r) => `<span class="tag ${r === 'student' ? 'ok' : ''}">${ROLES[r] || esc(r)}</span>`;
+const acctLink = (id, name) => (id ? `<a data-act="acct" data-id="${id}">${esc(name || '#' + id)}</a>` : esc(name || ''));
+
+// ------------------------------------------------------------------------------------------------ plumbing
+let token = sessionStorage.getItem('cziu.admin') || '';
+function toast(text, bad) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  if (bad) d.className = 'bad';
+  $('toast').append(d);
+  setTimeout(() => d.remove(), bad ? 5000 : 2600);
+}
+async function api(method, path, body) {
+  const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin('口令不对，或者已经换过了'); throw new Error('401'); }
+  if (!r.ok) { toast(j.error || `出错了（${r.status}）`, true); throw new Error(j.error || r.status); }
+  return j;
+}
+const get = (path) => api('GET', path);
+const quiet = (p) => p.catch((e) => { if (e.message !== '401') console.warn(e); });
+
+/** A small form in a modal; resolves with the field values, or null when cancelled. */
+function form({ title, text = '', fields = [], ok = '确定', danger = false, wide = false }) {
+  return new Promise((resolve) => {
+    const d = $('dlg');
+    const input = (f) => {
+      const a = `name="${f.k}" ${f.required ? 'required' : ''} ${f.max ? `maxlength="${f.max}"` : ''} placeholder="${esc(f.placeholder || '')}"`;
+      if (f.type === 'select') return `<select ${a}>${f.options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(f.value ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+      if (f.type === 'textarea') return `<textarea ${a}>${esc(f.value || '')}</textarea>`;
+      return `<input ${a} type="${f.type || 'text'}" value="${esc(f.value ?? '')}" />`;
+    };
+    d.style.maxWidth = wide ? 'min(720px, 94vw)' : '';
+    d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${text ? `<div class="dim" style="margin-bottom:6px">${text}</div>` : ''}
+      ${fields.map((f) => `<label class="fld"><span>${esc(f.label)}</span>${input(f)}</label>`).join('')}
+      <div class="row end" style="margin-top:14px">${ok ? '<button type="button" data-x>取消</button>' : ''}<button value="ok" class="${danger ? 'bad' : 'pri'}">${esc(ok || '关闭')}</button></div></form>`;
+    const x = d.querySelector('[data-x]');
+    if (x) x.onclick = () => d.close('');
+    d.onclose = () => {
+      if (d.returnValue !== 'ok') return resolve(null);
+      const v = {};
+      for (const f of fields) v[f.k] = d.querySelector(`[name="${f.k}"]`).value.trim();
+      resolve(v);
+    };
+    d.returnValue = '';
+    d.showModal();
+    d.querySelector('input, textarea, select')?.focus();
+  });
+}
+const confirmBox = (title, text, ok = '确定', danger = true) => form({ title, text: esc(text), ok, danger }).then((v) => !!v);
+const DURATIONS = [['60', '1 小时'], ['1440', '1 天'], ['4320', '3 天'], ['10080', '7 天'], ['43200', '30 天'], ['-1', '永久']];
+
+// one click handler for every [data-act] on the page (list buttons are re-rendered all the time)
+const ACTS = {};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || !ACTS[el.dataset.act]) return;
+  e.preventDefault();
+  ACTS[el.dataset.act](el.dataset, el);
+});
+const table = (head, rows, empty = '没有记录') => (rows.length
+  ? `<div class="tbl"><table><tr>${head.map((h) => (h.startsWith('#') ? `<th class="n">${h.slice(1)}</th>` : `<th>${h}</th>`)).join('')}</tr>${rows.join('')}</table></div>`
+  : `<div class="card empty">${empty}</div>`);
+// re-render on input with a short wait
+const debounce = (fn, ms = 250) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+
+// ------------------------------------------------------------------------------------------------ pages
+const PAGES = {
+  band: loadBand,
+  overview: loadOverview, students: loadStudents, clubs: loadClubs, photos: loadPhotos, reports: loadReports, feedback: loadFeedback,
+  online: loadOnline, accounts: () => loadAccounts(false), chat: loadChat,
+  notices: loadNotices, intros: loadIntros, broadcast: loadBroadcasts,
+  animals: loadAnimals, texts: loadTexts, ratings: loadRatings,
+  system: loadSystem, errors: loadErrors, log: loadLog,
+};
+let page = '';
+function go() {
+  const want = location.hash.slice(1);
+  page = PAGES[want] ? want : 'overview';
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.page === page));
+  document.querySelectorAll('main section').forEach((s) => s.classList.toggle('on', s.id === 'p-' + page));
+  document.body.classList.remove('nav-open');
+  quiet(PAGES[page]());
+}
+window.addEventListener('hashchange', go);
+$('menu').onclick = () => document.body.classList.toggle('nav-open');
+$('refresh').onclick = () => { quiet(PAGES[page]()); quiet(loadBadges()); };
+$('logout').onclick = () => { sessionStorage.removeItem('cziu.admin'); token = ''; showLogin(''); };
+
+function showLogin(err) {
+  $('app').hidden = true; $('refresh').hidden = $('logout').hidden = true; $('login').hidden = false;
+  $('hd-online').textContent = '';
+  $('login-err').textContent = err || '';
+  $('token').value = '';
+  $('token').focus();
+}
+$('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  token = $('token').value.trim();
+  try {
+    await get('admin/overview');
+    sessionStorage.setItem('cziu.admin', token);
+    start();
+  } catch { /* showLogin already said why */ }
+};
+function start() {
+  $('login').hidden = true; $('app').hidden = false; $('refresh').hidden = $('logout').hidden = false;
+  go();
+  quiet(loadBadges());
+}
+
+// nav badges + the online count in the header, every 30 s
+async function loadBadges() {
+  const o = await get('admin/overview');
+  const v = { ...o, onlinePlayers: o.online.players };
+  document.querySelectorAll('[data-badge]').forEach((i) => (i.textContent = v[i.dataset.badge] || ''));
+  $('hd-online').textContent = `在线 ${o.online.accounts} 人 + 游客 ${o.online.guests}`;
+  return o;
+}
+setInterval(() => { if (token && !$('app').hidden && !document.hidden) quiet(loadBadges()); }, 30_000);
+// the live pages refresh themselves while open
+setInterval(() => { if (token && !$('app').hidden && !document.hidden && (page === 'overview' || page === 'online')) quiet(PAGES[page]()); }, 10_000);
+
+// ------------------------------------------------------------------------------------------------ 概览
+async function loadOverview() {
+  const o = await loadBadges();
+  const kpi = (n, label, href, todo) => `<${href ? `a href="#${href}"` : 'div'} class="kpi ${todo ? 'todo' : ''}"><b>${n}</b><span>${label}</span></${href ? 'a' : 'div'}>`;
+  const max = Math.max(1, ...o.week.map((d) => Math.max(d.signups, d.active)));
+  const s = o.server;
+  $('ov-at').textContent = `更新于 ${when(Date.now())}`;
+  $('ov').innerHTML = `
+    <div class="kpis">
+      ${kpi(`${o.online.accounts}<small class="dim"> + ${o.online.guests} 游客</small>`, '现在在线', 'online')}
+      ${kpi(o.today.active, '今天登录的账号', 'accounts')}
+      ${kpi(o.today.signups, '今天新注册')}
+      ${kpi(o.accounts, `账号总数 · 本校学生 ${o.students}`, 'accounts')}
+      ${kpi(o.animals, '校园小动物', 'animals')}
+    </div>
+    <h3 style="font-size:15px;margin:4px 0 8px">待处理</h3>
+    <div class="kpis">
+      ${kpi(o.pendingStudents, '学生认证待审核', 'students', o.pendingStudents)}
+      ${kpi(o.pendingPhotos, '照片待审核', 'photos', o.pendingPhotos)}
+      ${kpi(o.pendingReports, '动物举报待处理', 'reports', o.pendingReports)}
+      ${kpi(o.feedbackNew, '新的意见反馈', 'feedback', o.feedbackNew)}
+      ${kpi(`${o.banned} / ${o.muted}`, '封禁中 / 禁言中', 'accounts')}
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>最近 7 天 <span class="legend dim"><i style="background:var(--accent)"></i>登录账号<i style="background:#c99b52"></i>新注册</span></h3>
+        <div class="chart">${o.week.map((d) => `<div class="d"><div class="bars"><i style="height:${(d.active / max) * 100}%" title="登录 ${d.active}"></i><i class="b" style="height:${(d.signups / max) * 100}%" title="注册 ${d.signups}"></i></div>${d.day}<span>${d.active}/${d.signups}</span></div>`).join('')}</div></div>
+      <div class="card"><h3>今天</h3>
+        <div class="stats">
+          <div><b>${o.today.pets}</b><span>和小动物互动</span></div><div><b>${o.today.ratings}</b><span>食堂评价</span></div>
+          <div><b>${o.today.comments}</b><span>动物留言</span></div><div><b>${o.today.photos}</b><span>上传照片</span></div>
+          <div><b>${o.chatToday}</b><span>聊天消息</span></div><div><b><a href="#errors">${o.errorsToday}</a></b><span>客户端错误</span></div>
+        </div>
+        <h3 style="margin-top:12px">服务器</h3>
+        <div class="dim">已运行 ${dur(o.uptimeS)} · 每条线 ${s.lines.map((n, i) => `${i + 1} 线 ${n} 人`).join('、') || '—'} · 心跳 ${s.tickAvgMs} ms（最慢 ${s.tickMaxMs}）· 位置广播 ${s.snapshotKBs} KB/s · 天气 ${esc(s.weather) || '—'}</div>
+      </div>
+    </div>`;
+}
+
+// ------------------------------------------------------------------------------------------------ 学生认证
+async function loadStudents() {
+  const list = await get('admin/students?status=' + $('st-status').value);
+  $('st-list').innerHTML = table(['提交时间', '账号', '姓名', '学号', '学院', '审核', ''], list.map((x) => `<tr>
+    <td class="dim">${when(x.at)}</td><td>${acctLink(x.acct, x.name)}<div class="dim">${esc(x.user)}</div></td><td>${esc(x.real_name)}</td><td><code>${esc(x.sid)}</code></td>
+    <td>${esc(x.school)}</td><td>${x.status === 'pending' ? '<span class="tag warn">待审核</span>' : x.status === 'ok' ? '<span class="tag ok">已通过</span>' : '<span class="tag bad">已驳回</span>'}${x.note ? `<div class="dim">${esc(x.note)}</div>` : ''}</td>
+    <td class="act">${x.status === 'pending' ? `<button class="ok" data-act="st-ok" data-id="${x.id}">通过</button><button class="bad" data-act="st-no" data-id="${x.id}">驳回</button>` : ''}</td></tr>`), '没有申请');
+}
+$('st-status').onchange = () => quiet(loadStudents());
+ACTS['st-ok'] = async (d) => { await api('PUT', 'admin/students/' + d.id, { ok: true, note: '' }); toast('已通过'); quiet(loadStudents()); quiet(loadBadges()); };
+ACTS['st-no'] = async (d) => {
+  const v = await form({ title: '驳回认证', fields: [{ k: 'note', label: '理由（会记在申请上）', value: '姓名和学号对不上', max: 60 }], ok: '驳回', danger: true });
+  if (!v) return;
+  await api('PUT', 'admin/students/' + d.id, { ok: false, note: v.note });
+  toast('已驳回'); quiet(loadStudents()); quiet(loadBadges());
+};
+
+// ------------------------------------------------------------------------------------------------ 社团展位
+let bandAdminState = null;
+async function loadBand() {
+  const data = await get('admin/band'), s = data.state; bandAdminState = s;
+  const modes = { order: '顺序播放', repeat: '单曲循环', shuffle: '随机播放' };
+  const song = s.tracks.find(t => t.id === s.current);
+  const schedule = s.schedule || {startMinute:480,endMinute:1080};
+  const time = minute => `${String(Math.floor(minute/60)).padStart(2,'0')}:${String(minute%60).padStart(2,'0')}`;
+  const scheduleText = `${time(schedule.startMinute)}–${schedule.endMinute<schedule.startMinute?'次日 ':''}${time(schedule.endMinute)}`;
+  $('band-admin').innerHTML = `<div class="card"><b>队长：${esc(s.captain?.name || '尚未认领')}</b><p>${s.members.length} 名队员 · ${s.tracks.length} 首曲目 · ${s.playing ? '正在演出' : s.daytime ? '演出已暂停' : '非演出时段'}</p>
+    ${s.captain ? '<button class="bad" data-act="band-revoke">撤销队长并暂停演出</button>' : ''}</div>` +
+    `<div class="card"><h3>演出时间段</h3><p>当前：每天 ${scheduleText}（北京时间）</p>
+    <form id="band-schedule" class="row"><label>开始时间 <input id="band-start" type="time" step="60" required value="${time(schedule.startMinute)}"></label>
+    <label>结束时间 <input id="band-end" type="time" step="60" required value="${time(schedule.endMinute)}"></label><button type="submit">保存时间段</button></form>
+    <p class="dim">结束早于开始时按次日计算；开始与结束不能相同。保存后立即生效，时段外暂停，到下一时段继续；已手动暂停的演出仍保持暂停。</p></div>` +
+    `<div class="card"><h3>演出控制</h3><p>当前曲目：<b>${esc(song?.title || '暂无曲目')}</b></p><p class="dim">管理员可直接管理歌单，无需担任队长。时段外选曲会在下一演出时段播放。</p>
+    <div class="row"><label>播放模式 <select id="band-mode">${Object.entries(modes).map(([value,name])=>`<option value="${value}"${value===s.mode?' selected':''}>${name}</option>`).join('')}</select></label>
+    <button data-act="band-control" data-op="${s.enabled?'pause':'play'}">${s.enabled?'暂停演出':'开启演出'}</button><button data-act="band-control" data-op="next"${!s.tracks.length?' disabled':''}>下一首</button></div></div>
+    <div class="card"><h3>上传 MP3</h3><p class="dim">${s.tracks.length}/20 首 · 单曲最多 20 MB、12 分钟 · 服务器核验实际音频格式</p>
+    <div class="bar"><input id="band-title" maxlength="50" placeholder="曲目名称（留空使用文件名）" aria-label="后台曲目名称"><input id="band-file" type="file" accept=".mp3,audio/mpeg" aria-label="后台选择 MP3"><button id="band-upload">上传 MP3</button></div><p id="band-upload-progress" role="status"></p></div>` +
+    table(['顺序','曲目','时长','操作'],s.tracks.map((t,i)=>`<tr><td>${i+1}${t.id===s.current?' ♫':''}</td><td><b>${esc(t.title)}</b></td><td>${Math.floor(t.duration/60)}:${String(Math.floor(t.duration%60)).padStart(2,'0')}</td><td class="act">
+    <button data-act="band-select" data-id="${t.id}">播放</button><button data-act="band-move" data-index="${i}" data-dir="-1"${i===0?' disabled':''}>上移</button><button data-act="band-move" data-index="${i}" data-dir="1"${i===s.tracks.length-1?' disabled':''}>下移</button>
+    <button data-act="band-feedback" data-id="${t.id}" data-name="${esc(t.title)}">乐评</button><button class="bad" data-act="band-delete" data-id="${t.id}" data-name="${esc(t.title)}">删除</button></td></tr>`),'暂无音乐') +
+    `<div id="band-feedback-admin"></div><h3>队长申请</h3>` +
+    table(['申请人', '学生认证', '申请说明', '状态 / 原因', ''], data.applications.map(a => `<tr><td>${acctLink(a.acct,a.name)}<div class="dim">${esc(a.user)}</div></td>
+    <td>${a.role === 'student' ? '已认证' : '未认证'}<div>${esc(a.realName || '')}</div></td><td>${esc(a.note)}</td><td>${esc(a.status)}<div>${esc(a.reason)}</div></td>
+    <td>${a.status === 'pending' ? `<button class="ok" data-act="band-approve" data-id="${a.acct}">同意担任队长</button><button class="bad" data-act="band-reject" data-id="${a.acct}">驳回</button>` : ''}</td></tr>`), '暂无队长申请');
+  $('band-mode').onchange = () => quiet(bandControl({op:'mode',mode:$('band-mode').value}));
+  $('band-schedule').onsubmit = event => {
+    event.preventDefault();
+    const minute = value => { if(!/^\d{2}:\d{2}$/.test(value)) return NaN; const [hour,min]=value.split(':').map(Number); return hour<24&&min<60 ? hour*60+min : NaN; };
+    const startMinute=minute($('band-start').value), endMinute=minute($('band-end').value);
+    if(!Number.isInteger(startMinute)||!Number.isInteger(endMinute)||startMinute===endMinute){toast('请设置有效且不相同的开始、结束时间');return;}
+    const button=event.currentTarget.querySelector('button');button.disabled=true;
+    quiet(bandControl({op:'schedule',startMinute,endMinute}).finally(()=>{button.disabled=false;}));
+  };
+  $('band-upload').onclick = () => {
+    const file = $('band-file').files[0], button = $('band-upload'), progress = $('band-upload-progress');
+    if (!file || !/\.mp3$/i.test(file.name)) { progress.textContent='请选择 MP3 文件'; return; }
+    if (file.size>20*1024*1024) { progress.textContent='单曲不能超过 20 MB'; return; }
+    button.disabled=true; progress.textContent='正在上传并核验音频……';
+    const xhr=new XMLHttpRequest();xhr.open('POST',API+'admin/band/tracks');xhr.timeout=120000;
+    xhr.setRequestHeader('Authorization','Bearer '+token);xhr.setRequestHeader('Content-Type','audio/mpeg');
+    xhr.setRequestHeader('X-Track-Title',encodeURIComponent($('band-title').value.trim()||file.name.replace(/\.mp3$/i,'')));
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)progress.textContent=`上传 ${Math.round(e.loaded/e.total*100)}% · 完成后核验音频`;};
+    xhr.onload=()=>{button.disabled=false;let data;try{data=JSON.parse(xhr.responseText);}catch{progress.textContent='上传未成功，请重试';return;}
+      if(xhr.status!==200){progress.textContent=data.error||'上传失败';return;}toast('曲目已加入歌单');quiet(loadBand());};
+    xhr.onerror=xhr.ontimeout=()=>{button.disabled=false;progress.textContent='上传中断，请检查网络后重试';};xhr.send(file);
+  };
+}
+async function bandControl(body) { await api('POST','admin/band/action',body);toast('演出设置已更新');await loadBand(); }
+ACTS['band-control']=d=>bandControl({op:d.op});
+ACTS['band-select']=d=>bandControl({op:'select',id:d.id});
+ACTS['band-move']=d=>{const ids=bandAdminState.tracks.map(t=>t.id),i=Number(d.index),j=i+Number(d.dir);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];return bandControl({op:'reorder',ids});};
+ACTS['band-delete']=async d=>{if(await confirmBox('删除曲目',`删除「${d.name}」及其点赞、踩和评价？`,'删除'))await bandControl({op:'delete',id:d.id});};
+async function bandFeedback(id,name) {
+  const f=await get(`admin/band/tracks/${id}/feedback`);
+  $('band-feedback-admin').innerHTML=`<div class="card"><h3>${esc(name)} · 乐评</h3><p>赞 ${f.likes} · 踩 ${f.dislikes}</p>`+table(['玩家','评价','时间',''],f.comments.map(c=>`<tr${c.hidden?' style="opacity:.6"':''}><td>${esc(c.name)}</td><td>${esc(c.text)}${c.hidden?' <span class="tag">已隐藏</span>':''}</td><td>${when(c.at)}</td><td><button data-act="band-comment" data-id="${c.id}" data-hidden="${c.hidden?0:1}" data-track="${id}" data-name="${esc(name)}">${c.hidden?'恢复':'隐藏'}</button></td></tr>`),'暂无评价')+'</div>';
+}
+ACTS['band-feedback']=d=>bandFeedback(d.id,d.name);
+ACTS['band-comment']=async d=>{await api('PUT','admin/band/comments/'+d.id,{hidden:d.hidden==='1'});await bandFeedback(d.track,d.name);};
+ACTS['band-approve'] = async d => { await api('PUT','admin/band',{acct:Number(d.id),ok:true,reason:''});toast('队长申请已通过');quiet(loadBand()); };
+ACTS['band-reject'] = async d => { const v=await form({title:'驳回队长申请',fields:[{k:'reason',label:'原因',value:'未能核实队长身份',max:100}],ok:'驳回'});if(v){await api('PUT','admin/band',{acct:Number(d.id),ok:false,reason:v.reason});quiet(loadBand());} };
+ACTS['band-revoke'] = async () => { if(await confirmBox('撤销队长','将暂停演出并开放新的队长申请，歌单和成员保留。','撤销')){await api('DELETE','admin/band',{});quiet(loadBand());} };
+
+async function loadClubs() {
+  const st = $('cl-status').value;
+  const list = await get('admin/clubs?status=' + st);
+  $('cl-list').innerHTML = table(['展位', '社团', '社长 / 申请人', '认证', st === 'pending' ? '申请说明' : '介绍', '人数', ''], list.map((x) => `<tr>
+    <td><b>${+x.slot.replace(/\D/g, '')} 号</b><div class="dim">${when(x.at)}</div></td>
+    <td><b>${esc(x.name)}</b> ${x.preset ? '<span class="tag">名单</span>' : '<span class="tag warn">自定义</span>'}${x.note ? `<div class="dim">${esc(x.note)}</div>` : ''}</td>
+    <td>${acctLink(x.acct, x.owner)}<div class="dim">${esc(x.user)}</div></td>
+    <td>${x.role === 'student' ? `<span class="tag ok">本校学生</span><div>${esc(x.real_name || '')} <code>${esc(x.sid || '')}</code></div><div class="dim">${esc(x.school || '')}</div>` : '<span class="tag bad">未认证</span>'}</td>
+    <td>${st === 'pending' ? esc(x.reason) || '<span class="dim">（没写）</span>' : `${x.motto ? `<b>${esc(x.motto)}</b>` : ''}<div class="dim" style="max-width:320px;white-space:pre-wrap">${esc((x.intro || '').slice(0, 160))}</div>`}</td>
+    <td>${x.members + 1}${x.requests ? `<div class="dim">${x.requests} 人申请中</div>` : ''}</td>
+    <td class="act">${st === 'pending' ? `<button class="ok" data-act="cl-ok" data-id="${x.id}">同意</button><button class="bad" data-act="cl-no" data-id="${x.id}">驳回</button>` : ''}
+      ${st === 'active' ? `<button data-act="cl-mem" data-id="${x.id}" data-name="${esc(x.name)}">成员</button><button class="bad" data-act="cl-close" data-id="${x.id}" data-name="${esc(x.name)}">解散</button>` : ''}</td></tr>`), '没有记录');
+}
+$('cl-status').onchange = () => quiet(loadClubs());
+ACTS['cl-ok'] = async (d) => { await api('PUT', 'admin/clubs/' + d.id, { ok: true, note: '' }); toast('已同意，申请人成为社长'); quiet(loadClubs()); quiet(loadBadges()); };
+ACTS['cl-no'] = async (d) => {
+  const v = await form({ title: '驳回认领申请', fields: [{ k: 'note', label: '理由（申请人会看到）', value: '没能确认你是这个社团的负责人', max: 60 }], ok: '驳回', danger: true });
+  if (!v) return;
+  await api('PUT', 'admin/clubs/' + d.id, { ok: false, note: v.note });
+  toast('已驳回，展位空出来了'); quiet(loadClubs()); quiet(loadBadges());
+};
+ACTS['cl-close'] = async (d) => {
+  const v = await form({ title: `解散「${d.name}」`, text: '成员全部退出，展位空出来。', fields: [{ k: 'note', label: '理由（社长和成员会看到）', value: '', max: 60 }], ok: '解散', danger: true });
+  if (!v) return;
+  await api('DELETE', 'admin/clubs/' + d.id, { note: v.note });
+  toast('已解散'); quiet(loadClubs());
+};
+ACTS['cl-mem'] = async (d) => {
+  const list = await get(`admin/clubs/${d.id}/members`);
+  await form({ title: `「${d.name}」成员`, wide: true, ok: '关闭', text: table(['账号', '身份', '状态', '留言', '时间'], list.map((m) => `<tr>
+    <td>${esc(m.name)}<div class="dim">${esc(m.user)}</div></td><td>${m.role === 'student' ? '本校学生' : '未认证'}</td>
+    <td>${m.status === 'member' ? '<span class="tag ok">成员</span>' : '<span class="tag warn">申请中</span>'}</td><td>${esc(m.note)}</td><td class="dim">${when(m.at)}</td></tr>`), '还没有成员') });
+};
+
+// ------------------------------------------------------------------------------------------------ 照片
+const blobs = [];
+async function photoUrl(id) {
+  const r = await fetch(API + 'admin/photo/' + id, { headers: { authorization: 'Bearer ' + token } });
+  if (!r.ok) return '';
+  const u = URL.createObjectURL(await r.blob());
+  blobs.push(u);
+  return u;
+}
+async function loadPhotos() {
+  blobs.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  const status = $('ph-status').value;
+  const list = await get('admin/photos?status=' + status);
+  $('ph-list').innerHTML = list.map((p) => `<div class="card" style="margin:0"><img data-img="${p.id}" alt="" data-act="ph-big" />
+    <div style="margin-top:6px"><b>${esc(p.animal_name)}</b> <span class="dim">#${p.animal} · 照片 ${p.id}</span></div>
+    <div class="dim">${acctLink(p.acct, p.by_name)} · ${when(p.at)} · ${Math.round(p.bytes / 1024)} KB</div>
+    <div class="row">${status !== 'ok' ? `<button class="ok" data-act="ph-set" data-id="${p.id}" data-st="ok">公开</button>` : ''}${status !== 'hidden' ? `<button class="bad" data-act="ph-set" data-id="${p.id}" data-st="hidden">隐藏</button>` : ''}</div></div>`).join('')
+    || '<div class="card empty" style="grid-column:1/-1">没有照片</div>';
+  for (const img of $('ph-list').querySelectorAll('img')) img.src = await photoUrl(img.dataset.img);
+}
+$('ph-status').onchange = () => quiet(loadPhotos());
+ACTS['ph-set'] = async (d) => { await api('PUT', 'admin/photos/' + d.id, { status: d.st }); toast(d.st === 'ok' ? '已公开' : '已隐藏'); quiet(loadPhotos()); quiet(loadBadges()); };
+ACTS['ph-big'] = (d, el) => { if (el.src) window.open(el.src, '_blank'); };
+
+// ------------------------------------------------------------------------------------------------ 举报
+async function loadReports() {
+  const list = await get('admin/reports?status=' + $('rp-status').value);
+  $('rp-list').innerHTML = table(['时间', '举报人', '被举报', '类型', '说明', ''], list.map((r) => `<tr>
+    <td class="dim">${when(r.at)}</td><td>${acctLink(r.acct, r.by_name)}</td><td>#${r.animal} ${esc(r.animal_name)}</td>
+    <td>${REPORT_KINDS[r.kind] || esc(r.kind)}${r.kind === 'dup' ? `<div class="dim">说它和 #${r.dup_of} ${esc(r.dup_name)} 是同一只</div>` : ''}</td><td><pre>${esc(r.text)}</pre></td>
+    <td class="act">${r.status === 'pending' ? `<button class="ok" data-act="rp-ok" data-id="${r.id}" data-dup="${r.kind === 'dup' ? 1 : ''}">${r.kind === 'dup' ? '通过并合并' : '通过'}</button><button class="bad" data-act="rp-no" data-id="${r.id}">驳回</button>`
+      : r.status === 'ok' ? '<span class="tag ok">已通过</span>' : '<span class="tag">已驳回</span>'}</td></tr>`), '没有举报');
+}
+$('rp-status').onchange = () => quiet(loadReports());
+ACTS['rp-ok'] = async (d) => {
+  if (d.dup && !(await confirmBox('合并重复的动物', '被举报的那只会从地图上消失，照片、留言、亲密度并入原来那只。', '合并'))) return;
+  const r = await api('PUT', 'admin/reports/' + d.id, { ok: true });
+  toast(r.gone?.length ? `已合并，#${r.gone.join('、#')} 已移除` : '已处理'); quiet(loadReports()); quiet(loadBadges());
+};
+ACTS['rp-no'] = async (d) => { await api('PUT', 'admin/reports/' + d.id, { ok: false }); toast('已驳回'); quiet(loadReports()); quiet(loadBadges()); };
+
+// ------------------------------------------------------------------------------------------------ 意见反馈
+let feedback = [];
+$('fb-kind').innerHTML += Object.entries(FB_KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+async function loadFeedback() { feedback = await get('admin/feedback'); renderFeedback(); }
+function renderFeedback() {
+  const st = $('fb-status').value, kind = $('fb-kind').value, q = $('fb-q').value.trim();
+  const rows = feedback.filter((f) => (!st || f.status === st) && (!kind || f.kind === kind) && (!q || `${f.text}\n${f.contact}`.includes(q)));
+  $('fb-list').innerHTML = table(['时间', '类型', '内容', '谁 / 联系', '状态'], rows.map((f) => `<tr class="${f.status === 'spam' ? 'off' : ''}">
+    <td class="dim">${when(f.at)}</td><td><span class="tag ${f.status === 'new' ? 'hot' : ''}">${FB_KINDS[f.kind] || esc(f.kind)}</span></td>
+    <td><pre>${esc(f.text)}</pre><div class="dim">${f.x != null ? `地图 ${f.x.toFixed(0)}, ${f.y.toFixed(0)} m · ` : ''}${esc(f.ua).slice(0, 90)}</div></td>
+    <td>${f.acct ? acctLink(f.acct, f.acct_name) : '<span class="dim">未登录</span>'}<div class="dim">${esc(f.contact)}</div></td>
+    <td><select data-fb="${f.id}">${Object.entries(FB_STATUS).map(([s, l]) => `<option ${s === f.status ? 'selected' : ''} value="${s}">${s === 'adopted' && f.status !== 'adopted' ? '采纳（声望 +10）' : l}</option>`).join('')}</select></td></tr>`), '没有反馈');
+  $('fb-list').querySelectorAll('select[data-fb]').forEach((s) => (s.onchange = async () => {
+    if (s.value === 'adopted' && !(await confirmBox('采纳这条反馈', '提交它的玩家（如果登录了）声望 +10，只给一次。', '采纳', false))) return renderFeedback();
+    await api('PUT', 'admin/feedback/' + s.dataset.fb, { status: s.value });
+    toast('已更新'); quiet(loadFeedback()); quiet(loadBadges());
+  }));
+}
+['fb-status', 'fb-kind'].forEach((k) => ($(k).onchange = renderFeedback));
+$('fb-q').oninput = debounce(renderFeedback);
+
+// ------------------------------------------------------------------------------------------------ 在线玩家
+let online = [];
+async function loadOnline() { online = await get('admin/online'); renderOnline(); }
+function renderOnline() {
+  const kind = $('on-kind').value, q = $('on-q').value.trim();
+  const rows = online.filter((p) => (!kind || (kind === 'acct') === !!p.acct) && (!q || `${p.name}\n${p.place}\n${p.ip}`.includes(q)))
+    .sort((a, b) => (!!b.acct - !!a.acct) || a.line - b.line || a.since - b.since);
+  $('on-list').innerHTML = table(['名字', '身份', '线', '在哪', '在线多久', 'IP', ''], rows.map((p) => `<tr>
+    <td>${p.acct ? acctLink(p.acct, p.name) : esc(p.name)}<div class="dim">${p.user ? esc(p.user) : `玩家编号 ${p.id}`}</div></td>
+    <td>${p.acct ? roleTag(p.role) : '<span class="tag">游客 · 幽灵</span>'}${p.bike ? ' <span class="tag">骑车中</span>' : ''}</td>
+    <td>${p.line}</td><td>${esc(p.place)}<div class="dim">${p.x}, ${p.y} m</div></td><td>${ago(p.since)}</td><td><code>${esc(p.ip)}</code></td>
+    <td class="act"><button class="sm" data-act="on-msg" data-id="${p.id}" data-name="${esc(p.name)}">发消息</button><button class="sm bad" data-act="on-kick" data-id="${p.id}" data-name="${esc(p.name)}">踢下线</button></td></tr>`), '现在没有人在线');
+}
+$('on-kind').onchange = renderOnline;
+$('on-q').oninput = debounce(renderOnline);
+ACTS['broadcast-go'] = () => (location.hash = '#broadcast');
+ACTS['on-msg'] = async (d) => {
+  const v = await form({ title: `给「${d.name}」发消息`, text: '只有他能看到，聊天框里显示「【管理员】…」。', fields: [{ k: 'text', label: '内容', max: 120, required: true }], ok: '发送' });
+  if (v) { await api('POST', `admin/online/${d.id}/msg`, { text: v.text }); toast('已发送'); }
+};
+ACTS['on-kick'] = async (d) => {
+  const v = await form({ title: `把「${d.name}」踢下线`, text: '断开连接，不会自动重连；刷新页面可以再进来。要让他进不来，请在账号里封禁。', fields: [{ k: 'reason', label: '告诉他的理由（可不填）', max: 60 }], ok: '踢下线', danger: true });
+  if (!v) return;
+  await api('POST', `admin/online/${d.id}/kick`, { reason: v.reason });
+  toast('已踢下线'); setTimeout(() => quiet(loadOnline()), 400);
+};
+
+// ------------------------------------------------------------------------------------------------ 账号
+let acctRows = [];
+async function loadAccounts(more) {
+  const p = new URLSearchParams({ q: $('ac-q').value.trim(), filter: $('ac-filter').value, sort: $('ac-sort').value, offset: more ? acctRows.length : 0 });
+  const r = await get('admin/accounts?' + p);
+  acctRows = more ? acctRows.concat(r.rows) : r.rows;
+  const state = (a) => [a.line ? `<span class="tag ok">在线 · ${a.line} 线</span>` : '', active(a.banned_until) ? '<span class="tag bad">封禁</span>' : '', active(a.muted_until) ? '<span class="tag warn">禁言</span>' : ''].join('');
+  $('ac-list').innerHTML = table(['#编号', '名字', '账号', '身份', '#声望', '#信用', '#校园币', '最近登录', '状态', ''], acctRows.map((a) => `<tr>
+    <td class="n">${a.id}</td><td>${acctLink(a.id, a.name)}</td><td class="dim">${esc(a.user)}<br>${when(a.created)} 注册</td><td>${roleTag(a.role)}</td>
+    <td class="n">${a.rep}</td><td class="n" style="${a.credit < 60 ? 'color:var(--bad)' : ''}">${a.credit}</td><td class="n">${a.coins}</td>
+    <td class="dim">${esc(a.login_day) || '—'}</td><td>${state(a)}</td><td class="act"><button class="sm" data-act="acct" data-id="${a.id}">详情 / 管理</button></td></tr>`), '没有符合的账号')
+    + (r.more ? '<div class="more"><button data-act="ac-more">加载更多</button></div>' : '');
+}
+$('ac-q').onkeydown = (e) => { if (e.key === 'Enter') quiet(loadAccounts(false)); };
+['ac-filter', 'ac-sort'].forEach((k) => ($(k).onchange = () => quiet(loadAccounts(false))));
+ACTS['ac-more'] = () => quiet(loadAccounts(true));
+
+// the account drawer: everything about one account and what can be done to it
+let drawerId = 0;
+ACTS.acct = (d) => quiet(openAccount(Number(d.id)));
+async function openAccount(id) {
+  drawerId = id;
+  const a = await get('admin/accounts/' + id);
+  const on = a.online[0];
+  const flags = [roleTag(a.role), on ? `<span class="tag ok">在线 · ${on.line} 线 · ${esc(on.place)}</span>` : '<span class="tag">不在线</span>',
+    active(a.banned_until) ? `<span class="tag bad">封禁 ${until(a.banned_until)}${a.ban_reason ? '：' + esc(a.ban_reason) : ''}</span>` : '',
+    active(a.muted_until) ? `<span class="tag warn">禁言 ${until(a.muted_until)}${a.mute_reason ? '：' + esc(a.mute_reason) : ''}</span>` : ''].join(' ');
+  const logLine = (l) => {
+    const k = LOG_KINDS[l.kind] || esc(l.kind);
+    if (l.kind.startsWith('credit:') || l.kind.startsWith('coins:')) {
+      const [n, ...why] = String(l.reason).split(' ');
+      return `<tr><td class="dim">${when(l.at)}</td><td>${l.kind.startsWith('credit:') ? '信用' : '校园币'} ${Number(n) > 0 ? '+' : ''}${esc(n)}</td><td>${k}</td><td class="dim">${esc(why.join(' '))}</td></tr>`;
+    }
+    return `<tr><td class="dim">${when(l.at)}</td><td>声望 ${l.delta > 0 ? '+' : ''}${l.delta}</td><td>${k}</td><td class="dim">${esc(l.reason)}</td></tr>`;
+  };
+  const c = a.counts;
+  $('drawer-in').innerHTML = `
+    <div class="row" style="margin:0"><h2 style="margin:0;font-size:20px">${esc(a.name)}</h2><span class="dim">#${a.id} · ${esc(a.user)} · 「${esc(a.title)}」</span><span style="flex:1"></span><button data-act="drawer-close">关闭</button></div>
+    <div class="row">${flags}</div>
+    <div class="stats" style="margin-top:8px">
+      <div><b>${a.rep}</b><span>声望 · ${esc(a.rank)}</span></div><div><b>${a.credit}</b><span>信用</span></div><div><b>${a.coins}</b><span>校园币</span></div>
+      <div><b>${Math.round(a.hunger)}</b><span>饱腹度</span></div><div><b>${a.stamps}</b><span>护照章</span></div><div><b>${a.found}</b><span>物品图鉴</span></div>
+      <div><b>${esc(a.login_day) || '—'}</b><span>最近登录</span></div><div><b>${a.active_day ? dur(a.active_sec) : '—'}</b><span>${esc(a.active_day) || ''} 在线</span></div>
+      <div><b>${when(a.created, true).slice(0, 10)}</b><span>注册</span></div><div><b>${a.sessions.n}</b><span>登录中的设备</span></div>
+    </div>
+    <h3>管理</h3>
+    <div class="row">
+      <button data-act="ad-adjust">调整数值 / 身份</button>
+      <button data-act="ad-msg" ${on ? '' : 'disabled title="不在线"'}>发消息</button>
+      <button data-act="ad-chat">聊天记录</button>
+      <button data-act="ad-rename">改名</button>
+      <button data-act="ad-password">重置密码</button>
+    </div>
+    <div class="row">
+      ${active(a.muted_until) ? '<button class="ok" data-act="ad-unmute">解除禁言</button>' : '<button class="bad" data-act="ad-mute">禁言…</button>'}
+      <button class="bad" data-act="ad-fine">聊天违规 · 信用 −10</button>
+      ${on ? '<button class="bad" data-act="ad-kick">踢下线</button>' : ''}
+      ${active(a.banned_until) ? '<button class="ok" data-act="ad-unban">解除封禁</button>' : '<button class="bad" data-act="ad-ban">封禁…</button>'}
+    </div>
+    ${a.students.length ? `<h3>学生认证</h3>${table(['提交', '姓名', '学号', '学院', '结果'], a.students.map((s) => `<tr><td class="dim">${when(s.at)}</td><td>${esc(s.real_name)}</td><td><code>${esc(s.sid)}</code></td><td>${esc(s.school)}</td><td>${{ pending: '待审核', ok: '通过', rejected: '驳回' }[s.status] || s.status}${s.note ? `<div class="dim">${esc(s.note)}</div>` : ''}</td></tr>`))}` : ''}
+    <h3>发布过的内容</h3>
+    <div class="dim">认识的动物 ${c.bonds} · 提名 ${c.proposals} · 留言 ${c.comments} · 照片 ${c.photos} · 食堂评价 ${c.ratings} · 举报 ${c.reports} · 意见反馈 ${c.feedback}</div>
+    ${a.animals.length ? `<div class="dim">登记的动物：${a.animals.map((x) => `#${x.id} ${esc(x.name)}${x.merged_into ? '（已合并）' : x.hidden ? '（已下架）' : ''}`).join('、')}</div>` : ''}
+    <h3>关系</h3>
+    <div>${a.rels.length ? a.rels.map((r) => `<span class="tag">${esc(r.kindName)}</span>${acctLink(r.acct, r.name)} <span class="dim">${when(r.since)} 起</span>`).join('<br>') : '<span class="dim">没有</span>'}</div>
+    <h3>背包</h3>
+    <div>${a.bag.length ? a.bag.map((b) => `<span class="tag">${esc(b.name)} × ${b.n}</span>`).join(' ') : '<span class="dim">空的</span>'}</div>
+    <h3>声望 / 信用 / 校园币记录 <span class="dim">最近 80 条</span></h3>
+    ${table(['时间', '变化', '来源', '说明'], a.log.map(logLine), '还没有记录')}`;
+  if (!$('drawer').open) $('drawer').showModal();
+}
+ACTS['drawer-close'] = () => $('drawer').close();
+$('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) $('drawer').close(); });
+const reopen = () => quiet(openAccount(drawerId));
+const after = (msg) => { toast(msg); reopen(); if (page === 'accounts') quiet(loadAccounts(false)); if (page === 'online') quiet(loadOnline()); };
+ACTS['ad-adjust'] = async () => {
+  const v = await form({
+    title: '调整数值 / 身份', text: '数值填增减（如 10 或 -5），不改的留空。玩家会收到提示。', fields: [
+      { k: 'rep', label: '声望 ±', type: 'number' }, { k: 'credit', label: '信用 ±（0–100）', type: 'number' }, { k: 'coins', label: '校园币 ±', type: 'number' },
+      { k: 'role', label: '身份', type: 'select', options: [['', '不改'], ['player', '玩家'], ['student', '本校学生']] }, { k: 'reason', label: '原因（玩家能看到）', max: 60 }],
+    ok: '保存',
+  });
+  if (!v) return;
+  await api('PUT', 'admin/accounts/' + drawerId, { rep: Number(v.rep) || 0, credit: Number(v.credit) || 0, coins: Number(v.coins) || 0, role: v.role || undefined, reason: v.reason });
+  after('已保存');
+};
+ACTS['ad-fine'] = async () => {
+  if (!(await confirmBox('聊天违规', '信用 −10，玩家会收到提示。信用低于 60 就不能评价、提名、留言。', '扣 10 分'))) return;
+  await api('PUT', 'admin/accounts/' + drawerId, { credit: -10, reason: '聊天违规' });
+  after('已扣信用');
+};
+const timed = (what, act) => async () => {
+  const v = await form({ title: what, fields: [{ k: 'minutes', label: '多久', type: 'select', options: DURATIONS, value: '1440' }, { k: 'reason', label: '理由（玩家能看到）', max: 60, required: true }], ok: what, danger: true });
+  if (!v) return;
+  await api('POST', `admin/accounts/${drawerId}/${act}`, { minutes: Number(v.minutes), reason: v.reason });
+  after(`已${what}`);
+};
+ACTS['ad-mute'] = timed('禁言', 'mute');
+ACTS['ad-ban'] = timed('封禁', 'ban');
+ACTS['ad-unmute'] = async () => { await api('POST', `admin/accounts/${drawerId}/mute`, { minutes: 0 }); after('已解除禁言'); };
+ACTS['ad-unban'] = async () => { await api('POST', `admin/accounts/${drawerId}/ban`, { minutes: 0 }); after('已解除封禁'); };
+ACTS['ad-kick'] = async () => {
+  const v = await form({ title: '踢下线', fields: [{ k: 'reason', label: '理由（可不填）', max: 60 }], ok: '踢下线', danger: true });
+  if (v) { await api('POST', `admin/accounts/${drawerId}/kick`, { reason: v.reason }); setTimeout(() => after('已踢下线'), 400); }
+};
+ACTS['ad-msg'] = async () => {
+  const v = await form({ title: '发消息', text: '只有他能看到，聊天框里显示「【管理员】…」。', fields: [{ k: 'text', label: '内容', max: 120, required: true }], ok: '发送' });
+  if (v) { await api('POST', `admin/accounts/${drawerId}/msg`, { text: v.text }); toast('已发送'); }
+};
+ACTS['ad-rename'] = async () => {
+  const v = await form({ title: '改名', text: '名字不合适时用。玩家会收到提示。', fields: [{ k: 'name', label: '新名字', max: 12, required: true }, { k: 'reason', label: '原因', max: 60 }], ok: '改名' });
+  if (v) { await api('POST', `admin/accounts/${drawerId}/rename`, v); after('已改名'); }
+};
+ACTS['ad-password'] = async () => {
+  if (!(await confirmBox('重置密码', '生成一个新的随机密码，他所有设备都会退出登录。新密码只显示这一次，请当面或私下告诉他。', '重置'))) return;
+  const r = await api('POST', `admin/accounts/${drawerId}/password`, {});
+  await form({ title: '新密码', text: `<div class="secret">${esc(r.password)}</div><p class="dim">关掉这个窗口后就看不到了。他登录后可以继续用这个密码。</p>`, ok: '' });
+  reopen();
+};
+ACTS['ad-chat'] = () => { $('drawer').close(); chatAcct = drawerId; location.hash = '#chat'; if (page === 'chat') quiet(loadChat()); };
+
+// ------------------------------------------------------------------------------------------------ 聊天记录
+let chatAcct = 0;
+/** log days into a <select>, keeping the one picked */
+async function fillDays(sel, path, none) {
+  const days = await get(path), cur = sel.value;
+  sel.innerHTML = days.map((d) => `<option value="${d}">${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}</option>`).join('') || `<option value="">${none}</option>`;
+  if (cur && days.includes(cur)) sel.value = cur;
+}
+const clock = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour12: false });
+async function loadChat() {
+  const sel = $('ch-day');
+  await fillDays(sel, 'admin/chat/days', '还没有聊天记录');
+  $('ch-acct').innerHTML = chatAcct ? `<span class="tag hot">只看账号 #${chatAcct}</span> <a data-act="ch-all">看全部</a>` : '';
+  const p = new URLSearchParams({ day: sel.value, q: $('ch-q').value.trim(), scope: $('ch-scope').value, acct: chatAcct || '' });
+  const rows = sel.value ? await get('admin/chat?' + p) : [];
+  $('ch-list').innerHTML = table(['时间', '线', '范围', '谁', '内容', 'IP', ''], rows.map((c) => `<tr>
+    <td class="dim">${clock(c.at)}</td><td>${c.line}</td><td>${SCOPES[c.scope] || esc(c.scope)}</td>
+    <td>${c.acct ? acctLink(c.acct, c.name) : esc(c.name)}</td><td><pre>${esc(c.text)}</pre></td><td><code class="dim">${esc(c.ip)}</code></td>
+    <td class="act">${c.acct ? `<button class="sm bad" data-act="ch-mute" data-id="${c.acct}" data-name="${esc(c.name)}">禁言</button><button class="sm bad" data-act="ch-fine" data-id="${c.acct}" data-name="${esc(c.name)}">信用 −10</button>` : ''}</td></tr>`), '这一天没有符合的聊天');
+}
+['ch-day', 'ch-scope'].forEach((k) => ($(k).onchange = () => quiet(loadChat())));
+$('ch-q').onkeydown = (e) => { if (e.key === 'Enter') quiet(loadChat()); };
+ACTS['ch-all'] = () => { chatAcct = 0; quiet(loadChat()); };
+ACTS['ch-mute'] = async (d) => {
+  const v = await form({ title: `禁言「${d.name}」`, fields: [{ k: 'minutes', label: '多久', type: 'select', options: DURATIONS, value: '1440' }, { k: 'reason', label: '理由（玩家能看到）', value: '聊天违规', max: 60, required: true }], ok: '禁言', danger: true });
+  if (v) { await api('POST', `admin/accounts/${d.id}/mute`, { minutes: Number(v.minutes), reason: v.reason }); toast('已禁言'); }
+};
+ACTS['ch-fine'] = async (d) => {
+  if (!(await confirmBox(`「${d.name}」聊天违规`, '信用 −10，玩家会收到提示。', '扣 10 分'))) return;
+  await api('PUT', 'admin/accounts/' + d.id, { credit: -10, reason: '聊天违规' }); toast('已扣信用');
+};
+
+// ------------------------------------------------------------------------------------------------ 公告栏
+async function loadNotices() {
+  const list = await get('admin/notices');
+  $('n-list').innerHTML = list.map((n) => `<div class="card ${n.hidden ? 'off' : ''}" style="${n.hidden ? 'opacity:.6' : ''}"><div class="row" style="margin-top:0"><b>${esc(n.title)}</b><span class="dim">${esc(n.date)}</span>
+    ${n.pinned ? '<span class="tag hot">置顶</span>' : ''}${n.hidden ? '<span class="tag">不显示</span>' : ''}
+    <span style="flex:1"></span><button class="sm" data-act="n-edit" data-id="${n.id}">编辑</button><button class="sm bad" data-act="n-del" data-id="${n.id}">删除</button></div><pre>${esc(n.body)}</pre></div>`).join('')
+    || '<div class="card empty">还没有公告</div>';
+  ACTS['n-edit'] = (d) => {
+    const n = list.find((x) => x.id === Number(d.id));
+    $('n-id').value = n.id; $('n-title').value = n.title; $('n-body').value = n.body; $('n-date').value = n.date;
+    $('n-pinned').checked = !!n.pinned; $('n-hidden').checked = !!n.hidden; $('n-head').textContent = `编辑：${n.title}`;
+    window.scrollTo(0, 0);
+  };
+}
+ACTS['n-del'] = async (d) => {
+  if (!(await confirmBox('删除公告', '删除后不能恢复。只是暂时不想显示的话，编辑时勾「暂不显示」。', '删除'))) return;
+  await api('DELETE', 'admin/notices/' + d.id); toast('已删除'); quiet(loadNotices());
+};
+$('n-new').onclick = () => {
+  ['n-id', 'n-title', 'n-body'].forEach((k) => ($(k).value = ''));
+  const t = new Date(); $('n-date').value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  $('n-pinned').checked = $('n-hidden').checked = false; $('n-head').textContent = '新公告';
+};
+$('n-save').onclick = async () => {
+  const body = { title: $('n-title').value, body: $('n-body').value, date: $('n-date').value, pinned: $('n-pinned').checked, hidden: $('n-hidden').checked };
+  if ($('n-id').value) await api('PUT', 'admin/notices/' + $('n-id').value, body); else await api('POST', 'admin/notices', body);
+  toast('已保存'); $('n-new').onclick(); quiet(loadNotices());
+};
+$('n-new').onclick();
+
+// ------------------------------------------------------------------------------------------------ 交互点简介
+let places = null, defaults = null, overrides = {};
+async function loadIntros() {
+  places ??= await get('admin/places');
+  defaults ??= await fetch(location.pathname.replace(/\/admin\/?$/, '') + '/intros.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  overrides = await fetch(API + 'intros').then((r) => r.json()).catch(() => ({}));
+  renderIntros();
+}
+function renderIntros() {
+  const q = $('i-q').value.trim(), show = $('i-show').value;
+  const known = new Set(places.map((p) => p.id));
+  const all = places.concat(Object.keys(overrides).filter((k) => !known.has(k)).map((id) => ({ id, name: id })));
+  const rows = all.filter((p) => (!q || `${p.name}\n${p.id}`.includes(q)) && (!show || (show === 'over' ? overrides[p.id] : overrides[p.id] || defaults[p.id])));
+  $('i-list').innerHTML = `<table><tr><th>地点</th><th>简介</th></tr>${rows.map((p) => `<tr><td><a data-act="i-open" data-id="${esc(p.id)}">${esc(p.name)}</a><div class="dim">${esc(p.id)}</div></td>
+    <td>${overrides[p.id] ? '<span class="tag hot">后台改过</span>' : defaults[p.id] ? '<span class="tag">默认</span>' : '<span class="dim">没有</span>'}</td></tr>`).join('')}</table>`;
+}
+$('i-q').oninput = debounce(renderIntros);
+$('i-show').onchange = renderIntros;
+ACTS['i-open'] = (d) => {
+  const id = d.id, name = places.find((p) => p.id === id)?.name ?? id;
+  const pages = overrides[id] || defaults[id] || [];
+  $('i-edit').innerHTML = `<h3>${esc(name)} <span class="dim">${esc(id)} · ${overrides[id] ? '后台改过的文字' : defaults[id] ? '默认文字' : '还没有简介'}</span></h3>
+    <textarea id="i-pages" style="min-height:260px" placeholder="每页一段，用空行分开（最多 6 页，每页 600 字以内）">${esc(pages.join('\n\n'))}</textarea>
+    <div class="row end">${overrides[id] ? '<button data-act="i-reset">恢复默认</button>' : ''}<button class="pri" data-act="i-save">保存</button></div>`;
+  $('i-edit').dataset.id = id;
+};
+ACTS['i-save'] = async () => {
+  const id = $('i-edit').dataset.id;
+  const pages = $('i-pages').value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+  await api('PUT', 'admin/intros/' + id, { pages }); toast('已保存，玩家下次打开就能看到');
+  await loadIntros(); ACTS['i-open']({ id });
+};
+ACTS['i-reset'] = async () => {
+  const id = $('i-edit').dataset.id;
+  if (!(await confirmBox('恢复默认', '删掉后台写的文字，回到 intros.json 里的默认文字。', '恢复'))) return;
+  await api('DELETE', 'admin/intros/' + id); toast('已恢复默认');
+  await loadIntros(); ACTS['i-open']({ id });
+};
+
+// ------------------------------------------------------------------------------------------------ 全服广播
+async function loadBroadcasts() {
+  const list = await get('admin/log?q=broadcast');
+  $('b-list').innerHTML = table(['时间', '内容'], list.filter((l) => l.route === 'broadcast' && l.status === 200).slice(0, 30).map((l) => {
+    let t = ''; try { t = JSON.parse(l.body).text; } catch { t = l.body; }
+    return `<tr><td class="dim">${when(l.at)}</td><td>${esc(t)}</td></tr>`;
+  }), '还没有发过');
+}
+$('b-send').onclick = async () => {
+  const text = $('b-text').value.trim();
+  if (!text) return toast('写点内容', true);
+  if (!(await confirmBox('全服广播', `发给现在所有在线的人：「${text}」`, '发送', false))) return;
+  await api('POST', 'admin/broadcast', { text }); $('b-text').value = ''; toast('已发送'); quiet(loadBroadcasts());
+};
+
+// ------------------------------------------------------------------------------------------------ 小动物
+let animals = [];
+async function loadAnimals() { animals = await get('admin/animals'); renderAnimals(); }
+function renderAnimals() {
+  const q = $('an-q').value.trim(), show = $('an-show').value;
+  const rows = animals.filter((a) => (!q || `${a.name}\n${a.by_name}\n${a.zoneName}`.includes(q))
+    && (!show || (show === 'on' ? !a.hidden : show === 'off' ? a.hidden : a.pending > 0)));
+  $('an-list').innerHTML = table(['', '#编号', '名字', '样子', '常去', '登记', '#互动', '#认识它的人', '照片 / 留言', '状态', ''], rows.map((a) => `<tr class="${a.hidden ? 'off' : ''}">
+    <td>${a.cover ? `<img class="thumb" src="${API}photos/${a.cover}" alt="" loading="lazy" />` : ''}</td><td class="n">${a.id}</td>
+    <td><b>${esc(a.name)}</b><div class="dim">${esc(a.personaName)}</div></td><td>${a.species === 'cat' ? '猫' : '狗'} · ${esc(a.coatName)}<div class="dim">${esc(a.collarName)}</div></td>
+    <td>${esc(a.zoneName)}</td><td>${a.by_acct > 0 ? acctLink(a.by_acct, a.by_name) : esc(a.by_name)}<div class="dim">${when(a.at)}</div></td>
+    <td class="n">${a.pets}</td><td class="n">${a.fans}</td><td>${a.photos} 张${a.pending ? ` <a href="#photos" class="tag warn">${a.pending} 待审</a>` : ''} · ${a.comments} 条</td>
+    <td>${a.merged_into ? `<span class="tag">已并入 #${a.merged_into}</span>` : a.hidden ? '<span class="tag bad">已下架</span>' : '<span class="tag ok">在地图上</span>'}</td>
+    <td class="act">${a.merged_into ? '' : `<button class="sm" data-act="an-name" data-id="${a.id}">改名</button>${a.hidden ? `<button class="sm ok" data-act="an-show" data-id="${a.id}">恢复</button>`
+      : `<button class="sm bad" data-act="an-hide" data-id="${a.id}" data-by="${a.by_acct > 0 ? 1 : ''}">下架…</button>`}`}</td></tr>`), '没有符合的动物');
+}
+$('an-q').oninput = debounce(renderAnimals);
+$('an-show').onchange = renderAnimals;
+ACTS['an-name'] = async (d) => {
+  const v = await form({ title: '管理员定名', text: '其他名字提名会被隐藏。', fields: [{ k: 'name', label: '新名字（1–8 个字）', max: 8, required: true }], ok: '改名' });
+  if (v) { await api('PUT', 'admin/animals/' + d.id, { name: v.name }); toast('已改名'); quiet(loadAnimals()); }
+};
+ACTS['an-show'] = async (d) => { await api('PUT', 'admin/animals/' + d.id, { hidden: false }); toast('已恢复'); quiet(loadAnimals()); };
+ACTS['an-hide'] = async (d) => {
+  const fields = d.by ? [{ k: 'fine', label: '登记人', type: 'select', options: [['', '只下架'], ['1', '下架并扣登记人信用 5 分']] }] : [];
+  const v = await form({ title: '从地图上下架', text: '所有人地图上马上消失，以后可以恢复。', fields, ok: '下架', danger: true });
+  if (!v) return;
+  await api('PUT', 'admin/animals/' + d.id, { hidden: true, fine: !!v.fine }); toast('已下架'); quiet(loadAnimals());
+};
+
+// ------------------------------------------------------------------------------------------------ 提名 / 留言
+let texts = [];
+async function loadTexts() { texts = await get('admin/' + $('tx-table').value); renderTexts(); }
+function renderTexts() {
+  const t = $('tx-table').value, show = $('tx-show').value, q = $('tx-q').value.trim();
+  const rows = texts.filter((x) => (!show || (show === 'off') === !!x.hidden) && (!q || `${x.text}\n${x.animal_name}\n${x.by_name}`.includes(q)));
+  const shown = (x) => (t === 'proposals' && x.field === 'persona' ? PERSONA[x.text] || x.text : x.text);
+  $('tx-list').innerHTML = table(['时间', '动物', ...(t === 'proposals' ? ['项'] : []), '内容', '作者', ''], rows.map((x) => `<tr class="${x.hidden ? 'off' : ''}">
+    <td class="dim">${when(x.at)}</td><td>#${x.animal} ${esc(x.animal_name)}</td>${t === 'proposals' ? `<td>${FIELDS[x.field] || esc(x.field)}</td>` : ''}
+    <td><pre>${esc(shown(x))}</pre></td><td>${acctLink(x.acct, x.by_name)}</td>
+    <td class="act"><button class="sm ${x.hidden ? 'ok' : 'bad'}" data-act="tx-hide" data-id="${x.id}" data-h="${x.hidden ? '' : '1'}">${x.hidden ? '恢复' : '隐藏'}</button></td></tr>`), '没有');
+}
+$('tx-table').onchange = () => quiet(loadTexts());
+$('tx-show').onchange = renderTexts;
+$('tx-q').oninput = debounce(renderTexts);
+ACTS['tx-hide'] = async (d) => { await api('PUT', `admin/${$('tx-table').value}/${d.id}`, { hidden: !!d.h }); toast(d.h ? '已隐藏' : '已恢复'); quiet(loadTexts()); };
+
+// ------------------------------------------------------------------------------------------------ 食堂评价
+let ratings = [];
+async function loadRatings() { ratings = await get('admin/ratings'); renderRatings(); await loadCanteens(); }
+function renderRatings() {
+  const place = $('ra-place').value, q = $('ra-q').value.trim();
+  $('ra-sum').innerHTML = Object.entries(PLACES).map(([k, name]) => {
+    const r = ratings.filter((x) => x.place === k && !x.hidden);
+    const avg = r.length ? (r.reduce((s, x) => s + x.stars, 0) / r.length).toFixed(1) : '—';
+    return `<div class="kpi"><b>${avg} <small class="dim">★</small></b><span>${name} · ${r.length} 条</span></div>`;
+  }).join('');
+  const rows = ratings.filter((r) => (!place || r.place === place) && (!q || `${r.text}\n${r.name}`.includes(q)));
+  $('ra-list').innerHTML = table(['时间', '食堂', '星级', '评价', '作者', ''], rows.map((r) => `<tr class="${r.hidden ? 'off' : ''}">
+    <td class="dim">${when(r.at)}</td><td>${PLACES[r.place] || esc(r.place)}</td><td style="color:#d08a10;white-space:nowrap">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</td><td><pre>${esc(r.text)}</pre></td>
+    <td>${acctLink(r.acct, r.name)}<div class="dim">IP 属地：历史评价未记录</div></td>
+    <td class="act"><button class="sm ${r.hidden ? 'ok' : 'bad'}" data-act="ra-hide" data-id="${r.id}" data-h="${r.hidden ? '' : '1'}">${r.hidden ? '恢复' : '隐藏'}</button></td></tr>`), '还没有评价');
+}
+$('ra-place').onchange = renderRatings;
+$('ra-q').oninput = debounce(renderRatings);
+ACTS['ra-hide'] = async (d) => { await api('PUT', 'admin/ratings/' + d.id, { hidden: !!d.h }); toast(d.h ? '已隐藏' : '已恢复'); quiet(loadRatings()); };
+
+
+let canteenShops = [], canteenRequests = [];
+async function loadCanteens() {
+  const [shops, requests, reviews] = await Promise.all([get('admin/canteen/shops'),get('admin/canteen/requests'),get('admin/canteen/reviews')]);
+  canteenShops=shops; canteenRequests=requests;
+  const loc = s => `${PLACES[s.place] || esc(s.place)} · ${s.floor} 楼`;
+  $('cs-requests').innerHTML = table(['店铺','位置说明','申请人','时间','处理'],requests.filter(r=>r.status==='pending').map(r=>`<tr><td><b>${esc(r.name)}</b><div class="dim">${loc(r)}</div></td><td>${esc(r.note)}</td><td>${acctLink(r.acct,r.by_name)}</td><td>${when(r.at)}</td><td class="act"><button data-act="cs-approve" data-id="${r.id}">核实并收录</button><button data-act="cs-reject" data-id="${r.id}" class="bad">不收录</button></td></tr>`),'没有待审核的店铺');
+  $('cs-shops').innerHTML=table(['店铺','位置','说明','口碑','状态',''],shops.map(r=>`<tr class="${r.active?'':'off'}"><td>${esc(r.name)}</td><td>${loc(r)}</td><td>${esc(r.note)}</td><td>${r.n?`${r.avg.toFixed(1)} 分 · ${r.satisfied}% 满意`:'暂无评分'}<div class="dim">${r.n} 人评价</div></td><td>${r.active?'公开':'已下架'}</td><td><button data-act="cs-edit" data-id="${r.id}">编辑 / 上下架</button></td></tr>`),'暂未收录店铺，可直接新增或审核玩家补充');
+  $('cs-reviews').innerHTML=table(['时间','店铺','评分 / 内容','评价者','IP 属地',''],reviews.map(r=>`<tr class="${r.hidden?'off':''}"><td>${when(r.at)}</td><td>${esc(r.shop_name)}<div class="dim">${loc(r)}</div></td><td>${'★'.repeat(r.stars)}<pre>${esc(r.text)}</pre></td><td>${acctLink(r.acct,r.name)}</td><td>${esc(r.region)}</td><td><button data-act="cs-hide" data-id="${r.id}" data-hidden="${r.hidden?'':'1'}">${r.hidden?'恢复':'隐藏'}</button></td></tr>`),'还没有店铺评价');
+}
+const shopFields = s => [
+  {k:'place',label:'食堂',type:'select',value:s.place||'canteen1',options:[['canteen1','第一食堂'],['canteen2','第二食堂']]},
+  {k:'floor',label:'楼层',type:'select',value:s.floor||1,options:[['1','1 楼'],['2','2 楼']]},
+  {k:'name',label:'真实店铺名称',required:true,max:24,value:s.name||''},
+  {k:'note',label:'位置 / 补充说明',max:100,value:s.note||''}
+];
+async function editCanteenShop(s={}) {
+  const v=await form({title:s.id?'编辑店铺':'新增店铺',fields:[...shopFields(s),{k:'active',label:'状态',type:'select',value:s.active===0?'0':'1',options:[['1','公开'],['0','下架']]}],ok:'保存店铺'});
+  if(!v)return;
+  await api(s.id?'PUT':'POST','admin/canteen/shops'+(s.id?'/'+s.id:''),{...v,floor:Number(v.floor),active:v.active==='1'});toast('店铺已保存');await loadCanteens();
+}
+$('cs-new').onclick=()=>quiet(editCanteenShop());
+$('cs-refresh').onclick=()=>quiet(loadRatings());
+ACTS['cs-edit']=d=>quiet(editCanteenShop(canteenShops.find(s=>s.id===Number(d.id))));
+ACTS['cs-approve']=d=>quiet((async()=>{
+ const s=canteenRequests.find(s=>s.id===Number(d.id));if(!s)return;
+ const v=await form({title:'核实并收录店铺',text:'请核对食堂、楼层和招牌名称；保存后立即公开。',fields:[...shopFields(s),{k:'reply',label:'给申请人的回复',max:100,value:'感谢补充，店铺已收录。'}],ok:'通过并上架'});
+ if(!v)return;await api('PUT','admin/canteen/requests/'+d.id,{...v,floor:Number(v.floor),ok:true});toast('店铺已收录');await loadCanteens();
+})());
+ACTS['cs-reject']=d=>quiet((async()=>{
+ const v=await form({title:'不收录这家店铺',fields:[{k:'reply',label:'原因（申请人可见）',required:true,max:100}],ok:'确认不收录'});
+ if(!v)return;await api('PUT','admin/canteen/requests/'+d.id,{ok:false,reply:v.reply});toast('已处理申请');await loadCanteens();
+})());
+ACTS['cs-hide']=d=>quiet((async()=>{await api('PUT','admin/canteen/reviews/'+d.id,{hidden:!!d.hidden});toast(d.hidden?'已隐藏，榜单已重新计算':'已恢复');await loadCanteens();})());
+
+// ------------------------------------------------------------------------------------------------ 系统
+async function loadSystem() {
+  const [st, o] = await Promise.all([get('admin/stats'), get('admin/overview')]);
+  const c = st.counters;
+  $('sy').innerHTML = `<div class="kpis">
+      <div class="kpi"><b>${dur(st.uptimeS)}</b><span>已运行</span></div>
+      <div class="kpi"><b>${st.online}</b><span>连接数（含游客）</span></div>
+      <div class="kpi"><b>${st.tickAvgMs} / ${st.tickMaxMs} ms</b><span>心跳平均 / 最慢</span></div>
+      <div class="kpi"><b>${st.snapshotKBs} KB/s</b><span>位置广播流量</span></div>
+      <div class="kpi"><b>${esc(st.weather) || '—'}</b><span>天气 · ${st.weatherAt ? when(st.weatherAt) + ' 更新' : '未取到'}</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>各线人数</h3>${st.lines.map((n, i) => `<div class="row" style="margin:2px 0"><span style="width:44px">${i + 1} 线</span><div style="flex:1;background:#f0dcb0;height:10px"><div style="width:${Math.min(100, (n / 150) * 100)}%;height:100%;background:var(--accent)"></div></div><span style="width:60px;text-align:right">${n} / 150</span></div>`).join('') || '<div class="dim">没有人</div>'}</div>
+      <div class="card"><h3>启动以来</h3><div class="stats">
+        <div><b>${c.http}</b><span>接口请求</span></div><div><b>${c.logins}</b><span>登录</span></div><div><b>${c.registers}</b><span>注册</span></div>
+        <div><b>${c.feedback}</b><span>反馈</span></div><div><b>${c.clientErrors}</b><span>客户端错误</span></div></div>
+        <h3 style="margin-top:12px">数据</h3><div class="dim">账号 ${st.accounts} · 公告 ${st.notices} · 反馈 ${st.feedback} · 小动物 ${o.animals} · 关系 ${o.relations} · 食堂评价 ${o.ratings}</div></div>
+    </div>
+    <details class="card"><summary>原始数据（JSON）</summary><pre><code>${esc(JSON.stringify({ stats: st, overview: o }, null, 2))}</code></pre></details>
+    <div class="note">也可以给监控用：<code>${esc(API)}health</code>（是否活着）、<code>${esc(API)}metrics</code>（Prometheus 格式）。</div>`;
+}
+
+async function loadErrors() {
+  const sel = $('er-day');
+  await fillDays(sel, 'admin/errors/days', '没有错误记录');
+  const list = sel.value ? await get('admin/errors?day=' + sel.value) : [];
+  $('er-list').innerHTML = list.map((e) => `<details class="card"><summary><span class="tag ${e.n > 5 ? 'hot' : ''}">${e.n} 次</span> <b>${esc(e.msg)}</b> <span class="dim">${e.players} 个 IP · 最后 ${when(e.last)}</span></summary>
+    <div class="dim" style="margin-top:6px">${e.kind === 'browser' ? '浏览器注入脚本' : e.kind === 'game' ? '游戏代码' : '来源待确认'} · 版本 ${esc(e.build || '旧记录未提供')} · 渲染 ${esc(e.renderer || '未提供')}<br>${esc(e.detail || '')}<br>${esc(e.src)}<br>${esc(e.ua)}</div><pre><code>${esc(e.stack)}</code></pre></details>`).join('') || '<div class="card empty">这一天没有错误 🎉</div>';
+}
+$('er-day').onchange = () => quiet(loadErrors());
+
+// what an admin_log route means
+function logWhat(l) {
+  const r = l.route, M = l.method;
+  let b = {}; try { b = JSON.parse(l.body || '{}'); } catch { /* cut */ }
+  const id = (/(\d+)/.exec(r) || [])[1];
+  const rules = [
+    [/^students\/\d+$/, () => `学生认证 #${id} ${b.ok ? '通过' : '驳回'}`],
+    [/^reports\/\d+$/, () => `举报 #${id} ${b.ok ? '通过' : '驳回'}`],
+    [/^clubs\/\d+$/, () => (M === 'DELETE' ? `解散社团 #${id}` : `社团认领 #${id} ${b.ok ? '同意' : '驳回'}`)],
+    [/^photos\/\d+$/, () => `照片 #${id} → ${{ ok: '公开', hidden: '隐藏', pending: '待审' }[b.status] || b.status}`],
+    [/^animals\/\d+$/, () => `小动物 #${id} ${b.name ? `改名「${b.name}」` : b.hidden ? (b.fine ? '下架并扣信用' : '下架') : '恢复'}`],
+    [/^(proposals|comments)\/\d+$/, () => `${r.startsWith('p') ? '提名' : '留言'} #${id} ${b.hidden ? '隐藏' : '恢复'}`],
+    [/^ratings\/\d+$/, () => `食堂评价 #${id} ${b.hidden ? '隐藏' : '恢复'}`],
+    [/^accounts\/\d+$/, () => `账号 #${id} 调整`],
+    [/^accounts\/\d+\/ban$/, () => `账号 #${id} ${b.minutes ? '封禁' : '解除封禁'}`],
+    [/^accounts\/\d+\/mute$/, () => `账号 #${id} ${b.minutes ? '禁言' : '解除禁言'}`],
+    [/^accounts\/\d+\/rename$/, () => `账号 #${id} 改名`],
+    [/^accounts\/\d+\/password$/, () => `账号 #${id} 重置密码`],
+    [/^accounts\/\d+\/kick$/, () => `账号 #${id} 踢下线`],
+    [/^accounts\/\d+\/msg$/, () => `给账号 #${id} 发消息`],
+    [/^online\/\d+\/kick$/, () => `踢下线（玩家编号 ${id}）`],
+    [/^online\/\d+\/msg$/, () => `发消息（玩家编号 ${id}）`],
+    [/^notices/, () => ({ POST: '新公告', PUT: `修改公告 #${id}`, DELETE: `删除公告 #${id}` })[M]],
+    [/^intros\//, () => `${M === 'DELETE' ? '恢复默认简介' : '修改简介'} ${r.slice(7)}`],
+    [/^feedback\/\d+$/, () => `反馈 #${id} → ${FB_STATUS[b.status] || b.status}`],
+    [/^broadcast$/, () => '全服广播'],
+  ];
+  for (const [re, f] of rules) if (re.test(r)) return f();
+  return `${M} ${r}`;
+}
+async function loadLog() {
+  const list = await get('admin/log?q=' + encodeURIComponent($('lg-q').value.trim()));
+  $('lg-list').innerHTML = table(['时间', '操作', '内容', '结果', 'IP'], list.map((l) => `<tr class="${l.status >= 400 ? 'off' : ''}">
+    <td class="dim">${when(l.at)}</td><td>${esc(logWhat(l))}</td><td><code class="dim">${esc(l.body)}</code></td>
+    <td>${l.status < 400 ? '<span class="tag ok">成功</span>' : `<span class="tag bad">${l.status}</span>`}</td><td><code class="dim">${esc(l.ip)}</code></td></tr>`), '还没有操作');
+}
+$('lg-q').onkeydown = (e) => { if (e.key === 'Enter') quiet(loadLog()); };
+
+// ------------------------------------------------------------------------------------------------ go
+if (token) get('admin/overview').then(start, (e) => { if (e.message !== '401') showLogin(`连不上服务器（${e.message}），稍后再试`); });
+else showLogin('');
+</script>
+</body>
+</html>

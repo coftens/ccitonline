@@ -1,0 +1,172 @@
+# 工业互联网大楼 4F plan, read from docs/ref/实拍图/工业互联网大楼/4f.jpeg (fire-evacuation sign photo)
+# World metres, 1 unit = 1 m, x -> east, y -> south.  Sign is drawn NORTH-UP (confirmed: stair signs sit in the
+#   top half of the slab on the 2F, 3F and 4F signs; 2F is known north-up from its lower block).
+# Homography (photo px -> world): NW(329.8,480.0)->(134.5,229)  NE(1298.2,480.0)->(222,229)
+#                                 SE(1305.7,766.8)->(222,254)  SW(314.0,761.9)->(134.5,254)
+#   Long lines stay straight to <=0.15 m after warping; every wall below re-validated on the warp (peak within 0.1 m).
+#   Wall coords = centre of the drawn line. Accuracy: walls +-0.3 m (sign drafting itself may be off +-0.5 m), doors +-0.5 m.
+# Formats:  <recttype> x0 y0 x1 y1 id note   (recttype: outline corridor toilet vestibule stair lift lobby room hall shaft fire)
+#           wallH y x0 x1 note  |  wallV x y0 y1 note  |  door x0 x1 wall_y into note  |  doorV x y0 y1 into note
+#           col cx cy note  |  arrow cx cy dir note  |  mylocation ...
+outline   134.5 229.0 222.0 254.0  slab only: 4F draws no lower block, terrace, bay, bulge or void
+corridor  134.5 239.9 222.0 243.15 main E-W corridor, full length, clear ~3.0 m; dead-ends on both gable walls
+# ---- outer walls / corridor walls
+wallH 229.0  134.5 222.0  north facade outer face (window line pair 229.0-229.8); solid (no window) at x141.5-143.7, 202.2-205.2, 208.95-212.6
+wallH 239.9  134.5 222.0  north corridor wall; thick at x140.8-143.5, 147.0-150.1, 198.3-205.1
+wallH 243.15 134.5 222.0  south corridor wall
+wallH 254.0  134.5 222.0  south facade outer face (inner line 253.2, windows between columns)
+wallV 134.5  229.0 254.0  west gable; heavy (shear wall) y250.2-254.2
+wallV 222.0  229.0 254.0  east gable; heavy (shear wall) y250.2-254.2
+# ---- north-side partitions
+wallV 139.1  229.0 237.3  WC divider (cubicles back to back), stops at the shared entrance lobby
+wallV 143.7  229.0 239.9  WC|ST1, heavy y229.0-235.5
+wallV 147.5  229.0 239.9  ST1|L1, heavy y232.4-237.3
+wallV 150.1  232.4 239.9  L1 east side (lift doors onto LB1)
+wallV 154.0  229.0 239.9  LB1|N1 (double line 153.85/154.1)
+wallV 163.7  229.0 239.9  N1|N2
+wallV 173.5  229.0 239.9  N2|N3
+wallV 183.2  229.0 239.9  N3|N4
+wallV 198.3  229.0 239.9  N4|ST2 (double line 198.15/198.4), heavy y238.0-239.9
+wallV 202.6  229.0 239.9  ST2|H2, door gap y235.5-238.0
+wallV 208.95 229.0 235.5  H2|L2 (thin y230.5-234.0 = lift doors)
+wallV 208.25 235.5 239.9  H2|SH2 (faint)
+wallV 212.6  229.0 239.9  L2,SH2|N5, heavy y229.0-235.5
+wallH 232.4  147.5 150.1  L1 north (heavy)
+wallH 235.5  208.25 212.6 L2 south (heavy)
+# ---- south-side partitions (all full depth 243.15-254.0)
+wallV 143.7  243.15 254.0 S1|S2
+wallV 153.75 243.15 254.0 S2|S3
+wallV 158.7  243.15 254.0 S3|S4 (no column)
+wallV 163.6  243.15 254.0 S4|S5
+wallV 173.45 243.15 254.0 S5|S6, heavy y250.7-254.0
+wallV 183.2  243.15 254.0 S6|S7
+wallV 186.25 243.15 254.0 S7|S8 (no column)
+wallV 192.55 243.15 254.0 S8|S9
+wallV 197.85 243.15 254.0 S9|S10 (no column)
+wallV 202.55 243.15 254.0 S10|S11
+wallV 209.5  243.15 254.0 S11|S12 (no column)
+wallV 212.35 243.15 254.0 S12|S13
+wallH 252.3  143.7 153.75 strip wall inside S2
+# ---- north side spaces (y 229.0-239.9)
+toilet    134.5 229.0 139.1 239.9 WC-W  4 cubicles on W wall (y229.8-233.8) + 7 cubicles x137.6-139.1 (y230.6-237.0) + 3 round fixtures on W wall y236.5-239; guess FEMALE (low confidence)
+toilet    139.1 229.0 143.7 239.9 WC-E  6-7 cubicles x139.1-140.6 (y230.6-237.0), small box 140.0-140.6x236.0-236.7 (shaft/mop sink?), 3 round fixtures on E wall x142.8-143.5 y236.5-239 (urinals?); guess MALE (low confidence)
+vestibule 137.0 237.2 141.0 239.9 WCV   shared WC entrance lobby (faintly drawn), opens to corridor x137.5-140.75; doors to WC-W near x~137, WC-E near x~141 (unsure)
+stair     143.7 229.0 147.5 239.9 ST1   flights:N-S two parallel flights (W ~143.9-145.5, E ~145.6-147.3), treads y230.2-235.1, half-landing N y229.3-230.2, floor landing S y235.1-239.9, door to corridor x144.0-147.0, green exit sign
+lift      147.5 232.4 150.1 239.9 L1    2 cars stacked N-S (~148.0-149.9 x 233.0-234.9 and x 236.1-238.4), doors probably E onto LB1
+lobby     150.1 229.8 154.0 239.9 LB1   lift lobby, open to corridor x150.5-154.0; also empty nook 147.5-150.1 x 229.8-232.4 north of L1
+room      154.0 229.0 163.7 239.9 N1    9.7 m
+room      163.7 229.0 173.5 239.9 N2    9.8 m
+room      173.5 229.0 183.2 239.9 N3    9.7 m
+room      183.2 229.0 198.3 239.9 N4    15.1 m, no partition on grid line 192.8 (largest room on floor)
+stair     198.3 229.0 202.6 239.9 ST2   flights:N-S treads y230.4-235.8 (~0.3 m steps), half-landing N y229.3-230.4, floor landing S y235.8-239.9, solid S wall, door on E wall y235.5-238.0 into H2, green exit sign
+hall      202.6 229.0 208.95 235.5 H2   stair+lift lobby (north part, lift doors on its E side)
+hall      202.6 235.5 208.25 239.9 H2   stair+lift lobby (south part), open to corridor x205.25-208.25 (no door drawn), up-arrow at x206
+lift      208.95 229.0 212.6 235.5 L2   2 cars stacked N-S (~209.6-211.8 x 229.6-232.0 and x 232.3-235.0, counterweight strip 211.8-212.4), doors W onto H2
+shaft     208.25 235.5 212.6 239.9 SH2  small room, double door swinging OUT into corridor x208.4-212.0, faint split at x~211 (pipe/electric shafts? or fire-lift lobby) - unsure
+room      212.6 229.0 222.0 239.9 N5    9.4 m
+# ---- south side spaces (y 243.15-254.0)
+room      134.5 243.15 143.7 254.0 S1   9.2 m
+room      143.7 243.15 153.75 254.0 S2  10.05 m (contains strip S2b)
+room      143.7 252.3 153.75 254.0 S2b  1.7 m deep strip along facade (store/platform?), door on its N side x147.5-148.8, small box symbol at 143.8-146.0 x 252.5-253.5
+room      153.75 243.15 158.7 254.0 S3  4.95 m
+room      158.7 243.15 163.6 254.0 S4   4.9 m
+room      163.6 243.15 173.45 254.0 S5  9.85 m
+room      173.45 243.15 183.2 254.0 S6  9.75 m
+room      183.2 243.15 186.25 254.0 S7  3.05 m
+room      186.25 243.15 192.55 254.0 S8 6.3 m
+room      192.55 243.15 197.85 254.0 S9 5.3 m
+room      197.85 243.15 202.55 254.0 S10 4.7 m
+room      202.55 243.15 209.5 254.0 S11 6.95 m
+room      209.5 243.15 212.35 254.0 S12  2.85 m
+room      212.35 243.15 222.0 254.0 S13  9.65 m
+# ---- doors (span on wall line; arcs drawn on room side unless noted)
+door 137.5  140.75 239.9  WCV  opening
+door 144.0  147.0  239.9  ST1
+door 150.5  154.0  239.9  LB1  open, no leaf
+door 154.0  156.0  239.9  N1
+door 162.0  163.5  239.9  N1
+door 163.75 165.5  239.9  N2
+door 173.6  175.5  239.9  N3
+door 181.0  183.0  239.9  N3
+door 183.4  185.5  239.9  N4
+door 196.25 198.0  239.9  N4
+door 205.25 208.25 239.9  H2   open, no leaf
+door 208.4  212.0  239.9  SH2  double leaf, swings into corridor
+door 212.8  215.0  239.9  N5
+door 219.25 221.5  239.9  N5
+doorV 202.6 235.5  238.0  ST2  from H2 (green arrow points W through it)
+door 135.3  137.0  243.15 S1
+door 141.5  143.5  243.15 S1
+door 144.25 146.25 243.15 S2
+door 151.0  153.25 243.15 S2   with small box symbol
+door 153.9  155.0  243.15 S3   uncertain
+door 157.0  158.5  243.15 S3
+door 159.0  160.5  243.15 S4
+door 163.8  164.8  243.15 S5   uncertain
+door 171.0  173.3  243.15 S5
+door 173.6  176.0  243.15 S6
+door 183.4  186.0  243.15 S7
+door 187.25 188.75 243.15 S8
+door 193.25 195.25 243.15 S9   with small box symbol
+door 196.0  197.75 243.15 S9
+door 198.0  199.75 243.15 S10
+door 207.75 209.25 243.15 S11
+door 209.75 211.0  243.15 S12
+door 212.6  213.2  243.15 S13  uncertain
+door 219.75 221.25 243.15 S13
+door 147.5  148.8  252.3  S2b
+# ---- structural columns (centres; ~0.7-0.9 m filled squares). Grid x ~ 134.85 143.75 153.75 163.6 173.45 183.25 192.75 202.5 212.4 221.8
+col 134.85 229.4
+col 143.55 229.4
+col 147.55 229.5
+col 153.8  229.6
+col 163.7  229.45
+col 173.55 229.45
+col 183.25 229.45
+col 192.9  229.45
+col 198.55 229.4
+col 212.55 229.5
+col 221.95 229.35
+col 134.85 239.75
+col 143.55 239.75
+col 147.4  239.75
+col 212.45 239.7
+col 221.85 239.7
+col 134.85 243.45
+col 143.8  243.45
+col 153.75 243.65
+col 163.6  243.5
+col 173.5  243.6
+col 183.3  243.6
+col 192.65 243.6
+col 202.55 243.4
+col 212.4  243.4
+col 221.75 243.45
+col 134.85 253.7  SW corner, heavy wall continues N to 250.2
+col 143.75 253.7
+col 153.75 253.7
+col 163.6  253.65
+col 173.45 253.7  heavy wall continues N to 250.7
+col 183.25 253.65
+col 192.75 253.65
+col 202.5  253.65
+col 212.4  253.7
+col 221.8  253.7  SE corner, heavy wall continues N to 250.2
+# ---- fire equipment (red hydrant/extinguisher boxes; sign symbols are oversized)
+fire 135.1 240.0 137.6 241.2  corridor N side, W end
+fire 139.7 241.9 144.1 243.3  pair, against S corridor wall
+fire 163.4 241.8 168.3 243.3  pair
+fire 185.0 241.9 187.2 243.3
+fire 211.6 241.8 216.9 243.3  pair
+fire 202.6 238.2 204.7 239.6  inside H2
+# ---- green evacuation arrows (~4.5 m long in corridor at y~240.9)
+arrow 141.3 240.9 E  to ST1
+arrow 156.2 240.9 W  to ST1
+arrow 168.9 240.9 W  to ST1
+arrow 181.2 240.9 E  to ST2 (W/E watershed between x171.5 and 178.9)
+arrow 197.1 240.9 E  to ST2
+arrow 216.9 240.9 W  to ST2
+arrow 145.8 237.6 N  corridor -> into ST1
+arrow 206.0 238.2 N  corridor -> into H2
+arrow 202.5 237.7 W  H2 -> through door into ST2
+mylocation none  legend shows a red pin icon (photo px 1121,835) but no pin is visible inside the plan

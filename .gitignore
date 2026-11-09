@@ -1,0 +1,47 @@
+node_modules/
+dist/
+data/build/
+*.log
+.DS_Store
+.env*
+
+# game server state (accounts, notices, feedback) and the generated admin password
+apps/server/data/cziu.db*
+apps/server/data/admin-token.txt
+# Runtime uploads and identities are local; keep the authored word-filter dictionary.
+/apps/server/data/*
+!/apps/server/data/badwords.txt
+/docs/本校学生/
+student-roster.json
+
+# Local databases, credentials and browser session state (never version player data)
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.pem
+*.pfx
+*.p12
+*.key
+*.har
+.playwright-cli/
+.playwright-mcp/
+playwright-report/
+test-results/
+
+# Local evidence, backups, release archives and dependency caches
+/output/
+.cache/
+.vite/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+.worktrees/
+
+# Original reference collections; game-ready assets under apps/client/public stay tracked
+/使用或参考星露谷素材/
+/信息学院平面图（CAD）/
+/学校平面图（AI）/
+/unused-test-photos/

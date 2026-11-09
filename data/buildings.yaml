@@ -1,0 +1,271 @@
+# 像素常信 · 楼宇与地点表 v0（2026-11-02）
+#
+# 命名优先级：用户确认 > 2022 校园平面图 > 高德 POI > OSM > CAD（2016 前后）> AI 平面图（2016）
+# 坐标：WGS84 [经度, 纬度]。只是定位锚点，不是轮廓；轮廓在 M0 由 CAD/OSM/卫星图描出。
+#   pos_src: osm:<way id> 多边形质心 | cad 文字锚点（通常在楼的西侧，偏差 10~20 m）| amap 高德 POI（已转 WGS84，偏差 10~30 m）
+#            | plan2022 / sat 按 2022 平面图或卫星图目估
+# category: gate 门 | teach 教学 | lab 实训 | admin 行政 | library 图书 | dorm 宿舍 | dining 餐饮 | sport 运动
+#           | shop 商业 | service 服务 | landscape 景观 | bridge 桥 | utility 设施
+# check: 待实地或用户确认的点
+# 720: 对应 720 云全景（docs/ref/720/），作为美术参考
+
+school:
+  name: 常州信息职业技术大学
+  address: 江苏省常州市武进区鸣新中路22号（常州科教城）
+  osm_boundary: way 570111937
+
+gates:
+  - id: north_gate
+    name: 北大门
+    aliases: [主入口大门, 北门]
+    category: gate
+    pos: [119.950374, 31.682445]
+    pos_src: osm（向南挪 7 m 到门内广场，免得名字压在校名墙上）
+    notes: CAD 文字锚点偏西，改按 OSM 道路（两条车道中间）与围墙交点；门外是沥青大路和交通岛（红、绿色花坛），有球形雕塑和校名石；门内是大面积浅灰花岗岩广场，两侧路灯杆很高
+    720: [信息学院北门外, 信息学院北门内, 正门]
+  - id: south_gate
+    name: 南大门
+    aliases: [南门, 南1门]
+    category: gate
+    pos: [119.950385, 31.677818]
+    pos_src: osm
+    notes: CAD 文字锚点偏西 16 m，改按 OSM 信息大道与围墙交点；门外是鸣新中路，有 BRT「信息学院」站；门岗是一个圆形雨棚；南大门两侧是沿街商铺
+    720: [南门内, 南门外]
+
+buildings:
+  # ---- 行政 / 教学 / 实训 ----
+  - id: admin
+    name: 行政楼
+    aliases: [文枢楼, 行政中心]
+    category: admin
+    pos: [119.948839, 31.681632]
+    pos_src: osm:1513092399
+    interior_v2: CAD 一层平面（校行政办公室、党办、财务、档案室、停车库）
+    notes: 白色弧形挑檐大屋顶，玻璃幕墙配立柱，楼前有宽台阶；楼前广场铺米黄方砖，嵌蓝灰色放射状条带
+    720: [行政楼]
+
+  - id: library
+    name: 图文信息中心
+    aliases: [图书馆, 校史馆, 图文中心]
+    category: library
+    pos: [119.950350, 31.679650]
+    pos_src: osm:691554347+1536253342+1536253343
+    contains: [校史馆, 电子阅览室, 图书馆预约签到机]
+    interior_v2: CAD 一层平面（书库、编目室、藏书库、自修教室）；720 有一楼、二楼全景
+    notes: 灰色楼体，横向带窗；正中是白色半圆筒加竖向格栅，两翼较长；北面有阶梯看台对着中心广场
+    720: [图书馆北广场, 图书馆南门, 图书馆正面（地面）, 图书馆正面（天空）, 图书馆背面（地面）, 图书馆背面（天空）, 实训楼SC与图书馆之间]
+
+  - { id: jxl_a, name: 教学楼A幢, category: teach, pos: [119.952510, 31.681807], pos_src: "osm:1368951329" }
+  - { id: jxl_b, name: 教学楼B幢, category: teach, pos: [119.952701, 31.681330], pos_src: "osm:1369649990" }
+  - { id: jxl_c, name: 教学楼C幢, category: teach, pos: [119.952767, 31.680822], pos_src: "osm:1369649991" }
+  - { id: jxl_d, name: 教学楼D幢, category: teach, pos: [119.952706, 31.680299], pos_src: "osm:1369649992" }
+  - { id: jxl_e, name: 教学楼E幢, category: teach, pos: [119.952571, 31.679803], pos_src: "osm:1369649993" }
+  - id: wenbo
+    name: 文博楼
+    aliases: [教学楼（文博楼）, 教学楼连廊]
+    category: teach
+    pos: [119.952146, 31.680898]
+    pos_src: osm:1369649994
+    notes: 一条弧形长廊，把 A–E 五幢串成扇形；白色弧形外廊，配圆柱形楼梯间
+    720: [教学楼与图书馆之间, 教学楼与男生宿舍之间]
+  - { id: jieti, name: 阶梯教室, category: teach, pos: [119.951910, 31.681890], pos_src: "osm:1369649995", notes: 文博楼北端的圆形建筑 }
+
+  - id: sx_a
+    name: A栋实训楼
+    aliases: [实训楼（文道楼）A, 工业中心]
+    category: lab
+    pos: [119.948549, 31.680681]
+    pos_src: cad
+    occupants: [计算机科学与技术学院, 软件与大数据学院, 经贸管理学院, 华为3COM网络学院, NET平台实训室]
+    check: 楼内单位按高德 POI 位置推测
+    notes: OSM 把 A/B/C 三栋合成了一个「工业中心」多边形，需要拆开；白色多层楼，窗格规整
+  - id: sx_b
+    name: B栋实训楼
+    aliases: [实训楼（文道楼）B]
+    category: lab
+    pos: [119.948550, 31.680244]
+    pos_src: cad
+    occupants: [电子工程学院]
+    check: 楼内单位按高德 POI 位置推测
+  - id: sx_c
+    name: C栋实训楼
+    aliases: [实训楼（文道楼）C]
+    category: lab
+    pos: [119.948546, 31.679763]
+    pos_src: cad
+    occupants: [加工实训区]
+    check: 楼内单位按高德 POI 位置推测
+    interior_v2: CAD 有实训楼室内（普通钳工实训车间、数控加工中心、模具实训中心），具体属于哪一栋，M0 对图时确认
+    720: [实训楼SC与女生宿舍之间]
+
+  - id: gyhlw
+    name: 工业互联网大楼
+    category: lab
+    pos: [119.946240, 31.681065]
+    pos_src: sat（11-03 用户纠正：只是西边这组——北侧白楼 + 云制造实训中心；东边隔路是另一组楼）
+    occupants: [网络空间安全学院, 云制造实训中心]
+    notes_confirm: 用户 2026-11-03 纠正：不是连体楼，布局见用户给的示意图；东边那组的板楼叫"无名楼"
+    notes: 原「发展用地」上的新楼（用户确认）；北侧 9 层白色长楼（阴影约 40 m）+ 南面蓝色屋顶的云制造实训中心；门按 2022 平面图标注（北、西、东南）；CAD 里没有，轮廓按卫星图描
+  - id: wuming
+    name: 无名楼
+    category: lab
+    pos: [119.947084, 31.680713]
+    pos_src: sat
+    notes: 工业互联网大楼东南、文源路与文津路西北的一组楼；沿文津路是 10 层白色板楼，东南角是弧形玻璃门厅（实拍：工业互联网大楼东南侧 / 东南边的无名楼）
+    check: 正式名称待用户确认
+
+  # ---- 生活 ----
+  - { id: mixue, name: 蜜雪冰城, category: shop, pos: [119.95095540, 31.67889146], pos_src: user, snap: false, aliases: [奶茶店, 冰淇淋], notes: 一食堂北侧商亭西面，靠北的蜜雪灯箱前点单 }
+  - { id: cotti, name: 库迪咖啡, category: shop, pos: [119.95090372, 31.67884637], pos_src: user, snap: false, aliases: [Cotti Coffee, 咖啡店], notes: 一食堂北侧商亭西面，靠南的库迪灯箱前点单 }
+  - id: canteen1
+    name: 第一食堂
+    aliases: [天润楼, 一号食堂]
+    category: dining
+    pos: [119.951041, 31.678506]
+    pos_src: cad
+    contains: [一楼大众餐厅, 二楼风味餐厅, 三楼学生服务中心]
+    interior_v2: 按 CAD 分区适配室内；用户确认一二楼餐厅、三楼学生服务中心
+    notes: 椭圆形楼，外立面是一圈环形的白色横带；楼前铺米黄方砖，嵌蓝灰色条带
+    720: [男生食堂, 男女食堂之间]
+  - id: canteen2
+    name: 第二食堂
+    aliases: [天泽楼, 二号食堂]
+    category: dining
+    pos: [119.949563, 31.678594]
+    pos_src: cad
+    notes: 正面是弧形玻璃幕墙，上方有深色弧形雨棚
+    720: [女生食堂]
+
+  - { id: dorm_1,  name: 1号公寓,  category: dorm, pos: [119.953052, 31.677916], pos_src: cad, 720: [1栋男生宿舍门口, 1栋男生宿舍] }
+  - { id: dorm_2,  name: 2号公寓,  category: dorm, pos: [119.953118, 31.678317], pos_src: cad }
+  - { id: dorm_3,  name: 3号公寓,  category: dorm, pos: [119.953069, 31.678690], pos_src: cad }
+  - { id: dorm_4,  name: 4号公寓,  category: dorm, pos: [119.952091, 31.677875], pos_src: cad }
+  - { id: dorm_5,  name: 5号公寓,  category: dorm, pos: [119.951890, 31.678284], pos_src: cad }
+  - { id: dorm_6,  name: 6号公寓,  category: dorm, pos: [119.951983, 31.678675], pos_src: cad }
+  - { id: dorm_8,  name: 8号公寓,  category: dorm, pos: [119.949558, 31.677925], pos_src: cad }
+  - { id: dorm_9,  name: 9号公寓,  category: dorm, pos: [119.949594, 31.678261], pos_src: cad }
+  - { id: dorm_10, name: 10号公寓, category: dorm, pos: [119.948628, 31.677928], pos_src: cad }
+  - { id: dorm_11, name: 11号公寓, category: dorm, pos: [119.948596, 31.678321], pos_src: cad, 720: [女生宿舍11.12栋] }
+  - { id: dorm_12, name: 12号公寓, category: dorm, pos: [119.948640, 31.678679], pos_src: cad, 720: [女生宿舍11.12栋] }
+  - id: dorm_intl
+    name: 留学生公寓
+    aliases: [7号学生宿舍]
+    category: dorm
+    pos: [119.950797, 31.677896]
+    pos_src: cad
+    notes: 一食堂南侧的长楼（用户确认用这个名字）
+  - id: dorm_qingjiao
+    name: 青教公寓
+    category: dorm
+    pos: [119.947605, 31.677795]
+    pos_src: osm:1513092406
+    notes: 体育馆南侧；2022 平面图和高德都标了这个名字
+  # 宿舍外观（720）：白色或浅灰的七层板楼，带阳台；楼前有小草坪和自行车堆；宿舍以前分男女楼，游戏里不标性别
+
+  - id: aux_west
+    name: 西辅楼
+    aliases: [超市（西）, 西辅房]
+    category: shop
+    pos: [119.948390, 31.678501]
+    pos_src: cad
+    contains: [超市, 校园文印室, 中国移动营业厅, 中国联通营业厅]
+    check: 文印室和营业厅按高德 POI 推测在这一带
+  - id: aux_east
+    name: 东辅楼
+    aliases: [东辅房]
+    category: service
+    pos: [119.953460, 31.678501]
+    pos_src: cad
+    contains: [招待所, 医务室, 超市（东）]
+    notes: 2022 平面图在这一条上从北到南标了招待所、医务室、超市
+  - id: chuangye
+    name: 创业街
+    category: shop
+    pos: [119.953000, 31.679000]
+    pos_src: plan2022
+    notes: 3 号公寓北侧一排浅蓝色单层小店
+    720: [创业街]
+  # 第九批：第二食堂旁的快递驿站位置不对（删）；校园里的是顺丰快递（用户）
+  - { id: sf_express, name: 顺丰快递, category: service, pos: [119.952800, 31.678940], pos_src: user, snap: false, notes: 第九批，3 号公寓北面草地上的小屋 }
+  - { id: mart_n, name: 西辅楼超市（北）, category: shop, pos: [119.94856560, 31.67857581], pos_src: user, snap: false, notes: 用户红框，北侧靠东墙空地，交互点与超市招牌同步 }
+  - { id: mart_s, name: 西辅楼超市（南）, category: shop, pos: [119.948519, 31.678206], pos_src: user, snap: false, notes: 第九批 开在西辅楼里 }
+  - { id: takeout_locker, name: 南门外卖柜, category: service, pos: [119.950383, 31.677708], pos_src: amap }
+  - id: south_shops
+    name: 南门沿街商铺
+    category: shop
+    pos: [119.950200, 31.677580]
+    pos_src: cad
+    notes: 南边校界上的一排沿街店铺，门面朝鸣新中路（CAD 标「商铺」，高德有几十家餐饮和便利店）；游戏里做成通用招牌（「面馆」「炸鸡」「便利店」），不用真实店名
+
+  # ---- 运动 ----
+  - id: gym
+    name: 体育馆
+    aliases: [天健楼, 文体中心, 文健楼]
+    category: sport
+    pos: [119.947800, 31.678676]
+    pos_src: amap
+    contains: [羽毛球馆, 乒乓球室, 健身房, 学生会, 大学生志愿服务中心]
+    interior_v2: 720 有健身房、乒乓房、羽毛球馆
+    notes: 2022 平面图写作「体育馆（天健楼）」；2016 版写作「文健楼」，已弃用；蓝色屋顶，配弧形副楼
+    720: [体育馆]
+  - id: stand
+    name: 主席台
+    aliases: [看台, 田径场看台]
+    category: sport
+    pos: [119.946114, 31.678612]
+    pos_src: sat
+    notes: 卫星图上田径场西侧的灰白长条，白色膜结构顶棚
+  - id: stadium
+    name: 田径场
+    aliases: [足球场, 运动场]
+    category: sport
+    pos: [119.946740, 31.678532]
+    pos_src: osm:1483412254
+    contains: [主席台（西侧看台）]
+    notes: 红色跑道，中间是草皮足球场；西侧有主席台和看台（CAD 主席台在 [119.945892, 31.678520]）
+  - { id: basketball, name: 篮球场, category: sport, pos: [119.946800, 31.679850], pos_src: osm, notes: OSM 标了 13 片 }
+  - { id: tennis, name: 网球场, category: sport, pos: [119.946150, 31.680020], pos_src: osm, notes: 篮球场西北角那 2 片 }
+
+landmarks:
+  - { id: campus_farm, name: 校园实践园, category: landscape, pos: [119.94686237391439, 31.682020939587293], pos_src: user, snap: false, notes: 用户2026-11-06红框选定工业互联网大楼北侧空地；个人耕地玩法规划区域，边界见data/farming.yaml }
+  - { id: plaza_center, name: 中心广场, category: landscape, pos: [119.949700, 31.680800], pos_src: plan2022, notes: 同心圆广场；信息大道贯穿南北 }
+  - { id: plaza_library, name: 图文广场, category: landscape, pos: [119.950235, 31.680014], pos_src: cad, 720: [图书馆北广场] }
+  - { id: plaza_small, name: 小广场, category: landscape, pos: [119.949663, 31.680050], pos_src: amap }
+  - { id: plaza_club, name: 社团活动广场, category: landscape, pos: [119.950469, 31.678486], pos_src: amap, notes: 高德点落在一食堂楼体内，移到一食堂西侧铺地（M0 校核） }
+  - { id: sunken_plaza, name: 下沉式音乐广场, category: landscape, pos: [119.950600, 31.680500], pos_src: plan2022, notes: 艺术长廊西侧的同心弧台阶；卫星图上是一块褐色半圆 }
+  - { id: art_corridor, name: 艺术长廊, category: landscape, pos: [119.951112, 31.680947], pos_src: cad }
+  - { id: liu_statue, name: 刘国钧雕像, category: landscape, pos: [119.949940, 31.681640], pos_src: user, notes: 用户在地图上框出的位置——行政楼东侧、北段主路西边 }
+  - { id: xiaoyoulin, name: 校友林, category: landscape, pos: [119.951551, 31.682155], pos_src: "amap; osm:1368949970" }
+  - { id: linnei, name: 林内小憩点, category: landscape, pos: [119.951358, 31.681659], pos_src: amap }
+  - { id: sakura, name: 樱花园, category: landscape, pos: [119.951200, 31.679500], pos_src: plan2022 }
+  - { id: rescue_station, name: 小动物救助站, category: service, pos: [119.950820, 31.679460], pos_src: user, snap: false, notes: 第八批，用户指定位置；独立木屋，不属于图书馆楼体 }
+  - { id: swan_lake, name: 天鹅湖, category: landscape, pos: [119.951200, 31.679250], pos_src: plan2022, notes: 图书馆东南侧那段较宽的河道 }
+  - { id: waterfront, name: 亲水平台, category: landscape, pos: [119.953513, 31.680988], pos_src: cad }
+  - { id: foundation_stone, name: 奠基石, category: landscape, pos: [119.951766, 31.680752], pos_src: cad }
+  - id: wjb_stone
+    name: 温家宝留言石
+    category: landscape
+    pos: [119.950900, 31.680500]
+    pos_src: plan2016
+    notes: 用户确认保留（2026-11-02）；位置按 2016 平面图目估，M1 对照实景再微调
+  - { id: river, name: 校园水系, category: landscape, notes: "几何用 CAD 的「水」图层，以 OSM 校核" }
+
+bridges:
+  # 兰陵、晋陵、毗陵、延陵都是常州古称；桥头立牌讲典故
+  - { id: br_lanling, name: 兰陵桥, category: bridge, pos: [119.947960, 31.679250], pos_src: plan2022, on: 文源路 }
+  - { id: br_jinling, name: 晋陵桥, category: bridge, pos: [119.949390, 31.679250], pos_src: plan2022, on: 天泽路 }
+  - { id: br_piling,  name: 毗陵桥, category: bridge, pos: [119.951680, 31.679250], pos_src: plan2022, on: 文博路 }
+  - { id: br_yanling, name: 延陵桥, category: bridge, pos: [119.952770, 31.679250], pos_src: plan2022, on: 文汇路 }
+
+utilities:
+  - { id: refuse, name: 垃圾收集房, category: utility, pos: [119.945853, 31.679536], pos_src: cad }
+  - { id: pump, name: 水泵房, category: utility, pos: [119.948000, 31.678002], pos_src: cad }
+  - { id: substation, name: 35KV配电房, category: utility, pos: [119.947964, 31.677802], pos_src: cad }
+  - { id: carwash, name: 洗车场, category: utility, pos: [119.948350, 31.681866], pos_src: cad }
+  - { id: parking, name: 停车场, category: utility, notes: "高德有 10 多处，大多是路边停车：行政楼周边、文源路、文津路、创业大道、信息大道、教学楼东" }
+
+roads:
+  # 校内路（OSM、2022 平面图、高德三方一致）
+  inner: [文枢路, 文源路, 文津路, 文博路, 文汇路, 创业大道, 信息大道, 育英路, 天健东路, 天健西路, 天泽路, 润泽路]
+  # 校外四周（OSM）
+  outer: { south: 鸣新中路, east: 常武中路, north: 香樟大道, west: 银杏路 }

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily database backup for czcit.online
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+Unit=czcit-backup.service
+
+[Install]
+WantedBy=timers.target

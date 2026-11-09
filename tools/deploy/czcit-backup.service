@@ -1,0 +1,12 @@
+[Unit]
+Description=Consistent SQLite backup for czcit.online
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/czcit/backup_database.py
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/czcit/backups

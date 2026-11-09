@@ -1,0 +1,37 @@
+/* Room numbering joins the existing interaction strip; it is visible only inside a student room. */
+#interaction-prompt { position:fixed; left:50%; bottom:max(120px, calc(env(safe-area-inset-bottom) + 120px)); transform:translateX(-50%); display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 28px); width:max-content; z-index:6; }
+#interaction-prompt #prompt { position:static; transform:none; max-width:100%; }
+#dorm-room-action { border-color:#58694d; background:#e4e8c9; }
+#dorm-number-panel { width:min(440px, calc(100vw - 24px)); height:auto; max-height:calc(100dvh - 32px); padding:16px; z-index:10; }
+#dorm-number-panel .book-clip { display:none; }
+#dorm-number-panel .card-head { flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+#dorm-number-panel .card-title { font-size:18px; }
+#dorm-number-panel .sheet-body { padding:16px; min-height:0; }
+.dorm-number-status { color:#79603b; font-size:12px; text-align:center; margin-bottom:12px; }
+.dorm-number-status.is-saved { color:#3e733c; }
+.dorm-number-plate { position:relative; padding:15px 22px 12px; text-align:center; color:#fff7df; background:#365f5c; border:3px solid #24423f; box-shadow:inset 0 0 0 2px #7f9b84,0 3px 0 #d3bf91; }
+.dorm-number-plate::before,.dorm-number-plate::after { content:''; position:absolute; top:10px; width:5px; height:5px; background:#d5c994; box-shadow:0 1px 0 #223f38; }
+.dorm-number-plate::before { left:10px; } .dorm-number-plate::after { right:10px; }
+.dorm-number-kicker,.dorm-number-caption { display:block; font-size:11px; color:#c9dcbe; }
+.dorm-number-digits { display:flex; justify-content:center; gap:5px; margin:8px 0; font:600 46px/1.15 ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; }
+.dorm-number-digits span { width:0.95em; }
+.dorm-number-credit { margin:12px 0; color:#7b6547; font-size:11px; line-height:1.6; text-align:center; overflow-wrap:anywhere; }
+.dorm-number-form { margin-top:18px; }
+.dorm-number-form label { display:block; margin-bottom:8px; font-size:14px; }
+.dorm-number-input-row { display:flex; align-items:center; gap:12px; }
+#dorm-number-input { width:100%; min-width:0; min-height:48px; padding:8px 12px; font:22px/1.3 ui-monospace,Consolas,monospace; letter-spacing:0.16em; background:#fffcf1; border:2px solid #947747; border-radius:3px; }
+#dorm-number-input:focus-visible { outline:3px solid #6b9383; outline-offset:2px; }
+#dorm-number-input[aria-invalid=true] { border-color:#a34730; }
+#dorm-number-input::placeholder { font-family:inherit; font-size:16px; letter-spacing:0; color:#9b8969; }
+.dorm-number-preview { flex:none; width:76px; padding:8px 5px; text-align:center; white-space:nowrap; background:#e1e7d0; color:#365f5c; border:1px solid #94a485; font:18px ui-monospace,monospace; }
+.dorm-number-help { color:#7b6547; font-size:12px; line-height:1.7; margin:10px 0; }
+.dorm-number-validation { min-height:20px; font-size:12px; line-height:1.6; color:#7b6547; margin:6px 0; }
+.dorm-number-validation.is-invalid { color:#9e452b; }
+.dorm-number-actions { display:flex; gap:10px; margin-top:12px; }
+.dorm-number-actions .btn { flex:1; min-height:44px; padding:8px 10px; }
+#dorm-number-panel .dorm-number-primary { background:#3d6961; border-color:#24433e; color:#fff7df; box-shadow:inset 0 0 0 1px #91a98c,inset 0 -3px 0 #2d514b; }
+#dorm-number-panel .dorm-number-primary:disabled { opacity:.55; cursor:not-allowed; }
+.dorm-number-conflict { padding:10px; margin:10px 0; background:#f4e0b3; border-left:3px solid #bb8640; font-size:12px; line-height:1.6; }
+.dorm-number-conflict p { margin:0 0 8px; }
+.dorm-number-error { color:#a34730; font-size:12px; line-height:1.6; }
+@media(max-width:480px) { #dorm-number-panel { padding:12px; } #dorm-number-panel .sheet-body { padding:12px; } #dorm-number-panel .tag { order:3; width:100%; } }

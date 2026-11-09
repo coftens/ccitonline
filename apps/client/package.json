@@ -1,0 +1,22 @@
+{
+  "name": "@cziu/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cziu/shared": "*",
+    "@fontsource/fusion-pixel-12px-proportional-sc": "^5.3.0",
+    "fflate": "0.8.2",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  }
+}

@@ -1,0 +1,883 @@
+{
+ "author": {
+  "uid": "b09jO5uwkw1",
+  "nickname": "中国教育在线",
+  "cert": 0,
+  "avatar": "/avatar/no_img.jpg",
+  "id": 1218281
+ },
+ "product": {
+  "expireDate": null,
+  "likeCount": 347,
+  "pvCount": 104013,
+  "expired": 1,
+  "process": 1,
+  "authorId": 1218281,
+  "authorUid": "b09jO5uwkw1",
+  "status": 1,
+  "property": {
+   "updateDate": 1545704556,
+   "keywords": "",
+   "channel": {
+    "name": "高校",
+    "id": 30
+   },
+   "name": "常州信息职业技术学院",
+   "remark": "",
+   "pid": "f31jvghfOy2",
+   "id": 7764152,
+   "type": 1,
+   "thumbUrl": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721985/imgs/thumb.jpg",
+   "templateId": 1,
+   "selected": 0,
+   "createDate": 1540804804
+  },
+  "config": {
+   "qr": "/b09jO5uwkw1/2/d07fb6a60a46171c2e7c7f6b93bdd129.png",
+   "switch": {
+    "showAuth": 1,
+    "enableGyro": 0,
+    "enableComment": 1,
+    "showGyro": 1,
+    "showPv": 1,
+    "enableLittleplanet": 1,
+    "showComment": 1,
+    "showResolution": 1,
+    "showSceneName": 1,
+    "enableLike": 1,
+    "enableLocation": 1,
+    "showMenu": 1,
+    "enablePassword": 0,
+    "enableShare": 1,
+    "enableViewchange": 0,
+    "enableVr": 1
+   },
+   "scenes": [
+    {
+     "voice": {},
+     "panoId": 13721998,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "4.252000000000001",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721993",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆正面（地面）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-83.164",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484312_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-28.953",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721994",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆正面（天空）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-82.992",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484312_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd11_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "正门",
+     "keyPoint": [],
+     "id": 20484312,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 69
+    },
+    {
+     "voice": {},
+     "panoId": 13721993,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-41.166",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721994",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆正面（天空）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-38.416",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484307_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd11_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "图书馆正面（地面）",
+     "keyPoint": [],
+     "id": 20484307,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 67
+    },
+    {
+     "voice": {},
+     "panoId": 13721994,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "16.102",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721985",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "ICT行业创新基地",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "1.064",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484308_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "图书馆正面（天空）",
+     "keyPoint": [],
+     "id": 20484308,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 67
+    },
+    {
+     "voice": {},
+     "panoId": 13721985,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "18.193",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721995",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "新松机器人实训场地",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-27.457",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484299_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "ICT行业创新基地",
+     "keyPoint": [],
+     "id": 20484299,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 67
+    },
+    {
+     "voice": {},
+     "panoId": 13721995,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "22.756",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721986",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "餐厅A",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "11.576",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484309_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "新松机器人实训场地",
+     "keyPoint": [],
+     "id": 20484309,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 70
+    },
+    {
+     "voice": {},
+     "panoId": 13721986,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "19.365",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721987",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "餐厅B",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-84.168",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484300_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "餐厅A",
+     "keyPoint": [],
+     "id": 20484300,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 65
+    },
+    {
+     "voice": {},
+     "panoId": 13721987,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "9.144",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721988",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "餐厅C",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-75.609",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484301_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "餐厅B",
+     "keyPoint": [],
+     "id": 20484301,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 66
+    },
+    {
+     "voice": {},
+     "panoId": 13721988,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "23.69",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721989",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "健身房",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "54.667",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484302_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "餐厅C",
+     "keyPoint": [],
+     "id": 20484302,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 71
+    },
+    {
+     "voice": {},
+     "panoId": 13721989,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "15.102",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721990",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "乒乓房",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "1.142",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484303_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "健身房",
+     "keyPoint": [],
+     "id": 20484303,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 71
+    },
+    {
+     "voice": {},
+     "panoId": 13721990,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "19.727",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721997",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "羽毛球馆",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-20.083",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484304_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "乒乓房",
+     "keyPoint": [],
+     "id": 20484304,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 74
+    },
+    {
+     "voice": {},
+     "panoId": 13721997,
+     "hotspot": [],
+     "sound": {},
+     "subtitle": {},
+     "name": "羽毛球馆",
+     "keyPoint": [],
+     "id": 20484311,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 72
+    },
+    {
+     "voice": {},
+     "panoId": 14637542,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "20.828",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "14637543",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "宿舍B",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-147.495",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_22242297_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "宿舍A",
+     "keyPoint": [],
+     "id": 22242297,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 85
+    },
+    {
+     "voice": {},
+     "panoId": 14637543,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "23.461",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721991",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆背面（地面）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-20.145",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_22242298_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "宿舍B",
+     "keyPoint": [],
+     "id": 22242298,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 89
+    },
+    {
+     "voice": {},
+     "panoId": 13721991,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-29.422",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721992",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆背面（天空）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "23.976",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484305_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd11_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "图书馆背面（地面）",
+     "keyPoint": [],
+     "id": 20484305,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 72
+    },
+    {
+     "voice": {},
+     "panoId": 13721992,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-23.817",
+       "frameNumber": "1",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "13721994",
+        "effect": "0"
+       },
+       "vectorIcon": {},
+       "title": "图书馆正面（天空）",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "3",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-1.538",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_20484306_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd11_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {},
+     "subtitle": {},
+     "name": "图书馆背面（天空）",
+     "keyPoint": [],
+     "id": 20484306,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 0
+      },
+      "pc": {
+       "image": "",
+       "enabled": 0
+      }
+     },
+     "cdn": 68
+    }
+   ],
+   "category": {
+    "groups": [
+     {
+      "scenes": [
+       {
+        "panoId": 13721998,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721998/imgs/thumb.jpg",
+        "name": "正门",
+        "id": 20484312
+       },
+       {
+        "panoId": 13721993,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721993/imgs/thumb.jpg",
+        "name": "图书馆正面（地面）",
+        "id": 20484307
+       },
+       {
+        "panoId": 13721994,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721994/imgs/thumb.jpg",
+        "name": "图书馆正面（天空）",
+        "id": 20484308
+       },
+       {
+        "panoId": 13721985,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721985/imgs/thumb.jpg",
+        "name": "ICT行业创新基地",
+        "id": 20484299
+       },
+       {
+        "panoId": 13721995,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721995/imgs/thumb.jpg",
+        "name": "新松机器人实训场地",
+        "id": 20484309
+       },
+       {
+        "panoId": 13721986,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721986/imgs/thumb.jpg",
+        "name": "餐厅A",
+        "id": 20484300
+       },
+       {
+        "panoId": 13721987,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721987/imgs/thumb.jpg",
+        "name": "餐厅B",
+        "id": 20484301
+       },
+       {
+        "panoId": 13721988,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721988/imgs/thumb.jpg",
+        "name": "餐厅C",
+        "id": 20484302
+       },
+       {
+        "panoId": 13721989,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721989/imgs/thumb.jpg",
+        "name": "健身房",
+        "id": 20484303
+       },
+       {
+        "panoId": 13721990,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721990/imgs/thumb.jpg",
+        "name": "乒乓房",
+        "id": 20484304
+       },
+       {
+        "panoId": 13721997,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721997/imgs/thumb.jpg",
+        "name": "羽毛球馆",
+        "id": 20484311
+       },
+       {
+        "panoId": 14637542,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/14637542/imgs/thumb.jpg",
+        "name": "宿舍A",
+        "id": 22242297
+       },
+       {
+        "panoId": 14637543,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/14637543/imgs/thumb.jpg",
+        "name": "宿舍B",
+        "id": 22242298
+       },
+       {
+        "panoId": 13721991,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721991/imgs/thumb.jpg",
+        "name": "图书馆背面（地面）",
+        "id": 20484305
+       },
+       {
+        "panoId": 13721992,
+        "showThumb": "1",
+        "thumb": "/resource/prod/a343a30ds2x/b09jO5uwkw1/13721992/imgs/thumb.jpg",
+        "name": "图书馆背面（天空）",
+        "id": 20484306
+       }
+      ],
+      "title": "场景选择"
+     }
+    ],
+    "groupName": "",
+    "iconUrl": "/category/system/90/piclist.png",
+    "showThumb": "1",
+    "iconType": 1
+   },
+   "logo": {},
+   "link": []
+  }
+ }
+}

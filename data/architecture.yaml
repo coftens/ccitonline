@@ -1,0 +1,154 @@
+# Building heights and looks for the extruded pixel-art buildings (art direction, not survey data).
+# Sources: CAD floor tags (dorms 7F, 二食堂 3–4F, shops 2F), 720yun panoramas (docs/ref/720), plan 2022.
+# Everything else is an estimate — the bar is "looks right", not "measured".
+#
+# floors × floor_h = wall height in metres; the client draws heights × HEIGHT_SCALE (oblique 3/4 view).
+# style picks the facade painter in apps/client/src/art/buildings.ts.
+# parts: taller/lower zones inside one footprint. circle: [lon, lat, r_m] | rect: [[lon, lat], [lon, lat]]
+#        | circle_m: [x, y, r] | rect_m: [[x0, y0], [x1, y1]] in world metres (x east, y south from the NW corner).
+# wings_m: precise base-wing polygons for the drawn outline; round parts are joined to these instead of a coarse traced drum.
+# roof: flat (default, parapet + rooftop plant) | hip (four slopes, metal seams) | shed_e / shed_w (one slope falling
+#       east / west) | garden (planted flat roof); pitch = rise per metre of run. Parts may set their own roof.
+# canopy: the traced outline becomes a free-standing roof slab at height_m on columns; the walls stand inset_m inside
+#       it and the ring between becomes paving you can walk on (行政楼). roof: true = it is the building's own roof
+#       running out over the columns (drawn as roof, height = the wall top); sides: W|E|N|S = only walls facing
+#       there stand back (教学楼西侧); granite: granite columns.
+
+defaults:            # by category when an id has no entry
+  admin:   { floors: 5, floor_h: 4.2, style: glass }
+  library: { floors: 6, floor_h: 4.2, style: library }
+  teach:   { floors: 5, floor_h: 3.9, style: teach }
+  lab:     { floors: 6, floor_h: 4.0, style: lab }
+  dining:  { floors: 3, floor_h: 5.0, style: dining }
+  dorm:    { floors: 7, floor_h: 3.3, style: dorm }
+  shop:    { floors: 2, floor_h: 4.0, style: shop }
+  service: { floors: 2, floor_h: 3.8, style: service }
+  sport:   { floors: 4, floor_h: 5.5, style: sport }
+  utility: { floors: 1, floor_h: 4.0, style: service }
+  unknown: { floors: 3, floor_h: 3.8, style: service }
+  outer:   { floors: 6, floor_h: 3.0, style: outer }
+
+buildings:
+  admin:                                                             # 文枢楼 (720: 行政楼; satellite: dark slab, oval opening)
+    floors: 4
+    floor_h: 4.4
+    style: admin
+    roof: garden
+    canopy: { height_m: 23, inset_m: 7, col_inset_m: 2.2, col_every_m: 11, paving: tile }
+    doors:                                                           # 实拍 行政楼东侧: a grand stair up to the doors under the roof
+      - { at: [441, 216], name: 东门, w: 8, main: true, grand: admin_east }
+      - { at: [379, 215], side: W, name: 西门, w: 5 }                  # 实拍 行政楼西侧: central entrance
+  library:                                                           # wings 6F; glass rotunda 8F (720: 图书馆南门/背面)
+    floors: 6
+    floor_h: 4.2
+    style: library
+    parts: [{ circle_m: [551.0, 424.7, 22.3], floors: 8, style: rotunda }]   # the footprint's central bulge
+    # 两翼沿原长边延伸到圆筒内部；旧 OSM 圆弧偏东，不能再和精确圆直接叠加。
+    wings_m:
+      - [[482.25, 402.75], [540, 413.2], [540, 443.602], [477.25, 431.25]]
+      - [[560, 413.375], [629.75, 401.75], [634.25, 430.25], [560, 443.958]]
+    doors:                                                           # two grand entrances (photos: 图书馆南门 / 北广场)
+      - { at: [551, 401.6], n: [0, -1], name: 北门, w: 10, grand: lib_north, main: true }   # 实拍: the stone entrance box sits on the drum axis
+      - { at: [551, 447.4], name: 南门, w: 9, grand: lib_south, r: 22.3 }
+      - { at: [633, 427], side: E, name: 东门, w: 3.5 }                # 平面图 #13
+  # 教学楼：门按用户在 2022 平面图上标的（#14–#24）——西侧沿文博路一排统一的紫红门头，每翼东端一个门
+  jieti:          { floors: 2, floor_h: 5.0, style: teach, doors: [{ at: [690, 192], side: SW, main: true }] }        # #19
+  wenbo:          { floors: 5, floor_h: 3.9, style: teach, doors: [] }  # 连廊；原「文博楼西门」应是 C 座轴线上的西门
+  jxl_a:                                                             # #18 #20; the whole complex is this one footprint
+    # 2026-11-04 实拍 + 用户红框：西门在每翼走廊最西端，东门在东端凹口正中。
+    # axis 从翼楼内部沿走廊轴线射向外墙，避免把旧示意点吸附到墙角或穿堂口。
+    doors: [{ at: [752.445, 192.589], axis: [-0.927184, 0.374607], name: 西门, main: true },
+            { at: [752.445, 192.589], axis: [0.927184, -0.374607], name: 东门 }]
+    # 用户 11-03 + 实拍 教学楼D幢门头: 西侧的柱子是撑屋檐的——屋顶伸到柱列，墙退在外廊后面，底层是能走的柱廊
+    # 第六批：2F 起柱列位置是贯穿 A–E 和阶梯教室的外廊（楼板 + 栏杆），画成楼面；E 座西南角整块底层架空（open_m），
+    # 中间一个圆楼梯间（core_add_m），外端弧形阳台
+    canopy: { height_m: 19.5, roof: true, granite: true, sides: W, inset_m: 2.6, col_inset_m: 0.35, col_every_m: 8, paving: plaza,
+              open_m: [[[705.25, 395.25], [694.75, 406.25], [707.25, 411.75], [713.75, 401.25]]], core_add_m: [[704.6, 404.6, 2.8]] }
+    parts:                                                           # 实拍 教学楼西侧: a white penthouse on the spine at each wing
+      - { rect_m: [[713, 200], [727, 214]], floors: 6, style: tower_white }
+      - { rect_m: [[725, 243], [735, 256]], floors: 6, style: tower_white }
+      - { rect_m: [[729.5, 288], [741, 304]], floors: 6, style: tower_white }
+      - { rect_m: [[724.5, 334], [736, 348]], floors: 6, style: tower_white }
+      - { rect_m: [[713, 378], [731, 392]], floors: 6, style: tower_white }
+  jxl_b: { doors: [{ at: [769.414, 243.941], axis: [-0.992546, 0.121869], name: 西门, main: true },
+                   { at: [769.414, 243.941], axis: [0.992546, -0.121869], name: 东门 }] }
+  jxl_c: { doors: [{ at: [774.580, 298.199], axis: [-0.999848, -0.017452], name: 西门, main: true },
+                   { at: [774.580, 298.199], axis: [0.999848, 0.017452], name: 东门 }] }
+  jxl_d: { doors: [{ at: [768.426, 354.076], axis: [-0.965926, -0.258819], name: 西门, main: true },
+                   { at: [768.426, 354.076], axis: [0.965926, 0.258819], name: 东门 }] }
+  jxl_e: { doors: [{ at: [751.927, 405.771], axis: [-0.891007, -0.453990], name: 西门, main: true },
+                   { at: [751.927, 405.771], axis: [0.891007, 0.453990], name: 东门 }] }
+  # 实训楼（文道楼）A/B/C：西面各一个门，东端圆角处一个门（实拍 实训楼北侧：圆角下扇形台阶），C 座南面一个
+  sx_a: { doors: [{ at: [348, 332], side: W, main: true }, { at: [455, 300], side: E }] }        # #4 #10（西门挪到用户 11-03 画的小路尽头）
+  sx_b: { doors: [{ at: [348, 381], side: W, w: 5, main: true }, { at: [452, 352], side: E }] }  # #5 #9（同上）
+  sx_c: { doors: [{ at: [348, 418], side: W, main: true }, { at: [381, 425], side: S }, { at: [448, 404], side: E }] }   # #6 #7 #8
+  gyhlw:                                                             # 北侧白楼 11F（用户确认）+ 云制造实训中心 (blue roof)
+    floors: 11
+    floor_h: 4.2
+    style: industry
+    parts: [{ rect_m: [[135, 254], [194.5, 321]], floors: 3, style: hall }]
+    doors:                                                           # 平面图 #1 #2 #3; the road east of it leads to #2
+      - { at: [214.5, 229], side: N, w: 4 }                            # 东电梯井东侧的首层入口厅
+      - { at: [212, 254], side: S, w: 5, main: true }
+      - { at: [134.5, 241], side: W, w: 3.5 }
+  wuming:                                                            # 无名楼 group: 10F slab on 文津路, 6F / 4F blocks, curved glass lobby SE
+    floors: 3
+    floor_h: 4.2
+    style: dark_glass
+    parts:
+      - { rect_m: [[199, 297], [290, 321]], floors: 10, style: slab_white }   # 实拍 工业互联网大楼东南侧
+      - { rect_m: [[238, 229], [262, 297]], floors: 6, style: industry }
+      - { rect_m: [[262, 229], [318, 262]], floors: 4, style: industry }
+  canteen1:                                                          # 天润楼 (实拍): white ring bands round the drum, glass ground floor
+    floors: 3
+    floor_h: 5.0
+    style: canteen_round
+    parts: [{ rect_m: [[650, 521], [672, 574]], floors: 6, style: tower_white }]   # tall white block east
+    doors:                                                           # 平面图 #36 #37
+      - { at: [601, 547], name: 西门, w: 6, main: true, grand: canteen1_west, r: 27 }
+      - { at: [646.5, 574], n: [0, 1], name: 南门, w: 4, grand: canteen1_stair }   # 实拍 一食堂东南侧: between the drum and the tall block
+  canteen2:                                                          # 实拍「二食堂东侧」: glass front, wood portal, glass canopy
+    floors: 3
+    floor_h: 5.0
+    style: dining
+    doors:                                                           # 平面图 #32 #33
+      - { at: [525, 530], name: 东门, w: 5, main: true, grand: canteen2_east }
+      - { at: [497, 557], side: S, w: 3.5 }
+  dorm_intl:      { floors: 5, floor_h: 3.3, style: dorm }
+  # 宿舍：门按平面图 #29–#31 #34 #35 #38–#45 与青教公寓两处（实拍 统一宿舍楼门口：蓝框玻璃门）
+  dorm_qingjiao:  { floors: 6, floor_h: 3.3, style: dorm, doors: [{ at: [285, 588], side: N, w: 5, main: true }, { at: [309, 652], side: S, w: 7 }] }
+  dorm_12: { doors: [{ at: [408, 548], side: S, w: 5 }] }
+  dorm_11: { doors: [{ at: [404, 553], side: N, w: 5 }] }
+  dorm_10: { doors: [{ at: [405, 590], side: N, w: 5 }] }
+  dorm_9:  { doors: [{ at: [502, 587], side: S, w: 5 }] }
+  dorm_8:  { doors: [{ at: [507, 608], side: N, w: 5 }] }
+  dorm_6:  { doors: [{ at: [728, 541], side: S, w: 5 }] }
+  dorm_5:  { doors: [{ at: [727, 568], side: N, w: 5 }] }
+  dorm_4:  { doors: [{ at: [697, 611], side: N, w: 5 }] }
+  dorm_3:  { doors: [{ at: [808, 548], side: S, w: 5 }] }
+  dorm_2:  { doors: [{ at: [816, 555], side: N, w: 5 }] }
+  dorm_1:  { doors: [{ at: [811, 600], side: N, w: 5 }] }
+  aux_west:       { floors: 2, floor_h: 4.0, style: shop, doors: [{ at: [372, 551], side: E, main: true }] }                       # 超市 #28
+  aux_east:       { floors: 2, floor_h: 4.0, style: service, doors: [{ at: [851, 551], side: W, main: true }, { at: [849, 593], side: W }] }   # 医务室 #42 / 超市 #45
+  chuangye:       { floors: 2, floor_h: 4.0, style: shop }
+  south_shops:    { floors: 2, floor_h: 4.0, style: shop }
+  gym:                                                               # 天健楼: pale blue hip roof over the hall, curved glass podium east (720: 体育馆)
+    floors: 3                                                        # 实拍 体育馆东侧: the white front rises above the ring canopy
+    floor_h: 4.6
+    style: podium
+    parts:
+      - { rect_m: [[266, 524], [339.5, 580]], floors: 4, style: sport, roof: hip }
+      - { rect_m: [[339.5, 549], [350, 566]], floors: 6, style: tower_green }    # 实拍: green glass stair tower SE of the entrance
+    pitch: 0.3
+    doors:                                                           # 平面图 #25 #26 #27
+      - { at: [348, 542.5], n: [1, 0], name: 东门, w: 7, main: true, grand: gym_east, r: 7 }     # 实拍: ring canopy between the curved corner and the green tower (11-03: on the facade's most convex stretch)
+      - { at: [267, 539], side: W, w: 4 }
+      - { at: [267, 560], side: W, w: 4 }
+
+  stand:                                                             # 主席台 west of the track: seat tiers rising west, roofed back
+    floors: 1
+    floor_h: 3
+    style: stand
+    roof: shed_e
+    pitch: 0.45
+    parts: [{ rect_m: [[147.3, 521], [151.8, 581]], floors: 3, style: stand_roof }]

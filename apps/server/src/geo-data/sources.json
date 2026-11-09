@@ -1,0 +1,25 @@
+{
+  "commit": "6a276cc7c4f9f2d7ff1d8ace14b91af59752f943",
+  "files": [
+    {
+      "source": "https://raw.githubusercontent.com/lionsoul2014/ip2region/6a276cc7c4f9f2d7ff1d8ace14b91af59752f943/data/ip2region_v4.xdb",
+      "file": "ip2region_v4.xdb",
+      "sha256": "46249ad1b33bcaa4cc37475b93746cec2b00acffc3316cc4f56167ac821ea2ad"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/lionsoul2014/ip2region/6a276cc7c4f9f2d7ff1d8ace14b91af59752f943/data/ip2region_v6.xdb",
+      "file": "ip2region_v6.xdb",
+      "sha256": "939f6b46bd2b8bec3cf7c5ceb8ba782266ae9b1f35b5ba7916700dec0b7506ed"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/lionsoul2014/ip2region/6a276cc7c4f9f2d7ff1d8ace14b91af59752f943/LICENSE.md",
+      "file": "LICENSE.md",
+      "sha256": "fe01f2f8fcaafac539154e6aa80b0b7f8af54e01dc4d52322f72971991c6280e"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/lionsoul2014/ip2region/6a276cc7c4f9f2d7ff1d8ace14b91af59752f943/data/README_zh.md",
+      "file": "README_zh.md",
+      "sha256": "73f3ee5c8f6b8519c88d749bd495412255b3761a268e581a6e4a4005553cbf22"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "pixel-cziu",
+  "private": true,
+  "description": "像素常信：常州信息职业技术大学像素校园多人在线开放世界",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @cziu/client",
+    "build": "npm run build -w @cziu/client",
+    "typecheck": "npm run typecheck -w @cziu/client",
+    "mapgen:dwg": "node tools/mapgen/dwg_parse.mjs \"信息学院平面图（CAD）/信息学院平面图.dwg\" data/build/cad_db.json && python tools/mapgen/cad_flatten.py data/build/cad_db.json data/build/cad_segs.json",
+    "mapgen": "python tools/mapgen/build_world.py"
+  },
+  "devDependencies": {
+    "@mlightcad/libredwg-web": "0.8.3"
+  }
+}

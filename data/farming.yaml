@@ -1,0 +1,829 @@
+# 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
+version: 26
+site:
+  id: campus_farm
+  name: 校园实践园
+  source: user_screenshot_20261106
+  # 世界米坐标：北侧现有栏杆以南、西侧道路内缘以东，避开三侧道路。
+  boundary_m: [[126, 108], [318, 108], [318, 212], [126, 212]]
+  label_m: [224, 164]
+  entry_m: [231, 212]
+  scope: 工业互联网大楼与无名楼北侧的整块空地
+  ownership_design: 每个账号独立农田实例；拜访有关系的玩家时进入其农田
+  land_layout_design: 连续可耕地从开始开放；不按田块购买，不以累计种植格数解锁土地
+  progression_design: 农具蓄力范围、灌溉与加工设备、小型农机逐步升级
+  services:
+    source: packages/shared/src/farmWorks.ts
+    placement: 用户新图指定的北门西侧、行政楼北侧沿路空地，四店朝南，完全移出耕地区域
+    street_bounds_m: [[342, 112], [535, 131]]
+    buildings: [farm_forge, farm_seeds, farm_machines, farm_kitchen]
+    status: seed_tool_processing_irrigation_machine_services_live_locally
+  status: personal_farming_independent_greenhouse_live_locally_not_deployed
+  implemented_crops: [cabbage, tomato, wheat, potato, radish, corn, strawberry, pumpkin, bluejazz, poppy, fairyrose, kale, greenbean, rice, beet, cauliflower, melon, grape, hops, sunflower, parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam, coffee, sweetgemberry, ancientfruit, carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit]
+  crop_catalogue_counts: {total: 46, non_flower_processing_ingredients: 40, food_ingredients: 34, flowers: 6}
+  crop_count_definition: 非花40为旧兼容口径，含咖啡种料甜莓特殊果纤维材料和Qi，不是全部可加工食品；34普通鲜品资格还需当季等级温室筛选，六花另计；15wild不重复核心，八果树四育林树和茶独立
+  original_field_crop_target: 46
+  remaining_original_crops: []
+  unified_plant_count: 61
+  implemented_seed_group_count: 6
+  wild_plant_outcome_count: 15
+  new_forage_item_base_count: 14
+  total_recipes_including_hand_flour: 44
+  exact_machine_recipe_count: 189
+  facility_kind_count: 12
+  exact_smelting_recipe_count: 5
+  alternative_equipment_route_count: 4
+  unique_item_count: 673
+  upper_decoration_kind_count: 7
+  flooring_kind_count: 3
+  scarecrow_hat_kind_count: 2
+  decoration_recipe_count: 12
+  decoration_catalogue_definition: 布置7上层3地面2帽独立于原12设施与189作物加工；帽不增加10款稻草人目录，通用门随邻材变图但只有1物品
+  resource_recipe_count_definition: 三种资源设施采用专门单批状态，不计入189条普通作物加工配方；四条可选设备材料路线和五条熔炼分别统计
+  dry_fruit_kind_count: 25
+  dry_mushroom_kind_count: 1
+  dry_ingredient_kind_count: 26
+  allowed_potted_plant_count: 60
+  implemented_soil_fertilizer_count: 9
+  implemented_tree_fertilizer_count: 1
+  implemented_wood_trees: [oak, maple, pine, mahogany]
+  scarecrow_appearance_count: 10
+  scarecrow_new_item_count: 9
+  crop_catalogue_source: packages/shared/src/farmCrops.ts
+  batch_record_policy: 旧批次目录remaining和测试计数保留历史口径，不覆盖当前第26版；46核心为36原生加既有水稻及9明确组合，非46完整原图；61含15wild，八果树五巨型主体与硬木石英电池能源子集本地完成，果树特殊树完整机制及42ID其他项/G09/fullUI仍保留
+  calendar: 北京时间每日06点为农事日边界、7现实日每季、需水作物缺水停长、跨不适生季节枯萎；生态沟限定范围稻谷自然湿润
+  implemented_loop: 私有连续农田、六类开荒、四农具五档升级、10级农耕、46核心及15独立野生、六混合野生种源、三棚架与16核心留株再生、五巨型三击守恒、纤维免浇无伪湿及4至7材料稳定掉落、芋头三格沟水98分钟、仙人掌温室生境、咖啡精确品质、甜莓古代永久种源、Qi一次9豆常驻交30果一次盆肥奖且不删资源、九种材料交换和纤维批量合成、44料理、独立茶及60合法盆栽、关系拜访限额及特殊主人份额、当季种源门槛采购与八树果园采购、喷灌附件十外观稻草人和888守田、小农机精确源耗尽停、按屏宽快捷栏与背包排序、P07真实库存及设备样本、私人四树及公共树液挂件、硬木石英精炼电池能源与四条设备材料路线、四材薄栏单双门三地面两灯自由布置、外星两帽真实换返、全owner容量与P07园内布置
+  production: 36和70格保物箱、189精确机器配方、咖啡5同品质冲煮与学识增益、25水果加1普通蘑菇共26种5同品质干燥、Qi仅普通但可制种酱饮干、fiber仅旧farm_fiber不入食物机、六种源和四野整组配种及指定制种、三油料和36格定向单批料斗、双36仓磨坊米糖、44料理复用19成品及分享、八果树鲜食果品、九土肥树肥及原三木产物、桃花心木可再生硬木、五条熔炼与三资源设施单批生产、野蜜加六花蜜且野生不供蜜、公共个人6台园艺树液与失效回收
+  bee_house: 蓝爵花虞美人玫瑰仙子向日葵郁金香夏季亮片六种成熟未摘地花或盆花供蜜；五格曼哈顿范围，收取时按最近距离及稳定来源ID确定；非冬室外每30分钟1蜜，离线单批，冬暂停、室内不产；盆花成熟随时间刷新，先摘花后收蜜重新判源
+  orchard:
+    status: locally_implemented_browser_validated_not_deployed
+    source: packages/shared/src/farmOrchard.ts
+    implemented_trees: [apricot, cherry, orange, peach, apple, pomegranate, banana, mango]
+    seasons: 春杏樱桃、夏橙桃香蕉芒果、秋苹果石榴；温室全年结果
+    acquisition: 原六树2级金币购苗保持；香蕉芒果4级材料加60币交换，通用tree-buy不能绕过；树苗直接点未开垦空地
+    growth: 不需浇水施肥，累计6现实小时有效成长；幼树周围8格有作物、杂物或设备时暂停，清除后继续
+    spacing: 两树中心在横轴或纵轴至少相隔3格，生长空区不重叠；成熟后邻格可用
+    fruiting: 成熟后当季每1现实小时结果1颗，最多积3颗；非当季保留已有果实，采收后重新计时，无额外离线积压
+    quality: 成熟后每28现实日提升一级，最高铱星
+    ownership: 仅主人采果和移栽，访客只查看；不开放偷树果
+    transplant: 先收完果实，再经树旁浮层确认移回1株普通树苗；重种清零成长和树龄，不返木材
+    uses: 八树普通星级果可食酱饮干及料理分享，沿现有orchardId真实来源动态采购；种子机禁果制苗；品质苗返还整树保龄移栽雷击等完整机制仍未做，旧六树验证与本批两树证据分列
+    max_trees_per_owner: 64
+    greenhouse_row_range: [0, 9]
+    greenhouse_columns: [98, 113]
+    greenhouse_layout_capacity: 两侧最多各4棵、合计8棵；保留120格耕地、木边设备位、水槽与出入口
+    validation: 果树数据库25组、真实WebSocket9组、旧回归79组及客户端服务端类型检查和生产构建通过；桌面种植采收加工移栽、温室八树通行、390与320触摸布局和移动中操作通过；未做实体手机与留存验收
+  greenhouse:
+    acquisition: 领取农具后在本人旧址现场修复；取消100校园币和农耕4级门槛
+    document: docs/温室废墟修复-20261107.md
+    exterior: 完整原素材房屋，不掀顶；南门进入独立室内
+    exterior_cells: [84, 42, 7, 6]
+    door_m: [303, 207]
+    planting_cells: [12, 10]
+    interior_floor_cells: [18, 16]
+    rules: 全年种植、肥料跨季保留、无雨水与鸟害、木边喷灌、北墙水槽、南门返回
+    migration: 仅历史greenhouse_owned为1且greenhouse_version为0的旧棚继续事务迁入独立室内；未建旧址不自动搬迁或删物
+    restoration:
+      source: packages/shared/src/farmRestoration.ts
+      status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+      phases: [site, clearing, frame, fixtures, complete]
+      wood_total: 40
+      stone_total: 30
+      coin_cost: 0
+      minimum_farming_level: 0
+      tool_requirement: 已领取基础农具；两处藤蔓用镰刀、两处废木用斧头，各2击
+      hits_per_node: 2
+      clear_cooldown_ms: 520
+      reach_m: 5
+      bench_m: [303, 208.5]
+      reserved_visual_cells: [84, 38, 7, 11]
+      solid_cells: [84, 42, 7, 6]
+      fresh_accounts: 领取农具时先reserved保留完整投影再生成杂物，显示可清理废墟
+      legacy_unbuilt: 全部site且reserved为false，不自动加墙或画废墟；旧作物、空耕地、杂物、设备、设施及果树邻格先自行收获还原移开，再主动整理；有人站建筑实体内则拒绝
+      legacy_built: 直接complete且不重扣材料；原账号保留reserved为false，不封北投影旧田地，原房屋实体仍碰撞；新修复账号保留自身reserved为true
+      stages: 清理4节点后frame可分次投料，40木30石齐后fixtures固定骨架，供货资格满足则现场安装立即complete，无现实等待
+      contribution: 选木或石点工位只交对应材料；浮层投入现有材料才交两种，均按欠数和库存较小值同事务扣存；不返废料，不多扣余量
+      delivery_requirement: 本人farm_orders至少1张status为done，历史食堂采购也计入；未交单、取消单和普通跑腿不冒充资格
+      installation: 无额外币价或配方，铁锭手持仅视觉表达不要求实物，立即开启原120格独立温室
+      authority: 仅主人可清理交料安装，访客看状态；进度和520ms命中时间持久化，请求去重和失败回滚；旧greenhouse-build明确拒绝绕过
+      art: 原houses..png废墟裁160,0,112,160和完整房屋160,160,112,160；原部件重组清理及骨架，门前工位低栏只裁绘制不改碰撞和占地
+      ui: 旧木框纸色浮层与立体按钮，场景直接工具清理和选材料投放；普通农具预览排除reserved区，hold仍可移动，成功修复反馈由服务端确认
+      db_report: output/farming-restoration-20261107/restoration-db-report.json
+      regression_report: output/farming-restoration-20261107/server-regression-report.json
+      ws_report: output/farming-greenhouse-repair-20261107/restoration-ws-report.json
+      art_report: output/farming-greenhouse-repair-20261107/art-layer-verification.json
+      browser_report: output/farming-greenhouse-repair-20261107/browser-validation.json
+      validation: 新DB28组、相关DB187组、独立WS12组通过；账号18零级清4节点无资源掉落，7木3石交后reload保留，390木直投40和3不串扣，320石直投40和30无供货时安装禁用；自然成熟样田6白菜交4剩2币35至51获资格，0级安装币51不变，立即进120格并锄浇40至39、水槽E补39至40
+      build: 最终182模块构建再次通过，包含门口和水槽底部提示隐藏；实服已拥有温室且在独立室内、修复牌和底部提示均隐藏
+      mobile_layout: 390和320触摸模拟均无横向溢出，280px木框修复浮层可操作；非实体手机验收
+      limits: 40木30石来源为隔离注入只验证投入守恒，不证明采集耗时；样田和订单为实际自然成长操作，触摸为模拟，未部署；3个早期失败测试目录清理被blocked_by_policy拒绝而保留，具体路径见专题
+  d1_campus_uses:
+    status: locally_implemented_browser_validated_build_passed_not_deployed
+    document: docs/果品采购与丰收分享-20261107.md
+    orchard_procurement:
+      source: apps/server/src/farming.ts
+      offers: 保留原三张采购及花蜂轮换，符合来源条件时额外最多1张可选果园单
+      sources: 本人当季成熟树或温室成熟树、背包实际鲜果或对应成品；幼树、别人的树、未领取成品与箱内库存不作来源
+      products: 鲜果最多3份、果酱和无酒精果饮最多2份；缺对应已放置机器时只用已有成品库存，不凭等级生成无来源需求
+      rewards: 鲜果1或2或3份基础6或11或16币，果酱每份10币、果饮每份12币，声望2；鲜果按实际品质沿用加价
+      limits: 与原采购和跑腿共用最多同时3个委托及每日3次奖励；同日果园单身份固定，接单快照跨日跨季保留
+      rotation: 北京时间自然日轮换树种与可供形态、第一第二食堂采购台，不改农事日06点边界
+    harvest_sharing:
+      source: packages/shared/src/farmSharing.ts
+      stations:
+        - id: garden
+          name: 实践园东侧丰收摊
+          position_m: [340, 210]
+          placement: 东侧草坪，原石路y216保持空出
+        - id: canteen1
+          name: 第一食堂丰收摊
+          position_m: [620, 588]
+          placement: 绿化带，原广场y584及人行道y590和y591不被新增摊位占用
+      slots_per_station_per_public_line: 4
+      slot_offsets_x_m: [-3, -1, 1, 3]
+      max_active_baskets_per_account: 1
+      max_same_item_portions_per_basket: 12
+      reach_m: 4
+      expiry_hours: 2
+      allowed_items: 共享白名单中的自种树果各品质和农耕可食用料理、果酱、腌菜、果饮；排除店售食物、种苗、花、未加工蔬菜和材料
+      stock_rules: 发布同事务真扣背包；同线他人每账号每篮仅领1份并保留原ID品质；主人不能自领，可近桌收回余量；领空释放槽位
+      audience: 所有同学或已有关系同学；关系撤销立即拒绝；私线和室内不可操作
+      refunds: 到期未领取按原ID退回，离线及重启不重复退；关闭旧篮的请求不能领同槽新篮
+      rewards: 不授校园币、声望、农耕经验或额外积分
+      sync: 每公共line独立；主人换线仍保留本人篮位置和余量，领取和退款向相关账号刷新
+      interaction: 点别人的有效篮子直接领取；发布及收回用桌旁非模态浮层，移动关闭，公共校园快捷栏保持隐藏
+      ui: 延用panel木框纸色variables和btn立体按钮，像素字12px正文和24px标题；390及320宽无横向溢出
+      art: 重组原采购台木架、布檐、挂牌、周转果箱和篮筐，使用真实食物品质图；先避道路再定坐标，不靠提高depth掩盖挡路
+    validation: 分享DB26组、果园采购DB20组、最终真实WS14组及地图几何通过，花蜂回归23组通过；隔离账号14和15双浏览器完成品质分享、重复领取、收回、关系权限、跨线余量及加速过期退款，320真实触摸果酱发布收回守恒；真实UI第二食堂苹果果饮交单2份扣至0、35币增至59币、当日1次共3次；390及320确认按钮完整可见；最终生产构建177模块通过
+    validation_limits: 食物和过期时间为隔离测试准备，未部署；garden原石路y216从334实走至345.8905，canteen的y590从614实走至626.07248，y591末端既有路灯保留；订单北京时间2026-11-08与开发机本地2026-11-07分别记录；未证明实体手机、正常经济、留存或线上压力
+    remaining: 棚架已由B3先实现四季豆一种，定向料斗已由D2实现单批补料；其他棚架、霜瓜齐瓜巨型子项、无人自动收割、自由选址摆摊、花卉展示仍未实现
+  b2_scythe_harvest:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/镰刀收割与羽衣甘蓝-20261107.md
+    sources: [packages/shared/src/farmCrops.ts, packages/shared/src/farming.ts, apps/server/src/farming.ts]
+    dedicated_crops: [wheat, kale]
+    harvest_method: scythe
+    sweep: 目标格优先，再扫垂直角色朝向的左右各1格；共最多3格，属校园规则，不宣称原作精确范围
+    reach_m_per_cell: 5
+    timing: 客户端520ms挥扫手感与服务端250ms动作安全限率分别执行，允许移动中操作
+    targets: 主人可混合清杂草、清枯株和收成熟专收作物；未熟健康植株及普通手采蔬菜不伤；树根和设施单格跳过
+    ordinary_basket: 对成熟专收作物拒绝并提示使用镰刀，不清株不扣料
+    tractor: 农机收获附件继续采成熟小麦、羽衣甘蓝及普通作物，无需下车
+    visitors: 只取成熟专收作物普通份额，不清主人草或枯株；每茬可摘与鸟害共用floor产量乘20%的上限，滚动24小时同地主2份和全局6份，不发访客经验
+    quality_and_xp: 复用同一次真实品质计算，每格至多首份提升品质；主人每格每茬经验只结算一次；挥镰和持镰姿态可本地预测，成功收成掉落按服务端确认的实际格子和品质量drops演出
+    inventory: 保留原物品ID计数及可扩展背包显示，不增加满64格丢失收成的规则；旧小麦记录无需迁移
+    kale:
+      season: spring
+      growth_minutes: 75
+      yield: 5
+      seed_price: 3
+      harvest_xp: 12
+      seed: seed_kale
+      item: crop_kale
+      recipe_id: kale_salad
+      recipe_input: {crop_kale: 2}
+      recipe_output: {farm_salad: 2}
+      uses: 拌菜、种子机、腌菜、无酒精果饮、当季采购；沿用四品质、缺水停长、肥料、温室与换季规则
+    procurement_rotation: 按实际加工供货日推进品种，避免新增第4种春季食材后草莓果酱总被花蜂日覆盖；花蜂每4日原槽位、前两单与已接快照不变
+    validation: 新增镰刀DB24组、独立真实WS12组通过；基础18、农机15、第三期22、移动7、作物19、花蜂23、加工19、果园采购20共143组相关回归通过；服务端及新增DB脚本严格类型检查通过
+    browser_completed: 隔离账号17实际花18币从35至17购6袋甘蓝并手锄手播6格，室外雨自动湿；前3格加速成熟后桌面边走一挥得15份加36XP，后排3幼苗及重复挥均无损，普通篮拒收，15个实图逐格飞入；温室3小麦手播浇3水，注入成熟及品质后390移动触摸得21普通和3铱加30XP，工具放开摇杆继续；320混种仅收成熟甘蓝5份加12XP、成熟白菜与幼甘蓝保留，touchcancel不提交；真实甘蓝20至18制拌菜0至2；离开农田清空特效并隐藏快捷栏
+    final_build: 通过，178模块；本批结果独立于此前D1构建
+    mobile_layout: 390与320触摸模拟通过，320显示6快捷槽且无横向溢出，工具与摇杆先后释放互不误提交
+    runtime_observations: 预览重启有2条WebSocket握手提示，一次模拟不可取消touchcancel触发Phaser提示，既有Canvas读回提示保留；未见新增应用异常，不写零控制台错误
+    limits: 成熟时间和deluxe品质及可控cycle仅为隔离测试，未真实等待75或120分钟；触摸为CDP模拟非实体手机；不证明正常经济、留存或线上高并发；未部署
+    remaining: 棚架已由B3实现四季豆，稻谷专收与生态沟水田由D3实现；其他棚架、霜瓜齐瓜巨型子项、无人收割与其他自动化仍未实现
+  b3_trellis_greenbean:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/棚架四季豆与田间通道-20261107.md
+    sources: [packages/shared/src/farmCrops.ts, packages/shared/src/farming.ts, packages/shared/src/farmTrellis.ts, apps/server/src/farming.ts]
+    crop: greenbean
+    seed: seed_greenbean
+    item: crop_greenbean
+    season: spring
+    growth_minutes: 120
+    regrow_minutes: 60
+    yield: 5
+    seed_price: 3
+    harvest_xp: 12
+    trellis_cost: 随种子搭架，不加独立棚架购买、材料或搭架费用
+    collision: 从手播幼苗到成熟及采空再生全程实体阻挡，根部方形半宽0.72米叠加角色半径0.3米；枯萎立即解除，镰刀清枯后留下土壤
+    harvesting: 普通收获篮采豆不拆架，品质与每茬经验沿原规则；再生显示原frame7完整藤蔓，健康株不被镰刀或普通斧击破坏
+    planting_access: 扣种前检查同地主同空间所有在线角色脚下占位和原有回入口路径；新旧活棚架各需至少1个入口可达的相邻采摘格，保护入口走廊及原温室门和水槽通道
+    access_scope: B3当批只检查棚架播种；C02/C03后现有设施设备树木茶盆及旧址整理统一接入前后通路检查，当前三种巨型被动生成由C04另行接入，未来栅栏与其他新solid须另验，详见c02_c03_pots_tea与c04_g01_giants_scythes
+    pathfinding: B3原路径规则保留历史验收；C02/C03改为所有私田动态根部共用障碍边缘分带导航和精确线段检查，转角仍需接近以防切角
+    previews: 每帧只检查目标根部和基本占位，不每帧全田BFS；人物在棚架后时alpha为0.5，根部交互不被高叶片截获
+    tractor: 禁止农机播棚架种，需下车手播；行驶不能穿根，邻侧可正常喷水和收豆，采后架仍阻挡
+    uproot: 主人下车靠近5米内，选斧头点根部打开木框浮层；先拆架再确认移除整株，不返种子木材或经验；成熟先采豆，取消不改状态，移除保留土壤湿度肥料
+    visitors: 仅按原限额篮取或帮浇，不准拆架；每茬与鸟害共用floor产量乘20%上限，滚动24小时同地主2份全局6份，不获访客经验
+    recipe_id: bean_salad
+    recipe_input: {crop_greenbean: 2}
+    recipe_output: {farm_salad: 2}
+    total_recipes_including_flour: 10
+    uses: 现有拌菜、种子机、腌菜、无酒精饮品和春季采购自动接入，四品质与温室肥料季节规则沿用
+    validation: 新DB28组和相关DB190组通过，独立WS11组通过；客户端服务端类型及新增DB脚本严格类型通过，路线每段0.05米检查、根格目标拒绝和枯萎直线检查通过；最终生产构建187模块通过
+    browser_completed: 隔离新账号19正常35币买6袋耗18剩17，手锄手播3格剩3种；幼苗正面撞停且点击对侧绕过3株；仅加速成熟后斧头成熟拆架禁用，篮收5豆加12XP仍保持frame7和60分钟再生碰撞，身后alpha0.5；390和320触摸浮层无横溢，取消保留，320二次确认拆架不改背包经验并保土湿，穿过重种耗1种至2；右株单独注入枯萎后实走穿过并镰清无XP；加工坊真实5豆制菜后3豆和2拌菜，离场快捷栏隐藏
+    db_report: output/farming-trellis-20261107/trellis-db-report.json
+    regression_report: output/farming-trellis-20261107/server-regression-report.json
+    ws_report: output/farming-trellis-20261107/trellis-ws-report.json
+    art_report: output/farming-trellis-20261107/art-verification.json
+    browser_report: output/farming-trellis-20261107/browser-validation.json
+    route_check: output/farming-trellis-20261107/route-check.ts
+    limits: 仅成熟与一株枯萎为隔离加速，未等120分钟或完整换季；手机为模拟；最初HMR刷新丢浮层的测试准备超时未算通过，重开真实斧头浮层后390和320完成；最终无新增运行异常、既有Canvas提示保留，未证明长期经济留存和压力，未部署
+    remaining: 其他棚架作物、霜瓜齐瓜巨型子项、无人收割、自由摆摊与花卉展示仍未实现；稻谷与生态沟已由D3独立验证完成
+  d2_processing_storage:
+    status: locally_implemented_db_ws_browser_validated_not_deployed
+    document: docs/加工储藏与定向料斗-20261107.md
+    catalogue: D2验收时为13种种植作物和6种果树；D3后来新增稻谷甜菜，完成证据另见d3_mill_paddy
+    sources: [packages/shared/src/farmProgression.ts, packages/shared/src/farming.ts, apps/server/src/farmingProduction.ts, apps/server/src/farming.ts]
+    dehydrator:
+      rule: 5份同种同品质水果消耗一次，15现实分钟产1份普通品质果干；不同品质不混批
+      fruit_kinds: [strawberry, apricot, cherry, orange, peach, apple, pomegranate]
+      uses: 果干食用恢复35饱腹，可加入既有丰收分享白名单；未新增专属果干采购单
+      unlock: 农耕4级，70币加20木10石2铜锭
+    oil_maker:
+      rule: 1份所选品质玉米，10现实分钟产1份食用油
+      unlock: 农耕4级，65币加20木2铁锭
+      cooking: 食用油1加四季豆2制作田园炒蔬2份，每份30饱腹，可丰收分享
+      remaining: 向日葵种、向日葵花与松露油原料链未实现，不能把玉米油算全原作榨油目录
+    hopper:
+      capacity: 36
+      direction: 同地主同空间，正北相邻一格料斗向正南加工机补料，不跨空间或横向供料
+      trigger: 实际存入原料、摆放设备或手领成品时事务补一批；不由读取状态或后台tick触发扣料
+      selection: 按槽序跳过不兼容或不足批次；同一ID同品质可合并多栈，不混品质
+      output: 成品仍手领，未领不继续扣料；领取后从当前时间启动下一批，无离线额外积压
+      recovery: 欲停机回收且有下一批原料时，先取回料斗余料，再领成品后回收设备
+      unlock: 农耕5级，85币加25木2铁锭1金锭
+    storage:
+      ordinary_slots: 36
+      big_slots: 70
+      stack_max: 999
+      upgrade: 消耗1个大储物箱，原设施ID、槽位、品质量与箱名保留，普通箱返还1个；选大箱直接点旧箱可升级
+      big_chest_unlock: 农耕3级，35币加30木1铜锭
+      name: 普通箱和大箱可取最多12字名称，trim后留空恢复默认，拒控制字符；料斗不命名
+      sort: 普通箱与大箱按物品ID稳定排序，合并相同品质栈，保存不同品质
+      recovery: 非空箱和料斗不可回收，在制或待领机器不可回收；访客不获得名称、库存或job明细
+      remaining: 背包任意拆栈与箱子改色未实现，数量存取不冒充拆栈
+    ui: 场景选具体品质原料点机投入，机器状态和回收用旁侧木框浮层；箱料斗主动管理，容量真实，单木色纵向滚动，方格至少44px，不挡快捷栏，数量与名字刷新保焦点
+    hopper_ui: 有南侧机器时默认足量兼容批次优先，再兼容原料；主动选不兼容物可暂存但明确不能投给该机
+    art: 榨油机原craftables索引19；干燥机、料斗和大箱缺对应新版帧，使用既有柜体托盘银色漏斗原箱部件组合；果干用原纸袋246叠真实果品标签，食用油247、炒蔬606
+    db_report: output/farming-processing-20261107/processing-db-report.json
+    regression_report: output/farming-processing-20261107/server-regression-report.json
+    ws_report: output/farming-processing-20261107/processing-ws-report.json
+    browser_report: output/farming-processing-20261107/browser-validation.json
+    component_report: output/farming-processing-20261107/ui-component-validation.json
+    validation: D2新增DB35组、相关DB186组、真实WS14组通过；客户端服务端及专项脚本类型检查通过；实际购5设备币500至237、精确5金苹果、料斗领1果干后才扣下一批5果、原箱36至70保名保2苹果返旧箱；390真实取1、320真实存1守恒
+    cooking_validation: 真实界面1油4豆0炒蔬，制作后0油2豆2炒蔬；不是直接注入成品
+    build_boundary: D2生产构建189模块通过，不倒填覆盖后加showNotice；该面板内单条提示已在D3真实关门开放操作验明并由最终195模块构建覆盖
+    limits: 经验5级、500币、设备材料与原料为隔离准备，首批readyAt加速，未等待完整15或10分钟；触摸模拟非实体手机，不证明经济留存压力，未部署
+    remaining: 葡萄和蘑菇干燥、向日葵与松露油、拆栈改色、无人收成等保留原账本；实体磨坊由D3独立验证完成，农事概览由P07独立验证完成
+  d3_mill_paddy:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/生态水田与个人批次磨坊-20261107.md
+    catalogue: 15种种植作物，其中12种食材和3种花；六果树另计，料理含旧手工磨粉共13配方
+    sources: [packages/shared/src/farmMill.ts, packages/shared/src/farmPaddy.ts, packages/shared/src/farmCrops.ts, apps/server/src/farmingMill.ts, apps/server/src/farmingSimulation.ts]
+    rice:
+      season: spring
+      ordinary_growth_minutes: 120
+      channel_growth_minutes: 90
+      natural_growth_multiplier: 0.75
+      seed_price: 3
+      yield: 5
+      harvest_xp: 12
+      harvest_method: scythe
+      watering: 只有映射生态沟三田格内免浇和自动湿润，重复浇水不扣水；远处和温室须正常浇水，取水桶与温室槽不算自然水源
+    beet: {season: autumn, growth_minutes: 120, seed_price: 3, yield: 5, harvest_xp: 12, harvest_method: hand}
+    ecological_channel:
+      private_rect_m: [140, 210.5, 208, 211.5]
+      source_cells: {c: 6, r: 50, cols: 34, rows: 1}
+      range_cells: 3
+      distance_rule: 目标田格到源格矩形的横纵距离最大值不超过3；只用于露天rice，不要求稻田连续
+      original_field: 94乘50共4700田格保持不变，水沟位于其南侧外缘，不改公共地图水域和碰撞，不占入口与南石路
+      audit: 原底图农田内天然水格为0；新沟为明确校园改编，1.2米缓冲内未发现已发布植物或道具
+    mill:
+      name: 丰收磨坊
+      frontdesk_m: [499, 130]
+      plaque_m: [496, 127.7]
+      approach_m: [496, 130]
+      reach_m: 5
+      input_slots: 36
+      output_slots: 36
+      stack_max: 999
+      batch_minutes: 15
+      scope: 公共加工坊既有实体磨轮，每账号独立双仓和一个活动批次，不抢机器、不公开其他人进度
+      input: 小麦稻谷甜菜各具体品质可多种多份混批，启动时消耗全部待加工仓并保存不可撤快照；输出统一普通品质
+      recipes: {crop_wheat: {farm_flour: 1}, crop_rice: {farm_rice: 1}, crop_beet: {farm_sugar: 3}}
+      output_safety: 开批前按既有输出和全部新产物含3倍糖预检36格容量，不足整批拒且原料留仓；异常完工溢出保留批次不丢货
+      completion: 到时原子转入成品仓而非背包；原料可预存下一批但不自动开，已有成品有足够空余时可手动再开；输出按数量分次领
+      access: 已登录并领取基础农具、公共室外工作台5米内且未骑乘活动；state只读本人acct，账号而非线路决定仓库
+      old_recipe: 旧即时2小麦换1面粉保留并名为手工磨粉，实体磨坊1小麦换1面粉需等待批次
+      rate_limits: 状态与修改分别250ms计时；过快修改显式回原rid和不扣物原因，连续state紧接deposit不再静默吞首笔
+      ui_sync: 首开及操作5秒无回执保持按钮锁定，每2秒仅查state；当前acct和本轮rid及不早于最新at的快照才解锁，旧回复不解锁，不自动重发修改，关闭停轮询
+    recipes:
+      rice_bowl: {input: {farm_rice: 1, crop_greenbean: 1}, output: {farm_rice_bowl: 2}, hunger_each: 24}
+      sweet_bread: {input: {farm_sugar: 1, farm_flour: 1}, output: {farm_sweet_bread: 2}, hunger_each: 28}
+    ui: 备料、本批加工、成品三明确区，真实图标品质量及共享容量预览，12和24像素字、单木色纵向滚动；厨房批量磨坊入口自动走近工作牌再开，Esc关闭
+    art: 原甜菜生长帧索引22和物品284、种子494；稻谷图集缺原帧时用原叶片和作物穗粒重组区分于直立麦穗，种袋与散谷分开；大米423、砂糖245、菜饭649、甜面包由面包216与糖245组合
+    night: 工作牌改Image接受夜色，水沟床与Graphics水纹同步tint，FarmingLayer.setLighting补旧meadow TileSprite夜色；只验新增区域与私田，不声称解决既有forecourt平面或全校园夜景
+    db_report: output/farming-mill-paddy-20261107/mill-paddy-db-report.json
+    regression_report: output/farming-mill-paddy-20261107/server-regression-report.json
+    ws_report: output/farming-mill-paddy-20261107/mill-paddy-ws-report.json
+    site_report: output/farming-mill-paddy-20261107/site-audit.json
+    art_report: output/farming-mill-paddy-20261107/paddy-art-check.json
+    browser_report: output/farming-mill-paddy-20261107/browser-validation.json
+    component_report: output/farming-mill-20261107/ui-component-validation.json
+    validation: 新DB28组、相关DB201组、限流修复后真实WS14组、客户端服务端和专项类型通过；最终195模块构建通过，未把重复回归累计为新用例
+    browser_completed: 21号普通35币买6稻种耗18剩17，真实播4格剩2种，沟边3格5400000ms自动湿且多浇水壶40不减，远处c46和r48格7200000ms初始干；加速后实镰收15稻加36XP并15实图飞入；3稻4麦2金麦5甜菜一批900000ms产3米6粉15糖进仓不进包，下一批不自开；390领1米、320领2糖2粉并真实做2菜饭2甜面包
+    final_observations: 21时工作牌和水沟夜色6056104，白天16777215；个人成品提示与沟边提示可读，离农田沟层和快捷栏隐藏；关门开放反馈单inline notice，最终稳定控制台0error和2条既有warning
+    limits: 稻种和稻谷收成未注入币等级或成品；小麦4金麦2甜菜5四季豆2为隔离混料料理准备，成熟与批期限加速，未等真实90或120或15分钟；390320为触摸模拟，未做实体手机留存压力，未部署
+    remaining: 全量UI打磨仍在推进，不把ui-polish-audit的allPassed改为true；茶丛花盆个人空间子集及P07概览已有独立验收，霜瓜齐瓜巨型与其他棚架、茶盆未做扩展、拆栈改色、高级材料工具与其他P C G S项继续保留
+  c02_c03_pots_tea:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/茶丛花盆与统一摆放通道-20261107.md
+    catalogue: 15种田作仍为12食材3花，6果树另计，茶为独立灌木；加绿茶后含手工磨粉14料理配方
+    tea:
+      source: packages/shared/src/farmTea.ts
+      sapling: farm_tea_sapling
+      minimum_level: 2
+      coins_each: 12
+      maturity_hours: 6
+      root_half_m: 0.72
+      max_bushes_including_potted: 128
+      harvest_days_per_season: [6, 7]
+      leaves_per_eligible_day: 1
+      leaf_capacity: 3
+      outdoor: 春夏秋每季末两农事日产叶，冬季休产不死；无需水肥，不要求果树八邻空地
+      greenhouse: 四季均仅第6和7农事日产叶，不是每天产
+      calendar: 按北京时间06点农事日；成熟在有效日当天计一次，满3仍推进游标，无离线补债且时钟回拨不倒退
+      harvest: 仅主人采，普通茶叶实际入包，0额外XP，保留整丛去嫩芽；访客只读
+      move: 同空间移位保ID成熟时间叶量日游标，盆茶跟稳定盆ID走；带叶可以管理移动
+      remove: 有叶先收，整株二次确认，不返茶苗或木材
+      use: 绿茶配方1份farm_tea_leaf换1杯farm_green_tea，每杯24饱腹且可丰收分享
+    pots:
+      source: packages/shared/src/farmPots.ts
+      item: farm_garden_pot
+      minimum_level: 0
+      coins_each: 8
+      materials_each: {farm_stone: 10, farm_fiber: 3}
+      max_pots: 128
+      root_half_m: 0.55
+      supported_spaces: [field, greenhouse]
+      medium: 无需锄地，独立farm_pots土与crop状态；下方空farm_plots不删除也不继承水肥，盆挡住其操作
+      crops: 现有15田作或独立茶苗；果树不入盆，盆内无鸟害与巨型生成
+      irrigation: 空盆可先浇、重复湿盆不耗；室外雨湿盆，室内手浇；喷灌加压施肥器和生态沟均不作用，盆茶不能白耗水
+      fertilizer: 四种现有肥播前施入盆土；露天换季清肥、温室保肥；盆茶不受肥效且不抹原盆肥
+      tools: 原升级水壶同批混盆与地，底土不双扣；镰刀三格混合扫收，小麦甘蓝稻谷盆作不接受普通篮
+      stable_target: pot-act绑定id和plantId及原坐标，水壶蓄力也绑定，替换盆不能继承旧蓄力
+      move: 同空间保盆和植株身份cycle成长水肥；跨空间带株暂不支持，空盆可回包后另放
+      recovery: 非空盆拒回包，成熟先收，健康株二次确认移除，枯株镰清；有肥空盆需明确丢肥确认，返盆1且不返肥
+      visitors: 关系帮浇及限额摘菜，不能播肥移除回收；stable pot ID加cycle记领取，不因移动重领，共用旧配额
+      flowers: 成熟盆花带source=pot及稳定ID进入统一花源选择，采花移盆后收蜜看当前状态，不跨空间
+    placement:
+      source: packages/shared/src/farmPlacement.ts
+      calls: 设施设备果树茶盆放置和移动、盆播种、地种棚架及温室旧址整理均在扣料事务内比较前后快照
+      people: main收集同地主同空间真实在线人物，拒新增实体盖脚或切断原有出口
+      anchors: 保留原入口和温室门水槽通道，以及现有可达目标操作位；新移位目标也需可达
+      legacy: 不删旧坏布局，同形替换和减少障碍可恢复；旧喷头仍可穿，不突然加墙
+      geometry: 按真实矩形边缘分带连通并精确检查线段，温室水槽实体及脚圈四角边界都参与；保留0.13米混盆架脚中心缝
+      preview: 客户端只局部预览，完整检查只在拟执行变更时运行，不每帧全园扫描；几何缓存有限
+      future: 当前三种巨型被动生成由C04另行验证，未来栅栏和其他新solid仍须接相同规则和专项
+    ui: 场景点盆工具和材料统一按下释放，touchcancel不提交；旁侧木框管理与移动ghost，标签随实际株高，实像素命中不让幼株透明区吞相邻格
+    art: 本地缺现代盆62和茶叶815整帧，茶冠根陶盆和杯取已核旧部件组合；盆前沿遮根，原作物根上移15px到盆土，五阶段茶有叶采空不同
+    validation: 新DB30组、相关DB271组、独立真实WS10组、共享几何9组及精确温室角回归通过；客户端服务端和专项严格类型通过
+    browser: 账号22真实购4盆2苗币120至64石70至30纤维30至18；地盆独立施肥；铜壶540ms三盆水55至53；390带株移动保状态，320篮收6白菜加8XP再确认丢盆肥返1盆；镰收5稻加12XP；茶采2叶0XP及有2叶盆茶移位保叶；touchcancel种子7不变后释放7至6；温室98,7盆豆收5加12XP保plantId再生1h；真实4叶泡茶后3叶1杯，出田清层和快捷栏
+    build_boundary: C02阶段205模块构建及后续最终整合205模块构建均通过，后者包含全部设备浮层内提示与P07桥；P07业务证据另批记录，不据C02构建推定，早期盆截图不回填通知修复效果
+    reports:
+      db: output/farming-pots-tea-20261107/pots-tea-db-report.json
+      regression: output/farming-pots-tea-20261107/server-regression-report.json
+      websocket: output/farming-pots-tea-20261107/pots-tea-ws-report.json
+      geometry: output/farming-pots-tea-20261107/placement-report.json
+      corner: output/farming-pots-tea-20261107/placement-extra-report.json
+      art: output/farming-pots-tea-20261107/production-art-check.json
+      components: output/farming-pots-tea-20261107/ui-component-validation.json
+      browser: output/farming-pots-tea-20261107/browser-validation.json
+    limits: 等级币材料铜壶及温室为隔离夹具，成熟和茶叶加速不等6小时或季末；触摸模拟非实体手机，不证明经济留存负载，未部署；跨空间带株、宿舍盆、霜瓜齐瓜巨型与未来栅栏和最终全量UI仍待做
+  p07_farm_stats:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/农事概览与库存去向-20261107.md
+    sources: [packages/shared/src/farmStats.ts, apps/server/src/farmingStats.ts, apps/client/src/ui/FarmStats.ts]
+    entry: 菜园管理中的我的农事概览，主动查看，不新增常驻HUD或电脑解锁门槛
+    scope: 认证账号本人的field温室与公共磨坊；访友时仍只查询自己，不接受客户端owner选择
+    snapshot: 同一服务端now推进已有被动状态并各读全园集合一次，不循环读取两空间view；磨坊到期仅入自己的成品仓
+    units: 地作和盆作成熟缺水按株，加工按台；果树可采棵数与果实份数、茶株数与茶叶份数分开，盆茶不重复
+    soil: 盆设备等覆盖的空耕土仍存在，但不计入可立即播种空格；未修温室标未修复
+    authoritative_status: 休季留果仍可采，已满蜂蜜不被冬停或室内状态遮掉；料斗状态读取不触发feed
+    stock_locations: [bag, chests, hoppers, enrichers, machineReady, millInput, millOutput, processingInput, plannedOutput]
+    stock_rules: 按精确物品ID含品质分行，已投入原料和预计产物单列不计可用存货；其他地点需到现场取回，无远程领取或全仓自动扣料
+    refresh: 首开查询，打开期间10秒及本人变化550ms合并刷新；预计到点只查server不本地改数；独立500ms只读限流，过快明确回rid和重试时间
+    response: 当前账号和rid及不早于已有快照才接受；首次未知不伪零，刷新限流保留本人旧记录，5秒无回执只重试read；关闭换账号断线停轮询
+    ui: 木框纸色12和24像素，首屏三摘要，空间与物品去向原位展开；不铺九列窄表，搜索和展开状态刷新保持，单木色纵向滚动，44px触点
+    validation: 新数据及纯聚合20组、真实WS8组、相关DB100组通过；服务端和专项严格类型通过，最终客户端205模块构建覆盖Scene桥与概览UI
+    browser: 账号22本人私田打开，成熟2株缺水1株待领1台茶2株4叶蜂1箱；金星苹果背包2箱5料斗10独立已投5预计果干1；390320真实触摸展开，实际浇水水52至51后概览缺水1至0
+    read_only_evidence: 背包与测试设施slots和jobs、磨坊双仓和batch、施肥器余料读前后SHA256相同；不把未哈希的被动生长字段也说成全数据库不变
+    reports:
+      db: output/farming-stats-20261107/stats-db-report.json
+      websocket: output/farming-stats-20261107/stats-ws-report.json
+      regression: output/farming-stats-20261107/server-regression-report.json
+      components: output/farming-stats-20261107/ui-component-validation.json
+      browser: output/farming-stats-20261107/browser-validation.json
+    limits: 丰富机器仓料为隔离测试准备，非自然经济；触摸模拟非实体机或虚拟键盘，未证明长期留存线上负载，未部署；全量UI打磨和其他账本缺项保留
+
+  c04_g01_giants_scythes:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/巨型收成与金铱镰刀-20261107.md
+    supported_giants: [cauliflower, melon, pumpkin]
+    catalogue_boundary: C04历史验收为17田作14食材3花6果树茶独立16配方；当前第18版20目录与精确加工由C05独立报告覆盖，不倒填为C04当批证据
+    new_crops: {cauliflower: {season: spring, minutes: 180, yield: 5, seed_price: 4, xp: 18}, melon: {season: summer, minutes: 180, yield: 5, seed_price: 4, xp: 18}}
+    formation: 本人field九格同种健康成熟湿润，每日北京时间06点一次确定性1%检查；季末先尝试再枯萎，重启换线不重抽
+    safety: 被动形成也读取真实在线人物并执行统一通路校验；6乘6米底座真实多桶空间索引，不遮脚不封原出口和操作位
+    loot: 冻结九株实际剩余品质收成，扣既有偷菜鸟害，再加9至18普通份；生成不发XP，第三斧击才发原九株XP与九次收获
+    harvesting: 主人任意斧3击，间隔620ms持久化；按下锁实体身份方向输入来源，取消不提交，裂纹破裂与命中对齐，九格土肥湿保留
+    scythes: {normal: {cells: 3}, gold: {level: 5, coins: 80, gold_bars: 3, cells: 5}, iridium: {level: 10, coins: 160, iridium_bars: 3, cells: 9}}
+    scythe_rules: 普通金仅专收，铱可收成熟田作盆栽并保再生；每格仍限5米，访客使用自己等级和原配额且无XP，不采茶树蜂箱巨型
+    uses: 花椰菜2份制2份原拌菜，甜瓜2份制2份原果碗；甜瓜干燥使实际支持水果达到8种；当季加工采购按实际季内槽序跨年轮换
+    stats: 巨型按颗占地和未入库份数独立列，不当九株普通成熟菜或可用库存
+    validation: 新DB27组、真实WS8组、相关DB324组、root几何6组及独立复审通过；client最终210模块构建，server类型与脚本严格类型通过
+    browser: 真实金升级400至320和3金锭；巨型前两击无奖励，第三得57花椰菜含2银2金及162XP九次；金五格25甘蓝60XP，铱九格20花椰菜30草莓132XP并保五株再生
+    evidence: output/farming-giant-scythe-20261107/browser-validation.json
+    remaining: 霜瓜齐瓜及特殊种源仍未实现；G09完整精通附魔、完整作物目录、最终UI打磨和实机学生验收保留
+
+  c05_vines_sunflower:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/葡萄啤酒花向日葵与精确加工-20261107.md
+    catalogue: 20田作等于16非花加工原料加4花，其中15田作可进鲜品采购；6果树和茶另计，含手工磨粉17料理，76机器配方
+    crops:
+      grape: {season: autumn, growth_minutes: 150, regrow_minutes: 60, yield: 5, seed_price: 4, harvest_xp: 14, trellis: true}
+      hops: {season: summer, growth_minutes: 150, regrow_minutes: 30, yield: 4, seed_price: 3, harvest_xp: 10, trellis: true, fresh_supply: false}
+      sunflower: {seasons: [summer, autumn], growth_minutes: 100, yield: 5, seed_price: 3, harvest_xp: 12, extra_seeds_per_plant: [0, 1, 2]}
+    trellis: 四季豆葡萄啤酒花健康全阶段阻行，采空保原完整植株；同路径保护与农机手播限制，移动中仍可采浇
+    exact_inputs: 背包直投浮层料斗与采购共用farmMachineRecipes；指定品质只扣该ID，作物别名只代表主要收获物，向日葵种子不能借花别名混投
+    oil_minutes: {crop_sunflower: 5, crop_corn: 10, seed_sunflower: 15}
+    grapes: 五份同种同品质葡萄15分钟制1葡萄干；1葡萄干1面粉制3面包，每份22饱腹；不登记通用重复葡萄干ID
+    hops: 1份制2腌啤酒花或2无酒精浸饮，分别5或10分钟；浸饮20饱腹，进加工单及分享，不进鲜菜单
+    batch_snapshot: 保存具体输入数量输出时间和recipeId，旧批次沿已存快照不重算；料斗按槽序一次补一批，手领后才再补，查询不扣料
+    sunflower_seed_rule: 主人成功收整株时稳定身份及茬次决定0至2种子；盆移动不重抽，游客无返种，普通手收铱镰农机盆栽均发真实drops，同事务失败回滚
+    honey_and_orders: 向日葵第四花蜜，地盆成熟花动态选源；花艺按当季实际槽序跨年轮转防遗漏，已接订单快照不重写
+    scene_tap: 机器蜂箱装肥茶果树修复固定按下目标，600毫秒内正常原指针释放执行；拖曳系统取消双指超距换物换空间目标替换均取消，摇杆独立，键盘E与既有盆工具巨型斧保持
+    art: 三新作物条带38和37和30原四阶段，两棚架原第7采后帧，向日葵第5完整花和431散籽；新葡萄干面包杯饮蜂蜜为已明示原部件组合
+    validation: 专项27DB加9WS、相关253DB加33WS合计322组；client最终212模块构建和server类型通过；另外11共享规则、8真实设施模块、42输入隔离项及21组件图单列
+    browser_validation: 真实游戏13检查13份结果18图；35币购三种后25，首收5葡萄4啤酒花5花加1种36XP；真实油料精确15及5分钟、料斗耗尽种后转花5分钟；1葡萄干1粉做3面包并实际食用；390取消不扣后tap种7至6，320390浮层适配和移动关闭
+    browser_honey_pot: 真实收向日葵蜜1，摘示范地花得5花2种后蜂源回野蜜；实际种盆浇水37至36，成熟后收5花0种12XP清株留盆；离场HUD和浮层清空
+    reports:
+      browser: output/farming-vines-sunflower-20261107/browser-validation.json
+      server: output/farming-vines-sunflower-20261107/server-regression-report.json
+      shared: output/farming-vines-sunflower-20261107/shared-review-check.json
+      hive: output/farming-vines-sunflower-20261107/hive-layer-review.json
+      input: output/farming-vines-sunflower-20261107/farm-tap-browser-review.json
+      art: output/farming-vines-sunflower-20261107/production-art-check.json
+      components: output/farming-vines-sunflower-20261107/ui-component-validation.json
+    limits: 成长及机器时钟加速，高级经验设备温室为隔离准备；春季室外向日葵为成熟花注入示范，合法季节另由DB和WS验证；真实操作不代表自然等待经济，触摸模拟非实体手机，未做负载学生留存或全量UI验收，未部署
+    remaining: P01蘑菇与专属消费扩展、P02松露油、C06特殊种源、C07完整目录、霜瓜齐瓜、跨空间宿舍盆、拆栈改色、G02树肥与G09完整附魔精通等42ID其余范围仍保留；ui-polish-audit的allPassed仍false
+
+  g02_soil_fertilizers:
+    status: nine_soil_fertilizers_locally_validated_tree_fertilizer_pending_not_deployed
+    document: docs/九档土肥与在株施肥-20261108.md
+    source: packages/shared/src/farmFertilizers.ts
+    catalogue_boundary: 九种作物土肥，旧四kind和item成本等级保留，加五制作配方；20田作17料理76机器配方不因土肥改变，树肥未注册
+    families:
+      quality: [basic_quality, quality, deluxe]
+      speed: [speed, speed_deluxe, speed_hyper]
+      retaining: [retaining_basic, retaining, retaining_deluxe]
+    growth_multipliers: {speed: 0.9, speed_deluxe: 0.75, speed_hyper: 0.67}
+    manual_water_hours: {retaining_basic: 36, retaining: 48}
+    retaining_deluxe: 首次真实水后持久bool持续湿润；干施不造水，湿施即激活；不存Infinity，土肥失效或还原土清除
+    purchase_prices: {basic_quality: 3, quality: 6, deluxe: 18, speed: 3, speed_deluxe: 8, speed_hyper: 15, retaining_basic: 3, retaining: 5, retaining_deluxe: 18}
+    acquisition: 农机灌溉店按共享等级制作或补购1至50份；制作只扣列明材料，补购按单价总额扣币，旧堆肥两配方保持
+    timing: 基础品质和品质只首茬萌发前，高级品质和三档生长保水可合法在株后施；同土一肥不能覆盖，枯株巨型茶树设备禁施
+    late_growth: settle后仅将尚余成长乘肥倍率，已积累不回补；成熟不倒退，下一茬再用完整倍率；失效仅恢复尚余，旧target加载不重算
+    quality: 高级品质首份至少银且稳定hash不重roll，原铱金概率与每株最多首份提升保持；其他产量和向日葵种子普通，既存巨型loot不重算
+    water_sources: 地土可手浇雨喷灌合法稻沟；盆仅手浇露天雨，不用盆下土喷灌或施肥器；已长效湿的手浇农机水均不扣
+    season: 合法跨季活株保肥，露天空土和不适季枯株清肥bool；温室保留，巨型日界后原株消失为空土不能借旧株跨季保肥
+    pot_lifecycle: 盆移动保水肥与plantId；确认收空肥盆只返普通盆不返肥水；空盆被雨激活也更新revision供前端同步
+    identity: 地在株expectedCycle和盆plantId必须精确，空土旧消息兼容；按下不扣松手再核，移动可并行，系统取消换物换空间换株不提交
+    enricher: 九种土肥装卸，稳定重叠顺序仅新播无肥土扣1；再生读取浇水不扣，长效需真实水激活，盆不供肥
+    ui_art: 三类各三档木框纸色商店，一个制作补购交易区；成功才准确肥袋和稀疏颗粒音效，9图六原帧三原部件组合，地盆湿与预览统计统一
+    validation: 专项31DB加8WS及相关242DB加17WS共298组，server类型与最终client217模块构建通过；独立8组内含1590数值探针，layer9项、UI635细断言单列
+    browser: 真实游戏12检查8份结果13图；2树液1纤维制3基础肥不扣币，三档购买400至229；干施首次水后持续、重水0、80%晚施剩余0.67、地盆成熟首份品质、施肥器2至1和重启保持通过
+    mobile: 390取消不扣和移动松手施原株，320快捷栏不横滑；390及320分别实际买1基础保水土币229至226至223，交易区只1按钮
+    reports:
+      browser: output/farming-fertilizer-20261108/browser-validation.json
+      server: output/farming-fertilizer-20261108/server-regression-report.json
+      independent: output/farming-fertilizer-20261108/independent-soil-review.json
+      layer: output/farming-fertilizer-20261108/layer-review.json
+      ui: output/farming-fertilizer-20261108/ui-component-validation.json
+      ui_extra: output/farming-fertilizer-20261108/ui-extra-validation.json
+      art: output/farming-fertilizer-20261108/production-art-check.json
+    limits: 等级币材设备温室为隔离准备，肥料真制作购买未注入；成熟和80%进度加速，有限水截止人为过期非实等36或48小时；触摸模拟非实体手机或虚拟键盘，不证明自然经济负载留存，未部署
+    remaining: G02树肥等待L1私人野树种苗L2产材L3合法育林肥L4挂件用途，均仍计划；其他42ID子项与G09全量精通附魔保持，ui-polish-audit仍allPassed false
+
+  l1_l4_woodland_tappers:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/私人育林与挂树采集器-20261108.md
+    catalogue_boundary: 20田作和6果树不变，3育林树另计，独立茶；9土肥与独立1育林肥，枫糖面包加入后含手工磨粉18料理，原76机器配方不混算采集器
+    tree_kinds: [oak, maple, pine]
+    seed_source: 育苗铺农耕3级每颗12币，1至5颗；本人field未耕空地，每园最多16棵，不切分新收费地块，不进温室盆或公共种植
+    growth: 固定6现实小时有效工作量，0和30和90和180和360分钟五阶段，四季免浇；受阻暂停，先结旧blocked再变布局，不补算堵住时间
+    root_half_m: [0.45, 0.28]
+    placement: 种下即最终根碰撞，周围八格空隙、与果树育林树至少三格，统一人物出口与操作位保护；旧温室整理果树阻挡季节杂物农机均考虑woodTrees
+    tree_fertilizer: 独立farm_tree_fertilizer，4级5纤维5石制1或10币补购1至50；仅本人已种未成熟未肥三野树，先settle再后续速率2倍，不回补旧成长不跳阶段，成熟移除肥色标
+    pruning: 私人成熟无桶每tap一斧，12工作量、斧力3/4/6/8/12、账号跨树650ms；末击3木1树液、20分钟恢复，树不消失无额外XP，卸桶不重置冷却
+    devices:
+      normal: {level: 4, materials: {farm_wood: 10, farm_copper_bar: 1, farm_iron_bar: 1}}
+      heavy: {level: 9, materials: {farm_tapper: 1, farm_wood: 20, farm_iron_bar: 2, farm_iridium_bar: 1}}
+    private_minutes: {pine: {normal: 40, heavy: 20}, oak: {normal: 60, heavy: 30}, maple: {normal: 80, heavy: 40}}
+    output: 每批1松焦油或橡树树脂或枫糖浆，仅一批手领后从当前时刻续，保存treeId和tapperId和jobId精确快照，加工专精不改桶
+    detach: working明确弃进度只返原级设备；ready领取并卸原子给1产品和设备不续批；有桶不能移除树，整株移除不返种不发木，整树移植后续
+    campus: 当前发布合法公共树每号最多6台含orphan跨线路共配额，每人同树1台，普通60重型30分钟只产1园艺树液；静态桶仅本人看不改公共树和碰撞
+    orphan: 有效地图重载时立刻冻结失效状态和当时已完成单批；state不发料，原owner到农机店主动回收设备及冻结成品，未熟不补产，重复失败回滚安全
+    recipes:
+      pine_speed_gro: {level: 5, input: {farm_pine_tar: 1, farm_fiber: 5}, output: {farm_deluxe_speed_gro: 5}}
+      resin_quality_fertilizer: {level: 4, input: {farm_oak_resin: 1, farm_sap: 4}, output: {farm_quality_fertilizer: 3}}
+      maple_bread: {input: {farm_maple_syrup: 1, farm_bread: 1}, output: {farm_maple_bread: 2}, hunger_each: 24}
+    food: 糖浆可食恢复16且可分享，面包24；焦油树脂普通树液不可食，旧肥材料路径保留
+    interaction: 农田选种肥桶点根，桶小命中优先；校园hotbar隐藏，背包显式拿起关包后点树，查看换位不装备；固定目标松手执行，取消不吞，旁观斧和掉落不发库存
+    overview: P07补育林生长成熟受阻已肥可修枝和桶待领，无远程领取；UI自然成熟投影与图层统一
+    art: 11本地季节树图字节一致，48乘96根24,95，三树60阶段四季、48幼肥12成熟不染；六种子产物原帧及普通桶105，重型树肥面包原部件组合
+    validation: 专项27DB10WS及相关242DB19WS共298组，server类型与最终client223构建通过；原UI118、新P07三宽15和成熟5、真实Layer15及美术分范围记录
+    browser: 真实14检查16结果21图；三种400至364，2肥用10纤维10石，5普通后1重型耗70木5铜7铁1铱；三树实种晚肥、四斧末击3木1液、60/80/20分钟实领三产物并消费
+    multiplayer_mobile: 主人26访客27真实访园无私job，旁观四斧与最后drop不加客库存；公共390取消不改job正常领1液、320弃批只返桶、orphan实到店返设备；HUD与离场演出清理通过
+    reports:
+      browser: output/farming-woodland-20261108/browser-validation.json
+      server: output/farming-woodland-20261108/server-regression-report.json
+      ui: output/farming-woodland-20261108/ui-component-validation.json
+      ui_extra: output/farming-woodland-20261108/ui-extra-validation.json
+      stats: output/farming-woodland-20261108/stats-ui-review.json
+      maturity: output/farming-woodland-20261108/maturity-ui-review.json
+      layer: output/farming-woodland-20261108/layer-independent-review.json
+      art: output/farming-woodland-20261108/production-art-check.json
+    environment_incident: C盘满使新shared文件截断，暂停并行写、完整生成build转D盘保全，按完整记录恢复并类型哈希核验；用户释放空间后继续，最终223构建通过，无素材备份或QA库删除
+    limits: 等级币材空地好友关系准备，真购买制作收取；成长及ready加速，lastAt夹具可造matureAt早于plantedAt仅测试捷径；未实等6h或80min；低FPS提示延迟已观察，非实体手机与完整性能经济留存验收，未部署
+    remaining: G02九土肥加合法树肥当前范围可关闭；G05三私树公共树液子集完成，特殊树整树移植自动散种苔藓硬木及G06其它资源继续，G03仅研究且普通248范围保持，42ID和G09不删除，allPassed仍false
+
+  g03_scarecrow_collection:
+    status: collection_deluxe_protection_locally_validated_alien_hats_pending_not_deployed
+    document: docs/收藏稻草人与豪华守田-20261108.md
+    source: packages/shared/src/farmScarecrows.ts
+    catalogue: 旧普通加八收藏加豪华共10外观，9新物品，全部仍kind scarecrow；20田作18料理及其他目录不变
+    ordinary_unchanged: 1级8币加木10纤维6煤1，基础周围248格；不以收藏锁住基础防护
+    first_claim: 本人农机店条件满足主动免费领1件，每款一次，服务器found永久记录；不按当前背包场上数量或客户端数据
+    criteria:
+      rare_1: 本人累计收获16株，巨型沿9株计，不按份数
+      rare_2: 完成1张农事采购单
+      rare_3: 曾有种子机腌制罐榨汁机干燥机油机中2类
+      rare_4: 水壶至少铜级或曾获得任一种保水土
+      rare_5: 收集过任一花作物含四品质
+      rare_6: 曾获得铁锭
+      rare_7: 本人分享篮有1份被别人领走或完成3采购单
+      rare_8: 收集8不同田作产物，品质归种不计种子料理树果
+    copy_purchase: {coins_each: 24, quantity_min: 1, quantity_max: 5, requires_found: true}
+    deluxe_recipe: {unlocks_at_collected: 8, input: {farm_wood: 50, farm_fiber: 40, farm_iridium_ore: 1}, output: {farm_deluxe_scarecrow: 1}, consumes_collection: false}
+    coverage: 普通和八收藏248周边格，豪华888；排自身、按各空间边缘裁剪，坐标集合不是株数，温室展示与盆无防鸟贡献
+    offset_rules: 普通dx平方加dy平方小于81，豪华小于289；独立原图逐行表核验，不是曼哈顿翻倍944或整框1088
+    bird_attempt: 原至少16健康非教程露天株、每天至多1尝试与温和份额保持；先选目标再判断保护，重叠仅距离和稳定id选1实例计数，未保护才bird_loss加1
+    lifecycle: 取回实例scaredCount重置不删found，入箱重摆重连背包0仍永久收藏；新款取回expectedId，place返物均精确variant，不增碰撞或允许喷灌附件
+    ui: 八卡加单详情主动作，免费首领或复制购买，豪华原合成页；同rid明确mutation与fresh read恢复锁，通用farm不假确认；像素近旁框44px回收，无新常驻HUD
+    preview: 最终浅色联合区域和外边界，仅高亮有作物格；888真实范围不变，避免旧逐格网线盖满屏
+    final_preview_image: output/playwright/scarecrow-final-outline-desktop.png
+    art: 九原Craftables帧8和110/113/126/136/137/138/139/140；豪华原候选167空白，用8底与110灰紫色板羽帽领结明确适配，统一32乘64根16,59
+    validation: 专项30DB9WS及相关151DB7WS共197组，server类型与最终client226构建通过；UI186细断言加3最终布局、rootLayer8加独立8、美术9原加1适配分列
+    browser: 账号28真实11项8结果16图；0/8锁，铁矿5煤1实熔后矮人首领，另7资格夹具后真领各1无币，第8解锁真制豪华50木40纤维1铱矿保收藏，2copy扣48
+    field_mobile: 888豪华和248rare精确摆放；16成熟测试株实际日界吓鸦1损失0；390取消不扣及移动松手原格，320精确回收found保持；矮人真入箱bag0仍8/8，手机各24币复制与离场清理通过
+    reports:
+      browser: output/farming-scarecrows-20261108/browser-validation.json
+      server: output/farming-scarecrows-20261108/server-regression-report.json
+      ui: output/farming-scarecrows-20261108/ui-component-validation.json
+      race: output/farming-scarecrows-20261108/ui-race-validation.json
+      stats: output/farming-scarecrows-20261108/stats-ui-validation.json
+      polish: output/farming-scarecrows-20261108/ui-device-polish.json
+      layer: output/farming-scarecrows-20261108/layer-review.json
+      layer_lifecycle: output/farming-scarecrows-20261108/layer-lifecycle-review.json
+      art: output/farming-scarecrows-20261108/production-art-check.json
+    limits: 7款资格为found收获采购事实夹具，鸟测试成熟16株回拨游标非等24h；稻草人物品均真领取制买未注入；首次铁脚本按钮名及undefined耗尽栈断言误报、mobile相机resize坐标夹具均披露；非自然经济实体机留存全量UI，未部署
+    remaining: G03主收藏888真吓鸦完成子集，外星帽子装扮未做；42ID顺序G09保持，allPassed false；下一C07仅旧46目录研究，14普通加3特殊候选不计已完成
+
+  c07_core_catalogue_and_rare_seeds:
+    status: historical_seventeen_crop_subset_validated_full_catalogue_later_v24_not_deployed
+    document: docs/核心作物与珍稀种源-20261108.md
+    sources: output/farming-crop-catalogue-expansion-20261108/sources/source-verification.json
+    catalogue: 37田作为36本地原生加既有水稻组合，31非花原料27鲜品资格6花，30料理125机器配方及15种干燥水果；六果树三育林树和茶独立，完整46仍缺9
+    new_ordinary: [parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam]
+    new_special: [coffee, sweetgemberry, ancientfruit]
+    shared_source: packages/shared/src/farmCrops.ts
+    planting_source: packages/shared/src/farmPlanting.ts
+    old_catalogue: 旧20ID数值与三棚架保持；新增六再生为普通无架，苋菜镰刀专收；每株XP一次最多首份品质，原多果随机改为明确固定校园yield
+    coffee:
+      seed_and_produce: crop_coffee
+      seasons: [spring, summer]
+      campus: {first_minutes: 150, regrow_minutes: 30, yield: 4, xp: 10, shop_level: 3, seed_coins: 8, buy_max: 20}
+      exact_input: 普银金铱同一豆四品质可播地盆农机，明确item不足拒绝且不回退；农机存seedItem用尽停播，品质不遗传，不造seed_coffee或重复库存
+      brew: {machine: juicer, input_count_same_quality: 5, output: farm_coffee, output_count: 1, base_minutes: 5}
+      drink: 实际成功扣1杯后4饱腹和15分钟int经验1点5倍，续喝刷新不叠倍率，无移动加速
+      restrictions: 生豆不可吃，不手工留种不进种子机罐干油或普通采购
+    sweetgemberry:
+      campus: {season: autumn, minutes: 480, yield: 1, xp: 24, shop_level: 6, seed_coins: 20, buy_max: 5}
+      owner_only: 地盆篮或铱镰均不让访客摘单果，可帮浇；不改变普通20百分比额度
+      use: 精确品质1果种子机制2普通稀有种需1分钟，或7级育苗柜1果换1古代种；禁手工留种食用罐饮干与普通采购
+    ancientfruit:
+      campus: {seasons: [spring, summer, autumn], first_minutes: 720, regrow_minutes: 180, yield: 5, xp: 24, shop_level: 7, refill_coins: 30, buy_max: 5}
+      source: 初次交换取得种子后found永久补购资格，种光入箱不丢；指定品质样本不足不回退，错误店铺等级或失败事务不扣样本
+      restrictions: 露天合法季或温室土，所有盆路径拒绝不扣；可酱饮干及种子机1果2种，禁手工留种与普通采购
+    cooking: 新增12配方只增5成品烤根菜蒜香时蔬糖煮果品鲜果小碗香辣菜饭，另复用清爽拌菜菜饭炒蔬；都真扣材可食分享
+    orders_and_honey: 六花蜜地盆成熟源和跨季实际槽序轮转；27普通鲜品及合法加工池不含咖啡甜莓古代果；已接单快照不重写
+    ui: 当前季优先可搜索，古代种详情精确品质交换及持久补购；按屏显示快捷栏不横滚，金豆两点换位与临时名字，固定指针松手原格，取消换物品主人空间或库存不足不提交
+    art: 17原条带6再生两花5加6蒙版，144原阶段148品质图，36合法盆古代仅土；5菜原部件和13新612杯饮6果干2花蜜，原395咖啡与433种收同豆；缓存重复5轮零新增序列化
+    validation: 专项26DB11WS加相关390DB24WS共451组，server类型与最终client228构建；64UI细项加3布局10Layer及art分层记录，不累计为同量真实交易
+    browser: 账号29真实15检查12结果22PNG；6种实买500至358，四品质豆地种金豆盆种，4金加普通不能冲5银可冲；两甜莓真实收获后银果1换种不扣普通，30币补购后328
+    browser_followthrough: 真喝咖啡扣杯并加int，2防风草制2烤根菜，古代拒盆保2种且2地种后bag0found保持，剩普通甜莓制2稀有种；手机取消0扣移动松手102,8只扣1金豆，古代实收5果保180分钟再生，移动关弹层离场清HUD
+    reports:
+      browser: output/farming-crop-catalogue-expansion-20261108/browser-validation.json
+      server: output/farming-crop-catalogue-expansion-20261108/server-regression-report.json
+      database: output/farming-crop-catalogue-expansion-20261108/catalogue-db-report.json
+      websocket: output/farming-crop-catalogue-expansion-20261108/catalogue-ws-report.json
+      ui: output/farming-crop-catalogue-expansion-20261108/ui-component-validation.json
+      layer: output/farming-crop-catalogue-expansion-20261108/layer-review.json
+      art: output/farming-crop-catalogue-expansion-20261108/production-art-check.json
+      final_build: output/farming-crop-catalogue-expansion-20261108/final-build.txt
+      root_changes: output/farming-crop-catalogue-expansion-20261108/root-changed-files.json
+    console_audit: 保留1条Phaser非cancelable touchcancel的preventDefault引擎console错误，实测取消不扣种；4条Canvas2D读回警告不抹去，全量UI性能审查仍false
+    limits: 等级温室设备高星豆及成熟ready为夹具，实际买播种冲煮交换料理收获；未自然等待12h或验证留存经济，CDP触摸非实体手机键盘，完整并发低端夜景性能仍欠，未部署
+    remaining: 第22版历史37和30及125口径保留；C06由第23版及剩9核心由第24版独立证据覆盖；其他蘑菇松露帽子等42ID余项和G09保留，fullUiAudit allPassed false
+
+  c06_mixed_and_wild_seed_groups:
+    status: locally_implemented_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/混合种与四季野生种-20261108.md
+    rules: output/farming-seed-groups-20261108/rules-approved.md
+    shared_source: packages/shared/src/farmSeedGroups.ts
+    wild_source: packages/shared/src/farmForage.ts
+    catalogue: {ordinary_core: 37, all_plants: 52, seed_groups: 6, wild_outcomes: 15, new_forage_bases: 14, cooking_recipes: 35, machine_recipes: 155, new_processed_products: 26, dry_fruits: 19, dry_mushrooms: 1, dry_ingredients: 20, allowed_potted_plants: 51}
+    sources: [mixed, mixedflower, wild_spring, wild_summer, wild_autumn, wild_winter]
+    acquisition: 育苗铺mixed为0级1币，其余2级2币，每次1至20袋全年出售；本人实际清草独立10百分比掉1mixed及5百分比掉1mixedflower，冬季可留存，不靠空地枯株访客重复rid刷包
+    mixed_pools: 春花椰菜防风草土豆1比2比1，夏玉米辣椒小麦均等且排校园秋冬萝卜，秋洋蓟玉米茄子南瓜均等；冬露天拒温室9去重均等，混合花季池与冬温室6花保持
+    wild_rules: 每包成功播种随机固定本组植株，100现实分钟需水单熟1份3农耕XP，温室土盆全年露天仅包季；访客可浇不可采，无架无再生无巨型，无品质肥加成且最高金，不入鸟害16株基数或花蜜
+    soil: 速度保水专精正常；已种野生施品质肥拒不扣，原品质土保留且无加成；施肥器跳过品质库存不浪费，地盆水土独立
+    identity: wild_grape夏单熟无棚架而产物仍crop_grape，秋grape旧规则不变；G03同物只计葡萄1种且14forage不扩核心计数，P07按ID不重复
+    craft: 四季各全部原料各1转10包，expectedInputs与服务器当前低品质优先计划全等才扣；四指定野山葵香味浆果普通蘑菇冬根各精确品质1转3同季包1分钟；葡萄制种仍仅旧葡萄苗
+    uses: 11新可加工原料产生11罐10无酒精杯5干共26成品，蘑菇仅罐和干；5野生料理复用现拌菜烤根炒蔬面包糖煮果；非食三花参加整组配种，不新增空壳花束
+    authority: 账号地主空间距离目标季节库存通过后在同事务随机扣包存crop和seed_source及cycle，失败回滚不泄露结果；成功后重读重连移盆不重抽，旧列null兼容，农机每格独立抽样且精确源耗尽停播
+    art: 五原种源和15原物品，混合花用496袋加三花头明确组合；23共享幼芽加根肩叶丛成熟，野葡萄无38棚架，根59盆抬15前唇最后；冬根雪山药3行肩韭葱2行，完整物品掉落不裁
+    validation: 新27DB11WS加旧339DB33WS共410后端组，独立8案例另列；UI103加7与3加3布局，Layer47，52四阶段56品质6包26成品及15盆日夜art，最终client235构建通过
+    browser: 账号30 seedgroupqa_1926404真实14检查10结果19PNG；六包各5花55币600至545，6地1盆抽样和reload移盆保持，品质肥拒不扣强效真扣1，实收7株39XP两葡萄同ID2份
+    browser_followthrough: 金野山葵加3普通组配种真扣4份得10包；1金野山葵制3包及5金菇制1干真领，蘑菇饮拒无损；27草真实54纤维3mixed而未掉mixedflower；390取消0扣移动释放原42,44扣1，车6包种6格耗尽停且别包不动，离场清理和冬根雪山药烤菜2份及菇干实吃
+    reports:
+      browser: output/farming-seed-groups-20261108/browser-validation.json
+      server: output/farming-seed-groups-20261108/server-regression-report.json
+      independent_review: output/farming-seed-groups-20261108/independent-server-review.json
+      ui: output/farming-seed-groups-20261108/ui-component-validation.json
+      ui_extra: output/farming-seed-groups-20261108/ui-extra-validation.json
+      layer: output/farming-seed-groups-20261108/layer-review.json
+      art: output/farming-seed-groups-20261108/production-art-check.json
+      final_build: output/farming-seed-groups-20261108/final-build.txt
+    console_audit: 真实游戏保留1条既有Phaser非cancelable touchcancel错误及4条Canvas2D警告，取消不扣已验；全量UI性能仍false
+    limits: 等级温室设备材料27草及成熟ready为隔离夹具，不证自然100分钟经济或概率；浏览器未掉mixedflower且未重走全部15结果访客免鸦等由专项覆盖；CDP非实体手机键盘，未部署
+    remaining: 第23版当时剩9核心及香蕉芒果研究由第24版独立实现证据覆盖，旧本批数量不倒填；其他蘑菇设备松露帽子装饰任务与G09和全量UI仍保留
+
+  c07_remaining_catalogue_qi_tropical:
+    status: complete_catalogue_subset_locally_db_ws_browser_validated_not_deployed
+    document: docs/九种田作与热带果树及奇趣试种-20261108.md
+    rules: output/farming-remaining-crops-20261108/rules-approved.md
+    sources: output/farming-remaining-crops-20261108/source-evidence.json
+    source_page_count: 26
+    catalogue: {core_crops: 46, unified_plants: 61, seed_groups: 6, wild_outcomes: 15, new_forage_bases: 14, fruit_trees: 8, giant_kinds: 5, cooking_recipes: 44, machine_recipes: 189, items: 653, unique_items: 653, dry_fruits: 25, dry_mushrooms: 1, dry_ingredients: 26, allowed_potted_plants: 60}
+    new_crops: [carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit]
+    new_trees: [banana, mango]
+    new_giants: [powdermelon, qifruit]
+    source_acquisition: 3级枫种1换胡萝卜6树液5换夏南瓜2纤维5换西兰花2松果1换霜瓜4液2木1换芋2；4级糖浆1液2换菠萝1；仙人掌3级修温室8币；fiber2级混合种1液5木1制4；两树4级糖浆或树脂2木10加60币1苗；齐已领后混合1液2补3
+    exchange_limits: 材料种源1至20批，树苗1至5，expectedInputs与服务器实际计划全等才扣，禁止通用free buy或coin-only树苗绕过
+    fiber: 90分钟四季免浇，基础4至7旧farm_fiber及独立10百分比混合种按株cycle固定，镰专收含三镰和农机，参与露天鸟害而访客禁；不造crop_fiber星级材料或食物，手水范围车水跳过不扣，土moist和retained不伪湿
+    special_water: 芋头地栽生态沟三格含斜角140乘0点7为98分钟免手水，盆140需水；原稻0点75不动。四季fiber和Qi长离线不误枯，但Qi缺水不增长；旧真实水肥保留
+    cactus: 180首熟60再生4份12XP，温室土或盆且仍需水，所有户外播种或移动目的地先拒不扣，不开放宿舍盆或跨空间带株
+    qi_trial: 4级一次9豆，常驻个人交30普通果可部分，每次请求1至30但仅扣实际请求欠数库存最小值；完成一次盆1高级生长肥5，个人状态访客不可见，无期限无放弃重领无清资源，补种永久
+    qi_quality: 60分钟1普通果4XP，品质肥无效不扣，制种1转3及酱饮干只接普通；巨型9株基础9加9至18为18至27普通，第三斧才给已冻结奖励，不删完成后巨型
+    trees_and_giants: 香蕉芒果沿6h成长1h果最多3和夏露天温室全年及树龄品质，苗回收重置；霜瓜Qi新巨型沿成熟湿润露天3乘3日界与通路保护，旧三品质快照不改
+    orders_and_collection: 新鲜品与加工按等级温室实际种源资格筛选，仙人掌室内全年，fiberQi不入日单；八树沿已存在orchardId分支；G03不把旧fiber材料算新作物而Qi普通果可1种，野葡萄仍同item1种
+    compatibility_fixes: 鲜品按季内序号轮转避免14候选与28日年同余漏品种，已接快照不变；补领排新增exchangecrafttrial室内种，旧farm_fiber不再阻断新手恢复
+    art: 36原生田作加既有水稻和9明确组合，不称46原图；根59盆抬15前唇，纤维四季4再生株，香蕉阔叶粗假茎芒果冠干及独立挂点，两新巨型裂纹只改果皮；本地新增沙漠和棕榈图源hash一致
+    validation: 517后端为31机制DB加独立14DB14WS及旧426DB32WS，独立28仅一次；UI22加11加独立30为63细项，3加9布局、Layer23、树挂点39及art分列；最终client249构建
+    browser: 账号32 remainingqa_9326349真实15检查12结果26PNG；六交换4仙人掌扣32两树扣120纤维2批8种首Qi9；九地2盆实收110XP两fiber12材料，4地再生及仙人掌盆保株，两树各实收3果
+    browser_trial: 两巨型三击实得霜瓜62和126XP、Qi23普通和36XP，真Qi制种扩8株，交付30果没有原果注入；390交10及320交20从31留1一次奖盆肥并保paidjob，完成仍补3豆领旧job及种植加工料理
+    browser_input: 纤维手机两点换栏名字短显取消0扣，移动释放原105,8一次水不扣土干，390八格320六格无滑；离场清UI重连completed30奖励一次
+    reports:
+      server: output/farming-remaining-crops-20261108/server-regression-report.json
+      browser: output/farming-remaining-crops-20261108/browser-validation.json
+      final_build: output/farming-remaining-crops-20261108/final-build.txt
+      ui: output/farming-remaining-crops-20261108/ui-review.json
+      ui_extra: output/farming-remaining-crops-20261108/ui-extra-review.json
+      ui_layout: output/farming-remaining-crops-20261108/ui-layout-review.json
+      ui_independent: output/farming-remaining-crops-20261108/ui-independent-review.json
+      layer: output/farming-remaining-crops-20261108/layer-review.json
+      art: output/farming-remaining-crops-20261108/production-art-check.json
+      orchard_anchors: output/farming-remaining-crops-20261108/orchard-anchor-check.json
+      root_changes: output/farming-remaining-crops-20261108/root-changed-files.json
+      recovery: output/farming-remaining-crops-20261108/recovery-verification.json
+    console: 本批0consoleerror，既有4Canvas读回警告保留；touchcancel前批独立维护不改写C07C06旧错误
+    recovery_boundary: 主Farming模板插值失败后短暂写空，精确v23备份加确定修改恢复并全回归；独立14WS恢复后hash稳定，之后仅一行restock差异由最终31DB及旧回归覆盖，不声称两hash一致
+    limits: 成熟树作物和巨型中奖cycle及高级资源为夹具，齐交30果真收而非注入；芋头夏户外98和盆140由夏日临时WS与DB验证不冒称春日浏览器；无自然等待概率经济或实体手机目标性能留存结论，未部署
+    remaining: 46目录8果树5巨型本地主体完成，不关闭品质苗整树保龄移栽雷击完整果树机制、其他特殊树资源和42ID/G09/fullUI；下一G06G07仅可持续资源研究
+
+  g06_g07_renewable_resources:
+    status: approved_resource_subset_locally_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/可再生材料与园艺能源-20261108.md
+    rules: output/farming-renewable-resources-20261108/rules-approved.md
+    sources: output/farming-renewable-resources-20261108/source-evidence.json
+    source_page_count: 11
+    catalogue: {core_crops: 46, unified_plants: 61, fruit_trees: 8, wood_trees: 4, facilities: 12, cooking_recipes: 44, ordinary_machine_recipes: 189, smelting_recipes: 5, alternative_equipment_routes: 4, items: 661, unique_items: 661}
+    new_items: [farm_mahogany_seed, farm_hardwood, farm_quartz, farm_refined_quartz, farm_battery_pack, farm_solar_panel, farm_lightning_rod, farm_crystalarium]
+    mahogany: 4级20币种每次1至5；6h五阶段四季与后续树肥，和旧三树共16上限；12工作量650ms间隔，五斧3至12力，末击3硬木1液并保树60分钟恢复；普通重型桶60和30分钟1园艺树液，挂桶禁修枝卸桶不刷冷却
+    quartz: 工坊3级6币1至20份；石英1煤1即时精炼1且1至20批；普通石英可入晶种机，水晶果精石英和伪品质禁，不假称全矿洞或火石英来源已做
+    solar: 4级50币精石英6铁2金1，户外；园内晴日北京时间08至16累计180有效分钟得1蓄电池组，雨雪夜暂停保进度；nextChangeAt边界停止前端插值动画，waiting等权威快照
+    lightning: 4级20币精石英1铁1wire2，户外；园内rain日12点前已放且空闲针接受当次事件，60分钟1电池；snow无事件，无毁田，晚摆拆装倒钟不可重吃同事件
+    crystalarium: 5级50币石20金1精石英2蓄电池组1，田或温室；另投普通石英1为永久可回收样本，40分钟复制1；旧battery不互换，不在189普通加工配方内
+    batch_rules: 三设备共128设施上限和既有空间通路；离线只结当前一批，待领停表手领从现在开新批；单调owner时间水位防倒钟，权限距离身份expectedBatchId和rid去重同事务
+    recovery: 空机返设备，工作机明确放弃进度返设备及原样本，待领领取并收回同事务返设备样本和本批产物各一次；不返装配料；pointerdown固定已看见批次状态，刷新变化不暗改回收模式
+    alternative_routes: 环喷6级45币铁1金1精石英1；铱喷9级90币金1铱1电池组1；重型桶9级普通桶1硬木10铁2；榨油4级50币木10硬木5铁1；默认原路线，材料币同扣，原ID和原成本保留，不加运行耗电
+    p07: 样本单列deviceSamples，完成产物machineReady，未来plannedOutput不入现货；本人可见精确状态，访客仅resourceAppearance无样本进度；真实掉落实图仅确认后演出
+    art: 四材料用本地objects709和80和338和787，避雷晶机原Craftables9和21；太阳板与桃花心木明确像素组合非原整帧，五阶段四季根冠连续冬裸枝，旧三树108帧和两桶逐像素不变
+    validation: 服务端283为25集成DB加20资源DB加12真实WS加194旧DB加32旧WS；rootUI29和3布局、独立UI92、rootLayer9、独立Layer12、美术12分列；最终254模块客户端构建通过
+    browser: 账号33 resourceqa_3852300真12检查11结果17PNG；12石英花72币10精炼，5桃花种100币，五铱斧得15硬木5液树保留；两能源首批真领2电池用于四新route及晶机235币，旧环喷65币旧路线保持
+    browser_assets: 石英起2经两次真实复制为4，320工作回收和待领回收保原样本；普通重型桶真实60和30分钟产液各1且不清硬木冷却；太阳第二批实领并收回，旧AA电池始终2
+    browser_input: 390touchcancel零领取随后正常领，320薄栏无横溢出，温室太阳拒且物保留，晶机移动中按原格松手摆放投样本；P07背包3机内1不双算，离田清UI重连保资产
+    reports:
+      server: output/farming-renewable-resources-20261108/server-regression-report.json
+      resource_state: output/farming-renewable-resources-20261108/resource-state-report.md
+      browser: output/farming-renewable-resources-20261108/browser-validation.json
+      final_build: output/farming-renewable-resources-20261108/final-build.txt
+      ui: output/farming-renewable-resources-20261108/ui-review.json
+      ui_independent: output/farming-renewable-resources-20261108/ui-independent-review.json
+      review: output/farming-renewable-resources-20261108/ui-independent-review.md
+      layer: output/farming-renewable-resources-20261108/layer-review.json
+      layer_independent: output/farming-renewable-resources-20261108/ui-independent-layer-review.json
+      art: output/farming-renewable-resources-20261108/production-art-check.json
+      root_changes: output/farming-renewable-resources-20261108/root-changed-files.json
+    console: 本批0consoleerror，原4及育林Canvas读回建议保留，不宣称0warning；前批touch维护和C07C06历史错误不改
+    harness_boundary: P07脚本误选隐藏首行且浏览器提前关闭；仅新建本人隔离QA会话恢复并用精确石英selector核3包1样本，未重置库存或农田，临时授权文件已删，中间失败结果保留而非生产缺陷修复
+    limits: 等级币材成熟和能源完成时钟为夹具，真实操作与服务端事务验资产；不证自然6h或180晴分钟等待，手机为CDP非实体设备，不证线上压力留存，未部署
+    remaining: G06硬木石英精石英电池主体和G07两能源校园子集本地完成；G05仅增mahogany，神秘蘑菇绿雨散种苔藓整树移植及42ID其余G09和全量UI仍开；矿洞全宝石不新增为必交系统
+
+  g04_g03_decorations_hats:
+    status: approved_layout_hat_subset_locally_db_ws_browser_validated_build_passed_not_deployed
+    document: docs/自由布置与外星帽子-20261108.md
+    rules: output/farming-decorations-20261108/rules-approved.md
+    sources: output/farming-decorations-20261108/source-evidence.json
+    source_page_count: 18
+    catalogue: {core_crops: 46, unified_plants: 61, fruit_trees: 8, wood_trees: 4, giant_kinds: 5, facilities: 12, cooking_recipes: 44, ordinary_machine_recipes: 189, smelting_recipes: 5, alternative_equipment_routes: 4, upper_decoration_kinds: 7, floor_kinds: 3, hat_kinds: 2, decoration_recipes: 12, unique_items: 673}
+    new_items: [farm_fence_wood, farm_fence_stone, farm_fence_iron, farm_fence_hardwood, farm_gate, farm_floor_wood, farm_floor_stone, farm_path_stepping, farm_lamp_wood, farm_lamp_iron, farm_hat_straw, farm_hat_top]
+    crafting: 原农机园艺店布置页，1至20整数批，总材料按预览精确校验，无额外币价；铁栏每批10其余1，失败事务回滚
+    fence_costs: 木0级木2产1；石2级石2产1；铁4级铁锭1产10；硬木6级硬木1产1；四材无腐朽无天气破坏，完整回收原物不退材料
+    gate_costs: 通用门0级木10产1，自带门柱，横竖轴，初摆打开；替已放栅栏同事务退原栏，不增加新材质门物品
+    floor_costs: 木地板0级木1产1；石地板和踏脚石0级石1产1；不加速、不施肥、不浇水，坐标固定变体
+    lamp_costs: 木灯4级木10蓄电池组1产1；铁灯4级铁1蓄电池组1产1；仅建造耗电池，无运行电费，旧battery不互换
+    hat_costs: 草帽1级植物纤维8布头1产1；礼帽3级布头2胶带1煤1产1；校园材料制作不冒称原节庆赌场或玩家可穿戴
+    capacity: 同一owner露天与温室合计512上层且最多32灯，不售容量；地面按合法格独立；满上层仍可栅栏换门与铺地
+    capacity_dto: 仅本人view发送decorationCapacity total和lamps全空间计数；客户端preview与提交前用统一helper，缺字段旧快照退化可见数组，服务器始终按真实owner合计拒超限
+    layers: 上层可叠地面但拒现空耕土和作物树盆茶杂物设备机器巨型；路面可在设备机器和上层脚下，拒空耕土活株树根盆茶巨型杂物；不删水肥
+    floor_recovery: 同款无扣，换材扣新1返旧1并校验kind和revision；镐先上层再路面；收回原物不退材料
+    floor_growth: 铺地阻止该格未来新杂物，既有须先清；移除不补发；幼树邻路或装饰暂停保剩余，去除后继续
+    greenhouse: 仅非120耕床步道，保水槽南门通路及旧资产；上层容量与田共用，室内不开放新耕地
+    fence_geometry: N1E2S4W8自动四向连接与混材衔接，柱半宽0点16米杆0点12灯座0点22，实际地格非整块墙
+    gate_pair: 同轴连续组从最低列行开始两两确定配对，数组顺序无关第三扇不串联；双门仅外柱真双宽，拆一扇不删另门；同材两外栏改画面否则wood
+    gate_authority: 主人可开关转收；仍有资格访客只可开，无门锁不改偷菜；显式open目标和id revision pair预期，拒旧快照误切
+    gate_safety: 真实闭门挡路，安全图仅把合法可开门当通道且保柱；关门全人物脚点检查，拆或旋转全after几何保护新增邻柱；开门可恢复旧坏布局
+    target_safety: 保护人物回入口和温室槽门及作物树盆茶设备机器棚架巨型操作点；单薄栏小花坛可操作，多重栏或机器根阻隔不当可达；不改变原交互距离
+    lamps: 黄昏夜晚局部硬边像素光，柱受夜色只灯腔亮，每像素max0点22不叠满；露天裁温室房屋和室内裁地面，未变灯布局复用缓存，回收离场光池清0
+    hats: 仅rare_3外星可戴草帽礼帽，首次扣1换戴扣新返旧同帽不扣，摘帽和device-pick原子返帽；不改248或888覆盖和收藏吓鸦，非角色穿戴
+    interaction: 选物点地选路点设备脚下，普通工具短点门开关450至1800ms长按松开就地管理；按下锁acct owner space item target revision pair轴，移动松手原格，取消换物失焦双指不提交；PC R与手机预览旁小转轴，管理浮层保持像素木框纸色
+    p07: 园内布置decorations资产位置含上层路面和rare_3真帽各1，不混bag或deviceSamples和plannedOutput；空间摘要独立栏门灯路帽，访客无私人库存和全园容量
+    art: 本地Fence1至4健康部件和flooring hats新增5atlas逐字节源一致，两灯Craftables152和153、帽组4和2、外星126原身体；64栏48门组合，原10无帽和旧固定栏逐像素保留
+    checked_backend: 当前390服务端为38新DB15新WS305旧DB32旧WS；容量后重跑专项，旧337为此前通过基线不声称窄DTO后重跑
+    checked_shared: 35组几何目录P07和三导入入口，24800旧根脚点探针，512上层含32灯本机约29ms及49KB仅诊断非低端并发性能
+    checked_ui: 最终独立199交互含28长按边界加既有6布局；原171和27窄探针保历史不重复累计；根capacity4另列，全owner32灯512上层拒而满容量替门铺地仍行，不混真实库存组数
+    checked_layer_art: 独立Layer35含容量5与灯池缓存无灯alpha0；美术最终15组，原13联系图加真实28px人物和实际Layer比例图，终栏24至28worldpx保32px格宽
+    real_browser_status: 主账号34 decorationqa_5742785加补充QA35 decorationqa_8648794，共12组真实游戏加4项容量UI补验，报告共13条9结果18PNG；18包含初偏高栏过程图，final庭院日夜帽统计和手机门图展示终版
+    final_build_status: 最终262模块client构建通过，发生在灯池缓存44px转向控件及手机门长按管理重复提示清理后；同262候选构建不替代此结果
+    browser_assets: 12真配方耗木84石32纤维8硬木6铁2电池2布3胶带1煤1，金币1000不变；22混材门栏6木路2灯，实际关门停y199点4288开门通行；帽真领真换摘和整机返还，机器灯下路分层守恒
+    browser_input: 390取消换路零扣同款零扣返旧，门转轴取消后下一tap摆；320镐收回6槽274px无横溢；移动放硬木栏替门返栏，E管理走动关；温室耕床和人物脚下拒而步道灯路成功，离场清UI光
+    browser_gate_hold: QA35用20原木夹具真制2门放1，390长按650ms管理旋转v到h走动关；cancel拖30px超1950ms不变，70ms短点照常开关；包1加摆1守恒，只有门非镐非放置物450至1800管理其他动作600保持，重复scene提示隐藏
+    browser_persistence: 最终全owner24上层2灯；重装外星草帽P07园内布置1包0，重连bag devices decorations flooring完整JSON相同；测试浏览器全闭
+    final_conservation: 只读QA34持久库12新品逐一bag加placed或hat等于实际crafted，两机器各1共花110币最终890；只有真领rare_3戴草帽，无未知夹具ID，不额外叠成12游戏组
+    console: 主QA34最终0error；补充手机会话历史一次重复显示名注册API400保留，成功页0error4旧warning；旧育林DayNightCanvas提示不冒称全历史零错误或警告
+    corrections: 假farm_scarecrow_rare_3仅删QA34一件后实际资格领取；持铁栏点门正确拒先取消选择；私园外部传送拒先真返回；HMR走路helper重装先核存量无DB回滚；压脚放灯拒移2m再放；初高栏据人物比例重组终24至28像素且原失败图保留；QA35注册重复名一次400保留后换唯一名成功，不重置QA34资产
+    reports:
+      browser: output/farming-decorations-20261108/browser-validation.json
+      conservation: output/farming-decorations-20261108/qa-conservation.json
+      final_build: output/farming-decorations-20261108/final-build.txt
+      capacity_ui: output/farming-decorations-20261108/ui-capacity-result.txt
+      root_changes: output/farming-decorations-20261108/root-changed-files.json
+      server: output/farming-decorations-20261108/server-regression-report.json
+      database: output/farming-decorations-20261108/decorations-db-report.json
+      websocket: output/farming-decorations-20261108/decorations-ws-report.json
+      shared: output/farming-decorations-20261108/shared-geometry-report.json
+      ui_independent: output/farming-decorations-20261108/ui-independent-review.json
+      ui_layout: output/farming-decorations-20261108/ui-independent-layout-review.json
+      layer_independent: output/farming-decorations-20261108/independent-layer-review.json
+      art: output/farming-decorations-20261108/production-art-check.json
+    limits: 等级原材料金币温室解锁与局部区域准备为隔离夹具，真实制作布局帽领取换返正常UI服务器事务；CDP非实体手机键盘，未验自然经济低端性能线上负载留存，不部署
+    remaining: G04本批自由布置和G03外星两帽本地完成；S01S06花展桌椅聚餐合照社团名片、其他特殊树果树机制P06及G09全部42ID与fullUI仍开，旧批maintenance不改
+
+  next_batch:
+    id: G05_special_trees_moss_research
+    state: pending_rules_research_not_implemented
+    source: docs/农耕全量收口与复刻差异-20261107.md
+    scope: 下一建议特殊树与苔藓规则研究待根进一步定稿，尚未生产或增加完成计数；其余42ID及G09和fullUI保留

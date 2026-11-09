@@ -1,0 +1,37 @@
+/* A quiet tackle card; meter fills remain immediate and never use width transitions. */
+.fishing-hud { width: min(350px, calc(100vw - 32px)); padding: 13px 15px; border: 2px solid #543e27; background: #f6e5be; box-shadow: inset 0 0 0 2px #fff3d4, 0 0 0 2px #b88a50, 0 4px 0 #332a2180; }
+.fishing-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fishing-stage { font-size: 12px; color: #8c6b40; letter-spacing: 1px; }
+.fishing-hud-title { line-height: 20px; color: #355f50; }
+.fishing-hud-head { align-items: flex-start; }
+.fishing-hud-tools .btn { color: #74593c; background: #f3e0b5; border-color: #a48354; box-shadow: inset 0 1px #fff7df; }
+.fishing-hud-hint { margin: 10px 0 12px; padding-top: 8px; border-top: 1px solid #ceb383; color: #765b3b; }
+.fishing-meter-label { font-size: 12px; color: #634d35; margin-top: 10px; }
+.fishing-meter-label > span:last-child { font-variant-numeric: tabular-nums; }
+.fishing-meter { height: 12px; border: 1px solid #8d7955; background: #d4c6a1; box-shadow: inset 0 2px #b7ac8d; }
+.fishing-progress > i { background: #588d76; box-shadow: inset 0 2px #a8c7a3, inset 0 -1px #3a6b5a; }
+.fishing-tension > i { background: #cbac62; box-shadow: inset 0 2px #f0d794; }
+.fishing-tension::after, .fishing-touch-tension::after { content: ''; position: absolute; top: 0; bottom: 0; left: 76%; right: 0; border-left: 1px solid #b14e32; background: repeating-linear-gradient(135deg, transparent 0 3px, #963c251c 3px 4px); pointer-events: none; }
+.fishing-hud .fishing-reel, .fishing-hud .fishing-primary { border: 2px solid #355b4d; background: #547d67; box-shadow: inset 0 1px #a4b995, inset 0 -2px #3d624f; color: #fff6dc; }
+.fishing-hud .fishing-reel.on { background: #315d4c; box-shadow: inset 0 2px #244c3b; }
+.fishing-touch-status { width: min(296px, calc(100vw - 32px)); padding: 10px 12px 12px; border: 1px solid #c9b582; background: #1e3b32ed; box-shadow: inset 0 0 0 2px #496252, 0 3px 0 #10291f66; text-shadow: 0 1px #102b22; }
+.fishing-touch-status-head { justify-content: space-between; gap: 8px; }
+.fishing-touch-title { line-height: 19px; }
+.fishing-touch-timer { font-variant-numeric: tabular-nums; font-size: 12px; padding-left: 8px; border-left: 1px solid #8a9a7666; }
+.fishing-touch-timer:empty { display: none; }
+.fishing-touch-meters { margin-top: 8px; }
+.fishing-touch-meter { position: relative; height: 10px; border-radius: 0; background: #11281f; border-color: #80967c; box-shadow: inset 0 1px #071a14; }
+.fishing-touch-meter > i { border-radius: 0; box-shadow: inset 0 2px #ffffff22; }
+.fishing-touch-progress > i { background: #8eb992; }
+.fishing-touch-tension > i { background: #d3b56f; }
+.fishing-touch-action { border-color: #d9c58f; background: #304e3fef; box-shadow: inset 0 0 0 2px #77936e, inset 0 -4px #173529, 0 3px 0 #10271f80; }
+.fishing-touch-action:active, .fishing-touch-action.on { background: #4a7657ef; box-shadow: inset 0 0 0 2px #92ad7c, inset 0 3px #284e36; }
+.fishing-touch-action svg { width: 32px; height: 32px; }
+.fishing-touch-label { font-size: 12px; }
+.fishing-touch-cancel { border-color: #c2ad8077; background: #293e31e8; box-shadow: inset 0 0 0 1px #64745a; }
+.fishing-touch.danger .fishing-touch-status { border-color: #df9d73; }
+@media(max-width:360px) { .fishing-touch-cancel { bottom: calc(var(--fishing-bottom) + 112px); } }
+@media(max-height:500px) and (orientation:landscape) {
+  .fishing-touch-status { left: max(16px, env(safe-area-inset-left)); transform: none; width: 260px; padding: 8px 10px; }
+  body.fishing-touch-session #toolbar { visibility: hidden; }
+}

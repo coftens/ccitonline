@@ -1,0 +1,3288 @@
+[
+ {
+  "id": "B0FFGDPRL2",
+  "name": "停车场",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "文源路与创业大道交叉口西北80米",
+  "gcj": [
+   119.952219,
+   31.677698
+  ],
+  "wgs": [
+   119.9475309,
+   31.679787
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bd9"
+  ]
+ },
+ {
+  "id": "B0FFGDPOXJ",
+  "name": "停车场",
+  "type": "交通设施服务;停车场;公共停车场",
+  "typecode": "150904",
+  "address": "文源路与文枢路交叉口南140米",
+  "gcj": [
+   119.952411,
+   31.679025
+  ],
+  "wgs": [
+   119.9477225,
+   31.6811137
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e63",
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e65"
+  ]
+ },
+ {
+  "id": "B0FFG09A7N",
+  "name": "停车场",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "创业大道与信息大道交叉口西60米",
+  "gcj": [
+   119.954511,
+   31.676829
+  ],
+  "wgs": [
+   119.9498196,
+   31.6789133
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bca"
+  ]
+ },
+ {
+  "id": "B0FFG09389",
+  "name": "停车场",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "信息大道与育英路交叉口西南40米",
+  "gcj": [
+   119.954978,
+   31.675744
+  ],
+  "wgs": [
+   119.950286,
+   31.6778273
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/2c6dc677791e17ffd19e7a9ace6453f4",
+   "https://store.is.autonavi.com/showpic/6ed9946aac3409c6bd26fe2da6b9251a"
+  ]
+ },
+ {
+  "id": "B0FFG76ABB",
+  "name": "停车场(信息大道)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "信息大道与育英路交叉口北40米",
+  "gcj": [
+   119.955062,
+   31.67648
+  ],
+  "wgs": [
+   119.9503698,
+   31.6785632
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bc2"
+  ]
+ },
+ {
+  "id": "B0FFGDPRL0",
+  "name": "停车场(创业大道)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "创业大道与信息大道交叉口东60米",
+  "gcj": [
+   119.955727,
+   31.676972
+  ],
+  "wgs": [
+   119.9510338,
+   31.6790538
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bb7"
+  ]
+ },
+ {
+  "id": "B020705CX9",
+  "name": "停车场(创业大道)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "文源路常州信息职业技术学院",
+  "gcj": [
+   119.952463,
+   31.676823
+  ],
+  "wgs": [
+   119.9477746,
+   31.6789114
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bd1",
+   "http://store.is.autonavi.com/showpic/e50db8b3fe34353aeaef0052e476a398"
+  ]
+ },
+ {
+  "id": "B0FFG09GE1",
+  "name": "停车场(天健东路)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "创业大道与文源路交叉口东南40米",
+  "gcj": [
+   119.952916,
+   31.676636
+  ],
+  "wgs": [
+   119.948227,
+   31.6787235
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bcf"
+  ]
+ },
+ {
+  "id": "B0FFG76ABE",
+  "name": "停车场(文津路)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "文津路与银杏路交叉口东100米",
+  "gcj": [
+   119.951402,
+   31.678368
+  ],
+  "wgs": [
+   119.946715,
+   31.6804586
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e71"
+  ]
+ },
+ {
+  "id": "B0FFGDPRL4",
+  "name": "停车场(文源路)",
+  "type": "交通设施服务;停车场;路边停车场",
+  "typecode": "150906",
+  "address": "湖塘鸣新中路22号(常州信息职业技术学院内)",
+  "gcj": [
+   119.952579,
+   31.679198
+  ],
+  "wgs": [
+   119.9478903,
+   31.6812864
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e67"
+  ]
+ },
+ {
+  "id": "B02070W5J2",
+  "name": "常州信息职业技术大学停车场",
+  "type": "交通设施服务;停车场;公共停车场",
+  "typecode": "150904",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.95758,
+   31.679756
+  ],
+  "wgs": [
+   119.9528836,
+   31.681834
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B02070W4RV",
+  "name": "常州信息职业技术学院停车场",
+  "type": "交通设施服务;停车场;停车场相关",
+  "typecode": "150900",
+  "address": "文枢路与文源路交叉口东120米",
+  "gcj": [
+   119.953831,
+   31.679799
+  ],
+  "wgs": [
+   119.9491404,
+   31.6818849
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFI2LOT9",
+  "name": "常州信息职业技术学院停车场(出入口)",
+  "type": "交通设施服务;停车场;停车场出入口",
+  "typecode": "150909",
+  "address": "信息职业技术大学停车场",
+  "gcj": [
+   119.95511,
+   31.675718
+  ],
+  "wgs": [
+   119.9504178,
+   31.677801
+  ],
+  "parent": "B02070W5J2",
+  "photos": []
+ },
+ {
+  "id": "B0FFI2J0YM",
+  "name": "常州信息职业技术学院停车场(出入口)",
+  "type": "交通设施服务;停车场;停车场出入口",
+  "typecode": "150909",
+  "address": "信息职业技术大学停车场",
+  "gcj": [
+   119.95522,
+   31.680534
+  ],
+  "wgs": [
+   119.9505272,
+   31.6826171
+  ],
+  "parent": "B02070W5J2",
+  "photos": []
+ },
+ {
+  "id": "B0M6RH1DHF",
+  "name": "贝壳酒店(常州春秋淹城科教城信息学院店)-门前停车场",
+  "type": "交通设施服务;停车场;公共停车场",
+  "typecode": "150904",
+  "address": "鸣新中路与鸣新巷交叉口东120米",
+  "gcj": [
+   119.956825,
+   31.675575
+  ],
+  "wgs": [
+   119.9521302,
+   31.6776544
+  ],
+  "parent": "B0FFKGW2X2",
+  "photos": []
+ },
+ {
+  "id": "B0G25ATM38",
+  "name": "初见宾馆(原明海宾馆)",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "湖塘镇鸣新东路12-9号",
+  "gcj": [
+   119.956336,
+   31.675611
+  ],
+  "wgs": [
+   119.9516419,
+   31.6776914
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MGB1V0ZN",
+  "name": "常信旅馆",
+  "type": "住宿服务;住宿服务相关;住宿服务相关",
+  "typecode": "100000",
+  "address": "鸣新中路与鸣新巷交叉口东北40米",
+  "gcj": [
+   119.955725,
+   31.675608
+  ],
+  "wgs": [
+   119.9510319,
+   31.6776897
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFHWAF1A",
+  "name": "常州和润连锁酒店",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "鸣新路16-17号(名仕佳园斜对面)",
+  "gcj": [
+   119.953471,
+   31.675662
+  ],
+  "wgs": [
+   119.9487813,
+   31.6777484
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ead8cbf7875d0c54dc7772c2c4548aec",
+   "http://store.is.autonavi.com/showpic/74398d072ab8a4d7bda75633bd78c54d",
+   "https://store.is.autonavi.com/showpic/e8c353adc32ef4f3c67eb8aba08194e6"
+  ]
+ },
+ {
+  "id": "B0FFFVEF76",
+  "name": "常州明海宾馆(常州大学城店)",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "湖塘镇鸣新东路12-9号",
+  "gcj": [
+   119.956049,
+   31.675612
+  ],
+  "wgs": [
+   119.9513554,
+   31.677693
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/6b648f38372761822785f4feeeb17ee8",
+   "http://store.is.autonavi.com/showpic/34710f1030238ce3bc64f3d3442d1ce0",
+   "https://store.is.autonavi.com/showpic/65fc892a5762eeb0b458fdb8a9d9e70f"
+  ]
+ },
+ {
+  "id": "B0FFK5Q7OQ",
+  "name": "常州智优精品酒店",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "鸣新东路10号",
+  "gcj": [
+   119.95763,
+   31.675602
+  ],
+  "wgs": [
+   119.9529339,
+   31.6776797
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/c82dcf4b17a6399cf458b60e7abde3b1",
+   "https://store.is.autonavi.com/showpic/0d0de3661eb0fc468f36509cd9f9b79f",
+   "https://store.is.autonavi.com/showpic/52b3920f6feaf98d80d4986a3418276c"
+  ]
+ },
+ {
+  "id": "B0MA4UUL3S",
+  "name": "海山居品居酒店",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "天健东路与天健西路交叉口东南140米",
+  "gcj": [
+   119.953266,
+   31.675555
+  ],
+  "wgs": [
+   119.9485766,
+   31.6776418
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LRSU4SSQ",
+  "name": "猫山屋怡居酒店公寓(常州科教城店)",
+  "type": "住宿服务;宾馆酒店;宾馆酒店",
+  "typecode": "100100",
+  "address": "湖塘镇鸣新中路22号1幢(常州信息职业技术学院南1门西480米)",
+  "gcj": [
+   119.952425,
+   31.675675
+  ],
+  "wgs": [
+   119.9477368,
+   31.6777635
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/4ed6fdec7ad456551a19a0366aa83182",
+   "https://store.is.autonavi.com/showpic/bbeb78b046f8f571c9e6c39b64ee1888",
+   "https://store.is.autonavi.com/showpic/a7360d9ab7fd86dc56f350870f6afde0"
+  ]
+ },
+ {
+  "id": "B0FFKGW2X2",
+  "name": "贝壳酒店(常州春秋淹城科教城信息学院店)",
+  "type": "住宿服务;住宿服务相关;住宿服务相关",
+  "typecode": "100000",
+  "address": "鸣新中路12-6",
+  "gcj": [
+   119.956254,
+   31.675622
+  ],
+  "wgs": [
+   119.9515601,
+   31.6777026
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/3181619487697a578f420bedf40e3b8a",
+   "https://store.is.autonavi.com/showpic/8a0dc6125cd0b0870f21c723ec1c7208",
+   "https://store.is.autonavi.com/showpic/50cde6179030ec4bb5cfc6d89da39107"
+  ]
+ },
+ {
+  "id": "B0LBDCXZSM",
+  "name": "24h健身(信息店)",
+  "type": "体育休闲服务;运动场馆;健身中心",
+  "typecode": "080111",
+  "address": "信息学院南门左手边二楼美好超市",
+  "gcj": [
+   119.955389,
+   31.675606
+  ],
+  "wgs": [
+   119.9506964,
+   31.6776884
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/d2f3b0e14e400c684b52688f5c48b8e1",
+   "http://store.is.autonavi.com/showpic/365d45b801eabb4827f993e3bedec2d0"
+  ]
+ },
+ {
+  "id": "B0L0V9IZ8A",
+  "name": "九月台球俱乐部(信息店)",
+  "type": "体育休闲服务;运动场馆;综合体育馆",
+  "typecode": "080101",
+  "address": "创业大道与文博路交叉口西南60米",
+  "gcj": [
+   119.955802,
+   31.676645
+  ],
+  "wgs": [
+   119.9511087,
+   31.6787266
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0KGXHVXYT",
+  "name": "君怡台球俱乐部",
+  "type": "体育休闲服务;运动场馆;台球厅",
+  "typecode": "080113",
+  "address": "鸣新东路12-2号二楼",
+  "gcj": [
+   119.956598,
+   31.675633
+  ],
+  "wgs": [
+   119.9519035,
+   31.6777129
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/9c87722d2532374cc44a9a090a5ca2b5",
+   "https://store.is.autonavi.com/showpic/7a538f541cdcc74b49439088a13f82cb",
+   "https://aos-comment.amap.com/B0KGXHVXYT/comment/content_media_external_file_100002092_1765202257723_61284348.jpg"
+  ]
+ },
+ {
+  "id": "B0K2PSKT5A",
+  "name": "嘉元台球俱乐部",
+  "type": "体育休闲服务;运动场馆;台球厅",
+  "typecode": "080113",
+  "address": "鸣新中路22-40号3层",
+  "gcj": [
+   119.955367,
+   31.675618
+  ],
+  "wgs": [
+   119.9506744,
+   31.6777005
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/3dd96514f8a5d7fb6356861a9d15e42a",
+   "https://store.is.autonavi.com/showpic/726792535a5dd304f0b6b317de3b43b6",
+   "https://store.is.autonavi.com/showpic/38b63c402fcc71b59a427474bff2072b"
+  ]
+ },
+ {
+  "id": "B0M6JHDHWQ",
+  "name": "四喜棋牌室",
+  "type": "体育休闲服务;娱乐场所;棋牌室",
+  "typecode": "080306",
+  "address": "大学城鸣新中路16-18号",
+  "gcj": [
+   119.953418,
+   31.67558
+  ],
+  "wgs": [
+   119.9487284,
+   31.6776665
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/28a5a489d550eca400a4bcec95851c21"
+  ]
+ },
+ {
+  "id": "B0MR7LX7XT",
+  "name": "子墨棋牌室",
+  "type": "体育休闲服务;娱乐场所;游戏厅",
+  "typecode": "080305",
+  "address": "天健东路与天健西路交叉口东南140米",
+  "gcj": [
+   119.953275,
+   31.675575
+  ],
+  "wgs": [
+   119.9485856,
+   31.6776618
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0M6DM5EN4",
+  "name": "常州信息职业技术学院-乒乓球室",
+  "type": "体育休闲服务;运动场馆;运动场所",
+  "typecode": "080100",
+  "address": "天健西路与天健东路交叉口东北40米",
+  "gcj": [
+   119.952225,
+   31.676475
+  ],
+  "wgs": [
+   119.947537,
+   31.6785639
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LRO6VER0",
+  "name": "常州信息职业技术学院-天健楼体育馆",
+  "type": "体育休闲服务;运动场馆;综合体育馆",
+  "typecode": "080101",
+  "address": "创业大道与文源路交叉口南60米",
+  "gcj": [
+   119.952806,
+   31.676515
+  ],
+  "wgs": [
+   119.9481172,
+   31.6786027
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0M6FSXN0G",
+  "name": "常州信息职业技术学院-羽毛球馆",
+  "type": "体育休闲服务;运动场馆;综合体育馆",
+  "typecode": "080101",
+  "address": "天健东路与创业大道交叉口西南40米",
+  "gcj": [
+   119.952923,
+   31.676706
+  ],
+  "wgs": [
+   119.948234,
+   31.6787935
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B02070TMWL",
+  "name": "常州信息职业技术学院体育馆",
+  "type": "体育休闲服务;运动场馆;综合体育馆",
+  "typecode": "080101",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.952488,
+   31.676588
+  ],
+  "wgs": [
+   119.9477996,
+   31.6786764
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bd3",
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bd5"
+  ]
+ },
+ {
+  "id": "B0L6GS9A37",
+  "name": "常州庆伟台球器材",
+  "type": "体育休闲服务;体育休闲服务场所;体育休闲服务场所",
+  "typecode": "080000",
+  "address": "鸣新中路与鸣新巷交叉口东140米",
+  "gcj": [
+   119.957018,
+   31.675595
+  ],
+  "wgs": [
+   119.9523229,
+   31.677674
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/14d56111c44c3b148a708a5b73c9a424",
+   "https://store.is.autonavi.com/showpic/1f87f7371c7c7eaa0000009213250247?type=pic",
+   "https://store.is.autonavi.com/showpic/2ffc454b86c26fd0761e749b60afc605"
+  ]
+ },
+ {
+  "id": "B0JU6R0UDT",
+  "name": "来一杆台球",
+  "type": "体育休闲服务;运动场馆;台球厅",
+  "typecode": "080113",
+  "address": "常州信息职业技术学院南1门西280米",
+  "gcj": [
+   119.954213,
+   31.675552
+  ],
+  "wgs": [
+   119.9495222,
+   31.6776369
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/bf92d04005db40abd489375e1f50d48b"
+  ]
+ },
+ {
+  "id": "B020704NB3",
+  "name": "湛蓝海电竞(鸣新路店)",
+  "type": "体育休闲服务;娱乐场所;网吧",
+  "typecode": "080308",
+  "address": "鸣新东路16-1-2号2号",
+  "gcj": [
+   119.954483,
+   31.675551
+  ],
+  "wgs": [
+   119.9497918,
+   31.6776353
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ab2f45a344c525aea22dfbbdc804e152",
+   "https://aos-comment.amap.com/B020704NB3/comment/ee15f783f49527d7abec3b8524420f9c_2048_2048_80.jpg",
+   "https://aos-comment.amap.com/B020704NB3/comment/4559E833_D60E_4FCC_867C_9FE87499CDD9_L0_001_2048_153_1757470718718_69023011.jpg"
+  ]
+ },
+ {
+  "id": "B0J0CY7CQS",
+  "name": "灰蚁电竞(大学城柒加玖店)",
+  "type": "体育休闲服务;娱乐场所;网吧",
+  "typecode": "080308",
+  "address": "鸣新中路22-46号(常州信息职业技术学院南1门西260米)",
+  "gcj": [
+   119.954396,
+   31.675564
+  ],
+  "wgs": [
+   119.9497049,
+   31.6776485
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0J0CY7CQS/comment/e4d21d7c282919f56596cdddd189d578_2048_2048_80.jpg",
+   "https://store.is.autonavi.com/showpic/2d29aa7d6de6276c0000002121858259?type=pic",
+   "https://aos-comment.amap.com/B0J0CY7CQS/comment/4d23fa5c5582d5e34779f6854ead3b92_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0LD7PY64W",
+  "name": "随时健身(信息店)",
+  "type": "体育休闲服务;运动场馆;健身中心",
+  "typecode": "080111",
+  "address": "鸣新东路10-5号(常州信息职业技术学院南1门东140米)",
+  "gcj": [
+   119.958089,
+   31.675649
+  ],
+  "wgs": [
+   119.9533921,
+   31.6777257
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/5115ee6790d46e74bca3c1b0782d2f30",
+   "https://aos-comment.amap.com/B0LD7PY64W/comment/content_media_external_file_1000075585_ss__1763698733905_59406961.jpg",
+   "https://aos-comment.amap.com/B0LD7PY64W/comment/content_media_external_file_1000075137_ss__1762696735261_84553471.jpg"
+  ]
+ },
+ {
+  "id": "B0LBRSTD1S",
+  "name": "安禾眼镜工厂(星湖店)",
+  "type": "公司企业;工厂;工厂",
+  "typecode": "170300",
+  "address": "鸣新东路10-17号",
+  "gcj": [
+   119.957002,
+   31.675631
+  ],
+  "wgs": [
+   119.9523069,
+   31.67771
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/621152a72d57d4ca6262733f7c8bc17a"
+  ]
+ },
+ {
+  "id": "B0H33CVRAR",
+  "name": "迈奇广告图文快照手机电脑",
+  "type": "公司企业;公司;广告装饰|购物服务;服装鞋帽皮具店;服装鞋帽皮具店|生活服务;摄影冲印店;摄影冲印",
+  "typecode": "170201|061100|071300",
+  "address": "鸣新东路16-1号",
+  "gcj": [
+   119.954789,
+   31.675551
+  ],
+  "wgs": [
+   119.9500973,
+   31.6776347
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0H33CVRAR/comment/IMG_20250512_180125_tem_1747044103067_12749058.jpg",
+   "http://store.is.autonavi.com/showpic/a3b28baf9d943c30b4d05d39ebdd3da1",
+   "https://aos-comment.amap.com/B0H33CVRAR/comment/70cfbc3bbc2ea1e40848822df1e0848f_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0KD3RY3SP",
+  "name": "小目匠眼视光",
+  "type": "医疗保健服务;医疗保健服务场所;医疗保健服务场所",
+  "typecode": "090000",
+  "address": "鸣新中路与信息大道交叉口东140米",
+  "gcj": [
+   119.956539,
+   31.675644
+  ],
+  "wgs": [
+   119.9518446,
+   31.677724
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/bdd6fd145e610c8869dac26e460204a0"
+  ]
+ },
+ {
+  "id": "B0K1M7KGQC",
+  "name": "海王星辰健康药房(大学城店)",
+  "type": "医疗保健服务;医药保健销售店;药房",
+  "typecode": "090601",
+  "address": "湖塘镇鸣新东路16-19号(常州信息职业技术学院南1门西400米)",
+  "gcj": [
+   119.953154,
+   31.675604
+  ],
+  "wgs": [
+   119.9484647,
+   31.677691
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/query_pic?id=st44fdca4c-06c1-4c2a-ab20-eeb124e69faf&user=search&operate=original",
+   "http://store.is.autonavi.com/showpic/c7d54dc29431c2e370cf8f3dbb693c1a",
+   "https://store.is.autonavi.com/showpic/b65fdacde80bdd19e60ecb64a9bd2e2e"
+  ]
+ },
+ {
+  "id": "B0LR37ED4J",
+  "name": "常州信息职业技术学院-小广场",
+  "type": "商务住宅;住宅区;社区中心",
+  "typecode": "120304",
+  "address": "信息大道与创业大道交叉口西北140米",
+  "gcj": [
+   119.954354,
+   31.677965
+  ],
+  "wgs": [
+   119.9496628,
+   31.6800497
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LR1XVDL1",
+  "name": "常州信息职业技术学院-林内小憩点",
+  "type": "商务住宅;住宅区;社区中心",
+  "typecode": "120304",
+  "address": "文博路与创业大道交叉口北280米",
+  "gcj": [
+   119.956052,
+   31.679578
+  ],
+  "wgs": [
+   119.951358,
+   31.6816593
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0JB31AXCY",
+  "name": "常州信息职业技术学院-青教公寓",
+  "type": "商务住宅;住宅区;宿舍",
+  "typecode": "120303",
+  "address": "鸣新中路22号",
+  "gcj": [
+   119.952359,
+   31.675731
+  ],
+  "wgs": [
+   119.9476709,
+   31.6778196
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0M3TUTKDY",
+  "name": "鸣新东路16-19号",
+  "type": "商务住宅;住宅区;住宅小区",
+  "typecode": "120302",
+  "address": "天健东路与天健西路交叉口东南140米",
+  "gcj": [
+   119.953225,
+   31.675575
+  ],
+  "wgs": [
+   119.9485356,
+   31.6776619
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFFPEY2A",
+  "name": "鸣新路22号学生公寓",
+  "type": "商务住宅;住宅区;宿舍",
+  "typecode": "120303",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953923,
+   31.676237
+  ],
+  "wgs": [
+   119.9492326,
+   31.6783225
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "BZALQO01GQ",
+  "name": "信息大道",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.955113,
+   31.676521
+  ],
+  "wgs": [
+   119.9504208,
+   31.6786041
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGBV67",
+  "name": "信息大道与创业大道交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.955115,
+   31.67699
+  ],
+  "wgs": [
+   119.9504227,
+   31.6790731
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGTTJ7",
+  "name": "信息大道与育英路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.955111,
+   31.676048
+  ],
+  "wgs": [
+   119.9504188,
+   31.678131
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IATX8NNN",
+  "name": "创业大道",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.957838,
+   31.676989
+  ],
+  "wgs": [
+   119.9531414,
+   31.6790663
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGXYTR",
+  "name": "创业大道与天健东路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.953088,
+   31.676982
+  ],
+  "wgs": [
+   119.9483987,
+   31.6790692
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGFWY3",
+  "name": "创业大道与文博路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.956374,
+   31.677016
+  ],
+  "wgs": [
+   119.9516798,
+   31.6790964
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGS7HD",
+  "name": "创业大道与文汇路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.957462,
+   31.676997
+  ],
+  "wgs": [
+   119.952766,
+   31.6790751
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGX4IF",
+  "name": "创业大道与文源路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.952651,
+   31.676981
+  ],
+  "wgs": [
+   119.9479623,
+   31.6790691
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA3BEBD8",
+  "name": "天健东路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.95289,
+   31.676202
+  ],
+  "wgs": [
+   119.9482011,
+   31.6782896
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGY6OP",
+  "name": "天健东路与天健西路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.951944,
+   31.676198
+  ],
+  "wgs": [
+   119.9472564,
+   31.6782874
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA3KDQNG",
+  "name": "天健西路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.951951,
+   31.67596
+  ],
+  "wgs": [
+   119.9472634,
+   31.6780494
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA3KCP1D",
+  "name": "天泽路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.954081,
+   31.676513
+  ],
+  "wgs": [
+   119.9493903,
+   31.6785982
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA34GD3N",
+  "name": "文博路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.956732,
+   31.67869
+  ],
+  "wgs": [
+   119.952037,
+   31.6807698
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGNVZY",
+  "name": "文博路与文枢路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.955916,
+   31.680145
+  ],
+  "wgs": [
+   119.9512222,
+   31.6822266
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGN5N3",
+  "name": "文博路与文汇路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.955916,
+   31.680145
+  ],
+  "wgs": [
+   119.9512222,
+   31.6822266
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA3PIMTE",
+  "name": "文枢路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.954308,
+   31.680292
+  ],
+  "wgs": [
+   119.9496166,
+   31.6823769
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGENCG",
+  "name": "文枢路与文汇路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.955916,
+   31.680145
+  ],
+  "wgs": [
+   119.9512222,
+   31.6822266
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "BZALQO0147",
+  "name": "文汇路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.95786,
+   31.67794
+  ],
+  "wgs": [
+   119.9531633,
+   31.6800173
+  ],
+  "parent": "B0IA34II13",
+  "photos": []
+ },
+ {
+  "id": "B0IA34I94H",
+  "name": "文津路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.951588,
+   31.67841
+  ],
+  "wgs": [
+   119.9469007,
+   31.6805003
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGGA1HV",
+  "name": "文津路与银杏路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.95034,
+   31.67841
+  ],
+  "wgs": [
+   119.9456544,
+   31.6805027
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0IA3BHLCT",
+  "name": "文源路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.952619,
+   31.678925
+  ],
+  "wgs": [
+   119.9479302,
+   31.6810133
+  ],
+  "parent": "B0IA3BF7M6",
+  "photos": []
+ },
+ {
+  "id": "B0IA3BF7M6",
+  "name": "文源路",
+  "type": "地名地址信息;交通地名;道路名",
+  "typecode": "190301",
+  "address": "武进区",
+  "gcj": [
+   119.952621,
+   31.678958
+  ],
+  "wgs": [
+   119.9479322,
+   31.6810463
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFHVJYMX",
+  "name": "鸣新中路与银杏路交叉口",
+  "type": "地名地址信息;交通地名;路口名",
+  "typecode": "190302",
+  "address": "武进区",
+  "gcj": [
+   119.950627,
+   31.675347
+  ],
+  "wgs": [
+   119.9459413,
+   31.6774389
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LDJCW3AX",
+  "name": "Ac 造型 美容美发美甲(信息职业学院店)",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "鸣新东路16-9",
+  "gcj": [
+   119.953965,
+   31.675584
+  ],
+  "wgs": [
+   119.9492746,
+   31.6776694
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/367b45bdf8f16520a8600b8313e68ff6"
+  ]
+ },
+ {
+  "id": "B0L6C5JDA8",
+  "name": "UM SALONSPA科技美肤(信息职业学院店)",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "鸣新中路与信息大道交叉口西100米",
+  "gcj": [
+   119.954054,
+   31.675574
+  ],
+  "wgs": [
+   119.9493634,
+   31.6776592
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0K0L5R3UT",
+  "name": "一年hairsalon(信息学院店)",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "湖塘镇鸣新中路22-16号",
+  "gcj": [
+   119.957272,
+   31.675603
+  ],
+  "wgs": [
+   119.9525765,
+   31.6776814
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/017f6336faf5a0b18f5bc16572f25d12",
+   "https://store.is.autonavi.com/showpic/d7ddbc434e701fa098da556e7a75f5f8"
+  ]
+ },
+ {
+  "id": "B02070TN06",
+  "name": "中国移动动感地带(常州大学城信息学院营业厅)",
+  "type": "生活服务;电讯营业厅;中国移动营业厅",
+  "typecode": "070603",
+  "address": "滆湖中路35-16号",
+  "gcj": [
+   119.953368,
+   31.676115
+  ],
+  "wgs": [
+   119.9486784,
+   31.6782016
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/8b1a1b9e60a708063cccb39859b2d9b0",
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e6c",
+   "http://store.is.autonavi.com/showpic/55bf06cba310b481e0416e6a"
+  ]
+ },
+ {
+  "id": "B0FFH6XU1K",
+  "name": "中国联通信息学院智慧生活馆",
+  "type": "生活服务;电讯营业厅;中国联通营业厅",
+  "typecode": "070604",
+  "address": "鸣新中路16号、17号",
+  "gcj": [
+   119.953219,
+   31.676086
+  ],
+  "wgs": [
+   119.9485296,
+   31.6781729
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/cc193354b5a6b533d9d82c97572ec90a"
+  ]
+ },
+ {
+  "id": "B0LGHULI2J",
+  "name": "乙禾沙龙",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "鸣新中路22-8号",
+  "gcj": [
+   119.957667,
+   31.675611
+  ],
+  "wgs": [
+   119.9529708,
+   31.6776886
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/f0e1d91b859e12903ae065ef12be02b6",
+   "https://store.is.autonavi.com/showpic/68d69e7da6d79d084a50428f5b69d143"
+  ]
+ },
+ {
+  "id": "B0L0RO7T9R",
+  "name": "信息南门驿站",
+  "type": "生活服务;生活服务场所;生活服务场所",
+  "typecode": "070000",
+  "address": "常州信息职业技术学院南1门旁",
+  "gcj": [
+   119.956429,
+   31.675605
+  ],
+  "wgs": [
+   119.9517348,
+   31.6776852
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0G21M6KEG",
+  "name": "安欣手机电脑维修中心",
+  "type": "生活服务;维修站点;维修站点",
+  "typecode": "071200",
+  "address": "湖塘镇大学城鸣新东路16-5",
+  "gcj": [
+   119.954386,
+   31.675586
+  ],
+  "wgs": [
+   119.9496949,
+   31.6776705
+  ],
+  "parent": "",
+  "photos": [
+   "https://comment-oss-online.oss-cn-wulanchabu.aliyuncs.com/B0G21M6KEG/comment/0feedback_sendimage.jpeg",
+   "https://aos-comment.amap.com/B0G21M6KEG/comment/content_media_external_images_media_1000016560_ss__1732515497607_18952785.jpg",
+   "https://aos-comment.amap.com/B0G21M6KEG/comment/content_media_external_images_media_1000016562_ss__1732515497607_98799121.jpg"
+  ]
+ },
+ {
+  "id": "B0MAZYCA32",
+  "name": "常信南门菜鸟驿站",
+  "type": "生活服务;物流速递;物流速递",
+  "typecode": "070500",
+  "address": "鸣新中路与信息大道交叉口西100米",
+  "gcj": [
+   119.953968,
+   31.675553
+  ],
+  "wgs": [
+   119.9492776,
+   31.6776384
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/f6eac94845736595739a3346b7503385"
+  ]
+ },
+ {
+  "id": "B0MAKRNYQJ",
+  "name": "常州信息职业技术学院快递驿站",
+  "type": "生活服务;物流速递;物流速递",
+  "typecode": "070500",
+  "address": "创业大道与天健东路交叉口东南100米",
+  "gcj": [
+   119.953975,
+   31.676575
+  ],
+  "wgs": [
+   119.9492845,
+   31.6786604
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MUX7AQ9A",
+  "name": "校园文印室",
+  "type": "生活服务;摄影冲印店;摄影冲印",
+  "typecode": "071300",
+  "address": "天健东路与天健西路交叉口东80米",
+  "gcj": [
+   119.952875,
+   31.676075
+  ],
+  "wgs": [
+   119.9481861,
+   31.6781626
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LGXUDN7X",
+  "name": "甲颜悦色美甲美睫(鸣新中路店)(暂停营业)",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "湖塘镇鸣新中路16-4号",
+  "gcj": [
+   119.954339,
+   31.675614
+  ],
+  "wgs": [
+   119.949648,
+   31.6776986
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0LGXUDN7X/comment/content_media_external_images_media_100002050_1752486095932_01312484.jpg",
+   "https://aos-comment.amap.com/B0LGXUDN7X/comment/5A6BC4EC_81EE_445C_A8FE_31023028B43A_L0_001_1500_200_1763118431342_03849174.jpg",
+   "https://aos-comment.amap.com/B0LGXUDN7X/comment/4a67d9b387ddf90b4cfa03c57b998237_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0I0JH7INX",
+  "name": "笔记本电脑售后维修中心",
+  "type": "生活服务;维修站点;维修站点",
+  "typecode": "071200",
+  "address": "鸣新东路16-5号(常州信息职业技术学院南1门西270米)",
+  "gcj": [
+   119.954351,
+   31.67557
+  ],
+  "wgs": [
+   119.94966,
+   31.6776546
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/query_pic?id=st336beafc-dff6-4eed-b767-d35dadc3f27d&user=search&operate=original",
+   "https://aos-comment.amap.com/B0I0JH7INX/comment/03743975a145816004ad4c50afa2c81b_2048_2048_80.jpg",
+   "https://aos-comment.amap.com/B0I0JH7INX/comment/6b6a12a21dac508ce1babf0eaf95a4b5_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0FFLJCH8U",
+  "name": "老同学照相馆(信息店)",
+  "type": "生活服务;摄影冲印店;摄影冲印",
+  "typecode": "071300",
+  "address": "鸣新东路16-14号2层",
+  "gcj": [
+   119.953584,
+   31.675574
+  ],
+  "wgs": [
+   119.9488941,
+   31.6776601
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/ae3d2d92e0f00b3f6e7f88fb197f5b7e",
+   "http://store.is.autonavi.com/showpic/082aaf0406101209733c6c6e24500efc",
+   "http://store.is.autonavi.com/showpic/8ed5e7af5951b1b4d974764085663aa7"
+  ]
+ },
+ {
+  "id": "B0J3F64TD6",
+  "name": "菜鸟驿站(常州信息职业技术学院店)",
+  "type": "生活服务;物流速递;物流速递",
+  "typecode": "070500",
+  "address": "武进区高新区常州市武进区鸣新中路22号",
+  "gcj": [
+   119.95758,
+   31.67684
+  ],
+  "wgs": [
+   119.9528838,
+   31.6789178
+  ],
+  "parent": "",
+  "photos": [
+   "https://img.alicdn.com/imgextra/i4/O1CN01WoNnrw1RvHlSyHo3S_!!6000000002173-0-tps-640-640.jpg"
+  ]
+ },
+ {
+  "id": "B0L2TZ3SF5",
+  "name": "蜗牛男士工作室Hair salon",
+  "type": "生活服务;美容美发店;美容美发店",
+  "typecode": "071100",
+  "address": "鸣新东路12-4号西间",
+  "gcj": [
+   119.956371,
+   31.675653
+  ],
+  "wgs": [
+   119.9516769,
+   31.6777334
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ab7753027fa4b9c5cbcf104bea02be09",
+   "https://store.is.autonavi.com/showpic/ba87534baa21351ba52e6f08d2e3745b",
+   "https://store.is.autonavi.com/showpic/3ba72670a1d8ae2ec47879a65653d0b8"
+  ]
+ },
+ {
+  "id": "B0JD7ACXJW",
+  "name": "兴国专转本(常信 常机电校区)",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "湖塘镇鸣新中路22-18号",
+  "gcj": [
+   119.957037,
+   31.675598
+  ],
+  "wgs": [
+   119.9523418,
+   31.6776769
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/163cb1fe36643b8eb092ac4f94e0cffa",
+   "https://store.is.autonavi.com/showpic/998a10b8d3ed29e0340189a396755435",
+   "http://store.is.autonavi.com/showpic/3fea4c60b189be8293f995c977e524e7"
+  ]
+ },
+ {
+  "id": "B0MA91CCE4",
+  "name": "同方专转本(常信院校区)",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "天健西路与天健东路交叉口东南80米",
+  "gcj": [
+   119.952375,
+   31.675675
+  ],
+  "wgs": [
+   119.9476869,
+   31.6777636
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFG05YW3",
+  "name": "常州信息职业技术大学",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号",
+  "gcj": [
+   119.954607,
+   31.6781
+  ],
+  "wgs": [
+   119.9499154,
+   31.6801842
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0FFG05YW3/comment/176457570129_1764575738457_66025964.jpg",
+   "https://aos-comment.amap.com/B0FFG05YW3/comment/file_media_Photo_8034_IMG_1768474720_8331_4e4a20a4462309f79052803079401bf3d7ca7bcb78c9_jpe_1772169677215_17307574.jpg",
+   "https://aos-comment.amap.com/B0FFG05YW3/comment/content_media_external_images_media_1000125716_ss__1748302278130_36183835.jpg"
+  ]
+ },
+ {
+  "id": "B02070TN2W",
+  "name": "常州信息职业技术大学图书馆",
+  "type": "科教文化服务;图书馆;图书馆",
+  "typecode": "140500",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术学院图书馆",
+  "gcj": [
+   119.95511,
+   31.677723
+  ],
+  "wgs": [
+   119.9504177,
+   31.6798061
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416bba",
+   "http://aos-cdn-image.amap.com/sns/ugccomment/52e2e23f-f18e-4e1d-8b6a-03cf6be432e7.jpg"
+  ]
+ },
+ {
+  "id": "B0FFGBG27B",
+  "name": "常州信息职业技术学院-NET平台实训室",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953938,
+   31.678747
+  ],
+  "wgs": [
+   119.9492473,
+   31.6808326
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0L3H7ACUH",
+  "name": "常州信息职业技术学院-加工实训区",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "创业大道与天健东路交叉口东北100米",
+  "gcj": [
+   119.953479,
+   31.67776
+  ],
+  "wgs": [
+   119.9487891,
+   31.6798465
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LRLNLMYD",
+  "name": "常州信息职业技术学院-图书馆预约签到机",
+  "type": "科教文化服务;图书馆;图书馆",
+  "typecode": "140500",
+  "address": "信息大道与创业大道交叉口北80米",
+  "gcj": [
+   119.955082,
+   31.677684
+  ],
+  "wgs": [
+   119.9503897,
+   31.6797672
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFGBGOEF",
+  "name": "常州信息职业技术学院-大学生志愿服务中心",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.9527,
+   31.676589
+  ],
+  "wgs": [
+   119.9480113,
+   31.678677
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0FFL2R08Q",
+  "name": "常州信息职业技术学院-校友林",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.956245,
+   31.680074
+  ],
+  "wgs": [
+   119.9515507,
+   31.6821549
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0L3AO08LF",
+  "name": "常州信息职业技术学院-校史馆",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "信息大道与创业大道交叉口北80米",
+  "gcj": [
+   119.955069,
+   31.677679
+  ],
+  "wgs": [
+   119.9503767,
+   31.6797622
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LRFH6FFH",
+  "name": "常州信息职业技术学院-电子阅览室",
+  "type": "科教文化服务;图书馆;图书馆",
+  "typecode": "140500",
+  "address": "信息大道与创业大道交叉口北60米",
+  "gcj": [
+   119.955056,
+   31.677487
+  ],
+  "wgs": [
+   119.9503638,
+   31.6795702
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0L3AOZO4R",
+  "name": "常州信息职业技术学院-社团活动广场",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "育英路与信息大道交叉口东60米",
+  "gcj": [
+   119.95578,
+   31.676293
+  ],
+  "wgs": [
+   119.9510868,
+   31.6783746
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B02070W5GY",
+  "name": "常州信息职业技术学院-经贸管理学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术学院",
+  "gcj": [
+   119.953786,
+   31.678832
+  ],
+  "wgs": [
+   119.9490955,
+   31.6809179
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0FFH2CDU5",
+  "name": "常州信息职业技术学院华为3COM网络学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953828,
+   31.678791
+  ],
+  "wgs": [
+   119.9491375,
+   31.6808768
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0MD5KU5F9",
+  "name": "常州信息职业技术学院南门外卖柜",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "信息大道与鸣新中路交叉口北20米",
+  "gcj": [
+   119.955075,
+   31.675625
+  ],
+  "wgs": [
+   119.9503829,
+   31.6777081
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFM4MDRD",
+  "name": "常州信息职业技术学院学生会",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.952931,
+   31.676677
+  ],
+  "wgs": [
+   119.948242,
+   31.6787645
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/ff43de156f3d9448480be226f89faa40"
+  ]
+ },
+ {
+  "id": "B0M1SMNP9A",
+  "name": "常州信息职业技术学院实训楼",
+  "type": "科教文化服务;学校;学校",
+  "typecode": "141200",
+  "address": "创业大道与天健东路交叉口北180米",
+  "gcj": [
+   119.952925,
+   31.678525
+  ],
+  "wgs": [
+   119.9482358,
+   31.6806126
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MD649G4S",
+  "name": "常州信息职业技术学院工业互联网大楼",
+  "type": "科教文化服务;学校;学校",
+  "typecode": "141200",
+  "address": "鸣新中路6号",
+  "gcj": [
+   119.952775,
+   31.678075
+  ],
+  "wgs": [
+   119.9480861,
+   31.6801629
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/782629e652040560160e57ed37d0a801"
+  ]
+ },
+ {
+  "id": "B0M14C1Q7E",
+  "name": "常州信息职业技术学院教学楼",
+  "type": "科教文化服务;学校;学校",
+  "typecode": "141200",
+  "address": "创业大道与文汇路交叉口东南60米",
+  "gcj": [
+   119.957925,
+   31.676575
+  ],
+  "wgs": [
+   119.9532283,
+   31.6786521
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B02070W5H2",
+  "name": "常州信息职业技术学院电子工程学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953963,
+   31.678266
+  ],
+  "wgs": [
+   119.9492723,
+   31.6803515
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0MGLAMYQK",
+  "name": "常州信息职业技术学院网络空间安全学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "鸣新中路22号校园内",
+  "gcj": [
+   119.951002,
+   31.679222
+  ],
+  "wgs": [
+   119.9463154,
+   31.6813134
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/a8838cdbd42e05c6a941fdd7a0197906",
+   "https://store.is.autonavi.com/showpic/79837c9e9de48f3a1eaf6b833c38d57a"
+  ]
+ },
+ {
+  "id": "B02070W5H5",
+  "name": "常州信息职业技术学院计算机科学与技术学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953824,
+   31.678789
+  ],
+  "wgs": [
+   119.9491335,
+   31.6808748
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B02070W5H8",
+  "name": "常州信息职业技术学院软件与大数据学院",
+  "type": "科教文化服务;学校;高等院校",
+  "typecode": "141201",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.953685,
+   31.67881
+  ],
+  "wgs": [
+   119.9489947,
+   31.6808961
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/abe0729496342e99b9afa7e4038c0596"
+  ]
+ },
+ {
+  "id": "B0L115KJXJ",
+  "name": "新程专转本",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "鸣新中路16-8号",
+  "gcj": [
+   119.954057,
+   31.675553
+  ],
+  "wgs": [
+   119.9493664,
+   31.6776382
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/74c16c8a646a704130572754c6a2cd17",
+   "https://store.is.autonavi.com/showpic/c409aa6de9b9238df5f120311803bf64"
+  ]
+ },
+ {
+  "id": "B0JGS5DFAL",
+  "name": "薪火教育",
+  "type": "科教文化服务;培训机构;培训机构",
+  "typecode": "141400",
+  "address": "鸣新中路22-48号",
+  "gcj": [
+   119.954129,
+   31.675573
+  ],
+  "wgs": [
+   119.9494383,
+   31.677658
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/4db479bee012c92e19f3dd54767b1e31",
+   "http://store.is.autonavi.com/showpic/6a3b54452730b5339eaaf95c8409c7ec",
+   "https://store.is.autonavi.com/showpic/6b23536d5de21a865c6376ed8eff5cb9"
+  ]
+ },
+ {
+  "id": "B0FFM340RI",
+  "name": "鸣凰大学城",
+  "type": "科教文化服务;科教文化场所;科教文化场所",
+  "typecode": "140000",
+  "address": "鸣新东路16-14号",
+  "gcj": [
+   119.953786,
+   31.675553
+  ],
+  "wgs": [
+   119.9490958,
+   31.6776387
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LKNSPDOJ",
+  "name": "LED显示屏制作维修青诚数码",
+  "type": "购物服务;家电电子卖场;数码电子",
+  "typecode": "060306",
+  "address": "常州信息职业技术学院南1门西220米",
+  "gcj": [
+   119.954775,
+   31.675575
+  ],
+  "wgs": [
+   119.9500834,
+   31.6776587
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/0a2137dacedc27b43a85f3fd45f4c1af",
+   "https://aos-comment.amap.com/B0LKNSPDOJ/comment/content_media_external_file_100001470_1768538976870_73110541.jpg",
+   "https://store.is.autonavi.com/showpic/73e1ce678fb7450a0000009388830347"
+  ]
+ },
+ {
+  "id": "B0KGHSY447",
+  "name": "XDS喜德盛自行车(鸣新中路专卖店)",
+  "type": "购物服务;专卖店;自行车专卖店",
+  "typecode": "061208",
+  "address": "大学城鸣新中路22-20号",
+  "gcj": [
+   119.956853,
+   31.67562
+  ],
+  "wgs": [
+   119.9521581,
+   31.6776993
+  ],
+  "parent": "B020704X38",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/a1815d70798c10dbb4240ff6b778a3ad",
+   "https://aos-comment.amap.com/B0KGHSY447/comment/2025-10-08-10-11-14%2B5F94F96E-9F5A-43FE-B901-EFE1D3FB9A7_1759889478704_19440533.jpg",
+   "https://aos-comment.amap.com/B0KD6CGF6E/comment/b9be20e4e086c530da6ad6adfc29ce5a_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0M65BEYDA",
+  "name": "品胜数码专卖店(信息南门店)",
+  "type": "购物服务;家电电子卖场;数码电子",
+  "typecode": "060306",
+  "address": "鸣新中路与信息大道交叉口西北40米",
+  "gcj": [
+   119.954725,
+   31.675575
+  ],
+  "wgs": [
+   119.9500334,
+   31.6776588
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MAZABZ0T",
+  "name": "好友趣便利店",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "鸣新中路与信息大道交叉口西100米",
+  "gcj": [
+   119.954025,
+   31.675575
+  ],
+  "wgs": [
+   119.9493345,
+   31.6776602
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0H6RU7WTW",
+  "name": "学院超市",
+  "type": "购物服务;购物相关场所;购物相关场所",
+  "typecode": "060000",
+  "address": "鸣新中路22-42号",
+  "gcj": [
+   119.954764,
+   31.675555
+  ],
+  "wgs": [
+   119.9500724,
+   31.6776387
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/bc022576881f86430000008026058881?type=pic",
+   "https://store.is.autonavi.com/showpic/8a8e689c25ee88d30000008026070350?type=pic",
+   "https://store.is.autonavi.com/showpic/9ae38bf239f7f8cf0e93fc6f5d60cf44"
+  ]
+ },
+ {
+  "id": "B0G1CCQRNM",
+  "name": "小七便利店(鸣新中路店)",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "湖塘镇大学城鸣新东路12-9",
+  "gcj": [
+   119.956012,
+   31.675625
+  ],
+  "wgs": [
+   119.9513184,
+   31.6777061
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ebaeaa02c6f298a00000003335070908?type=pic",
+   "http://store.is.autonavi.com/showpic/2a45c169e37328e2db088abdbb843933",
+   "http://store.is.autonavi.com/showpic/d6f3f138bd28c6f62da5ff8ad1eb9586"
+  ]
+ },
+ {
+  "id": "B0M6VHJ6KZ",
+  "name": "御果缘零食(信息学院店)",
+  "type": "购物服务;购物相关场所;购物相关场所",
+  "typecode": "060000",
+  "address": "鸣新中路5-108、109号",
+  "gcj": [
+   119.955617,
+   31.675586
+  ],
+  "wgs": [
+   119.9509241,
+   31.6776679
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/cd92d12971102e25ebb35ef3c9fad2aa"
+  ]
+ },
+ {
+  "id": "B0J6DAE7LZ",
+  "name": "快客便利店(常州信息职业技术学院店)",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "常州信息职业技术大学南1门旁",
+  "gcj": [
+   119.956659,
+   31.675624
+  ],
+  "wgs": [
+   119.9519644,
+   31.6777037
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/acf5f659dc42dee89e5b8e7add4b8da6",
+   "http://store.is.autonavi.com/showpic/1a9fdf976cee3b93845d181518146dfa"
+  ]
+ },
+ {
+  "id": "B0FFIRQ2EN",
+  "name": "恒通数码(鸣新中路店)",
+  "type": "购物服务;家电电子卖场;数码电子",
+  "typecode": "060306",
+  "address": "常州信息职业技术学院南1门西80米",
+  "gcj": [
+   119.955975,
+   31.675608
+  ],
+  "wgs": [
+   119.9512815,
+   31.6776892
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/d6604fe84ce07a730000003391730282?type=pic",
+   "https://store.is.autonavi.com/showpic/400aea6186b4f586db4ef65db1cf0aca",
+   "http://store.is.autonavi.com/showpic/456f11f0ba022afb3dd14a7d170380d9"
+  ]
+ },
+ {
+  "id": "B0LA9713CX",
+  "name": "星辰眼镜(常州大学城店)",
+  "type": "购物服务;专卖店;眼镜店",
+  "typecode": "061204",
+  "address": "鸣新东路10-17号",
+  "gcj": [
+   119.956821,
+   31.67564
+  ],
+  "wgs": [
+   119.9521262,
+   31.6777194
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ea1192d0eeaa9669d2e3da8bebdaffe4",
+   "https://store.is.autonavi.com/showpic/f3e16b079f22d9080000003769420203?type=pic",
+   "https://store.is.autonavi.com/showpic/3103772fc92b5ae0c8057730f3b6fa58"
+  ]
+ },
+ {
+  "id": "B0H107XNTJ",
+  "name": "永超便利(大学城店)",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "鸣新中路22-61号",
+  "gcj": [
+   119.953169,
+   31.675598
+  ],
+  "wgs": [
+   119.9484797,
+   31.677685
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/3e8ea60afc40da2f7e1be1f22b109550"
+  ]
+ },
+ {
+  "id": "B0LRAU0540",
+  "name": "沁轩阁台球器材",
+  "type": "购物服务;体育用品店;体育用品店",
+  "typecode": "060900",
+  "address": "湖塘镇鸣新中路16-16-2",
+  "gcj": [
+   119.953495,
+   31.675544
+  ],
+  "wgs": [
+   119.9488053,
+   31.6776303
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/2018268a4b86b5a447aef7473630dd89",
+   "https://store.is.autonavi.com/showpic/367f7a876104704cbc395c8a118ee8d8"
+  ]
+ },
+ {
+  "id": "B0MDY9V2MX",
+  "name": "淘宝便利店(常州大学城校园店)",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "鸣新中路与鸣新巷交叉口东140米",
+  "gcj": [
+   119.957025,
+   31.675625
+  ],
+  "wgs": [
+   119.9523298,
+   31.677704
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0L1DCV2V3",
+  "name": "锦前便利店",
+  "type": "购物服务;便民商店/便利店;便民商店/便利店",
+  "typecode": "060200",
+  "address": "常州信息职业技术学院南1门东160米",
+  "gcj": [
+   119.958225,
+   31.675625
+  ],
+  "wgs": [
+   119.9535279,
+   31.6777014
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0JKD790D9",
+  "name": "万福巷炸鸡腿(常信店)",
+  "type": "餐饮服务;餐饮相关场所;餐饮相关",
+  "typecode": "050000",
+  "address": "鸣新东路12-16号(常州信息职业技术学院南1门西150米)",
+  "gcj": [
+   119.95538,
+   31.675608
+  ],
+  "wgs": [
+   119.9506874,
+   31.6776904
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0JKD790D9/comment/7be99e648c8230e6b4b6c68471df2528_2048_2048_80.jpg",
+   "https://store.is.autonavi.com/showpic/d33269494a9f11392a2c54fcee24dbfc",
+   "https://store.is.autonavi.com/showpic/791be24600c3caa70000000987820944?type=pic"
+  ]
+ },
+ {
+  "id": "B0FFG7223Y",
+  "name": "东北饺子馆(信息店)",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "湖塘镇鸣新东路10-19号",
+  "gcj": [
+   119.956891,
+   31.675595
+  ],
+  "wgs": [
+   119.9521961,
+   31.6776742
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b7a310b481e0416b4e",
+   "http://store.is.autonavi.com/showpic/137baaa347ae87a3ec99e03129e6dd3a",
+   "https://store.is.autonavi.com/showpic/83e9d19a2426908a7b2837cfc7922d94"
+  ]
+ },
+ {
+  "id": "B0KK0PDIWL",
+  "name": "全味时间(信息店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "湖塘镇鸣新中路3-101(信息学院南门)",
+  "gcj": [
+   119.954777,
+   31.675571
+  ],
+  "wgs": [
+   119.9500854,
+   31.6776547
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MU4UA88Q",
+  "name": "办肆徐州烧烤",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "湖塘镇",
+  "gcj": [
+   119.953575,
+   31.675575
+  ],
+  "wgs": [
+   119.9488851,
+   31.6776612
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/246ddc67f19c8720b94617d465976f9e"
+  ]
+ },
+ {
+  "id": "B0FFI5UWJ9",
+  "name": "华莱士(机电学院店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "湖塘镇鸣新东路18-5号",
+  "gcj": [
+   119.956408,
+   31.67561
+  ],
+  "wgs": [
+   119.9517138,
+   31.6776903
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/875144f766154458f83c7dd390d289a4"
+  ]
+ },
+ {
+  "id": "B0FFF9Q9HT",
+  "name": "华莱士·全鸡汉堡(信息技术学院)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "湖塘镇鸣新中路22-26号",
+  "gcj": [
+   119.956331,
+   31.675615
+  ],
+  "wgs": [
+   119.9516369,
+   31.6776954
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/c406ecbf863a7c93518b1bad6a34294e?operate=original",
+   "http://store.is.autonavi.com/showpic/c88617b87f83bcf002ad3fcad4dd53da",
+   "http://store.is.autonavi.com/showpic/ac398b2dcd478c1646ba64f96cf1709d"
+  ]
+ },
+ {
+  "id": "B0FFH7XHUG",
+  "name": "南云上品瓦香鸡米饭(鸣新中路二店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路22-33号(常州信息职业技术学院南1门西100米)",
+  "gcj": [
+   119.95581,
+   31.675629
+  ],
+  "wgs": [
+   119.9511168,
+   31.6777105
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0FFH7XHUG/comment/0aba6d8fd6bdae14315b5bc50612ba7a_2048_2048_80.jpg",
+   "https://store.is.autonavi.com/showpic/0c43b6a932c540a10000007723852574?type=pic",
+   "https://aos-comment.amap.com/B0FFH7XHUG/comment/bc44a51c8fc7f84889c91c24caa94f8a_2048_2048_80.jpg"
+  ]
+ },
+ {
+  "id": "B0KAKCV3XC",
+  "name": "哈尔滨黏糊麻辣拌麻辣烫",
+  "type": "餐饮服务;中餐厅;火锅店",
+  "typecode": "050117",
+  "address": "湖塘镇鸣新中路常州信息职业技术学院22-26",
+  "gcj": [
+   119.956842,
+   31.67562
+  ],
+  "wgs": [
+   119.9521471,
+   31.6776994
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://aos-comment.amap.com/B0KAKCV3XC/comment/content_media_external_file_1000020498_ss__1762399084129_17385744.jpg",
+   "https://store.is.autonavi.com/showpic/f1c64bab28bf5d0e09cec9de856a2c03",
+   "https://aos-comment.amap.com/B0KAKCV3XC/comment/02498BDE_B108_4F4E_8FCD_0460DB5ED444_L0_001_1920_108_1765440577263_16523339.jpg"
+  ]
+ },
+ {
+  "id": "B0MA4ZU455",
+  "name": "嘎嘎好吃东北老饭盒",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路与信息大道交叉口西160米",
+  "gcj": [
+   119.953523,
+   31.675556
+  ],
+  "wgs": [
+   119.9488332,
+   31.6776423
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0H1SLI6UV",
+  "name": "塔斯汀中国汉堡(常州信息技术学院店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路16-14号",
+  "gcj": [
+   119.953745,
+   31.675551
+  ],
+  "wgs": [
+   119.9490549,
+   31.6776368
+  ],
+  "parent": "B020705D8X",
+  "photos": [
+   "https://aos-comment.amap.com/B0H1SLI6UV/comment/content_media_external_images_media_81702_1656033579613_4278db38.jpg",
+   "https://store.is.autonavi.com/showpic/77c58dd9ece2c72ce5013ef87b9fe57e",
+   "https://store.is.autonavi.com/showpic/f9a41af59c8ba6cefefed852363cca0c"
+  ]
+ },
+ {
+  "id": "B0MUSLDU2F",
+  "name": "大理寺过桥米线",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "常武中路辅路与鸣新中路交叉口西北60米",
+  "gcj": [
+   119.958225,
+   31.675825
+  ],
+  "wgs": [
+   119.9535279,
+   31.6779014
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0MUBR70LE",
+  "name": "妖粉·新疆炒米粉",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.957625,
+   31.675625
+  ],
+  "wgs": [
+   119.9529289,
+   31.6777027
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0MDS7I8VF",
+  "name": "对讲鸡·老香港炸鸡(常州信息学院店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "鸣新东路16-1号从东至西第1间",
+  "gcj": [
+   119.954835,
+   31.675546
+  ],
+  "wgs": [
+   119.9501433,
+   31.6776296
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/58c1971291bc9c540000002432876741",
+   "https://store.is.autonavi.com/showpic/70ae78bbca2258dc0000002432902477"
+  ]
+ },
+ {
+  "id": "B0FFHULQ19",
+  "name": "川陕美食",
+  "type": "餐饮服务;中餐厅;四川菜(川菜)",
+  "typecode": "050102",
+  "address": "湖塘镇鸣新东路10-12号",
+  "gcj": [
+   119.957437,
+   31.6756
+  ],
+  "wgs": [
+   119.9527412,
+   31.6776781
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/d48519ed208b11146a50f0a9d7d78d41",
+   "http://store.is.autonavi.com/showpic/9ed367914c553d3829fc5a0787d2536e"
+  ]
+ },
+ {
+  "id": "B0FFI2AVVK",
+  "name": "常州信息职业技术学院-第2食堂",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.954502,
+   31.676725
+  ],
+  "wgs": [
+   119.9498107,
+   31.6788093
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B02070TM8U",
+  "name": "常州信息职业技术学院第1食堂",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.955719,
+   31.67648
+  ],
+  "wgs": [
+   119.9510258,
+   31.6785618
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/55bf06b9a310b481e0416ba7"
+  ]
+ },
+ {
+  "id": "B0K2ODRDGS",
+  "name": "幸运咖(信息学院店)",
+  "type": "餐饮服务;咖啡厅;咖啡厅",
+  "typecode": "050500",
+  "address": "鸣新东路12-2号",
+  "gcj": [
+   119.95658,
+   31.675604
+  ],
+  "wgs": [
+   119.9518856,
+   31.6776839
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/d48ebd6a1f2f8f5d2e2c894fe19e876a",
+   "https://aos-comment.amap.com/B0K2ODRDGS/comment/D407DE95_E57A_4748_8368_A52AC8B40908_L0_001_1500_200_1756304788236_64837633.jpg"
+  ]
+ },
+ {
+  "id": "B0LK7H3AKL",
+  "name": "庄阿福麻辣烫",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "鸣新中路与信息大道交叉口西80米",
+  "gcj": [
+   119.954325,
+   31.675575
+  ],
+  "wgs": [
+   119.949634,
+   31.6776596
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/013b1814badf94ddd823c8f4463ee46d"
+  ]
+ },
+ {
+  "id": "B0FFHNR4KY",
+  "name": "库迪咖啡(常州信息学院校园店)",
+  "type": "餐饮服务;咖啡厅;咖啡厅",
+  "typecode": "050500",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术学院",
+  "gcj": [
+   119.955698,
+   31.676704
+  ],
+  "wgs": [
+   119.9510048,
+   31.6787858
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/7b0db620ddccbe9ff42ce59100617216?operate=original?operate=original?operate=original?operate=original"
+  ]
+ },
+ {
+  "id": "B0MGM59XFJ",
+  "name": "张亮麻辣烫(常州信息职业技术学院店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.954425,
+   31.678225
+  ],
+  "wgs": [
+   119.9497336,
+   31.6803096
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0MD7A551N",
+  "name": "张葛先生猪脚饭烧腊饭(常州信息店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新东路16-5号",
+  "gcj": [
+   119.95452,
+   31.675618
+  ],
+  "wgs": [
+   119.9498287,
+   31.6777022
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/1c7166e109eb0ab90aef352e8fb42683"
+  ]
+ },
+ {
+  "id": "B0LKUDYB9J",
+  "name": "张记盐城鸡蛋饼",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新东路16-11号",
+  "gcj": [
+   119.953812,
+   31.675572
+  ],
+  "wgs": [
+   119.9491218,
+   31.6776577
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/9907e1fc829b5ee4f5b2d9815b70c272",
+   "https://store.is.autonavi.com/showpic/40dcfb58f2152fbcb43b62f744b5eccf",
+   "https://aos-comment.amap.com/B0LKUDYB9J/comment/69AE2493_7843_4DB2_B44A_BC472D545668_L0_001_1126_200_1766068186261_97535766.jpg"
+  ]
+ },
+ {
+  "id": "B0MRKH3SPL",
+  "name": "徐州地锅鸡·龙虾",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路与信息大道交叉口西100米",
+  "gcj": [
+   119.954125,
+   31.675575
+  ],
+  "wgs": [
+   119.9494343,
+   31.67766
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0FFHWIWAK",
+  "name": "徐州把子肉",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新东路16-2从东至西第五间",
+  "gcj": [
+   119.954725,
+   31.675575
+  ],
+  "wgs": [
+   119.9500334,
+   31.6776588
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/2de26498312b44cbe2ddc9f3f9303d7e",
+   "http://store.is.autonavi.com/showpic/63de9463c06c64ca0c60018770c07ef8"
+  ]
+ },
+ {
+  "id": "B0JAZC7RIZ",
+  "name": "徐州烧烤(大学城店)",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "鸣新东路16-7常州信息职业大学西侧",
+  "gcj": [
+   119.954213,
+   31.67554
+  ],
+  "wgs": [
+   119.9495222,
+   31.6776249
+  ],
+  "parent": "B02070UOBU",
+  "photos": [
+   "https://aos-comment.amap.com/B0JAZC7RIZ/comment/content_media_external_file_100007236_1770037654667_72557897.jpg",
+   "https://store.is.autonavi.com/showpic/4c8270c679780f4a0000008026202622?type=pic",
+   "https://store.is.autonavi.com/showpic/acaf3acec31df9bf0000002993270664?type=pic"
+  ]
+ },
+ {
+  "id": "B0MUAR33FO",
+  "name": "徐州肉酱米线",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "常州信息职业技术学院南1门西100米",
+  "gcj": [
+   119.955825,
+   31.675608
+  ],
+  "wgs": [
+   119.9511317,
+   31.6776895
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0LAJOXOGY",
+  "name": "徐州菜馆(大学城店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路22-56号",
+  "gcj": [
+   119.953326,
+   31.675557
+  ],
+  "wgs": [
+   119.9486365,
+   31.6776437
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0LAJOXOGY/comment/F6F2184A_E155_4852_884E_09080B07B700_L0_001_1080_144_1746502080758_71001451.jpg",
+   "https://aos-comment.amap.com/B0LAJOXOGY/comment/B7C9A07B_F924_464F_B8E1_48AE1481E7FB_L0_001_1080_143_1746502080759_37404055.jpg",
+   "https://aos-comment.amap.com/B0LAJOXOGY/comment/content_media_external_file_141_1746343429441_29651558.jpg"
+  ]
+ },
+ {
+  "id": "B0LRYRW1FY",
+  "name": "快洁康自助快餐",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.956082,
+   31.675608
+  ],
+  "wgs": [
+   119.9513883,
+   31.677689
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/798a8dcad2e23a189aa808fce66fd828"
+  ]
+ },
+ {
+  "id": "B0JRU9WJ70",
+  "name": "新疆兄弟烧烤(鸣新中路店)",
+  "type": "餐饮服务;餐饮相关场所;餐饮相关",
+  "typecode": "050000",
+  "address": "湖塘镇呜新东路16-15号",
+  "gcj": [
+   119.95355,
+   31.6756
+  ],
+  "wgs": [
+   119.9488602,
+   31.6776862
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0JRU9WJ70/comment/50794484eaf6e7762255287d20c3754a_2048_2048_80.jpg",
+   "http://store.is.autonavi.com/showpic/f0559938dd3e7ee37bf8ea3c28d94a5f",
+   "https://store.is.autonavi.com/showpic/da230e02f1b83d760000008963738720?type=pic"
+  ]
+ },
+ {
+  "id": "B0MD97PWBQ",
+  "name": "李燕麻辣串",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路与鸣新巷交叉口东北60米",
+  "gcj": [
+   119.955973,
+   31.675601
+  ],
+  "wgs": [
+   119.9512795,
+   31.6776822
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0KAMCX7XT",
+  "name": "杨铭宇黄焖鸡米饭(鸣新中路店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新东路16-11号左边一间",
+  "gcj": [
+   119.953784,
+   31.675568
+  ],
+  "wgs": [
+   119.9490938,
+   31.6776537
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/query_pic?id=st801a16b7-db9f-4fcd-9993-68cd44caad1e&user=search&operate=original",
+   "https://store.is.autonavi.com/showpic/b81365aa0d3a6e36007524f92d5e02a8"
+  ]
+ },
+ {
+  "id": "B0MAUDR7OB",
+  "name": "桦满香东北老式麻辣烫",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.956178,
+   31.6756
+  ],
+  "wgs": [
+   119.9514842,
+   31.6776808
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0FFG76BWZ",
+  "name": "樟荣·沙县手工小吃(鸣新东路店)",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "鸣新东路16-4号",
+  "gcj": [
+   119.954653,
+   31.675551
+  ],
+  "wgs": [
+   119.9499615,
+   31.6776349
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/query_pic?id=stefd2c728-c3e9-474c-ae07-5934750bf0bc&user=search&operate=original",
+   "http://store.is.autonavi.com/showpic/67b745b3d0488e035c376dba2cfb97e2",
+   "http://store.is.autonavi.com/showpic/55bf0656a310b481e0415763"
+  ]
+ },
+ {
+  "id": "B0M6BCGXG8",
+  "name": "潭月坊(鸣新东路店)",
+  "type": "餐饮服务;餐饮相关场所;餐饮相关",
+  "typecode": "050000",
+  "address": "鸣新中路10-1号",
+  "gcj": [
+   119.958163,
+   31.675614
+  ],
+  "wgs": [
+   119.953466,
+   31.6776905
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/32bd17a7f186d23309d856071e2c2241",
+   "https://store.is.autonavi.com/showpic/03484e8e79eb113c3c3b1c84cf012e84",
+   "https://store.is.autonavi.com/showpic/5294125fdd7412bcd5d7a3aa935d608c"
+  ]
+ },
+ {
+  "id": "B0LAKCJ4TD",
+  "name": "火嘢川黔嘢排档",
+  "type": "餐饮服务;中餐厅;四川菜(川菜)",
+  "typecode": "050102",
+  "address": "湖塘镇高新区鸣新东路12-1",
+  "gcj": [
+   119.956658,
+   31.675605
+  ],
+  "wgs": [
+   119.9519634,
+   31.6776847
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/a20321378c921eb4c778d2a603bb6361",
+   "https://store.is.autonavi.com/showpic/2f6cb664a192cdbdf1bbeefbd5399b2c"
+  ]
+ },
+ {
+  "id": "B0JDGUNOF2",
+  "name": "炭客自助烧烤",
+  "type": "餐饮服务;中餐厅;特色/地方风味餐厅",
+  "typecode": "050118",
+  "address": "鸣新东路12-10号",
+  "gcj": [
+   119.955874,
+   31.675629
+  ],
+  "wgs": [
+   119.9511807,
+   31.6777104
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0JDGUNOF2/comment/252c6441ba0e9d47cf822ba04c121a39_2048_2048_80.jpg",
+   "https://store.is.autonavi.com/showpic/dc4f0fbe68f999db0000002751450878?type=pic",
+   "https://store.is.autonavi.com/showpic/dc4e212d06f826af0000002506426188?type=pic"
+  ]
+ },
+ {
+  "id": "B0MDTCD4WB",
+  "name": "第二食堂一楼20号窗口",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.955163,
+   31.675575
+  ],
+  "wgs": [
+   119.9504708,
+   31.6776579
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": []
+ },
+ {
+  "id": "B0L375LDBI",
+  "name": "米盼盼·小炒大碗饭(常州信息大学店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "武进区高新区鸣新东路1楼12-10号",
+  "gcj": [
+   119.955879,
+   31.675606
+  ],
+  "wgs": [
+   119.9511857,
+   31.6776874
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/a10f43d9690c426cb18dd3a97c969896"
+  ]
+ },
+ {
+  "id": "B0MDMHXEGA",
+  "name": "老香港炸鸡(常州总店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "鸣新东路10-8西边",
+  "gcj": [
+   119.957752,
+   31.675597
+  ],
+  "wgs": [
+   119.9530557,
+   31.6776744
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/ce64bfd019b99e27d94525ff4c187210",
+   "https://store.is.autonavi.com/showpic/1ba5bcb05a9d7f927748b82f237f4200",
+   "https://store.is.autonavi.com/showpic/de5ced4d64f7c66d37209836489dfbb3"
+  ]
+ },
+ {
+  "id": "B0HKBAUL8A",
+  "name": "臻香黄焖鸡米饭",
+  "type": "餐饮服务;餐饮相关场所;餐饮相关",
+  "typecode": "050000",
+  "address": "鸣新东路16-7号",
+  "gcj": [
+   119.954174,
+   31.675573
+  ],
+  "wgs": [
+   119.9494833,
+   31.6776579
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/5befad541545798b0000008025924261?type=pic",
+   "https://store.is.autonavi.com/showpic/ce3da1023b384ff140849501411843aa",
+   "https://store.is.autonavi.com/showpic/b3e0e7035f16f85f0000008025916226?type=pic"
+  ]
+ },
+ {
+  "id": "B0H2YZXH36",
+  "name": "苏北菜馆(大学城店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路22-56号",
+  "gcj": [
+   119.953609,
+   31.675559
+  ],
+  "wgs": [
+   119.9489191,
+   31.6776451
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0H2YZXH36/comment/content_media_external_images_media_167_1744292709255_37621889.jpg",
+   "http://store.is.autonavi.com/showpic/6605b2ffa56a3493a034578a6533150f",
+   "http://store.is.autonavi.com/showpic/9e81a4e1b46e283c6c534efe99546a32"
+  ]
+ },
+ {
+  "id": "B0M69S9CZP",
+  "name": "蜀味鸡公煲",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路与鸣新巷交叉口东北80米",
+  "gcj": [
+   119.956295,
+   31.675626
+  ],
+  "wgs": [
+   119.951601,
+   31.6777065
+  ],
+  "parent": "",
+  "photos": []
+ },
+ {
+  "id": "B0HUA57L06",
+  "name": "蜜雪冰城(信息店)",
+  "type": "餐饮服务;冷饮店;冷饮店",
+  "typecode": "050700",
+  "address": "湖塘镇鸣新中路22-29(信息南门往东100米)",
+  "gcj": [
+   119.95612,
+   31.67563
+  ],
+  "wgs": [
+   119.9514263,
+   31.6777109
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/2ae1aa25fd9869b2c22a20befa0e2809"
+  ]
+ },
+ {
+  "id": "B0FFJRY3KM",
+  "name": "谭小七麻辣香锅",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "鸣新中路12-6号附近",
+  "gcj": [
+   119.956315,
+   31.675624
+  ],
+  "wgs": [
+   119.951621,
+   31.6777045
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/ba50c348011e3cb084c933930ae51eab",
+   "http://store.is.autonavi.com/showpic/a3d8a71d4c54a65230c1796d4230613a",
+   "http://store.is.autonavi.com/showpic/d41cff8afeb88b482af751b85998dc0f"
+  ]
+ },
+ {
+  "id": "B0HKLCTA69",
+  "name": "隆江猪脚饭(鸣新中路店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "湖塘镇鸣新中路22号常州信息职业技术大学",
+  "gcj": [
+   119.954524,
+   31.675551
+  ],
+  "wgs": [
+   119.9498327,
+   31.6776352
+  ],
+  "parent": "B0FFG05YW3",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/b496515de8dc5a3f0000008026324466?type=pic",
+   "http://store.is.autonavi.com/showpic/dda8d510f573838f288db0555ad2149a",
+   "https://store.is.autonavi.com/showpic/602d7101fa28b482819b522d01b27904"
+  ]
+ },
+ {
+  "id": "B0LA2RPBHI",
+  "name": "霸舌生滚牛肉米粉(江苏常州信息学院店)",
+  "type": "餐饮服务;中餐厅;中餐厅",
+  "typecode": "050100",
+  "address": "常州信息职业技术大学南1门西220米",
+  "gcj": [
+   119.954725,
+   31.675595
+  ],
+  "wgs": [
+   119.9500334,
+   31.6776788
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/eaba7cad71c596af199829598f2df672",
+   "https://store.is.autonavi.com/showpic/8c135917a736f8400000008026138830?type=pic",
+   "https://store.is.autonavi.com/showpic/78f6c25d061e690e0000008026144355?type=pic"
+  ]
+ },
+ {
+  "id": "B0LARUA4RP",
+  "name": "饼大拿超大里脊肉饼(信息学院店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "鸣新东路16-6号(西边)",
+  "gcj": [
+   119.954318,
+   31.675563
+  ],
+  "wgs": [
+   119.949627,
+   31.6776476
+  ],
+  "parent": "",
+  "photos": [
+   "https://store.is.autonavi.com/showpic/2b2606ad3fb0e0a6c17b39fc87e56e97",
+   "https://store.is.autonavi.com/showpic/f32ab6b42329058bb3fbddfbab211c0f"
+  ]
+ },
+ {
+  "id": "B0FFJNQYMZ",
+  "name": "麦可滋现烤汉堡(大学城店)",
+  "type": "餐饮服务;快餐厅;快餐厅",
+  "typecode": "050300",
+  "address": "湖塘镇鸣新东路12-7号贝壳酒店楼上",
+  "gcj": [
+   119.956124,
+   31.675618
+  ],
+  "wgs": [
+   119.9514303,
+   31.6776989
+  ],
+  "parent": "",
+  "photos": [
+   "http://store.is.autonavi.com/showpic/8d3f99622c3ecf78cfe5537bbdae5e08",
+   "http://store.is.autonavi.com/showpic/22c526b3fb5168e70dfb734805f350ed",
+   "https://store.is.autonavi.com/showpic/9cffb6faed6737eb1e690e2db4653ebf"
+  ]
+ },
+ {
+  "id": "B0JRXA7IT8",
+  "name": "黄蜀郎鸡公煲",
+  "type": "餐饮服务;餐饮相关场所;餐饮相关",
+  "typecode": "050000",
+  "address": "鸣新中路12-5号",
+  "gcj": [
+   119.95632,
+   31.675624
+  ],
+  "wgs": [
+   119.951626,
+   31.6777045
+  ],
+  "parent": "",
+  "photos": [
+   "https://aos-comment.amap.com/B0JRXA7IT8/comment/content_media_external_file_7248_1763438130870_23591936.jpg",
+   "http://store.is.autonavi.com/showpic/d57b5861d7bee4c10c66dbaf65ebe948",
+   "https://aos-comment.amap.com/B0JRXA7IT8/comment/content_media_external_file_7248_1763438130873_62750844.jpg"
+  ]
+ }
+]

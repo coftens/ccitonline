@@ -1,0 +1,36 @@
+.farm-sharing-popup { position:fixed;z-index:7;width:328px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:14px;color:var(--ink);background:var(--paper);border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 2px var(--wood-lt),inset 0 0 0 4px var(--wood),inset 0 0 0 6px var(--wood-dk),inset 0 -2px 0 8px var(--paper-dk),0 4px 0 #29160866;font:12px/18px var(--pixel);display:grid;gap:8px;overflow-y:auto;overscroll-behavior:contain;image-rendering:pixelated; }
+.farm-sharing-popup [hidden],.farm-sharing-popup[hidden] { display:none !important; }
+.farm-sharing-place { grid-template-rows:auto minmax(70px,1fr) auto auto auto auto auto; }
+.farm-sharing-heading { display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid #b8874c;box-shadow:0 1px 0 #fff0c7; }
+.farm-sharing-basket-icon { flex:none;width:28px;height:24px;image-rendering:pixelated; }
+.farm-sharing-title { min-width:0;flex:1; }
+.farm-sharing-heading b { display:block;font:24px/28px var(--pixel);color:var(--wood-dk);text-shadow:2px 2px var(--paper-dk);white-space:nowrap; }
+.farm-sharing-title small { display:block;font:12px/18px var(--pixel);color:var(--ink-dim); }
+.farm-sharing-popup button,.farm-sharing-popup input,.farm-sharing-popup select { font:inherit;color:inherit;box-sizing:border-box; }
+.farm-sharing-popup button { cursor:pointer;touch-action:manipulation; }
+.farm-sharing-popup button:disabled { opacity:.5;cursor:default; }
+.farm-sharing-close { width:32px;height:32px;flex:none;padding:0!important;font-size:24px!important;line-height:28px!important; }
+.farm-sharing-items { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-height:0;max-height:154px;padding:5px;border:2px solid #9b6b35;background:#d8b077;box-shadow:inset 0 2px #bb8e54,inset 2px 0 #bb8e54,inset 0 -2px #f4dca5;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9a6538 #e6c58d; }
+.farm-sharing-item { position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:62px;padding:4px 2px;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 0 0 1px #fff3cf,inset 0 -3px 0 #d5ae75; }
+.farm-sharing-item img { image-rendering:pixelated; }
+.farm-sharing-item span { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/16px var(--pixel); }
+.farm-sharing-item small { position:absolute;right:1px;top:1px;min-width:14px;padding:0 2px;border:1px solid #54371f;background:#695032;color:#fff1cc;font:12px/14px var(--pixel);text-align:center; }
+.farm-sharing-item[aria-pressed=true] { border-color:#b75420;background:#ffd17b;box-shadow:inset 0 0 0 1px #fff1af,inset 0 -3px 0 #c58d48; }
+.farm-sharing-selection { margin:0;color:var(--ink-dim);min-height:24px;padding:4px 6px;background:#f2cf8d;border-left:3px solid #b8874c; }
+.farm-sharing-row { display:flex;gap:6px;align-items:center; }
+.farm-sharing-row label { flex:1; }
+.farm-sharing-step { width:34px;height:34px;padding:0!important; }
+.farm-sharing-quantity { width:48px;height:34px;border:2px solid var(--wood-dk);background:#fff2cb;box-shadow:inset 2px 2px #d9ad6b;color:var(--ink);text-align:center;appearance:textfield; }
+.farm-sharing-quantity::-webkit-inner-spin-button { appearance:none; }
+.farm-sharing-audience { min-width:0;flex:1;height:34px;border:2px solid var(--wood-dk);background:#fff2cb;box-shadow:inset 2px 2px #d9ad6b;padding:2px 5px; }
+.farm-sharing-popup .farm-sharing-submit { width:100%;min-height:40px;padding:8px;color:#fff2ce;background:#71874c;border:2px solid #4f5e31;box-shadow:inset 0 2px 0 #b1c17d,inset 0 -3px 0 #526634,0 2px 0 #40250d66; }
+.farm-sharing-detail { display:flex;align-items:center;gap:9px; }
+.farm-sharing-detail img { image-rendering:pixelated;flex:none;padding:5px;box-sizing:content-box;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 0 0 1px #fff3cf; }
+.farm-sharing-detail p { margin:0; }
+.farm-sharing-caption { color:var(--ink-dim);font:12px/18px var(--pixel);margin:0; }
+.farm-sharing-popup :focus-visible { outline:2px solid #768c54;outline-offset:2px; }
+@media(max-width:359px) {
+  .farm-sharing-popup { gap:6px;padding:12px; }
+  .farm-sharing-items { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .farm-sharing-title small { font-size:12px; }
+}

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {MirrorMotion} from '../src/ui/mirrorMotion';
+const m=new MirrorMotion();let state;
+for(let i=0;i<12;i++)state=m.sample({at:1000+i*100,x:i*.1,y:0,yaw:Math.PI/2,frame:i%4},true);
+assert.equal(state!.stage,'following');assert.equal(state!.frame,3);assert(state!.shift<4.4);
+for(let i=12;i<36;i++)state=m.sample({at:1000+i*100,x:1.2,y:0,yaw:Math.PI/2,frame:i%4},true);
+assert.equal(state!.stage,'frozen');const frozen=state!.frame;
+for(let i=36;i<52;i++)state=m.sample({at:1000+i*100,x:3,y:1,yaw:0,frame:2},true);
+assert.equal(state!.stage,'wrong');assert.equal(state!.frame,frozen);
+m.reset();for(let i=0;i<80;i++)state=m.sample({at:1000+i*100,x:0,y:0,yaw:0,frame:0},false);assert.equal(state!.stage,'following');
+m.reveal(9000);for(let i=0;i<16;i++)state=m.sample({at:9000+i*100,x:0,y:0,yaw:0,frame:0},true);assert.equal(state!.stage,'wrong');
+m.reset();assert.equal(m.sample({at:20000,x:0,y:0,yaw:0,frame:1},true).stage,'following');
+console.log('PASS delayed pose, frozen independent reflection, visible-only timing, reveal and reset');

@@ -1,0 +1,26 @@
+{
+  "name": "@cziu/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --include ../../apps/client/public/campus/campus.json --include ../../apps/client/public/campus/interiors.json src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "bots": "tsx src/bots.ts",
+    "npc-routes": "tsx scripts/npc-routes.ts",
+    "check-hotspots": "tsx scripts/check-hotspots.ts",
+    "check-entrances": "tsx scripts/check-entrances.ts"
+  },
+  "dependencies": {
+    "@cziu/shared": "*",
+    "ip2region.js": "3.1.8",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.0",
+    "@types/ws": "8.18.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}

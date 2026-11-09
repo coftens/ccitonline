@@ -1,0 +1,90 @@
+/** D2 transport/authority checks against an ephemeral server with disposable inventory and ready-time fixtures. */
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
+import {createServer} from 'node:net';
+import {tmpdir} from 'node:os';
+import {join,resolve,sep,basename} from 'node:path';
+import WebSocket from 'ws';
+import {FARM_AREA,encodeMove,packState,farmCellCenter,type FarmFacility,type FarmMessage,type FarmProductionJob,type ServerMsg} from '@cziu/shared';
+import {Store} from '../src/store';
+const dir=mkdtempSync(join(tmpdir(),'cziu-processing-ws-')),file=join(dir,'test.db'),out=resolve('output/farming-processing-20261107'),nonce=randomUUID().slice(0,7);
+const port=await new Promise<number>((yes,no)=>{const probe=createServer();probe.on('error',no);probe.listen(0,'127.0.0.1',()=>{const a=probe.address();assert(a&&typeof a!=='string');probe.close(()=>yes(a.port));});});assert(![5208,8807,8787].includes(port));
+const store=new Store(file);store.db.exec('pragma busy_timeout=5000');let seq=0,log='',serverError:Error|undefined;const clients:Client[]=[],cases:string[]=[],accounts:number[]=[];
+const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms)),rid=()=>`d2ws_${nonce}_${++seq}`;
+const server=spawn(process.execPath,['--import','tsx','apps/server/src/main.ts'],{cwd:resolve('.'),windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,PORT:String(port),BIND_HOST:'127.0.0.1',DB_FILE:file,LOG_DIR:join(dir,'logs'),PHOTO_DIR:join(dir,'photos'),BAND_MUSIC_DIR:join(dir,'music'),ADMIN_TOKEN:randomUUID()}});
+server.stdout.on('data',d=>log+=String(d));server.stderr.on('data',d=>log+=String(d));server.on('error',e=>serverError=e);
+class Client{
+ ws!:WebSocket;events:ServerMsg[]=[];x:number=FARM_AREA.gate.x;y:number=FARM_AREA.gate.y;
+ constructor(readonly acct:number,readonly token:string){}
+ async connect(owner?:number,space:'field'|'greenhouse'='field'){
+  this.ws=new WebSocket(`ws://127.0.0.1:${port}/campus/ws`);this.ws.on('message',(data,binary)=>{if(binary)return;const m=JSON.parse(String(data)) as ServerMsg;this.events.push(m);if(m.t==='welcome'||m.t==='fix'||m.t==='warp'){this.x=m.x;this.y=m.y;}});await new Promise<void>((yes,no)=>{this.ws.once('open',yes);this.ws.once('error',no);});this.send({t:'hello',token:this.token,...FARM_AREA.gate,line:1,...(owner?{farm:owner,farmSpace:space}:{})});await this.wait(m=>m.t==='self'&&m.s?.acct===this.acct,0);await this.wait(m=>m.t==='farm'&&(!owner||m.farm?.owner===owner&&m.farm.space===space),0);await pause(100);return this;
+ }
+ send(m:unknown){this.ws.send(JSON.stringify(m));}
+ async wait(fn:(m:ServerMsg)=>boolean,from=this.events.length){const until=Date.now()+8000;while(Date.now()<until){const found=this.events.slice(from).find(fn);if(found)return found;await pause(15);}throw Error(`D2 WS timeout acct=${this.acct}: ${this.events.slice(-8).map(m=>m.t==='toast'?m.text:m.t).join(',')}`);}
+ async farm(op:string,fields:Record<string,unknown>={}){await pause(560);const from=this.events.length;this.send({t:'farm',op,rid:rid(),...fields});return await this.wait(m=>m.t==='farm',from) as FarmMessage;}
+ async denied(op:string,fields:Record<string,unknown>,reason:RegExp){await pause(560);const from=this.events.length;this.send({t:'farm',op,rid:rid(),...fields});const m=await this.wait(m=>m.t==='toast',from);assert(m.t==='toast');assert.match(m.text,reason);await pause(50);assert(!this.events.slice(from).some(m=>m.t==='farm'&&m.effect));}
+ async walk(x:number,y:number){const from=this.events.length;for(let n=0;n<350&&Math.hypot(this.x-x,this.y-y)>.02;n++){const dx=x-this.x,dy=y-this.y,d=Math.hypot(dx,dy),step=Math.min(.3,d);this.x+=dx/d*step;this.y+=dy/d*step;this.ws.send(encodeMove(this.x,this.y,packState(Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>0?0:3,true,false)));await pause(90);}assert(Math.hypot(this.x-x,this.y-y)<.05);assert(!this.events.slice(from).some(m=>m.t==='fix'),'test walking lane must stay clear');}
+ async approach(c:number){await this.walk(farmCellCenter(c,47).x,208);}
+ async close(){if(!this.ws||this.ws.readyState===WebSocket.CLOSED)return;await new Promise<void>(yes=>{this.ws.once('close',yes);this.ws.close();});}
+}
+const register=(tag:string)=>{const r=store.register(`d2ws_${tag}_${nonce}`,randomUUID(),`加工${tag}${nonce.slice(0,3)}`,'');if(typeof r==='string')throw Error(r);accounts.push(r.account.id);return r;};
+const connect=async(acct:number,token:string,owner?:number,space:'field'|'greenhouse'='field')=>{const c=new Client(acct,token);clients.push(c);return c.connect(owner,space);};
+const bag=(acct:number)=>{assert(accounts.includes(acct));return JSON.parse((store.db.prepare('select bag from accounts where id=?').get(acct) as {bag:string}).bag) as Record<string,number>;};
+const grant=(acct:number,items:Record<string,number>)=>{const b=bag(acct);for(const[id,n]of Object.entries(items))b[id]=(b[id]??0)+n;store.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify(b),acct);};
+const row=(a:number,c=50,r=47)=>store.db.prepare('select * from farm_facilities where owner=? and c=? and r=?').get(a,c,r) as {id:string;kind:string;name:string;slots:string;job:string|null};
+const job=(a:number,c=50,r=47)=>JSON.parse(row(a,c,r).job??'null') as FarmProductionJob|null;
+const stock=(a:number,c:number,r:number,item:string)=>(JSON.parse(row(a,c,r).slots) as ({item:string;count:number}|null)[]).reduce((n,s)=>n+(s?.item===item?s.count:0),0);
+const ready=(a:number,c=50,r=47)=>{const j=job(a,c,r);assert(j);store.db.prepare('update farm_facilities set job=? where owner=? and c=? and r=?').run(JSON.stringify({...j,readyAt:Date.now()-1}),a,c,r);};
+const facility=(s:FarmMessage,c=50,r=47):FarmFacility=>s.farm!.facilities!.find(f=>f.c===c&&f.r===r)!;
+const check=async(name:string,fn:()=>Promise<void>)=>{await fn();cases.push(name);console.log(`PASS ${name}`);};
+try{
+ const until=Date.now()+15000;while(!log.includes('[server] ')&&Date.now()<until&&!serverError&&server.exitCode===null)await pause(30);assert(!serverError);assert(log.includes('[server] '),log);
+ const aa=register('A'),bb=register('B');let a=await connect(aa.account.id,aa.token),b=await connect(bb.account.id,bb.token);await a.farm('claim');await b.farm('claim');store.db.prepare('delete from farm_debris where owner in (?,?)').run(a.acct,b.acct);store.db.prepare('delete from farm_plots where owner in (?,?)').run(a.acct,b.acct);store.db.prepare('insert into relations(a,b,kind,at) values(?,?,?,?)').run(Math.min(a.acct,b.acct),Math.max(a.acct,b.acct),'friend',Date.now());
+ grant(a.acct,{farm_dehydrator:1,farm_oil_maker:2,farm_hopper:3,farm_chest:1,farm_big_chest:1,fruit_apple:4,fruit_apple_gold:1,crop_corn:8,fruit_cherry_silver:9});await a.farm('enter');await b.farm('enter',{owner:a.acct});
+ await check('real exact-quality start rejects mixed fruit and consumes only the explicitly selected five-unit quality',async()=>{
+  await a.approach(50);await a.farm('facility-place',{kind:'dehydrator',c:50,r:47});const before=bag(a.acct);let s=await a.farm('machine-start',{c:50,r:47,crop:'apple'});assert.equal(facility(s).job,null);assert.equal(s.effect,undefined);assert.deepEqual(bag(a.acct),before);grant(a.acct,{fruit_apple_gold:4});s=await a.farm('machine-start',{c:50,r:47,item:'fruit_apple_gold'});assert.equal(facility(s).job!.input,'fruit_apple_gold');assert.equal(facility(s).job!.inputCount,5);assert.equal(facility(s).job!.source,'bag');assert.equal(bag(a.acct).fruit_apple,4);assert.equal(bag(a.acct).fruit_apple_gold??0,0);assert.equal(s.effect,undefined);
+ });
+ await check('only confirmed hand collection grants dried fruit and emits its actual output count once',async()=>{
+  const before=bag(a.acct);let s=await a.farm('machine-collect',{c:50,r:47});assert.equal(s.effect,undefined);assert.deepEqual(bag(a.acct),before);ready(a.acct);const request=rid();s=await a.farm('machine-collect',{c:50,r:47,rid:request});assert.deepEqual(s.effect,{tool:'harvest',cells:[[50,47]],item:'farm_dried_apple',count:1});assert.equal(bag(a.acct).farm_dried_apple,1);s=await a.farm('machine-collect',{c:50,r:47,rid:request});assert.equal(s.effect,undefined);assert.equal(bag(a.acct).farm_dried_apple,1);
+ });
+ await check('placing a northern hopper after an existing machine then depositing supplies its first single batch',async()=>{
+  await a.farm('facility-place',{kind:'hopper',c:50,r:46});grant(a.acct,{fruit_apple:6});const s=await a.farm('chest-deposit',{c:50,r:46,item:'fruit_apple',quantity:10});assert.equal(facility(s).job!.source,'hopper');assert.equal(facility(s).job!.inputCount,5);assert.equal(stock(a.acct,50,46,'fruit_apple'),5);assert.equal(bag(a.acct).fruit_apple??0,0);assert.equal(s.effect,undefined);
+ });
+ await check('ready output never consumes the remaining hopper batch during state refresh or duplicate material receipt',async()=>{
+  ready(a.acct);const first=job(a.acct),request=rid();grant(a.acct,{fruit_apple:5});await a.farm('chest-deposit',{c:50,r:46,item:'fruit_apple',quantity:5,rid:request});assert.equal(stock(a.acct,50,46,'fruit_apple'),10);await a.farm('chest-deposit',{c:50,r:46,item:'fruit_apple',quantity:5,rid:request});await a.farm('state');await a.farm('state');assert.equal(stock(a.acct,50,46,'fruit_apple'),10);assert.deepEqual(job(a.acct),first);assert.equal(bag(a.acct).farm_dried_apple,1);
+ });
+ await check('collecting refills one next batch atomically from now and repeated receipt cannot grant or feed twice',async()=>{
+  const request=rid(),begun=Date.now(),s=await a.farm('machine-collect',{c:50,r:47,rid:request});assert.equal(bag(a.acct).farm_dried_apple,2);assert.equal(stock(a.acct,50,46,'fruit_apple'),5);assert.equal(s.effect?.item,'farm_dried_apple');assert.equal(s.effect?.count,1);assert(job(a.acct)!.startedAt>=begun);assert.equal(job(a.acct)!.readyAt-job(a.acct)!.startedAt,15*60000);const next=job(a.acct);const replay=await a.farm('machine-collect',{c:50,r:47,rid:request});assert.equal(replay.effect,undefined);assert.deepEqual(job(a.acct),next);assert.equal(stock(a.acct,50,46,'fruit_apple'),5);
+ });
+ await check('material-first hopper begins when its southern machine is subsequently placed and never feeds a side machine',async()=>{
+  await a.approach(56);await a.farm('facility-place',{kind:'hopper',c:56,r:46});await a.farm('chest-deposit',{c:56,r:46,item:'crop_corn',quantity:3});assert.equal(stock(a.acct,56,46,'crop_corn'),3);const s=await a.farm('facility-place',{kind:'oil_maker',c:56,r:47});assert.equal(facility(s,56,47).job!.input,'crop_corn');assert.equal(stock(a.acct,56,46,'crop_corn'),2);assert.equal(s.effect,undefined);assert.equal(job(a.acct)!.input,'fruit_apple');
+ });
+ await check('machine-first hopper stays idle until a later compatible deposit and exact-quality input remains intact',async()=>{
+  await a.approach(53);await a.farm('facility-place',{kind:'oil_maker',c:53,r:47});await a.farm('facility-place',{kind:'hopper',c:53,r:46});assert.equal(job(a.acct,53,47),null);await a.farm('chest-deposit',{c:53,r:46,item:'fruit_cherry_silver',quantity:2});assert.equal(job(a.acct,53,47),null);grant(a.acct,{crop_corn_iridium:2});const s=await a.farm('chest-deposit',{c:53,r:46,item:'crop_corn_iridium',quantity:2});assert.equal(facility(s,53,47).job!.input,'crop_corn_iridium');assert.equal(stock(a.acct,53,46,'fruit_cherry_silver'),2);assert.equal(stock(a.acct,53,46,'crop_corn_iridium'),1);
+ });
+ await check('real large-chest upgrade keeps identity name quantities and slots while returning exactly the old chest',async()=>{
+  await a.approach(48);let s=await a.farm('facility-place',{kind:'chest',c:48,r:47});const id=facility(s,48,47).id;await a.farm('chest-rename',{c:48,r:47,name:'食堂果品'});await a.farm('chest-deposit',{c:48,r:47,item:'fruit_cherry_silver',quantity:7});const before=JSON.parse(row(a.acct,48,47).slots);const request=rid();s=await a.farm('chest-upgrade',{c:48,r:47,rid:request});const big=facility(s,48,47);assert.equal(big.id,id);assert.equal(big.kind,'big_chest');assert.equal(big.name,'食堂果品');assert.equal(big.slots!.length,70);assert.deepEqual(big.slots!.slice(0,36),before);assert.equal(bag(a.acct).farm_big_chest??0,0);assert.equal(bag(a.acct).farm_chest,1);await a.farm('chest-upgrade',{c:48,r:47,rid:request});assert.equal(bag(a.acct).farm_chest,1);
+ });
+ await check('storage sorting and exact-quantity withdrawal preserve quality and refuse nonempty recovery',async()=>{
+  grant(a.acct,{crop_corn_gold:3});await a.farm('chest-deposit',{c:48,r:47,item:'crop_corn_gold',quantity:3});const s=await a.farm('chest-sort',{c:48,r:47});assert.equal(facility(s,48,47).slots![0]!.item,'crop_corn_gold');assert.equal(stock(a.acct,48,47,'fruit_cherry_silver'),7);await a.farm('chest-withdraw',{c:48,r:47,item:'fruit_cherry_silver',quantity:2});assert.equal(stock(a.acct,48,47,'fruit_cherry_silver'),5);assert.equal(bag(a.acct).fruit_cherry_silver,2);await a.denied('facility-pick',{c:48,r:47},/先取出/);assert.equal(row(a.acct,48,47).kind,'big_chest');
+ });
+ await check('nearby visitors receive no names stock or jobs and cannot take feed rename sort or upgrade',async()=>{
+  await b.approach(50);const view=await b.farm('state');for(const f of view.farm!.facilities!){assert.equal(f.name,undefined);assert.equal(f.slots,undefined);assert.equal(f.job,undefined);}const before=bag(a.acct),other=bag(b.acct),machine=job(a.acct);for(const[op,fields]of [['machine-collect',{c:50,r:47}],['machine-start',{c:50,r:47,item:'fruit_apple'}],['chest-withdraw',{c:50,r:46,item:'fruit_apple',quantity:1}],['chest-sort',{c:48,r:47}],['chest-rename',{c:48,r:47,name:'mine'}],['chest-upgrade',{c:48,r:47}]] as const){const s=await b.farm(op,fields);assert.equal(s.effect,undefined);}assert.deepEqual(bag(a.acct),before);assert.deepEqual(bag(b.acct),other);assert.deepEqual(job(a.acct),machine);
+ });
+ await check('distant and cross-space requests cannot start collect withdraw or replace stored contents',async()=>{
+  await a.approach(56);const before=bag(a.acct);for(const[op,fields]of [['chest-withdraw',{c:48,r:47,item:'fruit_cherry_silver',quantity:1}],['chest-rename',{c:48,r:47,name:'far'}],['machine-collect',{c:50,r:47}],['machine-start',{c:50,r:47,item:'fruit_apple'}],['chest-withdraw',{c:100,r:0,item:'fruit_apple',quantity:1}]] as const){const s=await a.farm(op,fields);assert.equal(s.effect,undefined);}assert.deepEqual(bag(a.acct),before);assert.equal(row(a.acct,48,47).name,'食堂果品');
+ });
+ await check('a second socket for the same account cannot bypass its active farm controller or duplicate collection',async()=>{
+  const twin=await connect(aa.account.id,aa.token);ready(a.acct,56,47);const before=bag(a.acct).farm_oil??0;await twin.denied('machine-collect',{c:56,r:47},/另一窗口/);const request=rid(),s=await a.farm('machine-collect',{c:56,r:47,rid:request});assert.deepEqual(s.effect,{tool:'harvest',cells:[[56,47]],item:'farm_oil',count:1});assert.equal(bag(a.acct).farm_oil,before+1);assert.equal(stock(a.acct,56,46,'crop_corn'),1);await twin.close();
+ });
+ await check('disconnect and reconnect preserve chest identity stock names and a completed hopper job without extra feeding',async()=>{
+  ready(a.acct,56,47);const oldJob=job(a.acct,56,47),box=row(a.acct,48,47),stockBefore=stock(a.acct,56,46,'crop_corn');await a.close();a=await connect(aa.account.id,aa.token);const s=await a.farm('state');assert.equal(s.farm!.owner,a.acct);assert.deepEqual(job(a.acct,56,47),oldJob);assert.equal(stock(a.acct,56,46,'crop_corn'),stockBefore);assert.deepEqual(row(a.acct,48,47),box);const collected=await a.farm('machine-collect',{c:56,r:47});assert.equal(collected.effect?.item,'farm_oil');assert.equal(stock(a.acct,56,46,'crop_corn'),0);assert(job(a.acct,56,47)!.readyAt>Date.now());
+ });
+ await check('closing and removing a relationship ejects visitors and invalidates their stale storage actions immediately',async()=>{
+  const before=bag(a.acct),other=bag(b.acct),from=b.events.length;await a.farm('open',{value:false});await b.wait(m=>m.t==='farm'&&m.farm===null,from);const denied=await b.farm('chest-withdraw',{c:50,r:46,item:'fruit_apple',quantity:1});assert.equal(denied.effect,undefined);assert.deepEqual(bag(a.acct),before);assert.deepEqual(bag(b.acct),other);await a.farm('open',{value:true});await b.farm('enter',{owner:a.acct});const end=b.events.length;a.send({t:'relend',acct:b.acct});await b.wait(m=>m.t==='farm'&&m.farm===null,end);const stale=await b.farm('machine-collect',{c:50,r:47});assert.equal(stale.effect,undefined);assert.deepEqual(bag(b.acct),other);
+ });
+ mkdirSync(out,{recursive:true});writeFileSync(join(out,'processing-ws-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limitations:['Ephemeral server and disposable SQLite accounts only; existing preview ports 5208/8807/8787 were not touched.','Machines, input inventory and readyAt timestamps were isolated fixtures. Placement, exact-quality starting, deposits, collection, automatic refill, upgrades, naming, sorting, withdrawals and all movement used real transport.','No real 10/15-minute wait, browser art, exact-quality selection UI or physical phone input is claimed.','The same-account controller and duplicate receipts were tested on real sockets; this is not a server-load benchmark.']},null,2),'utf8');console.log(`${cases.length} D2 processing WebSocket groups passed`);
+}catch(error){mkdirSync(out,{recursive:true});writeFileSync(join(out,'processing-ws-report.json'),JSON.stringify({passed:false,groups:cases.length,cases,error:error instanceof Error?error.message:String(error)},null,2),'utf8');throw error;
+}finally{for(const client of clients)await client.close();const stopped=new Promise<void>(yes=>{if(server.exitCode!==null||server.signalCode!==null)yes();else server.once('exit',yes);});server.kill();await stopped;store.db.close();assert(resolve(dir).startsWith(resolve(tmpdir())+sep)&&basename(dir).startsWith('cziu-processing-ws-'));rmSync(dir,{recursive:true,maxRetries:20,retryDelay:100});}

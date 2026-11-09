@@ -1,0 +1,52 @@
+# 工业互联网大楼 2F 疏散图测绘（世界坐标，米）
+# 2026-11-05。x向东、y向南。坐标仅为对游戏主楼外框的配准，不是工程竣工尺寸。
+# 原图2f.jpeg，四角像素NW(446.5,350.5),NE(1409.5,327.5),SE(1418.5,623.5),SW(426.5,620.5)。
+# 透视变换存H.npy；warped.jpg为已存在的带坐标矫正图，已复核。
+
+outline main 134.5 229.0 222.0 254.0
+corridor main 134.8 240.0 221.7 243.5
+wall north_corridor y239.9
+wall south_corridor y243.4
+
+# 北侧明确区域；小房间名称、性别不可辨。
+toilet west 134.8 229.4 143.7 239.9
+stair west 143.7 229.4 147.7 239.9 flights:N-S, landing at south
+lift west_A 147.7 232.5 150.4 235.5
+lift west_B 147.7 235.5 150.4 238.0
+lobby west 150.4 229.4 154.0 239.9
+room north_1 154.0 229.4 170.3 239.9
+room north_2 170.3 229.4 198.1 239.9
+stair east 198.1 229.4 202.6 239.9 flights:N-S, landing at south
+lobby east 202.6 229.4 208.7 239.9
+lift east_A 208.7 229.4 212.5 232.4
+lift east_B 208.7 232.4 212.5 235.8
+lobby east_lift_front 208.7 235.8 212.5 239.9
+room north_east 212.5 229.4 221.7 239.9
+
+# 南侧是大空间；不能把柱网误作隔墙。完整长隔墙只在x163.6和199.5，
+# x173.3处只见南端短墙，不构成从走廊到外墙的完整分隔。
+room south_west 134.8 243.5 163.6 253.6
+room south_middle 163.6 243.5 199.5 253.6
+room south_east 199.5 243.5 221.7 253.6
+short_wall 173.3 250.7 173.3 253.6
+# 西端南北疏散通道约x135..137，从主走廊南下通往附属区。
+corridor west_link 135.0 243.5 137.5 254.0
+
+# 图下方附属平台/大厅：不能与现有游戏中南北长67m的云制造裙房直接对应。
+# 图中此区仅南北约11.5m，西侧超出主楼约7m；用途及是否室外不可确认。
+outline annex 127.5 254.0 192.0 265.6
+bay annex_west cx143.40 cy263.17 r4.00 chord_y265.55 bottom_y267.17
+bay annex_east cx176.18 cy263.08 r3.95 chord_y265.45 bottom_y267.03
+stair annex_west 127.5 254.3 132.6 262.6 flights:N-S, southern landing
+corridor annex_west_landing 132.6 254.3 138.0 265.5
+stair annex_east 184.2 254.3 191.0 262.6 flights:N-S, southern landing
+corridor annex_south 128.0 262.6 191.0 265.5
+void_or_railing annex 170.8 255.0 184.2 262.6 west and south edges have short perpendicular strokes; void/atrium interpretation uncertain
+diagonal 138.6 255.7 143.3 263.4 thin line with short T end, function unreadable
+diagonal 148.7 255.5 154.0 261.2 thin line, function unreadable
+
+# 确认与限制
+# 方向只按主楼配准约定，图内未读到北箭头。图上的出口、楼梯和厕所可辨；房名/门牌不可辨。
+# 未确认“我的位置”标记；不要把斜线推测为自动扶梯或室外台阶。
+# 主楼隔墙坐标约±0.5m；附属区约±1m；房间用途全部未知，不填虚构名称。
+# lift_A/B为可见X形轿厢/井道图形的分开记录，实际服务梯类型与停层未知。

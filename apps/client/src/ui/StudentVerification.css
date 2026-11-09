@@ -1,0 +1,16 @@
+#login { max-height:calc(100dvh - 24px); overflow:hidden; }
+#login > .card-head { flex:none; }
+#login-me { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-color:#b58a50 #f5e2b4; scrollbar-width:thin; }
+.student-verification { display:flex; flex-direction:column; gap:12px; min-width:0; margin-top:12px; }
+.student-verification-field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.student-verification-field input { width:100%; min-width:0; box-sizing:border-box; }
+.student-verification p { margin:0; line-height:1.6; }
+.student-verification-status { line-height:1.6; overflow-wrap:anywhere; }
+.student-verification-status:empty { display:none; }
+.student-verification-status.error { color:#a3321e; }
+.student-verification-choices { border:1px solid #c49b61; background:#f5e3bd; padding:12px; }
+.student-verification-choices[hidden] { display:none; }
+.student-verification-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.student-verification-actions .btn { flex:1 1 auto; white-space:normal; }
+.student-verification .student-verification-primary { padding:8px 12px; background:#e5ad63; border-color:#77401d; color:#3b2210; }
+@media(max-width:360px) { .student-verification-actions { flex-direction:column; } }

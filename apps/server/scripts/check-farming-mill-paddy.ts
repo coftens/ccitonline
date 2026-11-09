@@ -1,0 +1,119 @@
+/** Mixed mill batches and rice-channel integration in a disposable real database and controlled clock. */
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve,sep,basename} from 'node:path';
+import {FARM_AREA,FARM_EPOCH,FARM_DAY_MS,FARM_MILL,FARM_MILL_RECIPES,FARM_ECO_CHANNEL,FARM_CROPS,FARM_CROP_BY_ID,FARM_GREENHOUSE_B,FARM_RECIPES,ITEMS,ITEM_BY_ID,
+ farmCellCenter,farmCellSpace,farmRiceIrrigated,farmPaddyGrowthMultiplier,farmMillInputAllowed,farmMillPack,farmMillPlan,farmCropVariants,farmShareItemAllowed,
+ type CampusMeta,type FarmMsg,type FarmMillMsg,type FarmStack,type FarmTool} from '@cziu/shared';
+import {Store} from '../src/store';
+import {Game,type Pos} from '../src/game';
+import {Farming} from '../src/farming';
+import {FarmingMill} from '../src/farmingMill';
+const dir=mkdtempSync(join(tmpdir(),'cziu-mill-paddy-')),file=join(dir,'test.db'),photos=join(dir,'photos'),meta=JSON.parse(readFileSync(new URL('../../client/public/campus/campus.json',import.meta.url),'utf8')) as CampusMeta;
+let store=new Store(file),game=new Game(store.db,meta,photos),now=FARM_EPOCH+3600000,farm=new Farming(store.db,game,()=>now),mill=new FarmingMill(store.db,game,()=>now),seq=0;
+const cases:string[]=[],gate:Pos={...FARM_AREA.gate,b:null},front:Pos={x:FARM_MILL.x,y:FARM_MILL.y,b:null},kitchen:Pos={x:499,y:122,b:null};
+const request=(op:string,fields:Record<string,unknown>={}):FarmMillMsg=>({t:'farmMill',op,rid:`mill_${++seq}`,...fields} as FarmMillMsg);
+const farmRequest=(op:string,fields:Record<string,unknown>={}):FarmMsg=>({t:'farm',op,rid:`paddy_${++seq}`,...fields} as FarmMsg);
+const call=(a:number|null,op:string,fields:Record<string,unknown>={},p=front,allowed=true)=>mill.handle(a,request(op,fields),p,allowed);
+const farmCall=(a:number,op:string,fields:Record<string,unknown>={},p=gate,owner:number|null=null)=>farm.handle(a,farmRequest(op,fields),p,owner,p.b===FARM_GREENHOUSE_B?'greenhouse':'field');
+const pos=(c:number,r:number):Pos=>({...farmCellCenter(c,r),b:farmCellSpace(c,r)==='greenhouse'?FARM_GREENHOUSE_B:null});
+const act=(a:number,c:number,r:number,tool:FarmTool,crop?:string)=>{now+=300;return farmCall(a,'act',{c,r,tool,crop,dir:0},pos(c,r),a);};
+const account=(claim=true)=>{const n=++seq,v=store.register(`mill_${n}`,randomUUID(),`磨坊${n}`,'');if(typeof v==='string')throw Error(v);if(claim){assert(farmCall(v.account.id,'claim').changed);store.db.prepare('delete from farm_debris where owner=?').run(v.account.id);store.db.prepare('delete from farm_plots where owner=?').run(v.account.id);}return v.account.id;};
+const reset=(day=0)=>{now=FARM_EPOCH+day*FARM_DAY_MS+3600000;};
+const bag=(a:number)=>JSON.parse((store.db.prepare('select bag from accounts where id=?').get(a) as {bag:string}).bag) as Record<string,number>;
+const count=(a:number,item:string)=>farmCropVariants(item).reduce((n,id)=>n+game.count(a,id),0);
+const sums=(slots:(FarmStack|null)[])=>{const result:Record<string,number>={};for(const s of slots)if(s)result[s.item]=(result[s.item]??0)+s.count;return result;};
+const deposit=(a:number,item:string,n:number)=>{game.give(a,item,n);const r=call(a,'deposit',{item,quantity:n});assert(r.message.accepted,r.message.reason);return r;};
+const plant=(a:number,c:number,r:number,id='rice')=>{game.give(a,FARM_CROP_BY_ID[id].seed);assert(act(a,c,r,'hoe').changed);const r0=act(a,c,r,'seed',id);assert(r0.changed,r0.toast);return farm.view(a,a,farmCellSpace(c,r)??'field').plots.find(p=>p.c===c&&p.r===r)!;};
+const plot=(a:number,c:number,r:number)=>farm.view(a,a,farmCellSpace(c,r)??'field').plots.find(p=>p.c===c&&p.r===r)!;
+const check=(name:string,fn:()=>void)=>{fn();cases.push(name);console.log(`PASS ${name}`);};
+const quiet=<T>(fn:()=>T)=>{const warn=console.warn;console.warn=()=>{};try{return fn();}finally{console.warn=warn;}};
+try{
+ check('rice and beets join the real catalogue with valid seeds quality variants mill products and food recipes',()=>{
+  assert.equal(FARM_CROPS.length,46);assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);for(const id of['rice','beet']){const c=FARM_CROP_BY_ID[id];assert.equal(c.minutes,120);assert.equal(c.yield,5);assert.equal(c.price,3);assert.equal(c.xp,12);assert(ITEM_BY_ID[c.seed]);for(const item of farmCropVariants(c.item))assert(ITEM_BY_ID[item]);}assert.deepEqual(FARM_CROP_BY_ID.rice.seasons,['spring']);assert.equal(FARM_CROP_BY_ID.rice.harvestMethod,'scythe');assert.deepEqual(FARM_CROP_BY_ID.beet.seasons,['autumn']);assert.equal(FARM_CROP_BY_ID.beet.harvestMethod,undefined);for(const id of['farm_rice','farm_sugar','farm_rice_bowl','farm_sweet_bread'])assert(ITEM_BY_ID[id]);assert(farmShareItemAllowed('farm_rice_bowl'));assert(farmShareItemAllowed('farm_sweet_bread'));
+ });
+ check('the ecological channel is outside all 4700 original cells and only its three-cell field neighborhood irrigates rice',()=>{
+  assert.equal(FARM_AREA.cols*FARM_AREA.rows,4700);assert(FARM_ECO_CHANNEL.y>=FARM_AREA.y+FARM_AREA.rows*FARM_AREA.cell);assert(FARM_ECO_CHANNEL.x+FARM_ECO_CHANNEL.width<226);assert(FARM_ECO_CHANNEL.y+FARM_ECO_CHANNEL.height<215);assert(farmRiceIrrigated(6,49));assert(farmRiceIrrigated(3,47));assert(farmRiceIrrigated(42,47));assert(!farmRiceIrrigated(2,47));assert(!farmRiceIrrigated(43,47));assert(!farmRiceIrrigated(20,46));assert(!farmRiceIrrigated(105,0));assert(!farmRiceIrrigated(51,49));assert.equal(farmPaddyGrowthMultiplier('rice',20,49),.75);assert.equal(farmPaddyGrowthMultiplier('corn',20,49),1);
+ });
+ check('irrigated rice starts wet at ninety minutes without spending water while adjacent nonrice stays dry',()=>{
+  reset();const a=account(),water=farm.personal(a).waterLeft;const rice=plant(a,20,49);assert.equal(rice.growthTargetMs,90*60000);assert(rice.moistUntil!>now);assert(rice.readyAt>now);assert.equal(farm.personal(a).waterLeft,water);const cabbage=plant(a,24,49,'cabbage');assert.equal(cabbage.moistUntil,0);assert.equal(cabbage.readyAt,0);now=rice.readyAt+1;assert(!act(a,20,49,'harvest').changed);assert(act(a,20,49,'scythe').changed);assert.equal(count(a,'crop_rice'),5);assert.equal(farm.personal(a).xp,12);
+ });
+ check('rice away from the channel including a greenhouse trough or gate bucket uses full growth and needs real watering',()=>{
+  reset();const a=account();const far=plant(a,20,45);assert.equal(far.growthTargetMs,120*60000);assert.equal(far.moistUntil,0);now+=15*60000;assert.equal(plot(a,20,45).growthMs,0);assert(act(a,20,45,'water').changed);store.db.prepare('update farm_accounts set greenhouse_owned=1,greenhouse_version=1 where acct=?').run(a);const indoor=plant(a,105,0);assert.equal(indoor.growthTargetMs,120*60000);assert.equal(indoor.moistUntil,0);const gateRice=plant(a,51,48);assert.equal(gateRice.growthTargetMs,120*60000);assert.equal(gateRice.moistUntil,0);
+ });
+ check('irrigation and speed fertilizer multiply once and channel moisture persists across a natural farm-day boundary',()=>{
+  reset();const a=account();assert(act(a,20,49,'hoe').changed);game.give(a,'farm_fertilizer');assert(farmCall(a,'fertilize',{kind:'speed',c:20,r:49},pos(20,49),a).changed);game.give(a,'seed_rice');assert(act(a,20,49,'seed','rice').changed);assert.equal(plot(a,20,49).growthTargetMs,81*60000);now=FARM_EPOCH+FARM_DAY_MS+1000;assert(plot(a,20,49).moistUntil!>now);assert.equal(plot(a,20,49).growthMs,81*60000);assert.equal(game.count(a,'crop_rice'),0);assert(act(a,20,49,'scythe').changed);assert.equal(count(a,'crop_rice'),5);
+ });
+ check('rice and beet seasonal seeds reject wrong planting while beet harvest stays hand-picked and feeds sugar',()=>{
+  reset();const a=account();game.give(a,'seed_beet');assert(act(a,20,20,'hoe').changed);assert(!act(a,20,20,'seed','beet').changed);assert.equal(game.count(a,'seed_beet'),1);reset(14);assert(act(a,20,20,'seed','beet').changed);if(!plot(a,20,20).readyAt)assert(act(a,20,20,'water').changed);now=plot(a,20,20).readyAt+1;assert(!act(a,20,20,'scythe').changed);assert(act(a,20,20,'harvest').changed);assert.equal(count(a,'crop_beet'),5);assert.equal(plot(a,20,20).crop,null);game.give(a,'seed_rice');assert(!act(a,20,20,'seed','rice').changed);assert.equal(game.count(a,'seed_rice'),1);
+ });
+ check('anonymous and unclaimed accounts cannot deposit while state always identifies the actual account',()=>{
+  const a=account(false);game.give(a,'crop_wheat',2);assert(!call(null,'deposit',{item:'crop_wheat',quantity:1}).message.accepted);assert.equal(mill.state(null).acct,null);assert.equal(mill.state(a).acct,a);assert(!call(a,'deposit',{item:'crop_wheat',quantity:1}).message.accepted);assert.equal(game.count(a,'crop_wheat'),2);assert.equal(mill.state(a).input.length,36);
+ });
+ check('mill input accepts only exact wheat rice beet IDs and integer transfers of one to 999',()=>{
+  const a=account();for(const id of['crop_wheat','crop_rice_gold','crop_beet_iridium'])assert(farmMillInputAllowed(id));for(const id of['seed_rice','crop_corn','farm_flour','fruit_apple','crop_rice_fake','__proto__',null])assert(!farmMillInputAllowed(id));game.give(a,'crop_rice',8);const before=bag(a);for(const quantity of[0,-1,1.5,1000,NaN,'2'])assert(!call(a,'deposit',{item:'crop_rice',quantity}).message.accepted);assert(!call(a,'deposit',{item:'crop_rice_gold',quantity:1}).message.accepted);assert(!call(a,'deposit',{item:'__proto__',quantity:1}).message.accepted);assert.deepEqual(bag(a),before);
+ });
+ check('all mutations check the public-frontdesk range building marker and current activity context',()=>{
+  const a=account();game.give(a,'crop_wheat',2);for(const[p,allowed]of [[{...front,x:front.x+5.01},true],[{...front,b:'library'},true],[{...front,x:NaN},true],[front,false]] as [Pos,boolean][])assert(!call(a,'deposit',{item:'crop_wheat',quantity:1},p,allowed).message.accepted);assert(call(a,'deposit',{item:'crop_wheat',quantity:1},{...front,x:front.x+5}).message.accepted);assert.equal(game.count(a,'crop_wheat'),1);assert(!call(a,'start',{},gate).message.accepted);
+ });
+ check('deposit and withdrawal preserve each exact quality and successful request IDs cannot be replayed',()=>{
+  const a=account();game.give(a,'crop_wheat_gold',7);const m=request('deposit',{item:'crop_wheat_gold',quantity:7});assert(mill.handle(a,m,front,true).message.accepted);assert(!mill.handle(a,m,front,true).message.accepted);assert.deepEqual(sums(mill.state(a).input),{crop_wheat_gold:7});assert(call(a,'withdraw-input',{item:'crop_wheat_gold',quantity:2}).message.accepted);assert.equal(game.count(a,'crop_wheat_gold'),2);assert.equal(game.count(a,'crop_wheat'),0);assert.deepEqual(sums(mill.state(a).input),{crop_wheat_gold:5});
+ });
+ check('one explicit batch accepts mixed crops multiple quantities and qualities with exact ordinary output ratios',()=>{
+  const a=account();deposit(a,'crop_wheat',4);deposit(a,'crop_wheat_gold',2);deposit(a,'crop_rice_silver',3);deposit(a,'crop_beet_iridium',5);const input=mill.state(a).input,plan=farmMillPlan(input,[]);assert(plan.fits);assert.deepEqual(sums(plan.outputs),{farm_flour:6,farm_rice:3,farm_sugar:15});const r=call(a,'start');assert(r.message.accepted);assert(r.message.batch);assert.equal(r.message.batch!.readyAt-now,15*60000);assert.deepEqual(sums(r.message.batch!.inputs),{crop_wheat:4,crop_wheat_gold:2,crop_rice_silver:3,crop_beet_iridium:5});assert(r.message.input.every(s=>s===null));assert(r.message.output.every(s=>s===null));assert(!call(a,'withdraw-input',{item:'crop_wheat',quantity:1}).message.accepted);
+ });
+ check('input may stage the next mixed batch while active work does not automatically consume or start it',()=>{
+  const a=account();deposit(a,'crop_wheat',7);assert(call(a,'start').message.accepted);const batch=mill.state(a).batch!;deposit(a,'crop_rice_gold',6);assert(!call(a,'start').message.accepted);now=batch.readyAt+100*FARM_DAY_MS;const s=mill.state(a);assert.equal(s.batch,null);assert.deepEqual(sums(s.output),{farm_flour:7});assert.deepEqual(sums(s.input),{crop_rice_gold:6});assert.equal(game.count(a,'farm_flour'),0);now+=100*FARM_DAY_MS;assert.deepEqual(sums(mill.state(a).output),{farm_flour:7});assert.deepEqual(sums(mill.state(a).input),{crop_rice_gold:6});
+ });
+ check('finishing automatically moves one full batch to output without requiring or granting backpack space',()=>{
+  const a=account();deposit(a,'crop_beet',4);call(a,'start');const due=mill.state(a).batch!.readyAt;now=due-1;assert(!mill.advance(a));assert(mill.state(a).output.every(s=>s===null));now=due;assert(mill.advance(a));assert.deepEqual(sums(mill.state(a).output),{farm_sugar:12});assert.equal(game.count(a,'farm_sugar'),0);assert(!mill.advance(a));assert.equal(mill.state(a).batch,null);
+ });
+ check('old completed output may coexist with a newly started batch when reserved total capacity fits',()=>{
+  const a=account();deposit(a,'crop_wheat',4);call(a,'start');now=mill.state(a).batch!.readyAt;mill.advance(a);deposit(a,'crop_rice',5);assert(call(a,'start').message.accepted);assert.deepEqual(sums(mill.state(a).output),{farm_flour:4});assert(mill.state(a).batch);assert(call(a,'collect',{item:'farm_flour',quantity:2}).message.accepted);assert.equal(game.count(a,'farm_flour'),2);assert.deepEqual(sums(mill.state(a).output),{farm_flour:2});
+ });
+ check('output capacity is reserved before a triple-sugar batch and rejection leaves all input intact',()=>{
+  const a=account();deposit(a,'crop_beet',2);const full=Array.from({length:36},()=>({item:'farm_sugar',count:999}));store.db.prepare('update farm_mills set output=? where owner=?').run(JSON.stringify(full),a);const before=mill.state(a).input;assert(!call(a,'start').message.accepted);assert.deepEqual(mill.state(a).input,before);assert.equal(mill.state(a).batch,null);assert(call(a,'collect',{item:'farm_sugar',quantity:6}).message.accepted);assert(call(a,'start').message.accepted);now=mill.state(a).batch!.readyAt;mill.advance(a);assert.equal(sums(mill.state(a).output).farm_sugar,36*999);
+ });
+ check('an oversized batch cannot turn thirty-six full beet stacks into a hidden infinite output queue',()=>{
+  const inputs=Array.from({length:36},()=>({item:'crop_beet',count:999})),plan=farmMillPlan(inputs,[]);assert(!plan.fits);assert.match(plan.reason!,/超过36格/);assert.equal(farmMillPack(inputs,35),null);assert.equal(farmMillPack([{item:'crop_rice',count:0}],36),null);const a=account();deposit(a,'crop_beet',1);store.db.prepare('update farm_mills set input=? where owner=?').run(JSON.stringify(inputs),a);assert(!call(a,'start').message.accepted);assert.equal(sums(mill.state(a).input).crop_beet,36*999);
+ });
+ check('input-bin capacity rejects extra deposits without taking items and preserves intentional quality separation',()=>{
+  const a=account();deposit(a,'crop_wheat',1);const full=Array.from({length:36},()=>({item:'crop_rice_gold',count:999}));store.db.prepare('update farm_mills set input=? where owner=?').run(JSON.stringify(full),a);game.give(a,'crop_rice_gold');assert(!call(a,'deposit',{item:'crop_rice_gold',quantity:1}).message.accepted);assert.equal(game.count(a,'crop_rice_gold'),1);assert(call(a,'withdraw-input',{item:'crop_rice_gold',quantity:1}).message.accepted);assert(call(a,'deposit',{item:'crop_rice_gold',quantity:1}).message.accepted);assert.equal(sums(mill.state(a).input).crop_rice_gold,36*999);
+ });
+ check('unexpected legacy output overflow retains the completed active batch until space is actually freed',()=>{
+  const a=account();deposit(a,'crop_rice',5);call(a,'start');const batch=mill.state(a).batch!,full=Array.from({length:36},()=>({item:'farm_sugar',count:999}));store.db.prepare('update farm_mills set output=? where owner=?').run(JSON.stringify(full),a);now=batch.readyAt;assert(!mill.advance(a));assert.deepEqual(mill.state(a).batch,batch);assert(call(a,'collect',{item:'farm_sugar',quantity:999}).message.accepted);const next=mill.state(a);assert.equal(next.batch,null);assert.equal(sums(next.output).farm_rice,5);assert.equal(sums(next.output).farm_sugar,35*999);
+ });
+ check('partial output collection is exact and does not allow withdrawing another accounts input or product',()=>{
+  const a=account(),b=account();deposit(a,'crop_beet_gold',4);call(a,'start');now=mill.state(a).batch!.readyAt;const m=request('collect',{item:'farm_sugar',quantity:5});assert(mill.handle(a,m,front,true).message.accepted);assert.equal(game.count(a,'farm_sugar'),5);assert(!mill.handle(a,m,front,true).message.accepted);assert.deepEqual(sums(mill.state(a).output),{farm_sugar:7});assert.equal(mill.state(b).acct,b);assert(!call(b,'collect',{item:'farm_sugar',quantity:1}).message.accepted);assert.equal(game.count(b,'farm_sugar'),0);
+ });
+ check('mill work grants no coins XP or reputation beyond the received products',()=>{
+  const a=account(),balances=store.db.prepare('select coins,rep from accounts where id=?').get(a),personal=farm.personal(a);deposit(a,'crop_wheat',2);call(a,'start');now=mill.state(a).batch!.readyAt;call(a,'collect',{item:'farm_flour',quantity:2});assert.deepEqual(store.db.prepare('select coins,rep from accounts where id=?').get(a),balances);assert.equal(farm.personal(a).xp,personal.xp);assert.equal(game.count(a,'farm_flour'),2);
+ });
+ check('new rice and sugar feed real cooking recipes while the old hand-milling recipe remains compatible',()=>{
+  const a=account();deposit(a,'crop_rice',1);deposit(a,'crop_beet',1);deposit(a,'crop_wheat',1);call(a,'start');now=mill.state(a).batch!.readyAt;for(const item of ['farm_rice','farm_sugar','farm_flour'])assert(call(a,'collect',{item,quantity:1}).message.accepted);game.give(a,'crop_greenbean_gold');assert(farmCall(a,'cook',{recipe:'rice_bowl'},kitchen).changed);assert(farmCall(a,'cook',{recipe:'sweet_bread'},kitchen).changed);assert.equal(game.count(a,'farm_rice_bowl'),2);assert.equal(game.count(a,'farm_sweet_bread'),2);assert.deepEqual(FARM_RECIPES.find(r=>r.id==='flour')!.input,{crop_wheat:2});assert.equal(FARM_MILL_RECIPES.crop_wheat.ratio,1);
+ });
+ check('the same start request or a second start cannot duplicate the snapshot or reserve a second active batch',()=>{
+  const a=account();deposit(a,'crop_wheat',10);const m=request('start');assert(mill.handle(a,m,front,true).message.accepted);const saved=mill.state(a).batch;assert(!mill.handle(a,m,front,true).message.accepted);deposit(a,'crop_rice',5);assert(!call(a,'start').message.accepted);assert.deepEqual(mill.state(a).batch,saved);assert.deepEqual(sums(mill.state(a).input),{crop_rice:5});
+ });
+ check('invalid message kinds IDs and collection quantities cannot mutate either bin',()=>{
+  const a=account();deposit(a,'crop_wheat',5);const before=mill.state(a);for(const m of [null,{t:'farmMill',op:'destroy',rid:'x'},{t:'farmMill',op:'start',rid:''},{t:'farmMill',op:'deposit',rid:'x',item:'crop_wheat',quantity:0},{t:'farmMill',op:'withdraw-input',rid:'x',item:'crop_wheat',quantity:1000}])assert(!mill.handle(a,m as FarmMillMsg,front,true).message.accepted);assert.deepEqual(mill.state(a),before);
+ });
+ check('a failed deposit preserves exact bag stock input and retry receipt',()=>{
+  const a=account();game.give(a,'crop_rice_gold',5);const m=request('deposit',{item:'crop_rice_gold',quantity:5});store.db.exec(`create trigger fail_mill_deposit before update of input on farm_mills when OLD.owner=${a} begin select raise(abort,'mill deposit failure'); end`);assert(!quiet(()=>mill.handle(a,m,front,true)).message.accepted);assert.equal(game.count(a,'crop_rice_gold'),5);assert(mill.state(a).input.every(s=>s===null));assert('rid'in m);assert(!store.db.prepare('select 1 from farm_mill_requests where acct=? and rid=?').get(a,m.rid!));store.db.exec('drop trigger fail_mill_deposit');assert(mill.handle(a,m,front,true).message.accepted);
+ });
+ check('a failed batch start leaves the entire mixed input in place and creates no active batch',()=>{
+  const a=account();deposit(a,'crop_wheat',2);deposit(a,'crop_beet_iridium',3);const before=mill.state(a),m=request('start');store.db.exec(`create trigger fail_mill_start before update of batch on farm_mills when OLD.owner=${a} and NEW.batch is not null begin select raise(abort,'mill start failure'); end`);assert(!quiet(()=>mill.handle(a,m,front,true)).message.accepted);assert.deepEqual(mill.state(a),before);store.db.exec('drop trigger fail_mill_start');assert(mill.handle(a,m,front,true).message.accepted);
+ });
+ check('completion failure retains the complete original batch and empty output for a later atomic retry',()=>{
+  const a=account();deposit(a,'crop_beet',7);call(a,'start');const b=mill.state(a).batch!;now=b.readyAt;store.db.exec(`create trigger fail_mill_complete before update of output on farm_mills when OLD.owner=${a} begin select raise(abort,'mill complete failure'); end`);assert(!quiet(()=>mill.advance(a)));assert.equal((store.db.prepare('select batch from farm_mills where owner=?').get(a) as {batch:string}).batch,JSON.stringify(b));store.db.exec('drop trigger fail_mill_complete');assert(mill.advance(a));assert.deepEqual(sums(mill.state(a).output),{farm_sugar:21});assert(!mill.advance(a));
+ });
+ check('failed collection rolls back the grant and output subtraction then safely retries exactly once',()=>{
+  const a=account();deposit(a,'crop_rice',5);call(a,'start');now=mill.state(a).batch!.readyAt;mill.advance(a);const m=request('collect',{item:'farm_rice',quantity:3});store.db.exec(`create trigger fail_mill_collect before update of output on farm_mills when OLD.owner=${a} begin select raise(abort,'mill collect failure'); end`);assert(!quiet(()=>mill.handle(a,m,front,true)).message.accepted);assert.equal(game.count(a,'farm_rice'),0);assert.deepEqual(sums(mill.state(a).output),{farm_rice:5});store.db.exec('drop trigger fail_mill_collect');assert(mill.handle(a,m,front,true).message.accepted);assert.equal(game.count(a,'farm_rice'),3);assert(!mill.handle(a,m,front,true).message.accepted);
+ });
+ check('a real database reopen keeps output pending input active batch and successful receipt identity',()=>{
+  const a=account();deposit(a,'crop_wheat',3);call(a,'start');now=mill.state(a).batch!.readyAt;mill.advance(a);const collect=request('collect',{item:'farm_flour',quantity:1});assert(mill.handle(a,collect,front,true).message.accepted);deposit(a,'crop_beet_silver',4);call(a,'start');deposit(a,'crop_rice_gold',6);const before=mill.state(a),items=bag(a);store.db.close();store=new Store(file);game=new Game(store.db,meta,photos);farm=new Farming(store.db,game,()=>now);mill=new FarmingMill(store.db,game,()=>now);assert.deepEqual(mill.state(a),before);assert.deepEqual(bag(a),items);assert(!mill.handle(a,collect,front,true).message.accepted);now=before.batch!.readyAt+100*FARM_DAY_MS;const later=mill.state(a);assert.equal(later.batch,null);assert.deepEqual(sums(later.output),{farm_flour:2,farm_sugar:12});assert.deepEqual(sums(later.input),{crop_rice_gold:6});
+ });
+ const out=resolve('output/farming-mill-paddy-20261107');mkdirSync(out,{recursive:true});writeFileSync(join(out,'mill-paddy-db-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limits:['Disposable database, controlled clock and explicit stock fixtures; no live preview was touched.','The ecological channel is a campus adaptation outside the existing 4700 plantable cells, not a claim that the base map has natural water beside the farm.','The fifteen-minute batch and crop growth waits are accelerated in tests; no browser visual or physical-phone acceptance is claimed.','One finite active mixed-input batch plus finite next-input and output bins; no hidden unlimited queue or automatic repeated work.']},null,2),'utf8');console.log(`${cases.length} mill/paddy DB groups passed`);
+}finally{store.db.close();assert(resolve(dir).startsWith(resolve(tmpdir())+sep)&&basename(dir).startsWith('cziu-mill-paddy-'));rmSync(dir,{recursive:true,maxRetries:20,retryDelay:100});}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>社团展位预览</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/fusion-pixel-12px-proportional-sc/index.css">
+<style>
+  body { margin: 0; background: #2b2320; color: #f4ecd8; font: 13px 'Fusion Pixel 12px Proportional SC', sans-serif; }
+  header { padding: 10px 16px; }
+  #grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 16px 16px; }
+  .cell { background: #3a302a; padding: 6px; }
+  .cell b { display: block; margin-bottom: 4px; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<header>社团展位像素原型（游戏同比例：16 px/米 地面，12 px/米 高度；小人 = 玩家身高参照）· 参数 ?z=放大倍数 &amp;only=id,id &amp;t=帧 &amp;bg=grass|pave</header>
+<div id="grid"></div>
+<script src="booths.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const Z = Number(q.get('z') ?? 3), only = q.get('only')?.split(','), fixedT = q.has('t') ? Number(q.get('t')) : null, bg = q.get('bg') ?? 'grass';
+  const all = Booths.CLUBS.map((c) => c.sign + c.name).join('') + '虚位以待正反VSHello!Hi!Speak!ABC?社团';
+  await document.fonts.load("12px 'Fusion Pixel 12px Proportional SC'", all);
+  const list = [...Booths.CLUBS, Booths.GENERIC, { ...Booths.GENERIC, id: 'generic', name: '（自定义名称）', sign: '桌游社', pal: { a: '#2f9b8f' } }]
+    .filter((c) => !only || only.includes(c.id) || only.includes(c.name));
+  const grid = document.getElementById('grid');
+  const cells = list.map((club, i) => {
+    const div = document.createElement('div'); div.className = 'cell';
+    div.innerHTML = `<b>${i + 1}. ${club.name} ${'★'.repeat(club.star)}</b>`;
+    const cv = document.createElement('canvas'); cv.width = Booths.CW * Z; cv.height = Booths.CH * Z;
+    div.appendChild(cv); grid.appendChild(div);
+    return { club, cv };
+  });
+  const ground = (ctx) => {
+    const W = Booths.CW, H = Booths.CH;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c;
+      if (bg === 'pave') c = (x % 16 === 0 || y % 16 === 0) ? '#b8b2a6' : '#cfc9bc';
+      else { const n = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; c = Math.abs(n) < 0.12 ? '#6fae4a' : Math.abs(n) < 0.2 ? '#5a9a3e' : '#64a444'; }
+      ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);
+    }
+  };
+  let frame = 0;
+  const draw = () => {
+    const t = fixedT ?? frame % 4;
+    for (const { club, cv } of cells) {
+      const r = Booths.paint(club, t);
+      const off = document.createElement('canvas'); off.width = Booths.CW; off.height = Booths.CH;
+      const ctx = off.getContext('2d');
+      ground(ctx);
+      ctx.drawImage(r.floor.toCanvas(), 0, 0);
+      ctx.drawImage(r.main.toCanvas(), 0, 0);
+      const fig = new Booths.Pix(Booths.CW, Booths.CH);
+      Booths.scaleFigure(fig, Booths.CW / 2 - 40, Booths.G + 22);
+      ctx.drawImage(fig.toCanvas(), 0, 0);
+      ctx.drawImage(r.front.toCanvas(), 0, 0);
+      const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false;
+      c2.clearRect(0, 0, cv.width, cv.height); c2.drawImage(off, 0, 0, cv.width, cv.height);
+    }
+    frame++;
+  };
+  draw();
+  document.body.dataset.ready = '1';
+  if (fixedT === null && !q.has('still')) setInterval(draw, 400);
+})();
+</script>
+</body>
+</html>

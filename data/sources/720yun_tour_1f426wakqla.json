@@ -1,0 +1,3380 @@
+{
+ "author": {
+  "uid": "28f20wi5ybv",
+  "nickname": "路人皇",
+  "cert": 0,
+  "avatar": "/avatar/28f20wi5ybv/797b1403c3652c97e858ae62f722b9fc.JPG",
+  "id": 133010
+ },
+ "product": {
+  "expireDate": null,
+  "authorId": 133010,
+  "process": 1,
+  "pvCount": 27799,
+  "property": {
+   "updateDate": 1529399532,
+   "keywords": "广场,食堂,运动场,宿舍,教学楼,地面,校门,图书馆",
+   "channel": {
+    "name": "高校",
+    "id": 30
+   },
+   "name": "常州信息职业技术学院",
+   "remark": "常州信息职业技术学院 全景漫游 by 於鑫鹏",
+   "pid": "1f426wakqla",
+   "id": 156586,
+   "type": 1,
+   "thumbUrl": "/pano/28f20wi5ybv/7cdze6f5nks/thumb.jpg",
+   "templateId": 1,
+   "selected": 0,
+   "createDate": 1440599644
+  },
+  "likeCount": 327,
+  "expired": 1,
+  "status": 1,
+  "authorUid": "28f20wi5ybv",
+  "config": {
+   "category": {
+    "groups": [
+     {
+      "scenes": [
+       {
+        "panoId": 54753,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/3f0z8cf5rkz/thumb.jpg",
+        "name": "常州信息职业技术学院",
+        "id": 38307
+       },
+       {
+        "panoId": 54650,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/7cdze6f5nks/thumb.jpg",
+        "name": "信息学院北门外",
+        "id": 38286
+       },
+       {
+        "panoId": 54677,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/043z8bf5nrv/thumb.jpg",
+        "name": "信息学院北门内",
+        "id": 38288
+       },
+       {
+        "panoId": 54696,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/894zc9f5n0e/thumb.jpg",
+        "name": "图书馆北广场",
+        "id": 38289
+       },
+       {
+        "panoId": 54702,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/d35ze3f5r5k/1440593021/thumb.jpg",
+        "name": "行政楼",
+        "id": 38290
+       },
+       {
+        "panoId": 54707,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/d0cz0ef5r5v/thumb.jpg",
+        "name": "实训楼SC与图书馆之间",
+        "id": 38291
+       },
+       {
+        "panoId": 54710,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/d26z9cf5r8s/thumb.jpg",
+        "name": "实训楼SC与女生宿舍之间",
+        "id": 38292
+       },
+       {
+        "panoId": 54711,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/5b9zc3f5r8O/thumb.jpg",
+        "name": "体育馆",
+        "id": 38293
+       },
+       {
+        "panoId": 54715,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/b70z3bf5r8t/thumb.jpg",
+        "name": "女生宿舍11.12栋",
+        "id": 38294
+       },
+       {
+        "panoId": 54721,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/948zecf5riO/thumb.jpg",
+        "name": "女生食堂",
+        "id": 38295
+       },
+       {
+        "panoId": 54723,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/3f4z42f5riz/thumb.jpg",
+        "name": "男女食堂之间",
+        "id": 38296
+       },
+       {
+        "panoId": 54731,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/9e0zbef5r6O/thumb.jpg",
+        "name": "男生食堂",
+        "id": 38299
+       },
+       {
+        "panoId": 54736,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/094zb3f5r6e/thumb.jpg",
+        "name": "图书馆南门",
+        "id": 38300
+       },
+       {
+        "panoId": 54737,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/686z94f5r6v/thumb.jpg",
+        "name": "图书馆一楼",
+        "id": 38301
+       },
+       {
+        "panoId": 54739,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/cd5z1cf5r6r/thumb.jpg",
+        "name": "图书馆二楼",
+        "id": 38302
+       },
+       {
+        "panoId": 54743,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/dadzc1f5r2z/thumb.jpg",
+        "name": "教学楼与男生宿舍之间",
+        "id": 38303
+       },
+       {
+        "panoId": 54744,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/9a0zd6f5r25/thumb.jpg",
+        "name": "教学楼与图书馆之间",
+        "id": 38304
+       },
+       {
+        "panoId": 54745,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/823z78f5r2t/thumb.jpg",
+        "name": "创业街",
+        "id": 38305
+       },
+       {
+        "panoId": 54746,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/cfbzdaf5r2e/thumb.jpg",
+        "name": "1栋男生宿舍门口",
+        "id": 38306
+       },
+       {
+        "panoId": 54652,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/f91z78f5nkk/thumb.jpg",
+        "name": "1栋男生宿舍",
+        "id": 38287
+       },
+       {
+        "panoId": 54726,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/5c5zb9f5rie/thumb.jpg",
+        "name": "南门内",
+        "id": 38297
+       },
+       {
+        "panoId": 54728,
+        "showThumb": "1",
+        "thumb": "/pano/28f20wi5ybv/f98zfcf5riu/thumb.jpg",
+        "name": "南门外",
+        "id": 38298
+       }
+      ],
+      "title": "场景选择"
+     }
+    ],
+    "groupName": "",
+    "iconUrl": "/category/system/90/piclist.png",
+    "showThumb": "1",
+    "iconType": 1
+   },
+   "logo": {},
+   "scenes": [
+    {
+     "voice": {},
+     "panoId": 54753,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "34.93898149142",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54650",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "181.71267724794",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "38.873768700796",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54677",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "181.6836628555",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "31.360772167903",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54652",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-51.568835571994",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "74.491628994746",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "181.66947945504",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "43.138597371211",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54702",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "156.49430158732",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "40.152050682083",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54711",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "68.257897490677",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_5",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "42.214610915243",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54715",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "53.82156322508",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_6",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "57.595937455676",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "18.353799866376",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_7",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "41.925424599128",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "5.9139046619882",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_8",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "36.197246923247",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54728",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "6.3419157252411",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_9",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "55.566318447083",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-5.6848657013617",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_10",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "69.238799020381",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "11.762950691139",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_11",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "37.961815789063",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-64.68103123304",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_12",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "50.402588782033",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54710",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "60.117802231822",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_13",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "42.286726926504",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54743",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-61.481853517649",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_14",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "63.093109505587",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "98.742850028186",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_15",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "60.694496106793",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54744",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-82.136598322479",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_16",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "54.646307002698",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": "本全景拍摄时学校正装修，请无视暂时的脏乱",
+       "title": "本全景拍摄时学校正装修，请无视暂时的脏乱",
+       "type": 4,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "181.14338702993",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_17",
+       "iconUrl": "/v2/hotspot/80/spot15.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "47.230863462913",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": "12栋是这一片唯一的男生宿舍，软件专业驻扎于此！",
+       "title": "12栋是这一片唯一的男生宿舍，软件专业驻扎于此！",
+       "type": 4,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "55.044110417597",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_18",
+       "iconUrl": "/v2/hotspot/80/new_spotd10_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "31.733848453221",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": "正在施工的青年教师公寓",
+       "title": "正在施工的青年教师公寓",
+       "type": 4,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "53.821310074388",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38307_19",
+       "iconUrl": "/v2/hotspot/80/new_spotd10_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "常州信息职业技术学院",
+     "keyPoint": [],
+     "id": 38307,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54650,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-38.679607676333",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54753",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "153.18229997759",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38286_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd11_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.1201319612447",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54677",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "116.70494986611",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38286_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.4858283038376",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "135.1327096912",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38286_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-16.902173106831",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54702",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "198.4041816977",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38286_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "信息学院北门外",
+     "keyPoint": [],
+     "id": 38286,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54677,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-1.3279193006914",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54650",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "55.33688917884",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38288_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.3440790861998",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "177.84371535179",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38288_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.4810655647904",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54702",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "245.83533336422",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38288_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.3947673348991",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "187.54616538403",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38288_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.9907391696007",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54744",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "168.41389076889",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38288_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "信息学院北门内",
+     "keyPoint": [],
+     "id": 38288,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54696,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-1.3604770061407",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54677",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-0.63093335055487",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38289_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.9881681103949",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54702",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "255.97169725533",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38289_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.5887883056309",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "187.2505573816",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38289_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.4095211809984",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54744",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "164.17065010858",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38289_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.7831283599918",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54739",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "177.81649582564",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38289_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "图书馆北广场",
+     "keyPoint": [],
+     "id": 38289,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54702,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-7.3151748699536",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54677",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "11.824967959918",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38290_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.7290887073226",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "42.696083402405",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38290_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-9.5401470398974",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "27.945483676081",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38290_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "行政楼",
+     "keyPoint": [],
+     "id": 38290,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54707,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-5.9421398090801",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54702",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "269.05444770968",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38291_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.2627229388749",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-17.352610937802",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38291_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.0414872896042",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54739",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-4.3816374733796",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38291_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.6582577224304",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54710",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "99.315811417796",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38291_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.2894893368034",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54711",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "106.39137776456",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38291_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "实训楼SC与图书馆之间",
+     "keyPoint": [],
+     "id": 38291,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54710,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-4.2912646898738",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54711",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "237.6872448627",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38292_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.4468461747736",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "63.211080222277",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38292_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.6522726860493",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-27.777223347979",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38292_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.6769124503408",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54715",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "152.75142909574",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38292_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-32.419453089529",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": "这是12栋，这一片唯一的男生宿舍！！！",
+       "title": "这是12栋，这一片唯一的男生宿舍！！！软件专业驻扎于此",
+       "type": 4,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "182.35707626976",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38292_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd10_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "实训楼SC与女生宿舍之间",
+     "keyPoint": [],
+     "id": 38292,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54711,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-4.1359076941255",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "66.303349459778",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38293_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.4350080484118",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "73.615799569023",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38293_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.5598807876495",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54715",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "148.33626007495",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38293_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.7216343270983",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54715",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "81.712044946523",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38293_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "体育馆",
+     "keyPoint": [],
+     "id": 38293,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54715,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-3.1167636699119",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-13.884164868681",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38294_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.5860149249163",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-7.1544531843141",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38294_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "女生宿舍11.12栋",
+     "keyPoint": [],
+     "id": 38294,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54721,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-8.2425862251836",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "189.44366853025",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.264507320438",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54737",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "182.09757479859",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.6584744572136",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "259.01349095607",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.4483659285635",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "206.32260014132",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.7934793014501",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-39.000971810706",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.8627102605336",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54746",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-68.95275352248",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_5",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.1662522678271",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54715",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "48.834477281024",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_6",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.5413739008996",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54710",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "155.06259885141",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38295_7",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "女生食堂",
+     "keyPoint": [],
+     "id": 38295,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54723,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-5.9690921194957",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54737",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "149.99427053025",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38296_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.3265000970117",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "64.660980170334",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38296_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.4782592759226",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "257.38054228072",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38296_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.3326061347697",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "223.21101894256",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38296_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.3510104276147",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-29.769331458449",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38296_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "男女食堂之间",
+     "keyPoint": [],
+     "id": 38296,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54731,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-2.0386667894551",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "126.70021570231",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38299_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.5318218241764",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "19.281828117038",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38299_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-13.394296049239",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "75.777589706245",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38299_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.3845354159599",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54746",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-88.564364959894",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38299_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.3176370553959",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "168.20663611177",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38299_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "男生食堂",
+     "keyPoint": [],
+     "id": 38299,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54736,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-4.5176035187691",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54737",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "152.32211204656",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.2872591781594",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54711",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "57.17354177642",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.1940230873553",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "247.25620241304",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.647301065051",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-26.996552839792",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-9.1977637709953",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "7.6074477427843",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-9.1694275249014",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-71.242975842446",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38300_5",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "图书馆南门",
+     "keyPoint": [],
+     "id": 38300,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54737,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-1.3618682975164",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54739",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-83.530566329141",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38301_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.1392069717148",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "3.0366852880463",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38301_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "图书馆一楼",
+     "keyPoint": [],
+     "id": 38301,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54739,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-1.9937808018694",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "118.71247770917",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38302_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.9408684592553",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54744",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "126.2507458157",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38302_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.0715913112754",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54707",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "107.51452139885",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38302_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-8.1017885799523",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54737",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-73.620407297075",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38302_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "图书馆二楼",
+     "keyPoint": [],
+     "id": 38302,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54743,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-1.9245370894952",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-19.808325938178",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38303_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.9365299081897",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "159.80018919571",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38303_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.336873745161",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "254.82827865704",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38303_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd3_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-4.7174357420315",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-32.022222153412",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38303_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "教学楼与男生宿舍之间",
+     "keyPoint": [],
+     "id": 38303,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54744,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-15.294274520547",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-70.277452952801",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38304_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.7859162743265",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54745",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-83.547735503678",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38304_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.6094080513459",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54696",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "7.6884617073064",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38304_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-7.189556581928",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-11.639823414706",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38304_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "教学楼与图书馆之间",
+     "keyPoint": [],
+     "id": 38304,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54745,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-5.8249154562313",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54746",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "166.56309338218",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38305_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd2_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.0105178061285",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "245.7306057009",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38305_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-2.3564585942662",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "249.75229382234",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38305_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "创业街",
+     "keyPoint": [],
+     "id": 38305,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54746,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "0.53889389333646",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54652",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "154.5834417379",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38306_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-2.7968427665813",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": "暑期学校在装修",
+       "title": "暑期学校在装修",
+       "type": 4,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "190.9548098213",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38306_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd8_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-8.1011614368425",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "244.15799926605",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38306_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-8.145463280406",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "250.81320403837",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38306_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd5_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "1栋男生宿舍门口",
+     "keyPoint": [],
+     "id": 38306,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54652,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "16.546644123547",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54746",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "256.79032004303",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38287_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "1栋男生宿舍",
+     "keyPoint": [],
+     "id": 38287,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54726,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-5.0879357421085",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54746",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "249.27934903283",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38297_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-8.2560383064817",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54731",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "201.56668673663",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38297_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-6.0390831758785",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54721",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "135.76671836668",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38297_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd4_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-5.1380483482378",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "158.03693279151",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38297_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-3.9067590236728",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54728",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "-24.262773072914",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38297_4",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "南门内",
+     "keyPoint": [],
+     "id": 38297,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    },
+    {
+     "voice": {},
+     "panoId": 54728,
+     "hotspot": [
+      {
+       "frameHeight": "0",
+       "atv": "-7.7095806259683",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": [
+        "/28f20wi5ybv/2/14406022990649139.jpg",
+        "/28f20wi5ybv/2/1440602287592762.jpg",
+        "/28f20wi5ybv/2/14406022535938245.jpg"
+       ],
+       "title": "出南门向左",
+       "type": 2,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "249.51243048074",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38298_0",
+       "iconUrl": "/v2/hotspot/80/new_spotd10_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-13.163361465872",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": [
+        "/28f20wi5ybv/2/14406023733402988.jpg",
+        "/28f20wi5ybv/2/14406023614935518.jpg",
+        "/28f20wi5ybv/2/14406023515263944.jpg"
+       ],
+       "title": "出南门向右",
+       "type": 2,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "83.069601894848",
+       "showTitle": "1",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38298_1",
+       "iconUrl": "/v2/hotspot/80/new_spotd10_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "0.38973841521045",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54726",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "164.84876005016",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38298_2",
+       "iconUrl": "/v2/hotspot/80/new_spotd1_gif.png",
+       "keepViewV2": "0"
+      },
+      {
+       "frameHeight": "0",
+       "atv": "-8.0796211942007",
+       "frameNumber": "0",
+       "blank": "1",
+       "data": {
+        "sceneId": "",
+        "panoId": "54736",
+        "effect": "0"
+       },
+       "title": "",
+       "type": 0,
+       "url": "",
+       "frameSpeed": "0",
+       "linkTitle": "",
+       "frameWidth": "0",
+       "ath": "166.30367221421",
+       "showTitle": "0",
+       "iconType": 1,
+       "isFrame": "0",
+       "id": "s_38298_3",
+       "iconUrl": "/v2/hotspot/80/new_spotd12_gif.png",
+       "keepViewV2": "0"
+      }
+     ],
+     "sound": {
+      "type": 1,
+      "volume": "1",
+      "url": "/sound/IntoTheTwilight_Full.mp3"
+     },
+     "subtitle": {},
+     "name": "南门外",
+     "keyPoint": [],
+     "id": 38298,
+     "startImage": {
+      "mobile": {
+       "image": "",
+       "enabled": 1
+      },
+      "pc": {
+       "image": "",
+       "enabled": 1
+      }
+     },
+     "cdn": 1
+    }
+   ],
+   "switch": {
+    "showAuth": 1,
+    "enableGyro": 0,
+    "enableComment": 1,
+    "showGyro": 1,
+    "showPv": 1,
+    "enableLittleplanet": 1,
+    "showComment": 1,
+    "showResolution": 1,
+    "showSceneName": 1,
+    "enableLike": 1,
+    "enableLocation": 0,
+    "showMenu": 1,
+    "enablePassword": 0,
+    "enableShare": 1,
+    "enableViewchange": 0,
+    "enableVr": 1
+   },
+   "qr": "",
+   "link": [
+    {
+     "iconType": 1,
+     "link": "%20http%3A%2F%2F720yun.com%2Factivity%2Funiversity%2Fmap",
+     "action": 1,
+     "iconUrl": "/category/system/90/720yun_link.png",
+     "title": "中国高校漫游"
+    }
+   ]
+  }
+ }
+}

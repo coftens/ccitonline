@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <title>像素常信</title>
+    <meta name="description" content="像素常信：按 1:1 比例绘制的常州信息职业技术大学像素校园。" />
+    <link rel="icon" href="data:," />
+    <script>
+      // This runs even when the browser cannot download the entry module.
+      setTimeout(function () {
+        var loading = document.getElementById('loading');
+        if (!loading || loading.querySelector('button')) return;
+        var detail = document.getElementById('loading-detail');
+        if (detail) detail.textContent = '载入时间较长，请检查网络后重试。';
+        var retry = document.createElement('button');
+        retry.className = 'btn'; retry.textContent = '重新载入';
+        retry.onclick = function () { location.reload(); };
+        loading.querySelector('.panel').appendChild(retry);
+      }, 30000);
+    </script>
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <div id="hud" hidden>
+      <div class="panel hud-where">
+        <div class="hud-title">像素常信 <span class="tag">测试版</span></div>
+        <div id="hud-place">—</div>
+        <div id="hud-coord" class="dim">—</div>
+      </div>
+      <div class="panel hud-help" id="hud-help" hidden>
+        <b>WASD / 方向键</b> 移动　<b>Shift</b> 跑　<b>滚轮 / + −</b> 缩放<br />
+        <b>E</b> 查看 · 说话 · 翻找 · 骑车　<b>空格</b> 坐下 / 站起　<b>点击</b> 人物 / 楼宇 / 地面（自动走过去）<br />
+        <b>M</b> 地图　<b>J</b> 手账　<b>B</b> 背包　<b>K</b> 已接任务　<b>F</b> 手电筒　<b>Tab</b> 校园档案　<b>Enter</b> 聊天　<b>P</b> 护照　<b>H / Esc</b> 关闭帮助
+      </div>
+      <div class="panel hud-fps dim" id="hud-fps"></div>
+      <div class="hud-attrib dim" id="hud-attrib"></div>
+    </div>
+
+    <div id="regime" class="panel" hidden>
+      <div id="regime-now"></div>
+      <div id="regime-strip"><div id="regime-mark"></div></div>
+      <div id="regime-list" hidden></div>
+    </div>
+    <button id="map-btn" class="btn hud-mapbtn" aria-label="打开地图">地图 <b>M</b></button>
+    <div id="nav-banner" class="panel" hidden></div>
+    <button id="prompt" class="btn" hidden></button>
+    <div id="card" class="panel" hidden>
+      <div class="card-head"><span id="card-title" class="card-title"></span><span id="card-cat" class="tag"></span></div>
+      <div id="card-body"></div>
+      <div id="card-pager" hidden><button id="card-prev" class="btn">‹</button><span id="card-page" class="dim"></span><button id="card-next" class="btn">›</button></div>
+      <div id="card-actions" hidden></div>
+      <div class="card-foot dim">E 翻页 / 关闭 · Esc 或点空白处关闭</div>
+    </div>
+    <!-- the campus map (M): built by ui/MapUI.ts around this canvas -->
+    <div id="map" hidden>
+      <div class="panel map-frame"><canvas id="map-canvas"></canvas></div>
+    </div>
+
+    <div id="editor" class="panel" hidden>
+      <div class="editor-head"><span class="card-title">种植模式</span><span id="editor-count" class="dim"></span></div>
+      <div id="editor-kinds"></div>
+      <div class="dim">左键种下 · 右键或 Shift+左键 移除 · F2 退出（自动保存在本浏览器）</div>
+      <div class="map-actions">
+        <button id="editor-export" class="btn">导出 plants.json</button>
+        <label class="btn">导入<input id="editor-import" type="file" accept=".json" hidden /></label>
+        <button id="editor-reset" class="btn">放弃本地修改</button>
+      </div>
+    </div>
+
+    <!-- social: chat log, chat input, toolbar, emote / action / line panels -->
+    <div id="chat-log"></div>
+    <div id="chat-box" class="panel" hidden>
+      <button id="chat-scope" class="btn" title="切换频道">附近</button>
+      <input id="chat-input" maxlength="60" placeholder="说点什么……（Enter 发送，Esc 收起）" autocomplete="off" enterkeyhint="send" />
+      <button id="chat-send" class="btn">发送</button>
+    </div>
+    <div id="toolbar">
+      <button id="tb-chat" class="btn" title="聊天（Enter）">聊天</button>
+      <button id="tb-emote" class="btn" title="表情">表情</button>
+      <button id="tb-act" class="btn" title="动作">动作</button>
+      <button id="tb-line" class="btn" title="线路与名字">离线</button>
+      <button id="tb-pass" class="btn" title="打卡护照">护照</button>
+      <button id="tb-book" class="btn" title="校园档案（Tab）">档案</button>
+      <button id="tb-sound" class="btn" title="声音">声音</button>
+      <button id="tb-more" class="btn" title="登录、反馈">更多</button>
+    </div>
+    <div id="more-panel" class="panel pop" hidden>
+      <button id="more-login" class="btn">登录 / 注册</button>
+      <button id="more-feedback" class="btn">意见反馈</button>
+      <button id="more-help" class="btn">操作说明</button>
+    </div>
+    <div id="sound-panel" class="panel pop" hidden>
+      <div class="card-title">声音</div>
+      <label class="music-picker" for="music-track">背景音乐</label>
+      <select id="music-track"><option value="auto">自动 · 随季节、雨天和昼夜切换</option></select>
+      <div id="music-now" class="dim" aria-live="polite">点击或按键后开始播放</div>
+      <div class="music-actions"><button id="music-next" class="btn">下一首</button><a href="./music/CREDITS.txt" target="_blank" rel="noopener">曲目与作者</a></div>
+      <label class="slider"><span>音乐</span><input id="vol-music" type="range" min="0" max="100" /></label>
+      <label class="slider"><span>音效</span><input id="vol-sfx" type="range" min="0" max="100" /></label>
+      <label class="slider"><span>环境</span><input id="vol-amb" type="range" min="0" max="100" /></label>
+      <button id="sound-mute" class="btn">静音</button>
+    </div>
+    <div id="book" class="panel" hidden>
+      <div class="book-clip"></div>
+      <div class="card-head"><span class="card-title">校园档案</span><span id="book-tag" class="tag"></span><button id="book-close" class="btn close">关闭</button></div>
+      <div id="book-tabs"></div>
+      <div id="book-body"></div>
+    </div>
+    <div id="feedback" class="panel" hidden>
+      <div class="card-head"><span class="card-title">意见反馈</span><button id="fb-close" class="btn close">关闭</button></div>
+      <div id="fb-kinds"></div>
+      <textarea id="fb-text" maxlength="500" rows="5" placeholder="遇到的问题、想要的功能、哪里画得不像……（会附上你现在的位置）"></textarea>
+      <input id="fb-contact" maxlength="60" placeholder="联系方式（选填：QQ / 邮箱）" autocomplete="off" />
+      <div class="map-actions"><span id="fb-status" class="dim"></span><button id="fb-send" class="btn">提交</button></div>
+    </div>
+    <div id="login" class="panel" hidden>
+      <div class="card-head"><span class="card-title">登录</span><button id="login-close" class="btn close">关闭</button></div>
+      <div id="login-form">
+        <input id="login-user" maxlength="20" placeholder="账号（字母 / 数字，3–20 位）" autocomplete="username" />
+        <input id="login-pass" type="password" maxlength="64" placeholder="密码（至少 6 位）" autocomplete="current-password" />
+        <div class="map-actions"><span id="login-status" class="dim"></span><button id="login-reg" class="btn">注册</button><button id="login-go" class="btn">登录</button></div>
+        <div class="dim">登录后：名字不会被别人占用、可以私聊和关注、打卡记录跟着账号走。不登录也能逛。</div>
+      </div>
+      <div id="login-me" hidden>
+        <div id="login-who"></div>
+        <div class="map-actions"><button id="login-out" class="btn">退出登录</button></div>
+      </div>
+    </div>
+    <div id="note" class="panel" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="pass-panel" class="panel" hidden></div>
+    <div id="toast" class="panel" hidden></div>
+    <div id="emote-panel" class="panel pop" hidden></div>
+    <div id="act-panel" class="panel pop" hidden></div>
+    <div id="line-panel" class="panel pop" hidden>
+      <div class="card-title">线路</div>
+      <div id="line-list"></div>
+      <div class="line-name">
+        <span class="dim">我的名字</span>
+        <input id="name-input" maxlength="8" autocomplete="off" />
+        <button id="name-save" class="btn">改名</button>
+      </div>
+      <div id="line-me" class="dim"></div>
+    </div>
+
+    <div id="stick" hidden><div id="stick-knob"></div></div>
+    <div id="zoom-btns" hidden>
+      <button id="zoom-in" aria-label="放大">＋</button>
+      <button id="zoom-out" aria-label="缩小">－</button>
+    </div>
+
+    <div id="loading">
+      <div class="panel">像素常信<div id="loading-detail" class="dim">正在载入校园……</div></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
