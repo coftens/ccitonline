@@ -1,3 +1,4 @@
+import {farmFacilityCells} from '@cziu/shared';
 /** Bounded calendar advancement. The caller owns the surrounding SQLite transaction. */
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import {
@@ -20,6 +21,7 @@ const key=(c:number,r:number)=>`${c},${r}`;
 const hash=(value:number)=>{let n=value|0;n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;};
 
 export class FarmSimulation {
+  companionCells:(owner:number)=>{c:number;r:number}[]=()=>[];
   private updatePlot:StatementSync|undefined;
   onDayBoundary:(owner:number,plots:PlotRow[],at:number)=>boolean=()=>false;
   constructor(private readonly db:DatabaseSync){}
@@ -65,9 +67,10 @@ export class FarmSimulation {
   }
   seedDebris(owner:number,season:number,count:number){
     const occupied=new Set(this.plots(owner).map(p=>key(p.c,p.r)));
+    for(const p of this.companionCells(owner))occupied.add(key(p.c,p.r));
     for(const p of this.db.prepare('select c,r from farm_giant_cells where owner=?').all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const d of this.db.prepare('select c,r from farm_devices where owner=?').all(owner) as {c:number;r:number}[])occupied.add(key(d.c,d.r));
-    for(const d of this.db.prepare('select c,r from farm_facilities where owner=?').all(owner) as {c:number;r:number}[])occupied.add(key(d.c,d.r));
+    for(const d of this.db.prepare('select c,r,kind from farm_facilities where owner=?').all(owner) as {c:number;r:number;kind:string}[])for(const[c,r]of farmFacilityCells(d))occupied.add(key(c,r));
     for(const table of ['farm_pots','farm_tea_bushes','farm_wood_trees','farm_decorations','farm_flooring'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const d of this.db.prepare(`select c,r from ${table} where owner=? and c is not null`).all(owner) as {c:number;r:number}[])occupied.add(key(d.c,d.r));
     for(const table of ['farm_trees','farm_wood_trees'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const t of this.db.prepare(`select c,r,mature_at from ${table} where owner=?`).all(owner) as {c:number;r:number;mature_at:number}[]){
       for(const [c,r]of t.mature_at?[[t.c,t.r]]:farmTreeClearanceCells(t.c,t.r))occupied.add(key(c,r));

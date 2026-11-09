@@ -6,7 +6,7 @@ import {FARM_TEA_RULES} from './farmTea';
 import {PLAYER_RADIUS,type Blocker} from './movement';
 import {farmDecorationRects,type FarmDecorationRect} from './farmDecorations';
 
-export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'>>;
+export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'|'truffleAppearance'>>;
 type Point={x:number;y:number};
 type Rect={x:number;y:number;hx:number;hy:number};
 type Bounds={left:number;right:number;top:number;bottom:number};
@@ -162,6 +162,7 @@ const targetReachable=(target:Target,nav:Navigation)=>{
 export function farmPlacementProblem(before:FarmPlacementSnapshot,after:FarmPlacementSnapshot,occupants:readonly Point[]):string|null{
   if((before.space??'field')!==(after.space??'field'))return '只能在当前空间内调整摆放';
   const oldActual=farmSceneBlocker(before),newActual=farmSceneBlocker(after),oldTargets=new Map(targets(before).map(t=>[t.id,t])),newTargets=targets(after);
+  const pig=before.truffleAppearance?.pig;if((before.space??'field')==='field'&&pig&&newActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS))return '伙伴正在这里，请等它走开再摆放实体物品';
   for(const p of occupants)if(newActual.circleBlocked(p.x,p.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(p.x,p.y,PLAYER_RADIUS))return '这格有人站着，请移开后再摆放';
   // Every admitted visitor can open gates. Safe escape uses open gates; actual movement never does.
   const oldBlock=farmSceneBlocker(before,{gatesOpen:true}),newBlock=farmSceneBlocker(after,{gatesOpen:true});
