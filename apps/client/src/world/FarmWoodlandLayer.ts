@@ -4,6 +4,7 @@ import {farmWoodTreeArt,farmWoodTreeHeight,farmWoodMossArt,farmWoodArtMetrics,fa
 import {farmItemCanvas} from '../art/farmItemAtlas';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {farmWoodVisual} from './farmWoodVisual';
+import {farmObjectBounds} from './farmObjectBounds';
 import {PX_PER_M as S} from '../art/ground';
 
 const FONT="'Fusion Pixel 12px Proportional SC',sans-serif";
@@ -47,6 +48,7 @@ export class FarmWoodlandLayer{
  }
  setInspection(id:string|null){this.inspection=id;}
  byId(id:string){return this.objects.get(id)?.tree;}
+ bounds(id:string){const o=this.objects.get(id);if(!o)return null;const body=farmObjectBounds(o.image);if(body)body.top=Math.max(body.top,o.image.y-farmWoodTreeHeight(o.stage,o.tree.kind,o.tree.variant));const extra=farmObjectBounds(o.tapper,o.product);return body&&extra?{left:Math.min(body.left,extra.left),top:Math.min(body.top,extra.top),right:Math.max(body.right,extra.right),bottom:Math.max(body.bottom,extra.bottom)}:body??extra;}
  at(c:number,r:number){return [...this.objects.values()].find(o=>o.tree.c===c&&o.tree.r===r)?.tree;}
  pickTapper(X:number,Y:number){return [...this.objects.values()].sort((a,b)=>b.tree.r-a.tree.r).find(o=>o.tapper.visible&&X>=o.tapper.x-8&&X<=o.tapper.x+8&&Y>=o.tapper.y-32&&Y<=o.tapper.y)?.tree??null;}
  pick(X:number,Y:number){return [...this.objects.values()].sort((a,b)=>b.tree.r-a.tree.r).find(o=>o.image.visible&&Math.abs(X-o.image.x)<=14&&Y<=o.image.y+7&&Y>=o.image.y-Math.min(22,farmWoodTreeHeight(o.stage,o.tree.kind,o.tree.variant)))?.tree??null;}

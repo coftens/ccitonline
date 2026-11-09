@@ -5,6 +5,7 @@ async page => {
   page.on('pageerror', onError);
   const cdp = await page.context().newCDPSession(page);
   try {
+    await page.bringToFront();
     await page.reload();
     await page.waitForFunction(() => window.g05UI?.ready);
     const checks = await page.evaluate(() => window.g05UI.checks);
@@ -21,6 +22,7 @@ async page => {
         layouts.push(layout);
         if (layout.overflow || layout.pageOverflow || layout.rowRects.some(row => row.scrollWidth > row.width + 1)) throw Error(`${width} ${mode}: horizontal overflow`);
         if ((mode === 'wood' || mode === 'fruit') && !layout.hudClear) throw Error(`${width} ${mode}: popup blocks toolbar`);
+        if ((mode === 'wood' || mode === 'fruit') && !layout.targetClear) throw Error(`${width} ${mode}: popup covers its target`);
         if (width < 600 && layout.buttons.some(button => button.height < 44 || button.width < 44)) throw Error(`${width} ${mode}: undersized touch control`);
         await page.screenshot({path:`${evidence}/${width}-${mode}-final.png`});
         if (mode === 'trial') {
@@ -45,7 +47,7 @@ async page => {
       }
     }
     if (errors.length) throw Error(errors.join('\n'));
-    return {checks, layouts, interactions, errors, limitations:['Component fixture uses a synthetic tree target; targetClear reports production popup anchoring and requires main-task scene follow-up.', 'Transactions are intercepted in the fixture; no real server inventory or physical phone is tested.']};
+    return {checks, layouts, interactions, errors, limitations:['Component fixture uses a synthetic tree target and production popup placement; actual tree bounds require real-game checks.', 'Transactions are intercepted in the fixture; no real server inventory or physical phone is tested.']};
   } finally {
     await page.setViewportSize({width:1440, height:900});
     await cdp.send('Emulation.setDeviceMetricsOverride', {width:1440, height:900, deviceScaleFactor:1, mobile:false});

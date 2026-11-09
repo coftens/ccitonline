@@ -27,6 +27,7 @@ import {farmDecorationRecipe,farmDecorationPopup} from './FarmDecorations';
 import {FARM_SPECIAL_WOOD_SEEDS,FARM_SPECIAL_WOOD_RECIPES,farmWoodSeedReady,farmWoodSharedCycle,farmWoodMossProgress,type FarmSpecialWoodKind} from '@cziu/shared';
 import {farmSpecialWoodSeedDetail,farmSpecialWoodRecipeDetail,farmNaturalSeedingPanel} from './FarmSpecialWoodland';
 import {FarmTreeMoveController} from './FarmTreeMove';
+import {farmPopupPlacement,type FarmPopupAnchor} from './FarmPopupPlacement';
 import { Card, note } from './Card';
 import { btn, h } from './Sheet';
 import { itemImg } from '../art/items';
@@ -71,9 +72,9 @@ export interface FarmingHooks {
   scarecrowsNearby?():boolean;
   openInventory?():void;
   useItem?(id:string):void;
-  deviceScreen?(c:number,r:number):{x:number;y:number}|null;
-  giantScreen?(id:string):{x:number;y:number}|null;
-  woodScreen?(id:string):{x:number;y:number}|null;
+  deviceScreen?(c:number,r:number):FarmPopupAnchor|null;
+  giantScreen?(id:string):FarmPopupAnchor|null;
+  woodScreen?(id:string):FarmPopupAnchor|null;
   openCampusTappers?():void;
   sound(cue: 'charge' | 'hoe' | 'water' | 'seed' | 'harvest', grade?: number): void;
 }
@@ -851,9 +852,12 @@ export class FarmingUI {
     popup.refresh();
     const top=Math.max(8,this.topControls.getBoundingClientRect().bottom+8),bottom=Math.min(innerHeight-8,this.hud.getBoundingClientRect().top-8);
     popup.root.style.maxHeight=`${Math.max(64,bottom-top)}px`;
-    const width=popup.root.offsetWidth,height=popup.root.offsetHeight;
-    popup.root.style.left=`${Math.round(Math.min(Math.max(8,at.x-width/2),Math.max(8,innerWidth-width-8)))}px`;
-    popup.root.style.top=`${Math.round(Math.max(top,Math.min(at.y-height-20,bottom-height)))}px`;
+    const stick=document.getElementById('stick'),controls=stick&&!stick.hidden&&stick.getClientRects().length?[stick.getBoundingClientRect()]:[];
+    const width=popup.root.offsetWidth,height=popup.root.offsetHeight,placement=farmPopupPlacement(at,width,height,{left:8,right:innerWidth-8,top,bottom},controls);
+    if(!placement){this.closeDevice();this.showTransientName('缩小画面后再管理');return;}
+    popup.root.style.maxHeight=`${placement.maxHeight}px`;
+    popup.root.style.left=`${placement.left}px`;
+    popup.root.style.top=`${placement.top}px`;
   }
   canUseDecoration(c:number,r:number):boolean{
     return !!this.previewDecoration||!!this.previewFloor||!!this.view?.decorations?.some(d=>d.c===c&&d.r===r)||this.tool==='pickaxe'&&!!this.view?.flooring?.some(d=>d.c===c&&d.r===r)&&![...(this.view?.devices??[]),...(this.view?.facilities??[])].some(d=>d.c===c&&d.r===r);

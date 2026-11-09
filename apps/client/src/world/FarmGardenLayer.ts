@@ -4,6 +4,7 @@ import {farmPotArt,farmPotFrontArt,farmTeaArt,FARM_GARDEN_ART} from '../art/farm
 import {farmItemCanvas} from '../art/farmItemAtlas';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {PX_PER_M as S} from '../art/ground';
+import {farmObjectBounds} from './farmObjectBounds';
 
 type Entity={kind:'pot';data:FarmPotView}|{kind:'tea';data:FarmTeaView};
 type Sprite={entity:Entity;body:Phaser.GameObjects.Image;plant:Phaser.GameObjects.Image;rim:Phaser.GameObjects.Image;ready:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;plantTexture:string};
@@ -56,6 +57,7 @@ export class FarmGardenLayer{
   }
   setInspection(value:Inspection){this.inspection=value;}
   at(c:number,r:number){return [...this.entries.values()].find(s=>s.entity.data.c===c&&s.entity.data.r===r)?.entity??null;}
+  bounds(c:number,r:number){const e=this.at(c,r),o=e?this.entries.get(e.data.id):null;return o?farmObjectBounds(o.body,o.plant,o.rim,o.ready):null;}
   pick(X:number,Y:number):Entity|null{
     const opaque=(image:Phaser.GameObjects.Image)=>{
       if(!image.visible)return false;const x=Math.floor(X-image.x+image.displayOriginX),y=Math.floor(Y-image.y+image.displayOriginY),key=image.texture.key;
