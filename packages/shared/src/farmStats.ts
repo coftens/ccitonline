@@ -122,7 +122,9 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   const n=count(d.fertilizerCount);s.devices.enrichers++;s.devices.enricherUnits+=n;if(!n)s.devices.emptyEnrichers++;if(d.fertilizer)add(FARM_FERTILIZERS[d.fertilizer].item,n,'enrichers');
  }}
  for(const f of source.facilities){const s=spaceFor(f);if(!s)continue;
-  if(f.kind==='mushroom_log'){
+  if(f.kind==='truffle_shelter'){
+   s.resources.total++;const phase=source.truffle?.outing?.pig.phase;s.resources[!phase?'empty':phase==='ready'?'ready':phase==='waiting'?'waiting':'working']++;
+  }else if(f.kind==='mushroom_log'){
    s.resources.total++;const log=f.mushroomLog;if(log){s.resources[log.status]++;if(log.status==='ready'&&log.product)add(log.product.item,log.product.count,'machineReady');next(log.nextChangeAt);next(log.readyAt);}
   }else if(farmIsResourceFacility(f.kind)){
    s.resources.total++;const resource=f.resource;if(resource){s.resources[resource.status]++;if(resource.sample){s.resources.samples++;add(resource.sample,1,'deviceSamples');}if(resource.status==='ready')add(resource.output,resource.count,'machineReady');else if(resource.status!=='empty')add(resource.output,resource.count,'plannedOutput');next(resource.nextChangeAt);next(resource.readyAt);}

@@ -1,3 +1,4 @@
+import {farmFacilityCells} from '@cziu/shared';
 /** Persistent orchard state. Farming owns transactions, reach, permissions and surrounding occupancy changes. */
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
@@ -86,7 +87,8 @@ export class FarmingOrchard {
   refreshBlocked(owner:number){
     const rows=this.rows(owner);if(!rows.length)return false;
     const occupied=new Set<string>();
-    for(const table of ['farm_devices','farm_facilities','farm_debris','farm_giant_cells'])for(const p of this.db.prepare(`select c,r from ${table} where owner=?`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
+    for(const f of this.db.prepare('select c,r,kind from farm_facilities where owner=?').all(owner) as {c:number;r:number;kind:string}[])for(const[c,r]of farmFacilityCells(f))occupied.add(key(c,r));
+    for(const table of ['farm_devices','farm_debris','farm_giant_cells'])for(const p of this.db.prepare(`select c,r from ${table} where owner=?`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const p of this.db.prepare('select c,r from farm_plots where owner=? and crop is not null').all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const table of ['farm_decorations','farm_flooring'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const p of this.db.prepare(`select c,r from ${table} where owner=?`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const table of ['farm_pots','farm_tea_bushes','farm_wood_trees'])for(const p of this.db.prepare(`select c,r from ${table} where owner=? and c is not null`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));

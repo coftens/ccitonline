@@ -522,6 +522,7 @@ function sendFarm(p:Player,effect?:FarmEffect) {
 }
 function leaveFarm(p:Player) {
   if(!p.farmOwner)return;
+  if(p.account&&p.farmOwner===p.account.id)farming.truffleTick(p.account.id,false,String(p.id));
   stopFarmVehicle(p);
   if(p.account){farming.cancelTreeMove(p.account.id,String(p.id));farming.cancelPlanterMove(p.account.id,String(p.id));farming.handle(p.account.id,{t:'farm',op:'cancel'},posOf(p),p.farmOwner,p.farmSpace);farmReturns.delete(p.account.id);if(farmControllers.get(p.account.id)===p.id)farmControllers.delete(p.account.id);}
   leaveLine(p);p.farmOwner=null;p.farmSpace='field';p.level=null;p.levelKey='';p.x=FARM_AREA.gate.x;p.y=FARM_AREA.gate.y+1;p.movedAt=Date.now();
@@ -533,6 +534,7 @@ function enterFarm(p:Player,owner:number,restore?:{x:number;y:number},space:Farm
   if(!restore && !p.farmOwner && (p.level || Math.hypot(p.x-FARM_AREA.gate.x,p.y-FARM_AREA.gate.y)>9))return toast(p,'先到校园实践园南侧入口');
   const denied=farming.canVisit(p.account.id,owner);if(denied)return toast(p,denied);
   const controller=farmControllers.get(p.account.id);if(controller&&controller!==p.id&&players.has(controller))return toast(p,'另一窗口正在使用菜园，请先在那边离开');
+  if(p.farmOwner===p.account.id)farming.truffleTick(p.account.id,false,String(p.id));
   stopFarmVehicle(p);
   const allowedSpace:FarmSpace=space==='greenhouse'&&farming.personal(owner).greenhouseOwned?'greenhouse':'field';
   farming.cancelTreeMove(p.account.id,String(p.id));farming.cancelPlanterMove(p.account.id,String(p.id));cancelFishing(p);dropBike(p);leaveLine(p);p.farmOwner=owner;p.farmSpace=allowedSpace;p.level=null;p.levelKey=`farm_${allowedSpace}`;p.sitAt=0;p.state=0;
@@ -543,6 +545,7 @@ function enterFarm(p:Player,owner:number,restore?:{x:number;y:number},space:Farm
 function switchGreenhouse(p:Player,enter:boolean){
   if(!p.account)return toast(p,'登录后才能进入温室');
   const error=farming.greenhouseDoor(p.account.id,p.farmOwner,posOf(p),enter);if(error)return toast(p,error);
+  if(p.farmOwner===p.account.id)farming.truffleTick(p.account.id,false,String(p.id));
   stopFarmVehicle(p);cancelFishing(p);farming.switchTreeMoveSpace(p.account.id,p.farmOwner!,String(p.id));
   if(seen(p))toPeerSpace(p,{t:'leave',id:p.id},p);
   p.farmSpace=enter?'greenhouse':'field';p.level=null;p.levelKey=`farm_${p.farmSpace}`;p.state=0;p.sitAt=0;
@@ -563,7 +566,7 @@ function farmChanged(p:Player,m:FarmMsg) {
   if(m.op==='leave')return leaveFarm(p);
   if(m.op==='greenhouse-enter'||m.op==='greenhouse-leave')return switchGreenhouse(p,m.op==='greenhouse-enter');
   if(m.op==='facility-place'&&p.farmOwner){
-    const block=farmSpaceWithDebris([],[{c:m.c,r:m.r}],p.farmSpace);
+    const block=farmSpaceWithDebris([],[{kind:m.kind,c:m.c,r:m.r}],p.farmSpace);
     if([...players.values()].some(q=>q.farmOwner===p.farmOwner&&q.farmSpace===p.farmSpace&&block.circleBlocked(q.x,q.y,PLAYER_RADIUS)))return toast(p,'这格有人站着，请等对方移开或换一格摆放');
   }
   if(m.op==='tree-plant'&&p.farmOwner){
@@ -609,6 +612,7 @@ function applyFarmResult(p:Player,r:FarmResult,explicitState=false){
     return;
   }
   if(r.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
+  if(r.changed&&r.effect?.truffle&&r.effect.item&&r.effect.cells[0]&&p.farmOwner===r.ownerChanged){const[c,row]=r.effect.cells[0],animation:import('@cziu/shared').FarmTruffleAnimation={t:'farm-truffle-anim',event:randomBytes(12).toString('hex'),by:p.id,owner:p.farmOwner,outingId:r.effect.truffle.outingId,index:r.effect.truffle.index,c,r:row,actorX:p.x,actorY:p.y,dir:r.effect.truffle.dir,grade:farming.personal(p.account.id).hoe,item:r.effect.item,count:1,at:Date.now()};for(const q of players.values())if(q!==p&&q.account&&q.farmOwner===p.farmOwner&&q.farmSpace==='field')send(q,animation);}
   if(r.changed&&r.effect?.wood&&['prune','moss','shake'].includes(r.effect.wood.op)&&p.farmOwner===r.ownerChanged&&r.effect.cells[0]){const[c,row]=r.effect.cells[0],x=FARM_AREA.x+(c+.5)*FARM_AREA.cell,y=FARM_AREA.y+(row+.5)*FARM_AREA.cell,dx=x-p.x,dy=y-p.y,dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>=0?0:3,tool=r.effect.tool==='scythe'?'scythe':r.effect.tool==='harvest'?'harvest':'axe',personal=farming.personal(p.account.id);const animation:import('@cziu/shared').FarmWoodAnimation={t:'farm-wood-anim',event:randomBytes(12).toString('hex'),by:p.id,owner:p.farmOwner,woodId:r.effect.wood.id,tool,x,y,actorX:p.x,actorY:p.y,dir,grade:tool==='scythe'?personal.scythe??0:tool==='axe'?personal.axe??0:0,drops:r.effect.drops??[],at:Date.now()};for(const q of players.values())if(q!==p&&q.account&&q.farmOwner===p.farmOwner&&q.farmSpace===p.farmSpace&&Math.hypot(q.x-p.x,q.y-p.y)<=FORESTRY_VIEW_RANGE)send(q,animation);}
   if(r.ownerChanged){
     for(const q of [...players.values()])if(q.farmOwner===r.ownerChanged&&q.account){
@@ -631,6 +635,15 @@ setInterval(()=>{
     for(const p of players.values())if(p.farmOwner===owner&&p.account)sendFarm(p);
   }
 },60_000).unref();
+
+// Active private companion work never derives elapsed time from a state read or a saved wall clock.
+setInterval(()=>{
+ const owners=new Set([...players.values()].flatMap(p=>p.farmOwner?[p.farmOwner]:[]));
+ for(const owner of owners){const driver=[...players.values()].find(p=>p.account?.id===owner&&p.farmOwner===owner&&p.farmSpace==='field'&&farmControllers.get(owner)===p.id),active=!!driver&&!farming.vehicle(owner)?.mounted;
+  if(!farming.truffleTick(owner,active,driver?String(driver.id):''))continue;const at=Date.now(),appearance=farming.truffle.appearance(owner);
+  for(const p of players.values())if(p.account&&p.farmOwner===owner&&p.farmSpace==='field')send(p,{t:'farmTruffle',owner,at,appearance,...(p.account.id===owner?{state:farming.truffle.state(owner,at)}:{})});
+ }
+},500).unref();
 
 function cleanName(s: unknown): string | null {
   if (typeof s !== 'string') return null;
@@ -1152,6 +1165,7 @@ function onMove(p: Player, x: number, y: number, state: number) {
   }
   if(p.farmOwner){
     p.x=r.x;p.y=r.y;
+    if(p.account&&p.farmOwner===p.account.id)farming.truffle.position(p.account.id,posOf(p),String(p.id));
     if(Math.hypot(r.x-x,r.y-y)>.02)send(p,{t:'fix',x:p.x,y:p.y});
     return;
   }
@@ -1302,6 +1316,7 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => {
     if (!p) return;
+    if(p.account&&p.farmOwner===p.account.id)farming.truffleTick(p.account.id,false,String(p.id));
     stopFarmVehicle(p);
     if(p.farmOwner&&p.account){
       farmReturns.set(p.account.id,{owner:p.farmOwner,x:p.x,y:p.y,until:Date.now()+5*60_000,space:p.farmSpace});
