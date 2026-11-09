@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename,join,resolve,sep} from 'node:path';
-import {FARM_AREA,FARM_EPOCH,FARM_DAY_MS,FARM_GREENHOUSE_B,FARM_XP_LEVELS,FARM_PLANT_BY_ID,FARM_FERTILIZERS,
+import {FARM_AREA,FARM_EPOCH,FARM_DAY_MS,FARM_GREENHOUSE_B,FARM_XP_LEVELS,FARM_PLANT_BY_ID,FARM_FERTILIZERS,FARM_FRUIT_TREES,FARM_TRACTOR,
  farmCellCenter,farmCellSpace,type CampusMeta,type FarmMsg,type FarmPlanterMoveIntent} from '@cziu/shared';
 import {Store} from '../src/store';
 import {Game,type Pos} from '../src/game';
@@ -135,6 +135,31 @@ try{
   store.db.prepare("update farm_planter_move_intents set epoch='previous-process' where owner=?").run(a);
   store.db.close();store=new Store(file);game=new Game(store.db,meta,photos);farm=new Farming(store.db,game,()=>now);
   assert.deepEqual(row(a,p.id),before);assert.equal(farm.personal(a,true,`test:${a}`).planterMove,null);assert(!commit(a,intent).changed);
+ });
+ check('wild seed source and dry fiber preserve deterministic crop identity without manufacturing water',()=>{
+  reset(7);const a=account(),wild=pot(a,100,3);game.give(a,'seed_wild_summer');assert(call(a,'pot-seed',{id:wild.id,seedSource:'wild_summer',item:'seed_wild_summer'},near(100,3)).changed);
+  const original=row(a,wild.id);assert.equal(original.seed_source,'wild_summer');assert(commit(a,begin(a,wild.id),20,20).changed);assert.equal(row(a,wild.id).crop,original.crop);assert.equal(row(a,wild.id).cycle,original.cycle);assert.equal(row(a,wild.id).seed_source,original.seed_source);
+  const fiber=pot(a,102,3);plant(a,fiber.id,'fiber');const before=row(a,fiber.id);assert.equal(before.moist_until,0);assert.equal(before.retained_water,0);assert(!water(a,fiber.id).changed);
+  assert(commit(a,begin(a,fiber.id),21,20).changed);assert.equal(row(a,fiber.id).moist_until,0);assert.equal(row(a,fiber.id).retained_water,0);assert.equal(row(a,fiber.id).cycle,before.cycle);assert.equal(row(a,fiber.id).plant_id,before.plant_id);
+ });
+ check('bare immature tea keeps its exact mature deadline and old move revision cannot overwrite a pending source',()=>{
+  reset();const a=account();game.give(a,'farm_tea_sapling');assert(call(a,'tea-plant',{c:20,r:20},near(20,20)).changed);const t=farm.view(a,a).tea![0],before=teaRow(a,t.id),intent=begin(a,t.id,'tea');
+  assert(!call(a,'tea-move',{id:t.id,c:21,r:20},near(20,20)).changed);assert(commit(a,intent).changed);assert.equal(teaRow(a,t.id).mature_at,before.mature_at);assert.equal(teaRow(a,t.id).planted_at,before.planted_at);assert.equal(teaRow(a,t.id).leaf_count,0);
+  const next=begin(a,t.id,'tea');assert(call(a,'tea-move',{id:t.id,c:101,r:3,expectedRevision:teaRow(a,t.id).revision},near(100,3)).changed);assert(!commit(a,next,22,20).changed);
+ });
+ check('tree and planter intents are mutually exclusive and mounting cancels the active planter safely',()=>{
+  reset();const a=account(),p=pot(a,50,48);game.give(a,FARM_FRUIT_TREES.apple.sapling);assert(call(a,'tree-plant',{kind:'apple',c:60,r:20},near(60,20)).changed);const tree=farm.view(a,a).trees![0];
+  begin(a,p.id);assert(call(a,'tree-move-begin',{kind:'fruit',id:tree.id,expectedRevision:tree.revision??0},near(tree.c,tree.r)).changed);assert.equal(farm.personal(a,true,`test:${a}`).planterMove,null);assert(farm.personal(a,true,`test:${a}`).treeMove);
+  const intent=begin(a,p.id);assert.equal(farm.personal(a,true,`test:${a}`).treeMove,null);store.db.prepare('update farm_accounts set tractor_owned=1 where acct=?').run(a);
+  const inventory=bag(a);assert(call(a,'tractor-mount',{}, {...FARM_TRACTOR.parking,b:null}).changed);assert.equal(farm.personal(a,true,`test:${a}`).planterMove,null);assert(!commit(a,intent).changed);assert.deepEqual(bag(a),inventory);
+ });
+ check('closing a tea hedge gap cannot disconnect a greenhouse peer or trough from the exit',()=>{
+  reset();const a=account();game.give(a,'farm_tea_sapling');assert(call(a,'tea-plant',{c:20,r:20},near(20,20)).changed);const t=farm.view(a,a).tea![0],intent=begin(a,t.id,'tea');
+  // Tea roots plus player clearance join continuously; the one open cell is a genuine route north/south.
+  const insert=store.db.prepare('insert into farm_tea_bushes(owner,id,c,r,planted_at,mature_at,last_at,last_yield_day) values(?,?,?,?,?,?,?,-1)');
+  for(let c=97;c<=114;c++)if(c!==105)insert.run(a,randomUUID(),c,8,now,now+21600000,now);
+  const before=teaRow(a,t.id),inventory=bag(a);farm.occupantsFor=(owner,space)=>owner===a&&space==='greenhouse'?[pt(105,6)]:[];
+  const result=commit(a,intent,105,8);assert(!result.changed);assert.match(result.toast!,/回入口|通道/);assert.deepEqual(teaRow(a,t.id),before);assert.deepEqual(bag(a),inventory);farm.occupantsFor=()=>[];
  });
  const out=resolve('output/living-pot-move-20261109');mkdirSync(out,{recursive:true});writeFileSync(join(out,'planter-move-db-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limits:['Real SQLite and production handlers; all accounts/raw supplies/level/greenhouse ownership are isolated fixtures.','Growth/weather/season clocks are injected; full-capacity and previous-process epoch are explicit database fixtures.','No browser, physical phone or real public-dorm placement covered.']},null,2),'utf8');
  console.log(`${cases.length} planter transfer DB groups passed`);
