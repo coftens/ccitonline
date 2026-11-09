@@ -21,7 +21,7 @@ export const FARM_COOK_RULES={
 export const FARM_COOK_BATCHES=[{size:1,rounds:0,rank:'新手'},{size:3,rounds:3,rank:'熟手'},{size:5,rounds:8,rank:'老手'}] as const;
 
 /** Where the player stands (x,y) at the prep bench in 丰收加工坊, and where its pot sits (ax,ay). */
-export const FARM_COOK_STATION={name:'料理桌',x:502.2,y:123.4,ax:504.3,ay:123.1} as const;
+export const FARM_COOK_STATION={name:'料理桌',x:502,y:123.4,ax:503.8,ay:122.8} as const;
 export const farmCookNear=(pos:{x:number;y:number;b?:string|null})=>!pos.b&&Math.hypot(pos.x-FARM_COOK_STATION.x,pos.y-FARM_COOK_STATION.y)<=FARM_COOK_RULES.reach;
 
 export type FarmCookMethod='fry'|'bake'|'simmer'|'mix';

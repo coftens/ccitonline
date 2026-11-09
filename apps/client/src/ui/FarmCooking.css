@@ -1,0 +1,46 @@
+/* 上灶 popover: the canteen popover frame, with a step strip, ingredient chips and two timing bars. No glow: night stays legible by contrast. */
+.farm-cook-popup { width:320px;grid-template-columns:minmax(0,1fr);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none; }
+.farm-cook-popup .canteen-title small { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.farm-cook-steps { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:0;padding:0;list-style:none; }
+.farm-cook-steps li { padding:1px 4px;text-align:center;border:2px solid #b8935c;background:#ead2a0;color:var(--ink-dim);white-space:nowrap; }
+.farm-cook-steps li.now { border-color:#b75420;background:#ffd17b;color:var(--wood-dk);box-shadow:inset 0 -2px 0 #c58d48; }
+.farm-cook-steps li.done { border-color:#6d8547;background:#cfdc9f;color:#3f5c2c; }
+.farm-cook-items { display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px; }
+.farm-cook-item { display:grid;justify-items:center;gap:1px;min-height:68px;padding:4px 2px;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 0 0 1px #fff3cf,inset 0 -3px 0 #d5ae75; }
+.farm-cook-item img { width:32px;height:32px;image-rendering:pixelated; }
+.farm-cook-item span { max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.farm-cook-item small { font:12px/14px var(--pixel);color:var(--ink-dim); }
+.farm-cook-item.in { border-color:#6d8547;background:#cfdc9f;opacity:1!important; }
+.farm-cook-item.in small { color:#3f5c2c; }
+.farm-cook-bar { position:relative;height:30px;border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 2px #fff3cf;overflow:hidden;touch-action:none;cursor:pointer; }
+.farm-cook-bar.heat { background:linear-gradient(90deg,#f0d690 0%,#e9a54f 50%,#c8452a 100%); }
+.farm-cook-bar.plate { background:#f4e6c2;background-image:repeating-linear-gradient(90deg,transparent 0 15px,#dcc79a 15px 16px);cursor:default; }
+.farm-cook-zone { position:absolute;top:2px;bottom:2px;background:#fff7d8;border:2px solid #4f5e31;box-sizing:border-box; }
+.farm-cook-needle { position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#2d1a0b;box-shadow:0 0 0 1px #fff3cf;z-index:1; }
+.farm-cook-bar small { position:absolute;bottom:1px;font:12px/14px var(--pixel);color:#3a210c;pointer-events:none; }
+.farm-cook-bar small.low { left:5px; }
+.farm-cook-bar small.high { right:5px;color:#fff2ce; }
+.farm-cook-fill { position:absolute;left:0;top:0;bottom:0;width:0;background:#c98a3f;box-shadow:inset 0 3px 0 #e8b56c,inset 0 -3px 0 #95602a; }
+.farm-cook-fill.over { background:#a13a22;box-shadow:inset 0 3px 0 #c9644a; }
+.farm-cook-line { position:absolute;top:0;bottom:0;border-left:2px solid #3f5c2c;border-right:2px solid #3f5c2c;box-sizing:border-box;background:rgba(113,135,76,.28); }
+.farm-cook-go { text-align:center;justify-items:center; }
+.farm-cook-go.hold { touch-action:none; }
+.farm-cook-popup.holding .farm-cook-go.hold { background:#4f5e31;box-shadow:inset 0 3px 0 #2f3a1d; }
+.farm-cook-batches { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+.farm-cook-batch { text-align:center;justify-items:center; }
+.farm-cook-batch b { font:24px/28px var(--pixel)!important; }
+.farm-cook-note.miss { color:#a13a22; }
+.farm-cook-result { display:grid; }
+.farm-cook-result b { font-weight:400;color:var(--wood-dk); }
+.farm-cook-result small { font:12px/16px var(--pixel);color:var(--ink-dim); }
+/* The recipe card in 丰收加工坊: the quick path and the stove side by side. */
+.farm-cook-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px; }
+@media(max-width:759px) {
+  .farm-cook-steps li { padding:0 2px; }
+  .farm-cook-items { gap:3px; }
+  .farm-cook-item { min-height:52px;padding:2px; }
+  .farm-cook-item img { width:24px;height:24px; }
+  .farm-cook-bar { height:28px; }
+  .farm-cook-popup .canteen-status { padding:2px 4px;line-height:16px; }
+  .farm-cook-batch b { font:12px/18px var(--pixel)!important; }
+}
