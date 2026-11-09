@@ -1,9 +1,10 @@
 /**
  * C7/S08 browser flow against an isolated preview: real walking to the stall, real keys or taps, and the database read
  * back independently of the client. Touch is emulated; this is not a physical phone.
+ * ACCOUNTS_FILE chooses a fresh fixture manifest; EVIDENCE_DIR keeps rerun screenshots/reports separate.
  *
  *   PW_CORE=<playwright-core dir> BROWSER=<chrome.exe> BASE=http://127.0.0.1:5310 OUT=<evidence dir> \
- *     node --import tsx tools/qa-claude/farm-order-box-flow.mts desktop|390|320|edges
+ *     node --import tsx tools/qa-claude/farm-order-box-flow.mts desktop|390|320|edges|audit390|audit320|roads|night
  */
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -14,12 +15,12 @@ import {FARM_DELIVERY_POINTS,farmOrderItemCount,farmOrderQualityBonus,farmQualit
 
 const env=(k:string)=>{const v=process.env[k];if(!v)throw Error(`${k} is required`);return v;};
 const {chromium}=createRequire(import.meta.url)(env('PW_CORE')) as typeof import('playwright-core');
-const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',shots=join(OUT,'shots',mode);
+const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',evidence=join(OUT,process.env.EVIDENCE_DIR??'.'),shots=join(evidence,'shots',mode);
 mkdirSync(shots,{recursive:true});
 type Account={acct:number;token:string;user:string;pass:string;order:FarmOrder;bag:Record<string,number>;pair:FarmOrder[]};
-const accounts=JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')) as Record<string,Account>;
+const accounts=JSON.parse(readFileSync(join(OUT,process.env.ACCOUNTS_FILE??'accounts.json'),'utf8')) as Record<string,Account>;
 const db=new DatabaseSync(join(OUT,'test.db'),{readOnly:true});
-const touch=mode==='390'||mode==='320',viewport=mode==='390'?{width:390,height:844}:mode==='320'?{width:320,height:568}:{width:1280,height:800};
+const touch=mode==='390'||mode==='320'||mode.startsWith('audit'),viewport=mode.endsWith('390')?{width:390,height:844}:mode.endsWith('320')?{width:320,height:568}:{width:1280,height:800};
 const who=mode==='edges'?accounts.edge:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:accounts.desk;
 const results:{name:string;detail?:string}[]=[],errors:string[]=[];
 const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
@@ -113,6 +114,10 @@ const noOverflow=async(page:Page,label:string)=>{
   assert(m.left>=0&&m.right<=m.win,`${label}: popup leaves the screen ${m.left}..${m.right}`);
   assert(m.top>=0&&m.bottom<=m.winH,`${label}: popup leaves the screen vertically ${m.top}..${m.bottom}`);
   assert(m.inner<=0,`${label}: popup scrolls sideways`);
+  if(touch&&m.right>m.left){
+    const stick=await page.locator('#stick').boundingBox();assert(stick,'touch joystick exists');
+    assert(m.right<=stick.x||m.left>=stick.x+stick.width||m.bottom<=stick.y||m.top>=stick.y+stick.height,`${label}: popup overlaps joystick`);
+  }
   return m;
 };
 const openBox=async(page:Page)=>{await act(page);await popup(page).waitFor({timeout:2000});};
@@ -314,9 +319,73 @@ const edges=async()=>{
   await one.context.close();
 };
 
+/** After the main touch flow, verify the live joystick and cancelling a partially filled pair order. */
+const audit=async()=>{
+  const who=accounts[mode==='audit390'?'pair390':'pair320'],{page,context}=await open(who.token);
+  const orders=await page.evaluate(()=>(window as unknown as {__cziu:{self():{farmOrders:{active:FarmOrder[]}}}}).__cziu.self().farmOrders.active);
+  const order=orders.find(o=>farmOrderItemCount(o.box??{})>0);assert(order,'run the main touch flow first so one pair order holds a piece');
+  const atPlace=orders.filter(o=>o.place===order.place),chooseOrder=async()=>{if(atPlace.length>1)await press(popup(page).locator('.canteen-tab').nth(atPlace.findIndex(o=>o.id===order.id)));};
+  await toStall(page,order.place);await openBox(page);await chooseOrder();
+  const held=box(who.acct,order.id),before=wallet(who.acct),expected={...before.bag};
+  for(const[id,n]of Object.entries(held))expected[id]=(expected[id]??0)+n;
+  if(await popup(page).evaluate(el=>el.scrollHeight>el.clientHeight)){
+    const bounds=await popup(page).boundingBox();assert(bounds);const scroll=await context.newCDPSession(page),x=bounds.x+bounds.width/2,y=bounds.y+bounds.height-24;
+    await scroll.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:2,x,y}]});
+    for(const delta of [15,35,60,85]){await scroll.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:2,x,y:y-delta}]});await pause(50);}
+    await scroll.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(250);
+    const amount=await popup(page).evaluate(el=>el.scrollTop);assert(amount>0,'CDP touch scroll reveals the lower controls');await pause(350);
+    assert((await popup(page).evaluate(el=>el.scrollTop))>=amount-1,'layout updates preserve the scroll offset');
+    const close=await popup(page).getByRole('button',{name:'关闭',exact:true}).boundingBox();assert(close&&close.y>=bounds.y,'the close control remains visible while scrolling');
+    await shot(page,'a-00-touch-scroll');pass('real touch scroll reveals the lower choices and keeps the close control visible');await scroll.detach();
+  }
+  await press(popup(page).getByRole('button',{name:/取回存料/}));await until('all held items returned',()=>farmOrderItemCount(box(who.acct,order.id))===0);
+  assert.deepEqual(wallet(who.acct).bag,expected);assert.equal(wallet(who.acct).coins,before.coins);
+  pass('touch withdrawal returns exact stored quantities and quality without paying a reward');
+  const start=wallet(who.acct);await press(popup(page).locator('.farm-box-chip').first());await until('one item stored again',()=>farmOrderItemCount(box(who.acct,order.id))===1);
+  await noOverflow(page,'touch joystick');await clearOfPlayer(page,'touch joystick');
+  assert.equal(await page.locator('#hud-left').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+  const stick=await page.locator('#stick').boundingBox(),pop=await popup(page).boundingBox();assert(stick&&pop);
+  assert(pop.x+pop.width<=stick.x||pop.x>=stick.x+stick.width||pop.y+pop.height<=stick.y||pop.y>=stick.y+stick.height,'order box clears the entire joystick');
+  const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+  assert(await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('#stick'),[x,y]),'the joystick is the actual hit target');
+  await shot(page,'a-01-clear-joystick');
+  const from=await pos(page),cdp=await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x,y:y+28}]});await pause(320);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(150);
+  const after=await pos(page);assert(Math.hypot(after.x-from.x,after.y-from.y)>.2,'real touch drag moved the player');
+  assert.equal(await popup(page).count(),0);assert.equal(await page.locator('#hud-left').evaluate(el=>getComputedStyle(el).visibility),'visible');
+  await shot(page,'a-02-touch-moved');pass('CDP touch moves through the DOM joystick, closes the box and restores the HUD');await cdp.detach();
+  await toStall(page,order.place);await openBox(page);await chooseOrder();await press(popup(page).locator('.farm-box-book'));
+  const card=page.locator('#card');await card.waitFor();await press(card.locator('.farm-catalogue-item').filter({hasText:order.title}).first());
+  await press(card.getByRole('button',{name:'取消这张订单',exact:true}));await until('partial order cancelled through the book',()=>status(who.acct,order.id)==='cancelled');
+  assert.deepEqual(wallet(who.acct),start);assert.deepEqual(box(who.acct,order.id),{});await shot(page,'a-03-cancel-refund');
+  pass('touch cancellation through the procurement book refunds the partial box exactly once without coins or reputation');
+  await closeCard(page);await context.close();
+};
+
+/** Walk each existing apron across its full frontage through the real collision solver. */
+const roads=async()=>{
+  const {page,context}=await open(accounts.other.token);
+  for(const point of FARM_DELIVERY_POINTS){
+    await toStall(page,point.place);await walkTo(page,point.x,point.y+1.3);
+    await walkTo(page,point.x-6,point.y+1.3);await walkTo(page,point.x+6,point.y+1.3);await walkTo(page,point.x,point.y+1.3);
+    await shot(page,`road-${point.place}`);pass('the receiving apron and full 12 m frontage remain walkable',point.place);
+  }
+  await context.close();
+};
+
+/** Reuse the unpaid night fixture to inspect the final desktop placement without consuming another order. */
+const night=async()=>{
+  const who=accounts.night,{page,context}=await open(who.token,'?time=20:30');
+  await toStall(page,who.order.place);await openBox(page);await noOverflow(page,'final desktop night');await clearOfPlayer(page,'final desktop night');
+  await shot(page,'night-final');await crop(page,'night-final-crop',who.order.place);
+  pass('final desktop night box is readable and clears the player');await context.close();
+};
+
 try{
-  await (mode==='edges'?edges():flow());
-  writeFileSync(join(OUT,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
+  await (mode==='edges'?edges():mode==='roads'?roads():mode==='night'?night():mode.startsWith('audit')?audit():flow());
+  writeFileSync(join(evidence,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);
 }catch(error){

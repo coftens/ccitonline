@@ -1,9 +1,10 @@
 /**
  * C1/S02 browser flow against an isolated preview: real walking through collisions, real keys or taps, and the
  * database read back independently of the client. Touch is emulated; this is not a physical phone.
+ * ACCOUNTS_FILE chooses a fresh fixture manifest; EVIDENCE_DIR keeps rerun screenshots/reports separate.
  *
  *   PW_CORE=<playwright-core dir> BROWSER=<chrome.exe> BASE=http://127.0.0.1:5310 OUT=<evidence dir> \
- *     node --import tsx tools/qa-claude/canteen-shift-flow.mts desktop|390|320|edges|kitchen
+ *     node --import tsx tools/qa-claude/canteen-shift-flow.mts desktop|390|320|edges|kitchen|refund390|refund320
  */
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -14,12 +15,12 @@ import {Interiors,canteenStation,floorRoute,type CanteenShiftPlace,type CanteenS
 
 const env=(k:string)=>{const v=process.env[k];if(!v)throw Error(`${k} is required`);return v;};
 const {chromium}=createRequire(import.meta.url)(env('PW_CORE')) as typeof import('playwright-core');
-const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',shots=join(OUT,'shots',mode);
+const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',evidence=join(OUT,process.env.EVIDENCE_DIR??'.'),shots=join(evidence,'shots',mode);
 mkdirSync(shots,{recursive:true});
-const accounts=JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')) as Record<string,{acct:number;token:string;user:string;pass:string}>;
+const accounts=JSON.parse(readFileSync(join(OUT,process.env.ACCOUNTS_FILE??'accounts.json'),'utf8')) as Record<string,{acct:number;token:string;user:string;pass:string}>;
 const db=new DatabaseSync(join(OUT,'test.db'),{readOnly:true});
 const interiors=new Interiors(JSON.parse(readFileSync(resolve('apps/client/public/campus/interiors.json'),'utf8')) as InteriorsData);
-const touch=mode==='390'||mode==='320',viewport=mode==='390'?{width:390,height:844}:mode==='320'?{width:320,height:568}:{width:1280,height:800};
+const touch=mode==='390'||mode==='320'||mode.startsWith('refund'),viewport=mode.endsWith('390')?{width:390,height:844}:mode.endsWith('320')?{width:320,height:568}:{width:1280,height:800};
 const who=mode==='edges'?accounts.edge:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:accounts.desk;
 const results:{name:string;detail?:string}[]=[],errors:string[]=[];
 const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
@@ -69,6 +70,10 @@ const noOverflow=async(page:Page,label:string)=>{
   assert(m.left>=0&&m.right<=m.win,`${label}: popup leaves the screen ${m.left}..${m.right}`);
   assert(m.top>=0&&m.bottom<=m.winH,`${label}: popup leaves the screen vertically ${m.top}..${m.bottom}`);
   assert(m.inner<=0,`${label}: popup scrolls sideways`);
+  if(touch&&m.right>m.left){
+    const stick=await page.locator('#stick').boundingBox();assert(stick,'touch joystick exists');
+    assert(m.right<=stick.x||m.left>=stick.x+stick.width||m.bottom<=stick.y||m.top>=stick.y+stick.height,`${label}: popup overlaps joystick`);
+  }
   return m;
 };
 /** Walks with the normal movement input along a floor route, so collision and the server's checks both apply. */
@@ -354,9 +359,45 @@ const kitchen=async()=>{
   }
 };
 
+/** Before opening a shift, cancellation must refund the exact reserved bag through the touch UI. */
+const refund=async()=>{
+  const who=mode==='refund390'?accounts.kitchen1:accounts.kitchen2,{page,context}=await open(who.token);
+  await enter(page);await walk(page,'canteen1','board');
+  const existing=shiftRow(who.acct);
+  // A prior interrupted run may already have accepted this unpaid, unprepared shift.
+  if(existing){assert(['open','prepped'].includes(String(existing.phase)));assert.equal(existing.path,'own');}
+  else await accept(page,'canteen1','自产补货');
+  await walk(page,'canteen1','prep');const start=wallet(who.acct);
+  if(existing?.phase==='prepped'){for(const[id,n]of Object.entries(JSON.parse(String(existing.reserved)) as Record<string,number>))start.bag[id]=(start.bag[id]??0)+n;}
+  else await act(page);
+  assert.equal(shiftRow(who.acct)?.phase,'prepped');assert.notDeepEqual(wallet(who.acct).bag,start.bag);assert.equal(wallet(who.acct).coins,start.coins);
+  pass('touch preparation reserves real materials and pays nothing before start');
+  await openBoard(page,'canteen1');await noOverflow(page,'refund status');await clearOfPlayer(page,'refund status');await shot(page,'r-01-before-refund');
+  await choose(page,'取消班次');assert.equal(shiftRow(who.acct),undefined);assert.deepEqual(wallet(who.acct),start,'cancelling before start returns the exact bag and no reward');
+  assert.equal(await popup(page).count(),0);await shot(page,'r-02-refunded');
+  pass('touch cancellation returns every reserved item and leaves coins and reputation unchanged');
+  const hudBefore=await page.locator('#hud-left').evaluate(el=>getComputedStyle(el).visibility);
+  await openBoard(page,'canteen1');await noOverflow(page,'touch movement');await clearOfPlayer(page,'touch movement');
+  assert.equal(await page.locator('#hud-left').evaluate(el=>getComputedStyle(el).visibility),'hidden','large HUD is temporarily hidden');
+  const stick=await page.locator('#stick').boundingBox(),pop=await popup(page).boundingBox();assert(stick&&pop,'touch joystick and popover are present');
+  assert(pop.x+pop.width<=stick.x||pop.x>=stick.x+stick.width||pop.y+pop.height<=stick.y||pop.y>=stick.y+stick.height,'popover clears the entire joystick');
+  const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+  assert(await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('#stick'),[x,y]),'joystick remains the touch hit target while the popover is open');
+  await shot(page,'r-03-clear-joystick');
+  const from=await pos(page),cdp=await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x,y:y+28}]});await pause(320);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(150);
+  const after=await pos(page);assert(Math.hypot(after.x-from.x,after.y-from.y)>.2,'real touch on the DOM joystick moves the player');
+  assert.equal(await popup(page).count(),0,'dragging the joystick closes the popover without a separate close tap');
+  assert.equal(await page.locator('#hud-left').evaluate(el=>getComputedStyle(el).visibility),hudBefore,'HUD visibility is restored');
+  await shot(page,'r-04-touch-moved');pass('CDP touch drags the unobstructed joystick, moves, closes the popover and restores the HUD');
+  await cdp.detach();await context.close();
+};
+
 try{
-  await (mode==='edges'?edges():mode==='kitchen'?kitchen():flow());
-  writeFileSync(join(OUT,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
+  await (mode==='edges'?edges():mode==='kitchen'?kitchen():mode.startsWith('refund')?refund():flow());
+  writeFileSync(join(evidence,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);
 }catch(error){

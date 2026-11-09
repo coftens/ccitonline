@@ -201,7 +201,7 @@ export class CanteenShiftUI {
   private open(kind: PopupKind, at: { ax: number; ay: number }) {
     const self = this.hooks.self();
     if (!self) return;
-    const root = this.popover.show('section.canteen-shift-popup', kind === 'plate' ? '配主食' : '缺货看板', self.acct, this.line, at);
+    const root = this.popover.show('section.canteen-shift-popup', kind === 'plate' ? '配主食' : '缺货看板', self.acct, this.line, { ...at, width: kind === 'board' ? 36 : kind === 'plate' ? 32 : 0, height: kind === 'board' ? 38 : kind === 'plate' ? 20 : 0 });
     this.popup = { root, kind, key: '' };
     this.refresh();
     this.popover.position();

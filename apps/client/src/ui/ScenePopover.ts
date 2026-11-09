@@ -1,10 +1,14 @@
 import { h, keepKeys } from './Sheet';
+import { farmPopupPlacement, type FarmPopupRect } from './FarmPopupPlacement';
+import { PX_PER_M } from '../art/ground';
+import { note } from './Card';
 
 export interface ScenePopoverHooks {
   screen(x: number, y: number): { x: number; y: number } | null;
   pos(): { x: number; y: number };
 }
-type Box = { root: HTMLElement; acct: number; line: number; x: number; y: number; ax: number; ay: number };
+type Prop = { ax: number; ay: number; width?: number; height?: number };
+type Box = Prop & { root: HTMLElement; acct: number; line: number; x: number; y: number };
 const MINIMAP_W = 216, MOVE_CLOSE = .12, DISMISS_TAP_MS = 700;
 
 /**
@@ -40,13 +44,14 @@ export class ScenePopover {
     return spent;
   }
 
-  show(tag: string, label: string, acct: number, line: number, at: { ax: number; ay: number }) {
+  /** width/height describe the prop's pixels, anchored at its bottom centre. */
+  show(tag: string, label: string, acct: number, line: number, at: Prop) {
     this.close();
     const root = h(tag, { 'aria-label': label });
     for (const event of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel']) root.addEventListener(event, e => e.stopPropagation());
     keepKeys(root);
     document.body.append(root);
-    this.box = { root, acct, line, ...this.hooks.pos(), ax: at.ax, ay: at.ay };
+    this.box = { root, acct, line, ...this.hooks.pos(), ax: at.ax, ay: at.ay, width: at.width, height: at.height };
     this.openedAt = performance.now();
     return root;
   }
@@ -70,12 +75,34 @@ export class ScenePopover {
     const prop = this.hooks.screen(box.ax, box.ay), next = this.hooks.screen(box.ax + 1, box.ay), me = this.hooks.screen(box.x, box.y);
     if (!prop || !next || !me) return;
     const w = box.root.offsetWidth, wide = innerWidth >= 760, clear = (next.x - prop.x) * 1.2 + 14;
-    // Beside both the prop and the player on a wide screen; a phone only has the band under the player's feet.
-    const right = Math.max(prop.x, me.x) + clear, x = wide ? (right + w <= innerWidth - 12 ? right : Math.min(prop.x, me.x) - clear - w) : (innerWidth - w) / 2;
+    if (!wide) {
+      const zoom = Math.abs(next.x - prop.x) / PX_PER_M;
+      const controls = ['stick', 'toolbar', 'zoom-btns'].flatMap(id => {
+        const el = document.getElementById(id);
+        return el && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' ? [el.getBoundingClientRect()] : [];
+      });
+      const target: FarmPopupRect = {
+        left: Math.min(me.x - 12 * zoom, prop.x - (box.width ?? 0) * zoom / 2),
+        right: Math.max(me.x + 12 * zoom, prop.x + (box.width ?? 0) * zoom / 2),
+        top: Math.min(me.y - 28 * zoom, prop.y - (box.height ?? 0) * zoom),
+        bottom: Math.max(me.y, prop.y) + 4,
+      };
+      // Measure content without briefly expanding the box: expanding would reset an existing scroll position.
+      const height = box.root.scrollHeight + box.root.offsetHeight - box.root.clientHeight;
+      const placement = farmPopupPlacement({ x: me.x, y: me.y, bounds: target }, w, height,
+        { left: 12, right: innerWidth - 12, top: 12, bottom: innerHeight - 12 }, controls);
+      if (!placement) { this.close(); note('缩小画面后再管理'); return; }
+      box.root.style.maxHeight = `${placement.maxHeight}px`;
+      box.root.style.left = `${placement.left}px`;
+      box.root.style.top = `${placement.top}px`;
+      return;
+    }
+    // The desktop retains room beside both the prop and the player.
+    const right = Math.max(prop.x, me.x) + clear, x = right + w <= innerWidth - 12 ? right : Math.min(prop.x, me.x) - clear - w;
     const left = Math.max(12, Math.min(x, innerWidth - w - 12));
-    const top = !wide ? 72 : left + w > innerWidth - MINIMAP_W ? 262 : 190, bottom = innerHeight - 64;
+    const top = left + w > innerWidth - MINIMAP_W ? 262 : 190, bottom = innerHeight - 64;
     box.root.style.maxHeight = `${Math.max(200, bottom - top)}px`;
-    const height = box.root.offsetHeight, y = wide ? me.y - height / 2 : Math.max(me.y, prop.y) + 8;
+    const height = box.root.offsetHeight, y = me.y - height / 2;
     box.root.style.left = `${Math.round(left)}px`;
     box.root.style.top = `${Math.round(Math.max(top, Math.min(y, bottom - height)))}px`;
   }
