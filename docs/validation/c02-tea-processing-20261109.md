@@ -54,4 +54,39 @@ npx --package @playwright/cli playwright-cli -s=c02-tea-ui run-code --filename=t
 
 ## 限制
 
-这次未跑完整游戏主场景里的快捷栏点机器、移动中操作、空间切换或真实 WebSocket 新配方链路；生产交互代码未改。390/320 是浏览器触摸模拟，不是实体手机。未进行自然等待、生产并发、学生留存或线上发布验收。仅关闭 C02 腌茶叶子链，不关闭跨空间花盆/宿舍、其他尚未确认的原作机制或整套农耕目标。
+首批仅覆盖数据库与组件；下节续批已补真实桌面主场景和 WebSocket 新配方链路。390/320 仍是组件的浏览器触摸模拟，不是实体手机或手机完整场景。未进行自然等待、生产并发、学生留存或线上发布验收。仅关闭 C02 腌茶叶子链，不关闭跨空间花盆/宿舍、其他尚未确认的原作机制或整套农耕目标。
+
+## 续批：实际游戏与 WebSocket
+
+先在干净工作分支 merge 根任务 `8aadbf1`，得到 `44da950`，没有 reset；本节验证该组合基线。生产代码未增加测试入口、面板或交互分支。
+
+新增受版本管理脚本：
+
+- `apps/server/scripts/check-farming-tea-processing-ws.ts`：启动独立随机端口生产服、临时 SQLite、新主人/朋友账号；4 组真实 WS 验收通过。
+- `tools/qa/check-tea-processing-live.js`：运行真正游戏，10 项断言通过；只有公共门口定位和显示日光使用现有 test hook，进入农田、选快捷格、投料、领成品、背包食用都实际点 DOM/Canvas。
+
+实际桌面链：原叶 2 → 1；机器保存 `preserve_tea_leaf`、`source=bag`、300000ms、成品 2；没有打开机器管理浮层。领取后收到服务器 harvest effect，成品库存 0 → 2；打开背包选择腌茶叶并点「吃掉（饱腹 +22）」后 2 → 1，客户端饱腹显示 20 → 42，数据库为 41.9538667（在线自然衰减）。场景上完成物品图标和领取提示已查看截图，最终页面无 console error/pageerror。
+
+WS 的另外两账号完成：主人投料、早领拒绝、关系访客不可见私有 job/不能领、同 rid 不重复扣付；完成领 2；放 1 份进仅关系分享篮，朋友领取后发实际 `use` 消耗，重复领取拒绝。该次没有新增生产代码 bug。
+
+前置夹具清空新账号农田杂物/地块，提供 2 份普通原叶、1 个罐、背包排序和初始饱腹。罐通过真实 `facility-place` 放下；没有直接发任何腌茶叶。只有确认已有批次的输入、输出、数量后才调整该批 startedAt/readyAt；不宣称自然等待。浏览器请求一次只读 `farm state` 更新倒计时。WS 与浏览器的账号相互隔离；没有操作根任务 `5208/8807` 或 g05-live 数据。
+
+复现：
+
+```powershell
+node --import tsx apps/server/scripts/check-farming-tea-processing-ws.ts
+node --import tsx apps/server/scripts/check-farming-tea-processing-ws.ts --preview
+```
+
+第二条会保持独立测试服、Vite 和仅 localhost 的夹具服务，打印无凭证的 `clientUrl`、`fixtureUrl`。浏览器打开该 `clientUrl`，保留查询参数，再执行：
+
+```powershell
+npx --package @playwright/cli playwright-cli -s=c02-tea-live open "<输出的 clientUrl>" --headed
+npx --package @playwright/cli playwright-cli -s=c02-tea-live run-code --filename=tools/qa/check-tea-processing-live.js
+```
+
+脚本从隔离夹具内部取得新账号会话，不输出 token。结束向打印的 `fixtureUrl/stop` 发 POST，或在启动终端 Ctrl+C，退出子进程并清理本次临时库。不要把该测试服务部署或代理到公网。
+
+新增证据仍在同一 ignored 输出目录：`tea-processing-ws-report.json`（4 组）、`tea-processing-live-report.json`/`live-result.txt`（10 项）、`live-working.png`、`live-ready.png`、`live-eaten.png`。测试预览信息在 `tea-preview.json`，是一次运行的地址信息，不是长期有效服务器。
+
+本续批没有检查移动中点罐、离开空间的浮层生命周期、完整手机场景、旁观者拾取动画或生产并发；相关旧系统不因本次茶配方关闭未验项。

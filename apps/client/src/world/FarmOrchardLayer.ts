@@ -5,6 +5,7 @@ import { farmFruitTreeArt,farmFruitTreeHeight,farmFruitAnchors } from '../art/fa
 import { farmItemCanvas } from '../art/farmItemAtlas';
 import { PX_PER_M as S } from '../art/ground';
 import { staticTexture,removeStaticTexture } from '../rendering/texture';
+import {farmObjectBounds} from './farmObjectBounds';
 
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 type Cell={c:number;r:number};
@@ -53,6 +54,7 @@ export class FarmOrchardLayer {
   }
   setInspection(cell:Cell|null){this.inspection=cell?{...cell}:null;}
   at(c:number,r:number){return this.view?.trees?.find(t=>t.c===c&&t.r===r);}
+  bounds(c:number,r:number){const tree=this.at(c,r),o=tree?this.objects.get(tree.id):null;if(!o)return null;const b=farmObjectBounds(o.image,...o.fruit);if(b)b.top=Math.max(b.top,o.image.y-farmFruitTreeHeight(Math.max(0,o.stage)));return b;}
   nearest(x:number,y:number,radius=3){return this.view?.trees?.filter(t=>{const p=farmCellCenter(t.c,t.r);return Math.hypot(p.x-x,p.y-y)<radius;}).sort((a,b)=>{const p=farmCellCenter(a.c,a.r),q=farmCellCenter(b.c,b.r);return Math.hypot(p.x-x,p.y-y)-Math.hypot(q.x-x,q.y-y);})[0];}
   /** Target stays within the root cell, so the crown never steals taps on neighbouring soil. */
   pick(X:number,Y:number):FarmFruitTree|null{
