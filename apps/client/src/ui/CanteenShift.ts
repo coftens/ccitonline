@@ -4,7 +4,8 @@ import { canteenSideArt, canteenTicketArt } from '../art/canteenShift';
 import { itemImg } from '../art/items';
 import type { CanteenPick } from '../world/CanteenShiftLayer';
 import { note } from './Card';
-import { flash, h, keepKeys } from './Sheet';
+import { ScenePopover } from './ScenePopover';
+import { flash, h } from './Sheet';
 import './CanteenShift.css';
 
 export interface CanteenShiftHooks {
@@ -19,14 +20,14 @@ export interface CanteenShiftHooks {
   chop(dx: number, dy: number): void;
 }
 type PopupKind = 'board' | 'plate' | 'status';
-type Popup = { root: HTMLElement; kind: PopupKind; acct: number; line: number; x: number; y: number; ax: number; ay: number; key: string };
+type Popup = { root: HTMLElement; kind: PopupKind; key: string };
 type Pending = { rid: string; op: string; until: number };
-const MINIMAP_W = 216;
 /** Tighter than the server's reach, so latency can't turn a prompt into a refusal. */
-const REACH = RULES.reach - .2, BOARD_REACH = 1.6, MOVE_CLOSE = .12, REQUEST_TIMEOUT = 4000, DISMISS_TAP_MS = 700;
+const REACH = RULES.reach - .2, BOARD_REACH = 1.6, REQUEST_TIMEOUT = 4000;
 
 /** Board and side choice are small popovers; everything else happens by walking to the prop and pressing E. */
 export class CanteenShiftUI {
+  private readonly popover: ScenePopover;
   private popup: Popup | null = null;
   private pending: Pending | null = null;
   private chopping: { until: number; id: string; round: number; next: number } | null = null;
@@ -35,16 +36,12 @@ export class CanteenShiftUI {
   private available = false;
   private line = 0;
   private acct: number | null = null;
-  private openedAt = 0;
-  private dismissedAt = -Infinity;
   private clockOffset = 0;
   private lastAt = 0;
   private destroyed = false;
 
   constructor(private readonly hooks: CanteenShiftHooks) {
-    document.addEventListener('pointerdown', this.outside);
-    document.addEventListener('keydown', this.escape, true);
-    window.addEventListener('blur', this.blur);
+    this.popover = new ScenePopover(hooks, () => { this.popup = null; });
   }
 
   private get state(): CanteenShiftState | null { return this.hooks.self()?.canteenShift ?? null; }
@@ -58,14 +55,6 @@ export class CanteenShiftUI {
   private get busy() { return !!this.pending && performance.now() < this.pending.until; }
   get active() { return !!this.popup; }
 
-  private readonly outside = (event: PointerEvent) => {
-    if (!this.popup || this.popup.root.contains(event.target as Node) || event.timeStamp <= this.openedAt + 1) return;
-    if (event.target instanceof HTMLCanvasElement) this.dismissedAt = performance.now();
-    this.close();
-  };
-  private readonly escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && this.popup) { event.preventDefault(); this.close(); } };
-  private readonly blur = () => this.close();
-
   private dist(kind: CanteenStationKind, index = 0) {
     if (!this.place) return Infinity;
     const s = canteenStation(this.place, kind, index), p = this.hooks.pos();
@@ -73,11 +62,7 @@ export class CanteenShiftUI {
   }
 
   /** The tap that dismissed a popover is spent: it must not also open a room card or walk the player off. */
-  takeDismissTap() {
-    const spent = performance.now() - this.dismissedAt < DISMISS_TAP_MS;
-    this.dismissedAt = -Infinity;
-    return spent;
-  }
+  takeDismissTap() { return this.popover.takeDismissTap(); }
 
   /** What E would act on here: the station this shift needs first, then the board. */
   target(): CanteenPick | null {
@@ -182,14 +167,12 @@ export class CanteenShiftUI {
     this.tickChop(active);
     const popup = this.popup;
     if (!popup) return;
-    const pos = this.hooks.pos();
-    if (!active) { this.close(); return; }
-    if (popup.acct !== acct || popup.line !== line || Math.hypot(pos.x - popup.x, pos.y - popup.y) > MOVE_CLOSE) { this.close(); return; }
+    if (!active || !this.popover.holds(acct, line)) { this.close(); return; }
     if (popup.kind !== 'status' && !place) { this.close(); return; }
     if (popup.kind === 'plate' && this.shift?.step !== 'plate') { this.close(); return; }
     if (popup.kind === 'status' && !this.shift) { this.close(); return; }
     this.refresh();
-    this.position();
+    this.popover.position();
   }
 
   private tickChop(active: boolean) {
@@ -218,18 +201,13 @@ export class CanteenShiftUI {
   private open(kind: PopupKind, at: { ax: number; ay: number }) {
     const self = this.hooks.self();
     if (!self) return;
-    this.close();
-    const root = h('section.canteen-shift-popup', { 'aria-label': kind === 'plate' ? '配主食' : '缺货看板' });
-    for (const event of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel']) root.addEventListener(event, e => e.stopPropagation());
-    keepKeys(root);
-    document.body.append(root);
-    this.popup = { root, kind, acct: self.acct, line: this.line, ...this.hooks.pos(), ax: at.ax, ay: at.ay, key: '' };
-    this.openedAt = performance.now();
+    const root = this.popover.show('section.canteen-shift-popup', kind === 'plate' ? '配主食' : '缺货看板', self.acct, this.line, at);
+    this.popup = { root, kind, key: '' };
     this.refresh();
-    this.position();
+    this.popover.position();
   }
 
-  close() { this.popup?.root.remove(); this.popup = null; }
+  close() { this.popover.close(); }
 
   /** Rebuilds only when something the popover shows has changed. */
   private refresh() {
@@ -241,7 +219,7 @@ export class CanteenShiftUI {
     popup.key = key;
     if (popup.kind === 'plate') this.renderPlate(popup.root, state);
     else this.renderBoard(popup.root, state, popup.kind === 'status');
-    this.position();
+    this.popover.position();
   }
 
   private heading(title: string, sub: string, site = '') {
@@ -335,22 +313,6 @@ export class CanteenShiftUI {
     root.replaceChildren(this.heading('配主食', `第 ${shift.round}/${RULES.rounds} 轮`), h('p.canteen-status', null, `餐票：${canteenSideName(ticket.side)} · 送${canteenWindowName(ticket.window)}`), row);
   }
 
-  private position() {
-    const popup = this.popup;
-    if (!popup) return;
-    const prop = this.hooks.screen(popup.ax, popup.ay), next = this.hooks.screen(popup.ax + 1, popup.ay), me = this.hooks.screen(popup.x, popup.y);
-    if (!prop || !next || !me) return;
-    const w = popup.root.offsetWidth, wide = innerWidth >= 760, clear = (next.x - prop.x) * 1.2 + 14;
-    // Beside both the prop and the player on a wide screen; a phone only has the band under the player's feet.
-    const right = Math.max(prop.x, me.x) + clear, x = wide ? (right + w <= innerWidth - 12 ? right : Math.min(prop.x, me.x) - clear - w) : (innerWidth - w) / 2;
-    const left = Math.max(12, Math.min(x, innerWidth - w - 12));
-    const top = !wide ? 72 : left + w > innerWidth - MINIMAP_W ? 262 : 190, bottom = innerHeight - 64;
-    popup.root.style.maxHeight = `${Math.max(200, bottom - top)}px`;
-    const height = popup.root.offsetHeight, y = wide ? me.y - height / 2 : Math.max(me.y, prop.y) + 8;
-    popup.root.style.left = `${Math.round(left)}px`;
-    popup.root.style.top = `${Math.round(Math.max(top, Math.min(y, bottom - height)))}px`;
-  }
-
   inspect() {
     const pos = this.hooks.pos(), me = this.hooks.screen(pos.x, pos.y), head = this.hooks.screen(pos.x, pos.y - 28 / 16);
     return { popup: this.popup?.kind ?? null, chopping: !!this.chopping, pending: this.busy, place: this.place, ticket: this.ticketLine, me, head };
@@ -358,9 +320,6 @@ export class CanteenShiftUI {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.close();
-    document.removeEventListener('pointerdown', this.outside);
-    document.removeEventListener('keydown', this.escape, true);
-    window.removeEventListener('blur', this.blur);
+    this.popover.destroy();
   }
 }
