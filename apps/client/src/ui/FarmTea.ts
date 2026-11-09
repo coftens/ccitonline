@@ -1,6 +1,7 @@
 import { FARM_TEA_RULES,type FarmTeaView,type FarmMsg } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { btn,h } from './Sheet';
+import {farmActionSnapshot} from './FarmMaterialTrade';
 
 interface TeaHooks {
   tea():FarmTeaView|undefined;
@@ -8,6 +9,7 @@ interface TeaHooks {
   indoors():boolean;
   pending():boolean;
   mounted():boolean;
+  online?():boolean;
   now():number;
   move():void;
   send(message:FarmMsg):void;
@@ -27,9 +29,10 @@ export function farmTeaPopup(initial:FarmTeaView,hooks:TeaHooks):{root:HTMLEleme
   const root=h('section.farm-device-popup.farm-planter-popup',{'aria-label':'茶丛'},
     h('div.farm-device-heading',null,itemImg('farm_tea_sapling',true,2),h('b',null,'茶丛')),status,detail,warning);
   const actions=h('div.farm-planter-actions');let confirmation:string|null=null;
-  const fingerprint=(t:FarmTeaView)=>`${t.id}:${t.c}:${t.r}:${t.leafCount}:${t.stage}:${t.status}`;
-  const locked=()=>!hooks.mine()||hooks.pending()||hooks.mounted();
-  const move=btn('移动茶丛',()=>{if(hooks.tea()&&!locked())hooks.move();});
+  const fingerprint=(t:FarmTeaView)=>`${t.id}:${t.c}:${t.r}:${t.revision}:${t.leafCount}:${t.stage}:${t.status}`;
+  const locked=()=>!hooks.mine()||hooks.pending()||hooks.mounted()||hooks.online?.()===false;
+  const moveKey=()=>{const t=hooks.tea();return !t||locked()?null:JSON.stringify([t.id,t.c,t.r,t.revision,t.potId]);};
+  const move=btn('移动茶丛',()=>{const expected=takeMove();if(expected&&expected===moveKey())hooks.move();});const takeMove=farmActionSnapshot(move,moveKey);
   const remove=btn('移除整株',()=>{const tea=hooks.tea();if(tea&&!locked()&&!tea.leafCount){confirmation=fingerprint(tea);refresh();}});
   const confirm=btn('确认移除',()=>{
     const tea=hooks.tea();
@@ -44,7 +47,7 @@ export function farmTeaPopup(initial:FarmTeaView,hooks:TeaHooks):{root:HTMLEleme
     const mine=hooks.mine(),ready=tea.leafCount>0,confirming=confirmation!==null;
     status.textContent=farmTeaStatus(tea,hooks.now());
     detail.textContent=`无需浇水、肥料。${farmTeaSeason(hooks.indoors())}`;
-    warning.textContent=!mine?'这是主人的茶丛，可查看生长。':ready?'直接点茶丛采叶；采完才能移除。':confirming?'确定移除整株？不返还茶苗或木材。':'移动会保留成长和茶叶；移除整株不返苗。';
+    warning.textContent=!mine?'这是主人的茶丛，可查看生长。':ready?'可带叶搬到自己的农田或温室；直接点茶丛采叶，采完才能移除。':confirming?'确定移除整株？不返还茶苗或木材。':'可搬到自己的农田或温室，保留成长和茶叶；移除整株不返苗。';
     warning.classList.toggle('confirming',confirming);actions.hidden=!mine;
     move.hidden=remove.hidden=confirming;confirm.hidden=cancel.hidden=!confirming;
     move.disabled=locked();remove.disabled=confirm.disabled=locked()||ready;cancel.disabled=hooks.pending();

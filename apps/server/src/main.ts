@@ -520,7 +520,7 @@ function sendFarm(p:Player,effect?:FarmEffect) {
 function leaveFarm(p:Player) {
   if(!p.farmOwner)return;
   stopFarmVehicle(p);
-  if(p.account){farming.cancelTreeMove(p.account.id,String(p.id));farming.handle(p.account.id,{t:'farm',op:'cancel'},posOf(p),p.farmOwner,p.farmSpace);farmReturns.delete(p.account.id);if(farmControllers.get(p.account.id)===p.id)farmControllers.delete(p.account.id);}
+  if(p.account){farming.cancelTreeMove(p.account.id,String(p.id));farming.cancelPlanterMove(p.account.id,String(p.id));farming.handle(p.account.id,{t:'farm',op:'cancel'},posOf(p),p.farmOwner,p.farmSpace);farmReturns.delete(p.account.id);if(farmControllers.get(p.account.id)===p.id)farmControllers.delete(p.account.id);}
   leaveLine(p);p.farmOwner=null;p.farmSpace='field';p.level=null;p.levelKey='';p.x=FARM_AREA.gate.x;p.y=FARM_AREA.gate.y+1;p.movedAt=Date.now();
   joinLine(p,pickLine());sendFarm(p);send(p,welcome(p));send(p,{t:'warp',b:null,f:0,x:p.x,y:p.y});
 }
@@ -532,7 +532,7 @@ function enterFarm(p:Player,owner:number,restore?:{x:number;y:number},space:Farm
   const controller=farmControllers.get(p.account.id);if(controller&&controller!==p.id&&players.has(controller))return toast(p,'另一窗口正在使用菜园，请先在那边离开');
   stopFarmVehicle(p);
   const allowedSpace:FarmSpace=space==='greenhouse'&&farming.personal(owner).greenhouseOwned?'greenhouse':'field';
-  farming.cancelTreeMove(p.account.id,String(p.id));cancelFishing(p);dropBike(p);leaveLine(p);p.farmOwner=owner;p.farmSpace=allowedSpace;p.level=null;p.levelKey=`farm_${allowedSpace}`;p.sitAt=0;p.state=0;
+  farming.cancelTreeMove(p.account.id,String(p.id));farming.cancelPlanterMove(p.account.id,String(p.id));cancelFishing(p);dropBike(p);leaveLine(p);p.farmOwner=owner;p.farmSpace=allowedSpace;p.level=null;p.levelKey=`farm_${allowedSpace}`;p.sitAt=0;p.state=0;
   const at=farming.arrival(owner,restore,allowedSpace);
   p.x=at.x;p.y=at.y;p.movedAt=Date.now();farmControllers.set(p.account.id,p.id);farmReturns.delete(p.account.id);
   joinLine(p,FARM_PRIVATE_LINE+owner);sendFarm(p);send(p,welcome(p));send(p,{t:'warp',b:null,f:0,x:p.x,y:p.y});
@@ -1292,7 +1292,7 @@ wss.on('connection', (ws, req) => {
     stopFarmVehicle(p);
     if(p.farmOwner&&p.account){
       farmReturns.set(p.account.id,{owner:p.farmOwner,x:p.x,y:p.y,until:Date.now()+5*60_000,space:p.farmSpace});
-      farming.cancelTreeMove(p.account.id,String(p.id));
+      farming.cancelTreeMove(p.account.id,String(p.id));farming.cancelPlanterMove(p.account.id,String(p.id));
       farming.handle(p.account.id,{t:'farm',op:'cancel'},posOf(p),p.farmOwner,p.farmSpace);
       if(farmControllers.get(p.account.id)===p.id)farmControllers.delete(p.account.id);
     }

@@ -27,6 +27,7 @@ import {farmDecorationRecipe,farmDecorationPopup} from './FarmDecorations';
 import {FARM_SPECIAL_WOOD_SEEDS,FARM_SPECIAL_WOOD_RECIPES,farmWoodSeedReady,farmWoodSharedCycle,farmWoodMossProgress,type FarmSpecialWoodKind} from '@cziu/shared';
 import {farmSpecialWoodSeedDetail,farmSpecialWoodRecipeDetail,farmNaturalSeedingPanel} from './FarmSpecialWoodland';
 import {FarmTreeMoveController} from './FarmTreeMove';
+import {FarmPlanterMoveController} from './FarmPlanterMove';
 import {farmPopupPlacement,type FarmPopupAnchor} from './FarmPopupPlacement';
 import { Card, note } from './Card';
 import { btn, h } from './Sheet';
@@ -80,8 +81,7 @@ export interface FarmingHooks {
 }
 
 type Placement = FarmDeviceKind | 'remove' | null;
-type PlanterMove = {kind:'tea'|'pot';id:string;c:number;r:number};
-type Hold = { c:number; r:number; dir:number; tool:FarmTool | null; crop:string; seedSource:FarmSeedGroupId|null;seedItem:string|null;seedOwner:{acct:number;owner:number;space:string}|null;at:number; placement:Placement;scarecrowVariant:FarmScarecrowVariant|null;deviceTarget:{acct:number;owner:number;space:string;item:string|null;expectedId:string|null}|null;fertilizer:FarmFertilizerKind|null;fertilizerTarget:{acct:number;owner:number;space:string;cycle:string|null}|null;facility:FarmFacilityKind|null;facilityTarget:{acct:number;owner:number;space:string;item:string}|null;attachment:FarmSprinklerAttachment|null;tree:FarmFruitKind|null;woodSeed:FarmWoodKind|null;woodOwner:{acct:number;owner:number;space:string}|null;tea:boolean;pot:boolean;move:PlanterMove|null;potTarget:{id:string;plantId:string|null}|null };
+type Hold = { c:number; r:number; dir:number; tool:FarmTool | null; crop:string; seedSource:FarmSeedGroupId|null;seedItem:string|null;seedOwner:{acct:number;owner:number;space:string}|null;at:number; placement:Placement;scarecrowVariant:FarmScarecrowVariant|null;deviceTarget:{acct:number;owner:number;space:string;item:string|null;expectedId:string|null}|null;fertilizer:FarmFertilizerKind|null;fertilizerTarget:{acct:number;owner:number;space:string;cycle:string|null}|null;facility:FarmFacilityKind|null;facilityTarget:{acct:number;owner:number;space:string;item:string}|null;attachment:FarmSprinklerAttachment|null;tree:FarmFruitKind|null;woodSeed:FarmWoodKind|null;woodOwner:{acct:number;owner:number;space:string}|null;tea:boolean;pot:boolean;potTarget:{id:string;plantId:string|null}|null };
 type CatalogueEntry = { id:string; title:string; subtitle:string; icon:()=>HTMLElement };
 type Detail = { root:HTMLElement; refresh:()=>void };
 const initialPersonal = ():FarmPersonal => ({claimed:false,hoe:0,water:0,waterLeft:0,harvests:0,tractorOwned:false});
@@ -126,13 +126,13 @@ export class FarmingUI {
   private readonly stats:FarmStatsUI;
   private readonly scarecrows:FarmScarecrowsUI;
   private readonly treeMove:FarmTreeMoveController;
+  private readonly planterMove:FarmPlanterMoveController;
   private itemNameTimer=0;
   private readonly slots:{button:HTMLButtonElement;count:HTMLElement;number:HTMLElement;image:HTMLElement;item:string|null;imageKey?:string}[]=[];
   private hotbarItems:(string|null)[]=[];
   private _selectedItem:string|null=null;
   private fertilizer:FarmFertilizerKind|null=null;
   private facility:FarmFacilityKind|null=null;
-  private planterMove:(PlanterMove&{acct:number;owner:number;space:string})|null=null;
   private hold:Hold|null=null;
   private decorationHold:{c:number;r:number;dir:number;key:string;acct:number;owner:number;space:string;item:string|null}|null=null;
   private gateAxisOverride:FarmGateAxis|null=null;
@@ -181,6 +181,7 @@ export class FarmingUI {
     this.chargeText=h('span.farm-charge',{hidden:true,'aria-live':'polite'});
     this.itemName=h('span.farm-item-name',{'aria-live':'polite',hidden:true});
     this.treeMove=new FarmTreeMoveController({view:()=>this.view,account:()=>this.hooks.self()?.acct??null,now:()=>Date.now()+this.serverOffset,intent:()=>this.personal.treeMove??null,mounted:()=>!!this.vehicle?.mounted,blocked:()=>this.hooks.card.open||this.pending,selected:()=>this._selectedItem,send:m=>{if(m.op==='tree-move-commit')this.pendingUntil=performance.now()+1100;this.hooks.send(m);},name:text=>this.showTransientName(text)});
+    this.planterMove=new FarmPlanterMoveController({view:()=>this.view,account:()=>this.hooks.self()?.acct??null,now:()=>this.serverNow,intent:()=>this.personal.planterMove??null,mounted:()=>!!this.vehicle?.mounted,blocked:()=>this.hooks.card.open||this.pending,online:()=>this.hooks.statsOnline?.()??true,selected:()=>this._selectedItem,send:m=>{if(m.op==='planter-move-commit')this.pendingUntil=performance.now()+1100;this.hooks.send(m);},name:text=>this.showTransientName(text)});
     const inventory=this.cornerButton('bag','背包',()=>this.openInventory());
     const map=this.cornerButton('map','地图',()=>this.openExisting('map-btn'));
     this.menuButton=this.cornerButton('menu','菜单',()=>{
@@ -240,11 +241,13 @@ export class FarmingUI {
   }
   private seedTradeHooks(){return {self:()=>this.hooks.self(),level:()=>this.personal.level??0,trial:()=>this.personal.qiTrial,pending:()=>this.pending,send:(m:FarmMsg)=>this.send(m)};}
   get hotbarCount():number{return Math.min(8,Math.max(1,Math.floor((innerWidth-16)/46)));}
-  get charging(){return this.hold!==null||this.decorationHold!==null||this.treeMove.charging;}
+  get charging(){return this.hold!==null||this.decorationHold!==null||this.treeMove.charging||this.planterMove.charging;}
   get previewTreeMove(){return this.treeMove.preview;}
   get serverNow(){return Date.now()+this.serverOffset;}
   treeMoveKey(){const move=this.previewTreeMove;return move?`${move.id}:${move.sourceId}:${move.revision}`:null;}
   placeTreeMove(c:number,r:number,key:string){return key===this.treeMoveKey()&&this.treeMove.begin(c,r)&&this.treeMove.release();}
+  planterMoveKey(){const move=this.previewMove;return move?`${move.id}:${move.sourceId}:${move.revision}:${move.plantId}:${move.cycle}:${move.teaId}:${move.teaRevision}`:null;}
+  placePlanterMove(c:number,r:number,key:string){return key===this.planterMoveKey()&&this.planterMove.begin(c,r)&&this.planterMove.release();}
   private specialWoodHooks(){return {self:()=>this.hooks.self(),level:()=>this.personal.level??0,state:()=>this.personal.specialWoodland,pending:()=>this.pending,mine:()=>!!this.view?.mine,online:()=>this.hooks.statsOnline?.()??true,now:()=>Date.now()+this.serverOffset,send:(m:FarmMsg)=>this.send(m)};}
   get previewDecoration():FarmDecorationKind|null{return this._selectedItem?farmDecorationFromItem(this._selectedItem):null;}
   get previewFloor():FarmFloorKind|null{return this._selectedItem?farmFloorFromItem(this._selectedItem):null;}
@@ -263,7 +266,7 @@ export class FarmingUI {
   get previewTapper():FarmTapperKind|null{return TAPPER_KINDS.find(kind=>FARM_TAPPERS[kind].item===this._selectedItem)??null;}
   get previewTea():boolean{return this._selectedItem==='farm_tea_sapling';}
   get previewPot():boolean{return this._selectedItem==='farm_garden_pot';}
-  get previewMove():PlanterMove|null{return this.planterMove?{kind:this.planterMove.kind,id:this.planterMove.id,c:this.planterMove.c,r:this.planterMove.r}:null;}
+  get previewMove(){return this.planterMove.preview;}
   get inspectedDevice():{c:number;r:number}|null{return this.devicePopup?.kind==='device'?{c:this.devicePopup.c,r:this.devicePopup.r}:null;}
   get inspectedBee():{c:number;r:number}|null{return this.devicePopup?.kind==='bee'?{c:this.devicePopup.c,r:this.devicePopup.r}:null;}
   get inspectedTree():{c:number;r:number}|null{return this.devicePopup?.kind==='tree'?{c:this.devicePopup.c,r:this.devicePopup.r}:null;}
@@ -276,7 +279,7 @@ export class FarmingUI {
   get inspectedWoodTree():{id:string;c:number;r:number}|null{return this.devicePopup?.kind==='wood'?{id:this.devicePopup.id,c:this.devicePopup.c,r:this.devicePopup.r}:null;}
   get inspectedDecoration():string|null{return this.devicePopup?.kind==='decoration'?this.devicePopup.id:null;}
   get scytheGrade(){return farmScytheGrade(this.personal.scythe);}
-  get chargeTarget(){const hold=this.hold??this.decorationHold??this.treeMove.target;return hold?{c:hold.c,r:hold.r,dir:hold.dir}:null;}
+  get chargeTarget(){const hold=this.hold??this.decorationHold??this.treeMove.target??this.planterMove.target;return hold?{c:hold.c,r:hold.r,dir:hold.dir}:null;}
   get chargeGrade(){
     const a=this.hold;if(!a||a.placement||a.tool!=='hoe'&&a.tool!=='water')return 0;
     return Math.min(4,this.personal[a.tool],Math.floor(Math.max(0,performance.now()-a.at)/FARM_CHARGE_MS));
@@ -321,7 +324,7 @@ export class FarmingUI {
     if(this.disposed)return;
     this.serverOffset=m.at-Date.now();
     const oldOwner=this.view?.owner,oldSpace=this.view?.space??'field',wasMounted=!!this.vehicle?.mounted;
-    const oldMove=this.personal.treeMove?.id;
+    const oldMove=this.personal.treeMove?.id,oldPlanterMove=this.personal.planterMove?.id;
     this.view=m.farm;this.personal={...m.personal};this.calendar=m.calendar??m.farm?.calendar??this.calendar;
     this.account=this.hooks.self()?.acct??null;this.pendingUntil=0;
     if(m.orders)this.orders=m.orders;
@@ -338,8 +341,8 @@ export class FarmingUI {
     }
     if(this.vehicle?.mounted&&!wasMounted){this.placement=null;this.tool=this.vehicle.tool;this.crop=this.vehicle.crop;this._selectedItem=this.vehicle.tool==='seed'?this.vehicle.seedItem??(this.vehicle.seedSource?FARM_SEED_GROUP_BY_ID[this.vehicle.seedSource]?.item:FARM_CROP_BY_ID[this.vehicle.crop]?.seed)??null:`farm_tool_${this.vehicle.tool}`;}
     if(m.farm&&!m.farm.mine&&this._selectedItem&&this.ownerOnly(this._selectedItem)){this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool='harvest';this._selectedItem='farm_tool_harvest';}
-    if(this.personal.treeMove&&oldMove!==this.personal.treeMove.id){this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.planterMove=null;this.closeDevice();}
-    this.treeMove.refresh();this.refreshPlanterMove();
+    if(this.personal.treeMove&&oldMove!==this.personal.treeMove.id||this.personal.planterMove&&oldPlanterMove!==this.personal.planterMove.id){this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.closeDevice();}
+    this.treeMove.refresh();this.planterMove.refresh();
     this.refreshHUD();this.refreshPanel();this.refreshDevice();
   }
 
@@ -414,21 +417,19 @@ export class FarmingUI {
 
   begin(c:number,r:number,dir:number):boolean{
     if(this.previewTreeMove)return this.treeMove.begin(c,r);
+    if(this.previewMove)return this.planterMove.begin(c,r);
     if(this.canUseDecoration(c,r)&&!this.disposed&&this.active&&this.authenticated&&!this.charging&&!this.vehicle?.mounted&&!this.hooks.card.open){const key=this.decorationTargetKey(c,r,dir);if(!key)return false;this.decorationHold={c,r,dir,key,acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field',item:this._selectedItem};return true;}
-    const attachment=this.previewAttachment,tree=this.previewTree,woodSeed=this.previewWoodSeed,tea=this.previewTea,pot=this.previewPot,move=this.previewMove;
+    const attachment=this.previewAttachment,tree=this.previewTree,woodSeed=this.previewWoodSeed,tea=this.previewTea,pot=this.previewPot;
     const seedItem=this.tool==='seed'?this.previewSeedItem:null,seedSource=this.previewSeedSource;
-    const potTarget=!move?this.view?.pots?.find(p=>p.c===c&&p.r===r):undefined;
-    if(this.disposed||!this.active||!this.authenticated||this.vehicle?.mounted||this.hold||(!this.tool&&!this.placement&&!this.fertilizer&&!this.facility&&!attachment&&!tree&&!woodSeed&&!tea&&!pot&&!move))return false;
-    const validCell=woodSeed?farmWoodCellValid(c,r):move?move.kind==='pot'?farmPotCellValid(c,r):farmTeaCellValid(c,r):pot||potTarget?farmPotCellValid(c,r):tea?farmTeaCellValid(c,r):tree?farmTreeCellValid(c,r):this.placement||this.facility||attachment?farmDeviceCellValid(c,r):farmCellValid(c,r);
+    const potTarget=this.view?.pots?.find(p=>p.c===c&&p.r===r);
+    if(this.disposed||!this.active||!this.authenticated||this.vehicle?.mounted||this.hold||(!this.tool&&!this.placement&&!this.fertilizer&&!this.facility&&!attachment&&!tree&&!woodSeed&&!tea&&!pot))return false;
+    const validCell=woodSeed?farmWoodCellValid(c,r):pot||potTarget?farmPotCellValid(c,r):tea?farmTeaCellValid(c,r):tree?farmTreeCellValid(c,r):this.placement||this.facility||attachment?farmDeviceCellValid(c,r):farmCellValid(c,r);
     if(this.hooks.card.open||!validCell||!Number.isInteger(dir)||dir<0||dir>3)return false;
     if(performance.now()-this.lastAction<(this.tool==='scythe'?520:260))return false;
     if(this.tool==='seed'){const problem=this.seedLocationProblem(c,r,!!potTarget,seedSource);if(problem){note(problem);return false;}}
     if(woodSeed){
       if(!this.view!.mine||this.count(FARM_WOOD_TREES[woodSeed].seed)<1||this.pending)return false;
       const problem=farmWoodPlacementProblem(this.view!,c,r);if(problem){note(problem);return false;}
-    }else if(move){
-      if(!this.view!.mine||this.pending)return false;
-      if(move.c===c&&move.r===r){this.showTransientName('点另一处空地移动');return false;}
     }else if(potTarget){
       if(!['water','harvest','scythe','seed'].includes(this.tool??'')&&!tea&&!this.fertilizer)return this.usePot(c,r);
       if((tea||this.tool==='seed'||this.fertilizer)&&!this.view!.mine)return false;
@@ -477,18 +478,19 @@ export class FarmingUI {
     const plot=this.view?.plots.find(p=>p.c===c&&p.r===r);
     const fertilizerTarget=this.fertilizer?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field',cycle:plot?.crop?plot.cycle:null}:null;
     const deviceTarget=this.placement?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field',item:this._selectedItem,expectedId:this.placement==='remove'?this.view!.devices!.find(d=>d.c===c&&d.r===r)!.id:null}:null;
-    this.hold={c,r,dir,tool:move?null:this.tool,crop:this.crop,seedSource,seedItem,seedOwner:seedItem?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field'}:null,at:performance.now(),placement:this.placement,scarecrowVariant:this.previewScarecrowVariant,deviceTarget,fertilizer:this.fertilizer,fertilizerTarget,facility:this.facility,facilityTarget:this.facility?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field',item:FARM_FACILITIES[this.facility].item}:null,attachment,tree,woodSeed,woodOwner:woodSeed?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field'}:null,tea,pot,move,potTarget:potTarget?{id:potTarget.id,plantId:potTarget.plantId}:null};this.saidGrade=-1;
+    this.hold={c,r,dir,tool:this.tool,crop:this.crop,seedSource,seedItem,seedOwner:seedItem?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field'}:null,at:performance.now(),placement:this.placement,scarecrowVariant:this.previewScarecrowVariant,deviceTarget,fertilizer:this.fertilizer,fertilizerTarget,facility:this.facility,facilityTarget:this.facility?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field',item:FARM_FACILITIES[this.facility].item}:null,attachment,tree,woodSeed,woodOwner:woodSeed?{acct:this.hooks.self()!.acct,owner:this.view!.owner,space:this.view!.space??'field'}:null,tea,pot,potTarget:potTarget?{id:potTarget.id,plantId:potTarget.plantId}:null};this.saidGrade=-1;
     this.showItemName(null);
-    if(!move&&!this.placement&&(this.tool==='hoe'||this.tool==='water'))this.hooks.send({t:'farm',op:'start',tool:this.tool,c,r,dir});
+    if(!this.placement&&(this.tool==='hoe'||this.tool==='water'))this.hooks.send({t:'farm',op:'start',tool:this.tool,c,r,dir});
     this.refreshHUD();return true;
   }
 
   release():boolean{
     if(this.treeMove.charging)return this.treeMove.release();
+    if(this.planterMove.charging)return this.planterMove.release();
     const decor=this.decorationHold;if(decor){this.decorationHold=null;if(!this.active||this.hooks.card.open||this.vehicle?.mounted||decor.acct!==this.hooks.self()?.acct||decor.owner!==this.view?.owner||decor.space!==(this.view?.space??'field')||decor.item!==this._selectedItem||decor.key!==this.decorationTargetKey(decor.c,decor.r,decor.dir))return false;return this.useDecoration(decor.c,decor.r,decor.dir,decor.key);}
     const a=this.hold;if(!a)return false;this.hold=null;this.chargeText.hidden=true;
     if(!this.active||!this.authenticated||this.hooks.card.open||this.vehicle?.mounted){this.hooks.send({t:'farm',op:'cancel'});return false;}
-    if(a.tool==='seed'&&!a.move){
+    if(a.tool==='seed'){
       if(!this.view?.mine||!a.seedOwner||a.seedOwner.acct!==this.hooks.self()?.acct||a.seedOwner.owner!==this.view.owner||a.seedOwner.space!==(this.view.space??'field')||a.seedItem!==this.previewSeedItem||a.seedSource!==this.previewSeedSource||a.crop!==this.crop||!this.hasSeed(a.seedItem,a.seedSource,a.crop)||!!this.seedLocationProblem(a.c,a.r,!!a.potTarget,a.seedSource,a.crop))return false;
       if(a.potTarget){const pot=this.view.pots?.find(p=>p.c===a.c&&p.r===a.r);if(pot?.id!==a.potTarget.id||pot.plantId!==a.potTarget.plantId||pot.crop||pot.tea||FARM_CROP_BY_ID[a.crop]?.potAllowed===false)return false;}
     }
@@ -505,10 +507,6 @@ export class FarmingUI {
       if(!this.view?.mine||!a.woodOwner||a.woodOwner.acct!==this.hooks.self()?.acct||a.woodOwner.owner!==this.view.owner||a.woodOwner.space!==(this.view.space??'field')||this.previewWoodSeed!==a.woodSeed||this.count(FARM_WOOD_TREES[a.woodSeed].seed)<1)return false;
       const problem=farmWoodPlacementProblem(this.view,a.c,a.r);if(problem){note(problem);return false;}
       this.send({t:'farm',op:'wood-plant',kind:a.woodSeed,c:a.c,r:a.r,rid:requestId()});
-    }else if(a.move){
-      if(!this.planterMove||this.planterMove.id!==a.move.id)return false;
-      this.pendingUntil=performance.now()+1100;
-      this.hooks.send({t:'farm',op:a.move.kind==='pot'?'pot-move':'tea-move',id:a.move.id,c:a.c,r:a.r,rid:requestId()});
     }
     else if(a.potTarget){
       if(a.tea)this.hooks.send({t:'farm',op:'tea-plant',potId:a.potTarget.id,rid:requestId()});
@@ -539,13 +537,12 @@ export class FarmingUI {
   }
 
   private cancelHold(){
-    this.decorationHold=null;this.treeMove.cancelHold();
+    this.decorationHold=null;this.treeMove.cancelHold();this.planterMove.cancelHold();
     const a=this.hold;this.hold=null;this.saidGrade=-1;this.chargeText.hidden=true;
     if(a&&!a.placement&&(a.tool==='hoe'||a.tool==='water'))this.hooks.send({t:'farm',op:'cancel'});
   }
-  cancel(preserveTreeMove=false){
-    this.cancelHold();if(!preserveTreeMove)this.treeMove.cancel();
-    if(this.planterMove){this.planterMove=null;this.showItemName(null);}
+  cancel(preserveLivingMove=false){
+    this.cancelHold();if(!preserveLivingMove){this.treeMove.cancel();this.planterMove.cancel();}
     if(this.vehicle?.mounted&&this.vehicle.working&&performance.now()-this.stopSentAt>250){
       this.stopSentAt=performance.now();this.changeVehicleMode(this.vehicle.tool,false);
     }
@@ -567,7 +564,7 @@ export class FarmingUI {
     if(this.disposed)return;
     this.mill.update();
     this.stats.update();
-    this.scarecrows.update();this.treeMove.refresh();
+    this.scarecrows.update();this.treeMove.refresh();this.planterMove.refresh();
     if(this.cornerMenu.hidden&&this.menuButton.getAttribute('aria-expanded')!=='false')this.menuButton.setAttribute('aria-expanded','false');
     const account=this.hooks.self()?.acct??null;
     if(account!==this.account){
@@ -581,7 +578,7 @@ export class FarmingUI {
         this.chargeText.textContent=`蓄力 ${g.w*g.h} 格`;this.chargeText.hidden=false;
       }
     }
-    if(performance.now()>=this.nextRefresh){this.nextRefresh=performance.now()+200;this.refreshPlanterMove();this.refreshHUD();this.refreshPanel();this.refreshDevice();}
+    if(performance.now()>=this.nextRefresh){this.nextRefresh=performance.now()+200;this.refreshHUD();this.refreshPanel();this.refreshDevice();}
   }
 
   private send(m:FarmMsg){
@@ -736,15 +733,15 @@ export class FarmingUI {
   private startTreeMove(kind:'wood'|'fruit',id:string,expectedRevision:number){
     if(!this.view?.mine||this.pending||this.vehicle?.mounted)return;this.cancel();this.closeDevice();this.closeCornerMenu();this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.pendingUntil=performance.now()+1100;this.hooks.send({t:'farm',op:'tree-move-begin',kind,id,expectedRevision,rid:requestId()});this.refreshHUD();
   }
-  useTea(c:number,r:number):boolean{
+  useTea(c:number,r:number,manage=false):boolean{
     const tea=this.view?.tea?.find(t=>t.c===c&&t.r===r);if(!tea||!this.view)return false;
     if(this.vehicle?.mounted){note('先下车，再照料茶丛');return true;}
-    if(this.view.mine&&tea.leafCount>0&&this.tool!=='axe'&&this.tool!=='pickaxe'){if(!this.pending){this.closeDevice();this.send({t:'farm',op:'tea-harvest',id:tea.id,rid:requestId()});}return true;}
+    if(!manage&&this.view.mine&&tea.leafCount>0&&this.tool!=='axe'&&this.tool!=='pickaxe'){if(!this.pending){this.closeDevice();this.send({t:'farm',op:'tea-harvest',id:tea.id,rid:requestId()});}return true;}
     this.cancel();this.closeCornerMenu();this.closeDevice();
     const owner=this.view.owner,space=this.view.space??'field';
     const current=()=>this.view?.owner===owner&&(this.view.space??'field')===space?this.view.tea?.find(t=>t.id===tea.id&&t.c===c&&t.r===r):undefined;
-    const popup=farmTeaPopup(tea,{tea:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,indoors:()=>space==='greenhouse',pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,now:()=>Date.now()+this.serverOffset,
-      move:()=>{if(current())this.startPlanterMove('tea',tea.id,c,r);},send:m=>{if(current()&&this.view?.mine)this.send(m);}});
+    const popup=farmTeaPopup(tea,{tea:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,indoors:()=>space==='greenhouse',pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,online:()=>this.hooks.statsOnline?.()??true,now:()=>Date.now()+this.serverOffset,
+      move:()=>{const live=current();if(live)this.startPlanterMove('tea',tea.id,live.revision);},send:m=>{if(current()&&this.view?.mine)this.send(m);}});
     this.devicePopup={...popup,acct:this.hooks.self()?.acct??0,owner,space,id:tea.id,c,r,kind:'tea'};
     this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
@@ -757,32 +754,25 @@ export class FarmingUI {
     this.devicePopup={...popup,acct:this.hooks.self()?.acct??0,owner,space,id,c:giant.c+1,r:giant.r+1,kind:'giant'};
     this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
-  usePot(c:number,r:number):boolean{
+  usePot(c:number,r:number,manage=false):boolean{
     const pot=this.view?.pots?.find(p=>p.c===c&&p.r===r);if(!pot||!this.view)return false;
     if(this.vehicle?.mounted){note('先下车，再照料盆栽');return true;}
-    if(pot.tea&&this.view.mine&&pot.tea.leafCount>0&&this.tool!=='axe'&&this.tool!=='pickaxe'){if(!this.pending){this.closeDevice();this.send({t:'farm',op:'tea-harvest',id:pot.tea.id,rid:requestId()});}return true;}
+    if(!manage&&pot.tea&&this.view.mine&&pot.tea.leafCount>0&&this.tool!=='axe'&&this.tool!=='pickaxe'){if(!this.pending){this.closeDevice();this.send({t:'farm',op:'tea-harvest',id:pot.tea.id,rid:requestId()});}return true;}
     // Every targeted tool/item shares pointer ownership and release-at-range checks.
-    if(!pot.tea&&(this.tool==='water'||this.tool==='harvest'||this.tool==='scythe'||this.view.mine&&(this.previewTea||this.tool==='seed'||this.fertilizer))){this.closeDevice();return false;}
+    if(!manage&&!pot.tea&&(this.tool==='water'||this.tool==='harvest'||this.tool==='scythe'||this.view.mine&&(this.previewTea||this.tool==='seed'||this.fertilizer))){this.closeDevice();return false;}
     this.cancel();this.closeCornerMenu();this.closeDevice();
     const owner=this.view.owner,space=this.view.space??'field';
     const current=()=>this.view?.owner===owner&&(this.view.space??'field')===space?this.view.pots?.find(p=>p.id===pot.id&&p.c===c&&p.r===r):undefined;
-    const popup=farmPotPopup(pot,{pot:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,indoors:()=>space==='greenhouse',pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,now:()=>Date.now()+this.serverOffset,
-      move:()=>{if(current())this.startPlanterMove('pot',pot.id,c,r);},send:m=>{if(current()&&this.view?.mine)this.send(m);}});
+    const popup=farmPotPopup(pot,{pot:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,indoors:()=>space==='greenhouse',pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,online:()=>this.hooks.statsOnline?.()??true,now:()=>Date.now()+this.serverOffset,
+      move:()=>{const live=current();if(live)this.startPlanterMove('pot',pot.id,live.revision);},send:m=>{if(current()&&this.view?.mine)this.send(m);}});
     this.devicePopup={...popup,acct:this.hooks.self()?.acct??0,owner,space,id:pot.id,c,r,kind:'pot'};
     this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
-  private startPlanterMove(kind:'pot'|'tea',id:string,c:number,r:number){
-    if(!this.view?.mine||this.pending||this.vehicle?.mounted)return;
+  private startPlanterMove(kind:'pot'|'tea',id:string,expectedRevision:number){
+    if(!this.view?.mine||this.pending||this.vehicle?.mounted||this.hooks.statsOnline?.()===false)return;
     this.cancel();this.closeDevice();this.closeCornerMenu();
     this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;
-    this.planterMove={kind,id,c,r,acct:this.hooks.self()!.acct,owner:this.view.owner,space:this.view.space??'field'};
-    const cancelHint=matchMedia('(pointer:coarse)').matches||innerWidth<=600?'点工具取消':'Esc取消';
-    this.showTransientName(`点空地移动${kind==='pot'?'花盆':'茶丛'} · ${cancelHint}`);this.refreshHUD();
-  }
-  private refreshPlanterMove(){
-    const move=this.planterMove;if(!move)return;
-    const entity=move.kind==='pot'?this.view?.pots?.find(p=>p.id===move.id):this.view?.tea?.find(t=>t.id===move.id);
-    if(!this.view?.mine||this.hooks.self()?.acct!==move.acct||this.view.owner!==move.owner||(this.view.space??'field')!==move.space||!entity||entity.c!==move.c||entity.r!==move.r||this.vehicle?.mounted)this.cancel();
+    this.pendingUntil=performance.now()+1100;this.hooks.send({t:'farm',op:'planter-move-begin',kind,id,expectedRevision,rid:requestId()});this.refreshHUD();
   }
   useTrellis(c:number,r:number):boolean{
     const plot=this.view?.plots.find(p=>p.c===c&&p.r===r);
