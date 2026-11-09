@@ -1,3 +1,4 @@
+import {FARM_TRUFFLE_MACHINE_RECIPES} from './farmTruffleCatalog';
 import {farmPlantQualityItems} from './farmPlantRules';
 import {FARM_SPECIAL_WOOD_MACHINE_RECIPES} from './farmSpecialWoodlandCatalog';
 import {FARM_MUSHROOM_MACHINE_RECIPES} from './farmMushroomCatalog';
@@ -39,7 +40,7 @@ function recipes():FarmMachineRecipe[]{
  all.push({id:'oil_sunflower_seed',machine:'oil_maker',inputs:['seed_sunflower'],inputCount:1,output:'farm_oil',outputCount:1,minutes:15,label:'向日葵种子榨油'});
  return all;
 }
-export const FARM_MACHINE_RECIPES:readonly FarmMachineRecipe[]=[...recipes(),...FARM_SPECIAL_WOOD_MACHINE_RECIPES,...FARM_TEA_PROCESSING_RECIPES,...FARM_MUSHROOM_MACHINE_RECIPES];
+export const FARM_MACHINE_RECIPES:readonly FarmMachineRecipe[]=[...recipes(),...FARM_SPECIAL_WOOD_MACHINE_RECIPES,...FARM_TEA_PROCESSING_RECIPES,...FARM_MUSHROOM_MACHINE_RECIPES,...FARM_TRUFFLE_MACHINE_RECIPES];
 export const farmMachineRecipesFor=(kind:FarmFacilityKind)=>FARM_MACHINE_RECIPES.filter(r=>r.machine===kind);
 export const farmMachineRecipeForItem=(kind:FarmFacilityKind,item:string)=>farmMachineRecipesFor(kind).find(r=>r.inputs.includes(item))??null;
 export const farmMachineRecipeForCrop=(kind:FarmFacilityKind,crop:string)=>farmMachineRecipesFor(kind).find(r=>r.cropAlias===crop)??null;
