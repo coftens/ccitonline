@@ -9,7 +9,7 @@ import {FARM_FERTILIZERS,farmFertilizerGrowthMultiplier,type FarmFertilizerKind}
 export {FARM_FERTILIZERS,type FarmFertilizerKind} from './farmFertilizers';
 import { FARM_CROP_BY_ID, type CropDef } from './farmCrops';
 import {farmMachineRecipeForCrop,farmMachineRecipeForItem,farmMachineProductItems} from './farmMachineRecipes';
-import { FARM_FRUIT_TREES, type FarmFruitKind } from './farmOrchard';
+import { FARM_FRUIT_TREES,farmSaplingItem,farmSaplingMultiplier,type FarmFruitKind } from './farmOrchard';
 import { farmHoneyVariants, type FarmBeeState } from './farmBees';
 
 export type FarmQuality='normal'|'silver'|'gold'|'iridium';
@@ -132,8 +132,9 @@ export function farmProcessingItems():ItemDef[]{return [
   {id:'farm_oil',name:'食用油',cat:'mat',desc:'玉米、向日葵花或向日葵种子分别榨成的料理用油，可制作田园炒蔬。',how:'榨油机 · 一次只消耗一种原料'},
   {id:'farm_stir_fry',name:'田园炒蔬',cat:'food',food:30,desc:'自种时蔬与自制食用油炒成，食用恢复30饱腹，可放入丰收分享篮。',how:'丰收加工坊制作'},
 ];}
-export function farmOrchardItems():ItemDef[]{return Object.entries(FARM_FRUIT_TREES).flatMap(([,tree])=>[
+export function farmOrchardItems():ItemDef[]{return Object.entries(FARM_FRUIT_TREES).flatMap(([kind,tree])=>[
   {id:tree.sapling,name:tree.treeName+'苗',cat:'mat' as const,desc:'种在未开垦空地，幼树周围八格需留空；六小时成熟，不需浇水。成熟后当季每小时结果，最多积三份。',how:tree.exchangeOnly?'农耕4级 · 育苗柜材料交换':`农耕${tree.level}级 · 种子与育苗铺`},
+  ...(['silver','gold','iridium'] as const).map(q=>({id:farmSaplingItem(kind as FarmFruitKind,q),name:FARM_QUALITY_NAMES[q]+tree.treeName+'苗',cat:'mat' as const,desc:`成长与成熟后的有效果龄均按${farmSaplingMultiplier(q)}倍累积；空旷时${q==='silver'?'3小时':q==='gold'?'2小时':'72分钟'}成熟。初熟果仍为普通品质。收回不降苗品质，重种成长和果龄归零。`,how:'本人果树收存 · 商店不售高品质苗'})),
   ...FARM_QUALITIES.map(q=>({id:farmQualityItem(tree.fruit,q),name:(q==='normal'?'':FARM_QUALITY_NAMES[q])+tree.name,cat:'food' as const,food:12+FARM_QUALITY_BONUS[q]*4,desc:'果树收获，可直接食用、做果酱或无酒精果饮。品质随成熟树龄提升。',how:tree.treeName+'采摘'})),
 
 ]);}
