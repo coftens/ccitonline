@@ -15,6 +15,8 @@ interface FacilityRow extends BeeRow {kind:FarmFacilityKind;slots:string;job:str
 export class FarmingProduction {
   potFlowers:(owner:number,now:number)=>FarmFlowerSource[]=()=>[];
   private readonly bees:FarmingBees;
+  truffleQualify:(owner:number)=>void=()=>{};
+  truffleHasQualification:(owner:number)=>boolean=()=>false;
   readonly resources:FarmingResources;
   readonly mushrooms:FarmingMushrooms;
   constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
@@ -23,7 +25,8 @@ export class FarmingProduction {
     this.bees=new FarmingBees(db);
     this.resources=new FarmingResources(db,game,clock);this.mushrooms=new FarmingMushrooms(db,game,clock);
   }
-  at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare('select * from farm_facilities where owner=? and c=? and r=?').get(owner,c,r) as FacilityRow|undefined;}
+  at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare("select * from farm_facilities where owner=? and ((c=? and r=?) or (kind='truffle_shelter' and ? between c and c+1 and ? between r and r+1))").get(owner,c,r,c,r) as FacilityRow|undefined;}
+  private atShelter(owner:number){return !!this.db.prepare("select 1 from farm_facilities where owner=? and kind='truffle_shelter'").get(owner);}
   list(owner:number,privateContents=false,now=this.clock(),flowerSources?:{plots:FarmPlot[];pots:FarmFlowerSource[]}):FarmFacility[]{
     const rows=this.db.prepare('select * from farm_facilities where owner=? order by r,c').all(owner) as unknown as FacilityRow[];
     const hasBees=rows.some(r=>r.kind==='bee_house'),flowers=hasBees?flowerSources?.plots??this.flowerPlots(owner):[],pots=hasBees?flowerSources?.pots??this.potFlowers(owner,now):[];
@@ -66,22 +69,25 @@ export class FarmingProduction {
   consume(acct:number,items:Record<string,number>){for(const [item,count]of Object.entries(items))if(!this.game.take(acct,item,count))throw Error('Farming ingredients changed');}
   buy(acct:number,kind:FarmFacilityKind,level:number):FarmResult{
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
+    if(kind==='truffle_shelter'&&(this.truffleHasQualification(acct)||this.atShelter(acct)||this.game.count(acct,'farm_truffle_shelter')>0))return {toast:'每位同学只有一位采菌伙伴，已制作的小棚可从背包或箱子取出'};
     const d=FARM_FACILITIES[kind];if(level<d.level)return {toast:`农耕${d.level}级解锁${d.name}`};
     const plan=this.inputPlan(acct,d.materials);if(!plan)return {toast:'装配设施的材料不足'};
     if(!this.game.spend(acct,d.coins))return {toast:`装配需要${d.coins}校园币`};
-    this.consume(acct,plan.items);this.game.give(acct,d.item);return {changed:true,toast:`${d.name}已放入背包`};
+    this.consume(acct,plan.items);this.game.give(acct,d.item);if(kind==='truffle_shelter')this.truffleQualify(acct);return {changed:true,toast:`${d.name}已放入背包`};
   }
   place(acct:number,kind:FarmFacilityKind,c:number,r:number,now=this.clock()):FarmResult{
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
+    if(kind==='truffle_shelter'&&this.atShelter(acct))return {toast:'每个菜园只放一座采菌小棚'};
     const placement=farmResourcePlacementProblem(kind,farmCellSpace(c,r)??'field');if(placement)return {toast:placement};
     if((this.db.prepare('select count(*) n from farm_facilities where owner=?').get(acct) as {n:number}).n>=128)return {toast:'本园最多摆放128件储物或加工设施'};
     if(kind==='mushroom_log'&&(this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='mushroom_log'").get(acct) as {n:number}).n>=8)return {toast:'每个菜园最多摆放8根蘑菇木'};
     const d=FARM_FACILITIES[kind];if(!this.game.take(acct,d.item))return {toast:'背包里没有这件设施'};
     this.db.prepare('insert into farm_facilities(owner,id,kind,c,r,slots,bee_at) values(?,?,?,?,?,?,?)').run(acct,randomUUID(),kind,c,r,JSON.stringify(Array(farmStorageCapacity(kind)).fill(null)),kind==='bee_house'?now:0);
-    const placed=this.at(acct,c,r)!;if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
+    const placed=this.at(acct,c,r)!;if(kind==='truffle_shelter')this.truffleQualify(acct);else if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
     return {changed:true,ownerChanged:acct,toast:kind==='bee_house'?(c>=100?'蜂箱已放好，室内不产蜜，可随时收回':'蜂箱已放好，非冬季自动产蜜，成熟花留在地里可酿花蜜'):kind==='crystalarium'?'晶种机已放好，拿1枚普通石英直接点机装入样本':farmIsResourceFacility(kind)?`${d.name}已放好，按本园气象自动积累，完成后点设备领取`:`${d.name}已放好，走近后打开使用`};
   }
   pick(acct:number,row:FacilityRow):FarmResult{
+    if(row.kind==='truffle_shelter')return {toast:'请在小棚入口管理收回；未完成出行不能收回'};
     if(row.kind==='mushroom_log')return {toast:'先领完成熟菌菇；未完成时须明确确认放弃本批进度再收回'};
     if(farmIsResourceFacility(row.kind))return {toast:'请在设备近处选择领取并收回，或明确放弃本批进度后收回'};
     if(row.kind==='bee_house'&&this.bees.state(row,[],this.clock()).status==='ready')return {toast:'先领取这批蜂蜜，再收回蜂箱'};

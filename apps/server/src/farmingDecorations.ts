@@ -1,3 +1,4 @@
+import {farmFacilityCells} from '@cziu/shared';
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
 import {FARM_DECORATIONS,FARM_FLOORING,FARM_HATS,FARM_DECORATION_RECIPES,FARM_DECORATION_RULES,ITEM_BY_ID,PLAYER_RADIUS,
@@ -75,7 +76,7 @@ export class FarmingDecorations {
    const old=this.floorAt(owner,m.c,m.r);if(old?(m.expectedKind!==old.kind||m.expectedRevision!==old.revision):(m.expectedKind!==null||m.expectedRevision!==null))return {toast:'地面款式已变化，请重新选择'};
    if(m.op==='floor-pick'){
     if(!old)return {toast:'这里没有可收回的路面'};
-    if(list.some(p=>p.c===m.c&&p.r===m.r)||[...(view.devices??[]),...(view.facilities??[]),...(view.trees??[]),...(view.woodTrees??[]),...(view.pots??[]),...(view.tea??[])].some(p=>p.c===m.c&&p.r===m.r))return {toast:'先收回上层物品，再取下面的路面'};
+    if(list.some(p=>p.c===m.c&&p.r===m.r)||[...(view.devices??[]),...(view.facilities??[]).flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))),...(view.trees??[]),...(view.woodTrees??[]),...(view.pots??[]),...(view.tea??[])].some(p=>p.c===m.c&&p.r===m.r))return {toast:'先收回上层物品，再取下面的路面'};
     this.db.prepare('delete from farm_flooring where owner=? and c=? and r=? and revision=?').run(owner,m.c,m.r,old.revision);this.grant(owner,FARM_FLOORING[old.kind].item);return {changed:true,ownerChanged:owner,effect:{tool:'pickaxe',cells:[[m.c,m.r]],item:FARM_FLOORING[old.kind].item,count:1},toast:'路面已完整收回'};
    }
    if(!own(FARM_FLOORING,m.kind))return {toast:'请选择有效路面'};if(old?.kind===m.kind)return {toast:'这里已经铺着同款路面'};
