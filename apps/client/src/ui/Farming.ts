@@ -31,6 +31,7 @@ import { Card, note } from './Card';
 import { btn, h } from './Sheet';
 import { itemImg } from '../art/items';
 import { farmUiIcon, type FarmUiIcon } from '../art/farmUiIcons';
+import { farmOrderBoxComplete, farmOrderDepositPlan, farmOrderItemCount, farmOrderMerge, farmOrderQualityBonus } from '@cziu/shared';
 import { orderedFarmItems, farmInventoryName, farmInventoryImage } from './FarmInventory';
 import { farmProductionPanel } from './FarmProduction';
 import { farmMachinePopup,farmMachineInputHint } from './FarmMachine';
@@ -1160,12 +1161,12 @@ export class FarmingUI {
     return ()=>current.refresh();
   }
 
-  private requirementList(needs:Record<string,number>):{node:HTMLElement;refresh:()=>void}{
+  private requirementList(needs:Record<string,number>,box:Record<string,number>={}):{node:HTMLElement;refresh:()=>void}{
     const node=h('div.farm-requirements');const entries=Object.entries(needs).map(([id,n])=>{
       const label=h('span'),value=h('b');label.textContent=id==='farm_honey'?'蜂蜜（野蜜 / 花蜜）':ITEM_BY_ID[id]?.name??id;
       const row=h('div.farm-ingredient',null,itemImg(id,true,2),label,value);node.append(row);return {id,n,row,value};
     });
-    return {node,refresh:()=>{for(const e of entries){const have=farmIngredientCount(this.hooks.self()?.bag??{},e.id);e.value.textContent=`${have} / ${e.n}`;e.row.classList.toggle('missing',have<e.n);}}};
+    return {node,refresh:()=>{for(const e of entries){const have=farmIngredientCount(this.hooks.self()?.bag??{},e.id)+farmIngredientCount(box,e.id);e.value.textContent=`${have} / ${e.n}`;e.row.classList.toggle('missing',have<e.n);}}};
   }
   private footerAction(label:string,run:()=>void):{button:HTMLButtonElement;reason:HTMLElement;node:HTMLElement}{
     const button=btn(label,run);button.classList.add('farm-primary');const reason=h('div.farm-action-note',{'aria-live':'polite'});
@@ -1512,10 +1513,10 @@ export class FarmingUI {
     this.cancel();this.closeCornerMenu();this.requestState();this.deliveryPlace=place;
     this.ordersTab=this.orders.active.length?'active':'offer';this.selectedOrder='';this.renderOrders();
   }
-  private orderFingerprint(){return JSON.stringify([this.ordersTab,this.orders.offers.map(o=>[o.id,o.status]),this.orders.active.map(o=>[o.id,o.status])]);}
+  private orderFingerprint(){return JSON.stringify([this.ordersTab,this.orders.offers.map(o=>[o.id,o.status]),this.orders.active.map(o=>[o.id,o.status,o.box])]);}
   private renderOrders(){
     const root=h('div.farm-card-body'),quota=h('div.farm-order-quota'),wallet=h('span');
-    root.append(h('div.farm-order-heading',null,farmUiIcon('orders',38),h('div',null,sectionTitle('食堂采购簿'),caption('接下的单子跨日保留，交齐才扣食材。'))),quota);
+    root.append(h('div.farm-order-heading',null,farmUiIcon('orders',38),h('div',null,sectionTitle('食堂采购簿'),caption('接下的单子跨日保留，可以分批存料，交齐才结算。'))),quota);
     root.append(this.tabs([{id:'offer',name:`可接 ${this.orders.offers.length}`},{id:'active',name:`已接 ${this.orders.active.length}`}],this.ordersTab,id=>{this.ordersTab=id as 'offer'|'active';this.selectedOrder='';this.renderOrders();}));
     const auth=this.authDetail();
     if(auth){root.append(auth.root);this.refreshCurrent=auth.refresh;this.show(root,'食堂采购','采购簿');return;}
@@ -1545,24 +1546,26 @@ export class FarmingUI {
     this.show(root,'食堂采购','采购簿');this.refreshCurrent();
   }
   private orderDetail(order:FarmOrder):Detail{
-    const root=h('div.farm-detail'),req=this.requirementList(order.input),ready=h('div.farm-order-ready'),quality=h('div.farm-quality-plan');
+    const root=h('div.farm-detail'),box=order.box??{},req=this.requirementList(order.input,box),ready=h('div.farm-order-ready'),quality=h('div.farm-quality-plan');
     const qualityPreview=()=>{const plan=farmInputPlan(this.hooks.self()?.bag??{},order.input),bonus=plan?.qualityBonus??0,profession=farmProfessionBonus(this.personal.profession,this.personal.level??0,order.coins);quality.textContent=plan?`将交付：${Object.entries(plan.items).map(([id,n])=>`${ITEM_BY_ID[id]?.name??id} × ${n}`).join('、')}${bonus?`；品质加奖 +${bonus}币`:''}${profession?`；加工专精 +${profession}币`:''}`:'普通与星级作物合计备料，优先消耗普通品质。';};
-    const action=this.footerAction(order.status==='active'?'交付全部食材':'接下采购单',()=>{
-      if(order.status==='active')this.send({t:'farm',op:'order-deliver',id:order.id,rid:requestId()});
+    const boxPreview=()=>{const add=farmOrderDepositPlan(this.hooks.self()?.bag??{},order.input,box),after=farmOrderMerge(box,add),bonus=farmOrderBoxComplete(order.input,after)?farmOrderQualityBonus(after):0,profession=farmOrderBoxComplete(order.input,after)?farmProfessionBonus(this.personal.profession,this.personal.level??0,order.coins):0,names=(items:Record<string,number>)=>Object.entries(items).map(([id,n])=>`${ITEM_BY_ID[id]?.name??id} × ${n}`).join('、');
+      quality.textContent=[farmOrderItemCount(box)?`箱内：${names(box)}`:'',farmOrderItemCount(add)?`将存入：${names(add)}`:'',bonus?`品质加奖 +${bonus}币`:'',profession?`加工专精 +${profession}币`:''].filter(Boolean).join('；')||'普通与星级作物合计备料，优先存入普通品质。';};
+    const action=this.footerAction(order.status==='active'?'存入手头食材':'接下采购单',()=>{
+      if(order.status==='active')this.send({t:'farm',op:'order-deposit',id:order.id,rid:requestId()});
       else this.send({t:'farm',op:'order-accept',id:order.id,rid:requestId()});
     });
     root.append(sectionTitle(order.title),caption(placeName(order.place)),req.node,quality,ready,h('div.farm-reward',null,h('span',null,`校园币 +${order.coins}`),h('span',null,`声望 +${order.rep}`)),action.node);
     if(order.status==='active'){
-      const cancel=btn('取消这张订单',()=>this.send({t:'farm',op:'order-cancel',id:order.id,rid:requestId()}));cancel.classList.add('farm-text-button');root.append(cancel,caption('取消不扣食材，也不会扣信用。'));
+      const cancel=btn('取消这张订单',()=>this.send({t:'farm',op:'order-cancel',id:order.id,rid:requestId()}));cancel.classList.add('farm-text-button');root.append(cancel,caption('取消不扣信用，已存的食材原样退回背包。'));
       if(this.hooks.navigate){
         const point=FARM_DELIVERY_POINTS.find(p=>p.place===order.place);
         if(point){const navigate=btn('导航到交付处',()=>{this.hooks.card.hide();this.hooks.navigate?.(point.x,point.y,point.name);});navigate.classList.add('farm-text-button');root.append(navigate);}
       }
       return {root,refresh:()=>{
-        req.refresh();qualityPreview();const stocked=enough(this.hooks.self()?.bag??{},order.input),full=this.orders.completedToday>=this.orders.limit;
+        req.refresh();boxPreview();const add=farmOrderDepositPlan(this.hooks.self()?.bag??{},order.input,box),stocked=farmOrderBoxComplete(order.input,farmOrderMerge(box,add)),boxFull=farmOrderBoxComplete(order.input,box),full=this.orders.completedToday>=this.orders.limit;
         ready.textContent=stocked?'食材已备齐':'还需要继续备料';ready.classList.toggle('ready',stocked);
-        const reason=this.pending?'正在处理':full?'今日每日委托额度已满':!stocked?'食材还没备齐':this.deliveryPlace!==order.place?`请到${placeName(order.place)}交付`:'';
-        action.button.disabled=!!reason;action.reason.textContent=reason||'交付后一次扣除上列食材并结算';cancel.disabled=this.pending;
+        const reason=this.pending?'正在处理':this.deliveryPlace!==order.place?`请到${placeName(order.place)}存料交付`:boxFull&&full?'今日每日委托额度已满，明天结算':!boxFull&&!farmOrderItemCount(add)?'背包里没有这张单要的食材':'';
+        action.button.disabled=!!reason;action.button.textContent=boxFull?'结算':stocked&&!full?'存入并结算':'存入手头食材';action.reason.textContent=reason||(stocked?full?'今日额度已满，存料留到明天结算':'备齐当场结算':'先存进订单箱，之后接着存');cancel.disabled=this.pending;
       }};
     }
     return {root,refresh:()=>{
