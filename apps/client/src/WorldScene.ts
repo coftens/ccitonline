@@ -9,6 +9,7 @@ import { FarmWorksLayer } from './world/FarmWorksLayer';
 import { FarmWorksUI } from './ui/FarmWorks';
 import { CLASS_BY_KEY, FARM_AREA, FARM_CHARGE_MS, FARM_PRIVATE_LINE, FARM_TOOL_REACH, FARM_TRACTOR, FARM_DELIVERY_POINTS, FARM_GREENHOUSE, FARM_GREENHOUSE_AREA, installFarmProcurement, farmCellAt, farmCellCenter, farmCellValid, farmDeviceCellValid, farmWaterCapacity, type FarmMessage, type FarmTool } from '@cziu/shared';
 import { FarmingUI } from './ui/Farming';
+import type {FarmPopupRect,FarmPopupAnchor} from './ui/FarmPopupPlacement';
 import { completeFarmOrder, notifyInventoryOrder } from './ui/FarmInventory';
 import { FarmingLayer } from './world/FarmingLayer';
 import { FarmProcurementLayer } from './world/FarmProcurementLayer';
@@ -634,9 +635,9 @@ export class WorldScene extends Phaser.Scene {
       },
     });
     this.farmingUI = new FarmingUI({card:this.card,self:()=>this.play.self,login:()=>this.account.toggle(true),aim:()=>this.farmAim(),
-      deviceScreen:(c,r)=>{const at=farmCellCenter(c,r),cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)>6||this.frozen())return null;return {x:box.left+(at.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((at.y-1.6)*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
-      giantScreen:id=>{const g=this.farmGiants.byId(id);if(!g||!this.farmingUI.active||this.frozen()||farmGiantDistance(g,this.pos)>5)return null;const at=this.farmGiants.edge(g,this.pos),cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(at.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((at.y-1.5)*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
-      woodScreen:id=>{const tree=this.farmWoodland.byId(id);return tree?this.resourceScreen(farmCellCenter(tree.c,tree.r),6):null;},
+      deviceScreen:(c,r)=>this.farmManagedScreen(farmCellCenter(c,r),this.farmTargetBounds(c,r)),
+      giantScreen:id=>{const g=this.farmGiants.byId(id);return g&&this.farmingUI.active&&farmGiantDistance(g,this.pos)<=5?this.farmManagedScreen(this.farmGiants.edge(g,this.pos),this.farmGiants.bounds(id)):null;},
+      woodScreen:id=>{const tree=this.farmWoodland.byId(id);return tree?this.farmManagedScreen(farmCellCenter(tree.c,tree.r),this.farmWoodland.bounds(id)):null;},
       openCampusTappers:()=>{this.card.hide();this.campusTappers.openRecovery();},
       navigate:(x,y,name)=>{
         closePanels();
@@ -2045,6 +2046,17 @@ export class WorldScene extends Phaser.Scene {
     const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect(),x=box.left+(at.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y=box.top+((at.y-1.7)*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height;
     return x>=0&&x<=innerWidth&&y>=0&&y<=innerHeight?{x,y}:null;
   }
+  private farmTargetBounds(c:number,r:number):FarmPopupRect|null{
+    const wood=this.farmWoodland.at(c,r);
+    return (wood?this.farmWoodland.bounds(wood.id):null)??this.farmOrchard.bounds(c,r)??this.farmFacilities.bounds(c,r)??this.farmGarden.bounds(c,r)??this.farmDecorations.bounds(c,r)??this.farmingLayer.bounds(c,r);
+  }
+  private farmManagedScreen(at:{x:number;y:number},bounds:FarmPopupRect|null):FarmPopupAnchor|null{
+    if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)>6||this.frozen())return null;
+    const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect(),sx=cam.zoom*box.width/this.game.scale.width,sy=cam.zoom*box.height/this.game.scale.height;
+    const projectX=(x:number)=>box.left+(x-cam.worldView.x)*sx,projectY=(y:number)=>box.top+(y-cam.worldView.y)*sy;
+    const x=projectX(at.x*PX_PER_M),y=projectY(at.y*PX_PER_M),world=bounds??{left:at.x*PX_PER_M-16,right:at.x*PX_PER_M+16,top:at.y*PX_PER_M-48,bottom:at.y*PX_PER_M+8};
+    return {x,y,bounds:{left:projectX(world.left),right:projectX(world.right),top:projectY(world.top),bottom:projectY(world.bottom)}};
+  }
   private canCampusTapper(){return this.canForestry()&&!this.sports?.active&&!this.me.sitting;}
   private validCampusTap(tap:NonNullable<WorldScene['campusTap']>){
     return this.canCampusTapper()&&this.play.self?.acct===tap.acct&&this.net.line===tap.line&&!document.hidden&&!this.pinchStart&&performance.now()-tap.at<=600&&Math.hypot(tap.tree.x-this.pos.x,tap.tree.y-this.pos.y)<=FARM_WOODLAND_RULES.campusReach&&this.campusTappers.targetKey(tap.tree.id)===tap.key;
@@ -3316,6 +3328,7 @@ export class WorldScene extends Phaser.Scene {
       farmMill:()=>({...this.farmingUI.inspectMill(),world:this.farmWorksLayer.inspectMill()}),
       farmFeedback:()=>({action:this.farmAction?{tool:this.farmAction.tool,dir:this.farmAction.dir,at:this.farmAction.at}:null,render:this.farmingLayer.inspect()}),
       farmOrchard:()=>this.farmOrchard.inspect(),
+      farmPopupTarget:(c:number,r:number)=>this.farmManagedScreen(farmCellCenter(c,r),this.farmTargetBounds(c,r)),
       farmSharing:()=>({ui:this.farmSharingUI.inspect(),state:this.farmSharingUI.state,render:this.farmSharingLayer.inspect()}),
       farmShareScreen:(station:FarmShareStationId,slot:number)=>{const p=farmShareSlotPoint(station,slot);if(!p)return null;const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(p.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((p.y*PX_PER_M-25)-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       forestry:()=>({target:this.forestryTarget,state:this.forestryState,working:!!this.forestryWork,pending:this.forestryPending?.op??null,pose:this.forestryAction,render:this.forestryLayer.inspect()}),

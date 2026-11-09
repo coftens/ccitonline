@@ -8,6 +8,7 @@ import {farmResourceArt,FARM_RESOURCE_ART} from '../art/farmResourceArt';
 import {farmResourceDisplayStatus,farmResourceStatusText} from '../ui/FarmResources';
 import { PX_PER_M as S } from '../art/ground';
 import { staticTexture,removeStaticTexture } from '../rendering/texture';
+import {farmObjectBounds} from './farmObjectBounds';
 
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 const FACILITY_SCALE=1.5;
@@ -76,6 +77,7 @@ export class FarmFacilitiesLayer {
     this.flowerCache.set(key,{at:now,flower});return flower;
   }
   at(c:number,r:number){return this.view?.facilities?.find(f=>f.c===c&&f.r===r);}
+  bounds(c:number,r:number){const f=this.at(c,r),o=f?this.objects.get(f.id):null;return o?farmObjectBounds(o.image,o.readyIcon):null;}
   nearest(x:number,y:number,radius=3){return this.view?.facilities?.filter(f=>{const p=farmCellCenter(f.c,f.r);return Math.hypot(p.x-x,p.y-y)<radius;}).sort((a,b)=>{const p=farmCellCenter(a.c,a.r),q=farmCellCenter(b.c,b.r);return Math.hypot(p.x-x,p.y-y)-Math.hypot(q.x-x,q.y-y);})[0];}
   update(now:number,pos:{x:number;y:number},aim:{c:number;r:number;kind:FarmFacilityKind}|null){
     now+=this.serverOffset;

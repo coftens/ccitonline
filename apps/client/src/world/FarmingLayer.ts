@@ -11,6 +11,7 @@ import {FARM_FERTILIZERS,FARM_SCARECROWS,farmScarecrowVariant,farmPlantableItemF
 import { farmTreeCellValid,farmRestorationCell,farmLiveTrellis,FARM_TRELLIS_HALF,farmCellSpace,farmGiantContains,farmScytheCanHarvest,farmSoilWet,farmSoilRetainsWater,farmFertilizerUseProblem,type FarmFertilizerKind } from '@cziu/shared';
 import { PX_PER_M as S } from '../art/ground';
 import { staticTexture, removeStaticTexture } from '../rendering/texture';
+import {farmObjectBounds} from './farmObjectBounds';
 
 const TILE=FARM_AREA.cell*S,CHUNK=16,CHUNK_PX=CHUNK*TILE;
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
@@ -302,6 +303,7 @@ export class FarmingLayer {
     }
   }
   pickDevice(x:number,y:number){return [...this.deviceImages.values()].filter(o=>o.device.kind==='scarecrow'&&o.image.visible&&o.image.getBounds().contains(x,y)).sort((a,b)=>b.image.depth-a.image.depth)[0]?.device;}
+  bounds(c:number,r:number){const key=`${c},${r}`;return farmObjectBounds(this.deviceImages.get(key)?.image,this.crops.get(key)?.image);}
   private scarecrowTexture(variant:FarmScarecrowVariant,hat:FarmHatItem|null=null){return (variant==='normal'?'farm_device_scarecrow':`farm_device_scarecrow_${variant}`)+(variant==='rare_3'&&hat?`_${hat}`:'');}
   private syncDevices(){
     for(const [key,entry] of this.deviceImages)if(!this.devices.has(key)){entry.image.destroy();this.deviceImages.delete(key);}

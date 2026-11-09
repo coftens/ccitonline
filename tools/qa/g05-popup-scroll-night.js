@@ -1,0 +1,16 @@
+async page=>{
+ const checks=[],verify=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+ await page.bringToFront();const cdp=await page.context().newCDPSession(page);
+ const touch=async(x,y,hold=60)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:7,radiusX:2,radiusY:2,force:1}]});await page.waitForTimeout(hold);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});};
+ const before=await page.evaluate(()=>({bag:__cziu.self().bag,tree:__cziu.farming().view.woodTrees.find(t=>t.kind==='mystic')}));
+ try{
+  await page.setViewportSize({width:320,height:740});await cdp.send('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:1,mobile:true});await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true});await page.evaluate(()=>__cziu.time('22:00',.001));await page.waitForTimeout(450);
+  const root=await page.evaluate(()=>__cziu.farmScreen(60,47));await touch(root.x,root.y-8,650);await page.locator('.farm-device-popup').waitFor();
+  verify('narrow target management is scrollable',await page.locator('.farm-device-popup').evaluate(p=>p.scrollHeight>p.clientHeight));
+  const button=page.getByRole('button',{name:'移植整树',exact:true});await button.scrollIntoViewIfNeeded();const rect=await button.boundingBox();
+  verify('scrolled transplant action is inside the visible panel',await page.locator('.farm-device-popup').evaluate((p,r)=>{const b=p.getBoundingClientRect();return r.y>=b.top&&r.y+r.height<=b.bottom;},rect));
+  await page.screenshot({path:'output/playwright/g05-mystic-320-night-scroll.png'});await touch(rect.x+rect.width/2,rect.y+rect.height/2);await page.waitForFunction(()=>__cziu.farmTreeMove().intent?.kind==='wood');verify('real emulated touch starts transplant after scrolling',true);
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!__cziu.farmTreeMove().intent);verify('escape cancels without changing inventory or source tree',await page.evaluate(before=>{const t=__cziu.farming().view.woodTrees.find(t=>t.id===before.tree.id);return t.c===before.tree.c&&t.r===before.tree.r&&(t.revision??0)===(before.tree.revision??0)&&JSON.stringify(__cziu.self().bag)===JSON.stringify(before.bag);},before));
+  await page.setViewportSize({width:1440,height:900});await cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await page.waitForTimeout(250);const p=await page.evaluate(()=>__cziu.farmScreen(60,47));await page.mouse.move(p.x,p.y-8);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();await page.locator('.farm-device-popup').waitFor();await page.screenshot({path:'output/playwright/g05-mystic-1440-night-popup.png'});return{checks,physicalPhone:false};
+ }finally{await page.keyboard.press('Escape');await page.evaluate(()=>__cziu.time('11:30',.001));await page.setViewportSize({width:1440,height:900});await cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp.detach();}
+}
