@@ -148,7 +148,7 @@ try{
   const next=begin(a,t.id,'tea');assert(call(a,'tea-move',{id:t.id,c:101,r:3,expectedRevision:teaRow(a,t.id).revision},near(100,3)).changed);assert(!commit(a,next,22,20).changed);
  });
  check('tree and planter intents are mutually exclusive and mounting cancels the active planter safely',()=>{
-  reset();const a=account(),p=pot(a,50,48);game.give(a,FARM_FRUIT_TREES.apple.sapling);assert(call(a,'tree-plant',{kind:'apple',c:60,r:20},near(60,20)).changed);const tree=farm.view(a,a).trees![0];
+  reset();const a=account(),p=pot(a,50,48);game.give(a,FARM_FRUIT_TREES.apple.sapling);assert(call(a,'tree-plant',{item:'farm_sapling_apple',kind:'apple',c:60,r:20},near(60,20)).changed);const tree=farm.view(a,a).trees![0];
   begin(a,p.id);assert(call(a,'tree-move-begin',{kind:'fruit',id:tree.id,expectedRevision:tree.revision??0},near(tree.c,tree.r)).changed);assert.equal(farm.personal(a,true,`test:${a}`).planterMove,null);assert(farm.personal(a,true,`test:${a}`).treeMove);
   const intent=begin(a,p.id);assert.equal(farm.personal(a,true,`test:${a}`).treeMove,null);store.db.prepare('update farm_accounts set tractor_owned=1 where acct=?').run(a);
   const inventory=bag(a);assert(call(a,'tractor-mount',{}, {...FARM_TRACTOR.parking,b:null}).changed);assert.equal(farm.personal(a,true,`test:${a}`).planterMove,null);assert(!commit(a,intent).changed);assert.deepEqual(bag(a),inventory);

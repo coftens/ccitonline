@@ -165,8 +165,8 @@ try{
   });
   let fruitId='',fruitAge=0;
   await check('fruit move intent survives real greenhouse entry and preserves three gold fruits and mature age',async()=>{
-    await a.approach(70);grant(a.acct,{[FARM_FRUIT_TREES.apple.sapling]:1});let s=await a.farm('tree-plant',{kind:'apple',c:70,r:47});fruitId=s.farm!.trees!.find(t=>t.c===70)!.id;
-    fruitAge=Date.now()-2*FARM_ORCHARD_RULES.qualityAgeMs;store.db.prepare('update farm_trees set growth_ms=?,mature_at=?,fruit_count=3,fruit_progress_ms=0,last_at=? where owner=? and id=?').run(FARM_ORCHARD_RULES.matureMs,fruitAge,Date.now(),a.acct,fruitId);
+    await a.approach(70);grant(a.acct,{[FARM_FRUIT_TREES.apple.sapling]:1});let s=await a.farm('tree-plant',{item:'farm_sapling_apple',kind:'apple',c:70,r:47});fruitId=s.farm!.trees!.find(t=>t.c===70)!.id;
+    fruitAge=Date.now()-2*FARM_ORCHARD_RULES.qualityAgeMs;store.db.prepare('update farm_trees set growth_ms=?,mature_at=?,fruit_count=3,fruit_progress_ms=0,last_at=?,quality_age_ms=? where owner=? and id=?').run(FARM_ORCHARD_RULES.matureMs,fruitAge,Date.now(),2*FARM_ORCHARD_RULES.qualityAgeMs,a.acct,fruitId);
     s=await a.farm('state');const source=s.farm!.trees!.find(t=>t.id===fruitId)!;assert.equal(source.quality,'gold');const before=bag(a.acct),intent=(await a.farm('tree-move-begin',{kind:'fruit',id:fruitId,expectedRevision:source.revision})).personal.treeMove!;
     await a.walk(303,208);await a.walk(303,207);s=await a.farm('greenhouse-enter');assert.equal(s.space,'greenhouse');assert.equal(s.personal.treeMove!.id,intent.id);
     await a.walk(326,134);await a.walk(326,120);s=await a.farm('tree-move-commit',{intentId:intent.id,c:98,r:3});const moved=s.farm!.trees!.find(t=>t.id===fruitId)!;assert(moved);assert.equal(moved.c,98);assert.equal(moved.fruitCount,3);assert.equal(moved.matureAt,fruitAge);assert.equal(moved.quality,'gold');assert.deepEqual(bag(a.acct),before);
