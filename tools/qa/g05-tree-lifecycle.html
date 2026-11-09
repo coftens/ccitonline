@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>G05 移植状态生命周期检查</title>
+<pre id="result">正在检查生产移植控制器……</pre><script type="module">
+import {FarmTreeMoveController} from '/src/ui/FarmTreeMove.ts';
+const checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+const now=Date.now();
+const tree={id:'oak',kind:'oak',c:20,r:10,revision:0,growthMs:21600000,lastAt:now,matureAt:now-1000,stage:4,fertilized:false,blocked:false,moss:{cycleId:'moss',ready:true,progressMs:5400000,lastAt:now,requiredMs:5400000,count:2,rate:1,nextAt:null},tapper:{id:'bucket',kind:'normal',jobId:'full',output:'farm_oak_resin',count:1,startedAt:now-3600000,readyAt:now,status:'ready'}};
+const fruit={id:'apple',kind:'apple',c:60,r:10,revision:0,stage:4,matureAt:now-9999,fruitCount:3};
+const woodIntent={id:'wood-intent',kind:'wood',sourceId:tree.id,fromC:tree.c,fromR:tree.r,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:'bucket',jobId:'full',wood:tree};
+const fruitIntent={id:'fruit-intent',kind:'fruit',sourceId:fruit.id,fromC:fruit.c,fromR:fruit.r,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};
+function setup(intent=woodIntent){
+ const state={view:{owner:4,mine:true,space:'field',plots:[],woodTrees:[structuredClone(tree)],trees:[structuredClone(fruit)],devices:[],facilities:[],pots:[],tea:[],debris:[],tools:{greenhouseOwned:true}},account:4,now,mounted:false,blocked:false,selected:null,intent:structuredClone(intent),sent:[],names:[]};
+ const control=new FarmTreeMoveController({view:()=>state.view,account:()=>state.account,now:()=>state.now,intent:()=>state.intent,mounted:()=>state.mounted,blocked:()=>state.blocked,selected:()=>state.selected,send:m=>state.sent.push(m),name:n=>state.names.push(n)});control.refresh();return{state,control};
+}
+let {state,control}=setup();control.cancel();state.intent=null;control.refresh();state.intent=structuredClone(woodIntent);control.refresh();
+assert('cancel then null then late intent never revives the tree',!control.preview&&state.sent.length===1);
+state.intent={...woodIntent,id:'second'};control.refresh();control.cancel();state.intent={...woodIntent,id:'third'};control.refresh();
+assert('new intents remain usable after cancellation',control.preview?.id==='third');
+state.intent=woodIntent;control.refresh();assert('older canceled ID remains dismissed and clears current hint',!control.preview&&state.names.at(-1)===null&&state.sent.length===2);
+for(let n=0;n<40;n++){state.intent={...woodIntent,id:`canceled-${n}`};control.refresh();control.cancel();}
+state.intent=woodIntent;control.refresh();assert('all unexpired canceled IDs survive many later intents',!control.preview&&state.sent.length===42);
+({state,control}=setup());state.now=woodIntent.expiresAt;for(let n=0;n<60;n++)control.refresh();
+assert('expired current snapshot produces only one cancellation across sixty frames',!control.preview&&state.sent.length===1);
+state.intent=null;control.refresh();assert('expired IDs are pruned after the snapshot clears',control.dismissed.size===0);
+for(const [name,change]of [
+ ['source coordinate',s=>s.view.woodTrees[0].c++],['source revision',s=>s.view.woodTrees[0].revision++],
+ ['source removal',s=>s.view.woodTrees=[]],['source kind',s=>s.view.woodTrees[0].kind='maple'],
+ ['tapper attachment',s=>s.view.woodTrees[0].tapper.id='new-bucket'],['tapper batch',s=>s.view.woodTrees[0].tapper.jobId='new-batch'],
+ ['tapper removal',s=>s.view.woodTrees[0].tapper=null],['selected item',s=>s.selected='farm_tool_hoe'],
+ ['mount',s=>s.mounted=true],['expiry',s=>s.now=woodIntent.expiresAt],['private ownership',s=>s.view.mine=false],
+ ['wood enters greenhouse',s=>s.view.space='greenhouse']]){
+ ({state,control}=setup());assert(`${name}: target starts held`,control.begin(25,10));change(state);
+ assert(`${name}: latest state immediately hides preview and refuses release`,!control.preview&&!control.release());control.refresh();assert(`${name}: refresh clears hold without a commit`,!control.charging&&!control.preview&&!state.sent.some(m=>m.op==='tree-move-commit'));
+}
+({state,control}=setup());const original=JSON.stringify(state.view);control.begin(25,10);control.release();
+assert('begin and release only send intent; tree, fruit and bucket stay unchanged',JSON.stringify(state.view)===original&&state.sent.length===1&&state.sent[0].op==='tree-move-commit');
+({state,control}=setup());Object.assign(state.view.woodTrees[0],{growthMs:21600100,lastAt:now+100,moss:{...tree.moss,count:3,progressMs:5400100},tapper:{...tree.tapper,status:'working',readyAt:now+100}});control.refresh();
+assert('natural growth, moss and same-batch progress do not invalidate a structural intent',!!control.preview);
+({state,control}=setup());control.begin(25,10);state.intent={...woodIntent,id:'new-intent'};control.refresh();
+assert('replacement intent cancels previously held destination',control.preview?.id==='new-intent'&&!control.charging&&!control.release()&&state.sent.length===0);
+({state,control}=setup());state.account=8;state.view={...state.view,owner:8};control.refresh();
+assert('account replacement hides preview without canceling under the new identity',!control.preview&&state.sent.length===0);
+({state,control}=setup());state.intent=null;control.refresh();state.account=8;state.intent=woodIntent;control.refresh();
+assert('unbound late old-account intent cannot send cancellation as new account',!control.preview&&state.sent.length===0);
+({state,control}=setup(fruitIntent));state.view.trees[0].revision++;control.refresh();
+assert('same-space fruit revision invalidates preview',!control.preview);
+({state,control}=setup(fruitIntent));state.view={...state.view,space:'greenhouse',trees:[]};control.refresh();
+assert('fruit crossing into own greenhouse keeps signed source snapshot',control.preview?.id===fruitIntent.id);
+state.view={...state.view,space:'field',trees:[]};control.refresh();assert('returning to missing fruit source invalidates preview',!control.preview);
+({state,control}=setup({...fruitIntent,fromSpace:'greenhouse',fruit:{...fruit,c:98,r:10},fromC:98}));
+assert('greenhouse fruit can remain selected while viewing own field',!!control.preview);
+({state,control}=setup());control.begin(25,10);state.blocked=true;
+assert('blocked interface prevents release without mutating the tree',!control.release()&&state.sent.length===0);
+control.reset();assert('reset clears accepted preview and gesture',!control.preview&&!control.charging);
+window.g05Lifecycle={passed:checks.every(c=>c.passed),checks,limits:['Production controller with controlled state; no real server transaction or physical touch verification.']};
+document.getElementById('result').textContent=JSON.stringify(window.g05Lifecycle,null,2);
+</script></html>

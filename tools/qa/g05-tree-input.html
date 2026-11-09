@@ -3,7 +3,7 @@
 import {WorldScene} from '/src/WorldScene.ts';
 import {FarmingUI} from '/src/ui/Farming.ts';
 import {FarmTreeMoveController} from '/src/ui/FarmTreeMove.ts';
-import {farmCellCenter} from '/@fs/C:/www/online/packages/shared/src/index.ts';
+import {farmCellCenter} from '../../packages/shared/src/index.ts';
 const checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
 const now=Date.now(),point=farmCellCenter(20,10),events=[];
 const fake=()=>{
@@ -40,7 +40,7 @@ assert('legal destination starts a held move',control.begin(25,10));control.canc
 control.begin(25,10);selected='farm_tool_hoe';assert('changing selected tool rejects a held move',!control.release()&&moveSent.length===0);selected=null;
 control.begin(25,10);control.release();assert('commit contains the signed intent and fixed destination',moveSent.length===1&&moveSent[0].op==='tree-move-commit'&&moveSent[0].intentId==='intent'&&moveSent[0].c===25);
 moveSent.length=0;control.cancel();control.refresh();assert('dismissed server snapshot does not revive canceled move',!control.preview&&moveSent.length===1&&moveSent[0].op==='tree-move-cancel');
-intent=null;control.refresh();const fruit={id:'fruit',kind:'apple',c:60,r:10,stage:4,matureAt:now-9999,fruitCount:3};intent={id:'fruit-intent',kind:'fruit',sourceId:'fruit',fromC:60,fromR:10,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};control.refresh();activeView={...view,space:'greenhouse'};control.refresh();assert('fruit intent survives entering own greenhouse',control.preview?.id==='fruit-intent');
+intent=null;control.refresh();const fruit={id:'fruit',kind:'apple',c:60,r:10,stage:4,matureAt:now-9999,fruitCount:3};intent={id:'fruit-intent',kind:'fruit',sourceId:'fruit',fromC:60,fromR:10,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};activeView={...view,trees:[fruit]};control.refresh();activeView={...view,space:'greenhouse'};control.refresh();assert('fruit intent survives entering own greenhouse',control.preview?.id==='fruit-intent');
 account=9;control.refresh();assert('account change hides the intent',!control.preview);
 
 const accepted=[],remote=fake();Object.assign(remote,{canViewTreeActions:()=>true,remoteForestryPosition:()=>({x:point.x+2,y:point.y}),remoteResourceTree:()=>({id:'wood:oak',...point}),remoteForestryTimers:new Map(),remoteForestryPending:new Map(),remotes:{peer:()=>({id:5}),forestAct:(...args)=>{accepted.push(args);return true;},cancelForestAct:()=>{}},forestryLayer:{beginRemote:()=>true,updateRemote:()=>{}},time:{delayedCall:()=>({remove:()=>{}})}});
