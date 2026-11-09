@@ -108,7 +108,7 @@ export class CanteenShifts {
         }
         if(!this.questsLeft(acct,now))return no(this.quotaFull());
         const bag=this.bag(acct),input=items(row.input),plan=farmInputPlan(bag,input);
-        if(!plan)return no(`材料还差：${canteenMissing(bag,input).map(x=>`${ITEM_BY_ID[x.item]?.name??x.item} ${x.count-x.have}`).join('、')}`);
+        if(!plan)return no(`材料还差：${canteenMissing(bag,input).map(x=>`${ITEM_BY_ID[x.item]?.name??x.item} ${x.count-x.have}`).join('、')}。去菜园收，或回看板改用备用供货`);
         for(const [item,count] of Object.entries(plan.items))if(!this.game.take(acct,item,count))throw Error('Canteen shift materials changed');
         this.db.prepare("update canteen_shifts set phase='prepped',reserved=?,quality_bonus=? where id=?").run(JSON.stringify(plan.items),plan.qualityBonus,row.id);
         return ok({kind:'prep',text:'材料已交到备料台',sub:`${listItems(plan.items)} · 开班前取消可退回`});

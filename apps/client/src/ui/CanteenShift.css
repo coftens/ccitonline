@@ -1,0 +1,59 @@
+.canteen-shift-popup { position:fixed;z-index:7;width:304px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:14px;color:var(--ink);background:var(--paper);border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 2px var(--wood-lt),inset 0 0 0 4px var(--wood),inset 0 0 0 6px var(--wood-dk),inset 0 -2px 0 8px var(--paper-dk),0 4px 0 #29160866;font:12px/18px var(--pixel);display:grid;gap:7px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;image-rendering:pixelated; }
+.canteen-shift-popup::-webkit-scrollbar { display:none; }
+.canteen-shift-popup button { font:inherit;color:inherit;box-sizing:border-box;cursor:pointer;touch-action:manipulation; }
+.canteen-shift-popup button:disabled { opacity:.5;cursor:default; }
+.canteen-shift-popup :focus-visible { outline:2px solid #768c54;outline-offset:2px; }
+.canteen-heading { display:flex;align-items:center;gap:8px;padding-bottom:7px;border-bottom:2px solid #b8874c;box-shadow:0 1px 0 #fff0c7; }
+.canteen-icon { flex:none;width:24px;height:24px;image-rendering:pixelated; }
+.canteen-title { min-width:0;flex:1; }
+.canteen-title b { display:block;font:24px/28px var(--pixel);color:var(--wood-dk);text-shadow:2px 2px var(--paper-dk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.canteen-title small { display:block;font:12px/18px var(--pixel);color:var(--ink-dim); }
+.canteen-close { width:32px;height:32px;flex:none;padding:0!important;font-size:24px!important;line-height:28px!important; }
+.canteen-caption { margin:0;color:var(--ink-dim); }
+.canteen-status { margin:0;padding:4px 6px;background:#f2cf8d;border-left:3px solid #b8874c; }
+.canteen-tabs { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px; }
+.canteen-tab { min-height:34px;padding:3px 4px;border:2px solid #9d713e;background:#e9cf9b;box-shadow:inset 0 -3px 0 #d5ae75;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.canteen-tab[aria-pressed=true] { border-color:#b75420;background:#ffd17b;box-shadow:inset 0 0 0 1px #fff1af,inset 0 -3px 0 #c58d48; }
+.canteen-stock { display:grid;gap:3px;padding:5px;border:2px solid #9b6b35;background:#d8b077;box-shadow:inset 0 2px #bb8e54,inset 2px 0 #bb8e54,inset 0 -2px #f4dca5; }
+.canteen-stock-row { display:flex;align-items:center;gap:6px;padding:2px 5px;background:#f4dfae;border:1px solid #9d713e; }
+.canteen-stock-row img { flex:none;image-rendering:pixelated; }
+.canteen-stock-row span { flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.canteen-stock-row small { font:12px/18px var(--pixel);color:#3f5c2c; }
+.canteen-stock-row.short small { color:#a13a22; }
+.canteen-choice { display:grid;gap:0;width:100%;min-height:44px;padding:5px 9px;text-align:left;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 2px 0 #fff3cf,inset 0 -3px 0 #d5ae75,0 2px 0 #40250d66; }
+.canteen-choice b { font:12px/18px var(--pixel);font-weight:400;color:var(--wood-dk); }
+.canteen-choice small { font:12px/16px var(--pixel);color:var(--ink-dim); }
+.canteen-choice.primary { background:#71874c;border-color:#4f5e31;box-shadow:inset 0 2px 0 #b1c17d,inset 0 -3px 0 #526634,0 2px 0 #40250d66; }
+.canteen-choice.primary b,.canteen-choice.primary small { color:#fff2ce; }
+.canteen-sides { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+.canteen-side { display:grid;justify-items:center;gap:3px;min-height:72px;padding:6px 2px;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 0 0 1px #fff3cf,inset 0 -3px 0 #d5ae75; }
+.canteen-side canvas { width:48px;height:40px;image-rendering:pixelated; }
+.canteen-short { display:none; }
+.canteen-choices { display:grid;gap:7px; }
+/* A phone only has the band under the player's feet: choices go side by side and each keeps its consequence. */
+@media(max-width:759px) {
+  .canteen-shift-popup { gap:4px;padding:10px; }
+  .canteen-heading { padding-bottom:4px; }
+  .canteen-icon,.canteen-site,.canteen-long { display:none; }
+  .canteen-short { display:block;font:12px/16px var(--pixel);color:var(--ink-dim); }
+  .canteen-choice.primary .canteen-short { color:#fff2ce; }
+  .canteen-title { display:flex;align-items:baseline;gap:6px; }
+  .canteen-title b { flex:0 1 auto;min-width:0; }
+  .canteen-title b.long { font:12px/18px var(--pixel);text-shadow:none; }
+  .canteen-title small { flex:none; }
+  .canteen-close { width:28px;height:28px;line-height:24px!important; }
+  .canteen-tab { min-height:28px;padding:1px 4px; }
+  .canteen-stock { grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:2px; }
+  .canteen-stock-row { gap:4px;padding:1px 3px; }
+  .canteen-choices { grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px; }
+  .canteen-choice { align-content:start;padding:3px 5px;min-height:44px; }
+  .canteen-side { min-height:56px;padding:3px 2px; }
+  .canteen-side canvas { width:24px;height:20px; }
+  .canteen-stock-row img { width:16px;height:16px; }
+}
+@media(max-width:359px) {
+  .canteen-shift-popup { gap:3px; }
+  .canteen-choice { padding:2px 4px; }
+  .canteen-choice b { line-height:16px; }
+  .canteen-short { line-height:14px; }
+}

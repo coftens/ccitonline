@@ -25,10 +25,10 @@ export interface CanteenStation {x:number;y:number;ax:number;ay:number}
 export interface CanteenSite {name:string;board:CanteenStation;prep:CanteenStation;bench:CanteenStation;windows:[CanteenStation,CanteenStation]}
 export const CANTEEN_SHIFT_SITES:Record<CanteenShiftPlace,CanteenSite>={
   canteen1:{name:'第一食堂',
-    board:{x:645.8,y:521.4,ax:644.6,ay:521.4},prep:{x:663.3,y:523.4,ax:663.3,ay:525.4},bench:{x:666.8,y:523.2,ax:666.8,ay:521.2},
-    windows:[{x:633.3,y:521.4,ax:631.6,ay:521.4},{x:643.1,y:523.4,ax:642.2,ay:521.4}]},
+    board:{x:645.8,y:521.4,ax:644.2,ay:521.4},prep:{x:663.3,y:523.2,ax:663.3,ay:525.4},bench:{x:665.6,y:523.2,ax:665.6,ay:525.4},
+    windows:[{x:633.3,y:521.4,ax:631.2,ay:521.4},{x:642.7,y:523.2,ax:641.7,ay:521.4}]},
   canteen2:{name:'第二食堂',
-    board:{x:486.9,y:547.4,ax:486.9,ay:549.4},prep:{x:467.2,y:540.4,ax:465.2,ay:540.4},bench:{x:467.2,y:545,ax:465.2,ay:545},
+    board:{x:486.9,y:547.4,ax:488.5,ay:548.7},prep:{x:467.2,y:540.4,ax:465.2,ay:540.4},bench:{x:467.2,y:545,ax:465.2,ay:545},
     windows:[{x:477.3,y:547.4,ax:477.3,ay:549.4},{x:491.7,y:547.4,ax:491.7,ay:549.4}]},
 };
 export const canteenShiftPlace=(id:string|null|undefined):CanteenShiftPlace|null=>id==='canteen1'||id==='canteen2'?id:null;
