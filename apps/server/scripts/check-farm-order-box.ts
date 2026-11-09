@@ -83,6 +83,13 @@ try{
       const r=send(acct,'order-deposit',{id:order.id,items},counter(order));assert(!r.changed,JSON.stringify(items));assert(r.toast);
     }
     assert.deepEqual(bag(acct),before);assert.deepEqual(box(acct,order.id),{});assert.deepEqual(wallet(acct),coins);
+    assert.match(send(acct,'order-deposit',{id:order.id,items:{[b]:2}},counter(order)).toast!,/没有这么多/,'the reason is the bag, not a generic failure');
+  });
+  check('a deposit with nothing usable says so and leaves what is already stored',()=>{
+    const acct=account(),order=take(acct),[[a,na]]=parts(order);
+    const empty=send(acct,'order-deposit',{id:order.id},counter(order));assert(!empty.changed);assert.match(empty.toast!,/背包里没有/);
+    game.give(acct,a,na);assert(send(acct,'order-deposit',{id:order.id},counter(order)).changed);
+    const rest=send(acct,'order-deposit',{id:order.id},counter(order));assert(!rest.changed);assert.match(rest.toast!,/已存的还在箱里/);assert.deepEqual(box(acct,order.id),{[a]:na});
   });
   check('a pick above what the box still lacks is refused even when the bag has plenty',()=>{
     const acct=account(),order=take(acct),[[a,na]]=parts(order);game.give(acct,a,na+3);assert(send(acct,'order-deposit',{id:order.id,items:{[a]:na-1}},counter(order)).changed);
@@ -202,6 +209,19 @@ try{
     assert.deepEqual(box(acct,order.id),kept);
     game.give(acct,a,1);game.give(acct,b,nb);const before=wallet(acct);assert.match(send(acct,'order-deposit',{id:order.id},counter(order)).toast!,/已交付/);
     assert.equal(wallet(acct).coins,before.coins+order.coins+farmOrderQualityBonus(farmOrderMerge(kept,{[a]:1})));
+  });
+  check('a save from before this feature gains the table on open and its accepted order keeps working',()=>{
+    const acct=account(),order=take(acct),[[a,na],[b,nb]]=parts(order);store.db.exec('drop table farm_order_boxes');store.db.close();
+    store=new Store(file);game=new Game(store.db,meta,join(dir,'photos'));assert(!store.db.prepare("select 1 from sqlite_master where name='farm_order_boxes'").get());
+    farm=new Farming(store.db,game,()=>now);assert(store.db.prepare("select 1 from sqlite_master where name='farm_order_boxes'").get());
+    assert.equal(status(acct,order.id),'active');assert.deepEqual(box(acct,order.id),{});
+    game.give(acct,a,na);game.give(acct,b,nb);const before=wallet(acct);assert.match(send(acct,'order-deliver',{id:order.id},counter(order)).toast!,/已交付/);assert.equal(wallet(acct).coins,before.coins+order.coins);
+  });
+  check('an account that never claimed tools is refused before it can touch a box',()=>{
+    const n=++sequence,result=store.register(`order_box_${n}`,randomUUID(),`订单箱${n}`,'');if(typeof result==='string')throw Error(result);
+    const acct=result.account.id,at:Pos={...FARM_DELIVERY_POINTS[0],b:null};
+    for(const op of ['order-deposit','order-withdraw','order-deliver','order-cancel'])assert.match(send(acct,op,{id:'x'},at).toast!,/领取农具/);
+    assert.equal((store.db.prepare('select count(*) n from farm_order_boxes where acct=?').get(acct) as {n:number}).n,0);
   });
   check('items are conserved through a long random mix of every operation',()=>{
     let seed=20261109;const random=(n:number)=>{seed=(seed*1664525+1013904223)>>>0;return seed%n;};
