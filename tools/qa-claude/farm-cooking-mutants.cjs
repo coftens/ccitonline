@@ -57,7 +57,26 @@ const server=[
  ['other windows not refreshed',main,"activityBusy(p,p.account.id));\r\n      if(result.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);\r\n      return send(p,result.message);\r\n    }\r\n    case 'farmScarecrows'","activityBusy(p,p.account.id));\r\n      if(result.changed)sendSelf(p);\r\n      return send(p,result.message);\r\n    }\r\n    case 'farmScarecrows'"],
  ['guest not refused',main,"if(!p.account)return send(p,{t:'farmCook',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上灶'});","if(!p.account)return;"],
 ];
-const client=[];
+const ui='apps/client/src/ui/FarmCooking.ts',layer='apps/client/src/world/FarmCookLayer.ts',scene='apps/client/src/WorldScene.ts',card='apps/client/src/ui/Farming.ts';
+// The optional fifth field names the flow that should catch it; desktop otherwise.
+const client=[
+ ['no 上灶 on the card',card,"const stove=this.hooks.stove&&farmCookRecipe(id)?","const stove=false&&farmCookRecipe(id)?"],
+ ['no walk to the bench',ui,"    this.hooks.walk(STATION.x, STATION.y);\n","\n"],
+ ['opens mid-walk',ui,"else if (!this.hooks.walking()) { if (this.dist() <= REACH)","else if (this.dist() <= REACH) { if (true)"],
+ ['closing keeps the pot',ui,"if (pot) this.hooks.send({ t: 'farmCook', rid: crypto.randomUUID(), op: 'cancel', session: pot.id });\n    this.mine = null;","this.mine = null;"],
+ ['popover survives a step',ui,"if (!available || !this.popover.holds(acct, line)) { this.close(); return; }","if (!available) { this.close(); return; }"],
+ ['heat sends no time',ui,"elapsed: Math.max(0, Math.round(this.serverNow - pot.stepAt))","elapsed: 0"],
+ ['plate sends no hold',ui,"hold: Math.max(1, Math.round(performance.now() - hold.start))","hold: 1"],
+ ['E does not toss',ui,"if (pot.step === 'heat') this.tapHeat(); else this.startHold(null);","if (pot.step === 'heat') {} else this.startHold(null);"],
+ ['result view closes',ui,"this.result = { text: m.effect.text ?? '做好了', sub: m.effect.sub };\n      this.refresh(); return;","this.result = null;\n      this.close(); return;"],
+ ['dismiss tap also walks',scene,"||this.farmOrderBoxUI.takeDismissTap()||this.farmCookUI.takeDismissTap())return;","||this.farmOrderBoxUI.takeDismissTap())return;"],
+ ['no pot drawn',layer,"o.y).setVisible(true);","o.y).setVisible(false);"],
+ ['nothing flies',layer,"this.toss(item, 1, { x: pos.x * S","this.toss(item, 0, { x: pos.x * S"],
+ ['no character reaction',scene,"if(!['pick','heat','done'].includes(e.kind)||this.me.sitting||this.riding)return;","return;"],
+ // Two guards stop a double tap (the request in flight, and the chip disabled while it is); either alone is enough, so both go.
+ ['double tap not guarded',ui,["  private send(fields: { op: string; [key: string]: unknown }) {\n    if (this.busy) return;\n","button.disabled = done || this.busy;"],["  private send(fields: { op: string; [key: string]: unknown }) {\n","button.disabled = done;"],"edges"],
+ ['another window ignored',ui,"if (this.mine && active?.id !== this.mine) {","if (this.mine && !active) {","edges"],
+];
 // An optional third argument runs just the mutants whose name contains it.
 const kind=process.argv[2]==='client'?'client':'server',mutants=(kind==='client'?client:server).filter(([name])=>!process.argv[3]||name.includes(process.argv[3])),survived=[];
 const tsx=['--import','tsx'];
@@ -71,32 +90,41 @@ const killedByServer=file=>{
   if(file!==main){const db=run('apps/server/scripts/check-farm-cooking.ts');if(db!=='pass')return db==='broken'?'BROKEN':'db';}
   const ws=run('apps/server/scripts/check-farm-cooking-ws.ts');return ws==='pass'?'':ws==='broken'?'BROKEN':'ws';
 };
-const served=async(file,text)=>{
-  const url=`${process.env.BASE}/${file.replace('apps/client/','')}`,end=Date.now()+20000;
-  while(Date.now()<end){const body=await fetch(url).then(r=>r.text()).catch(()=>'');if(!body.includes(text))return true;await new Promise(y=>setTimeout(y,400));}
+/** Vite reprints modules, so "served" means: the module Vite sends now differs from the one it sent before the change. */
+const moduleUrl=file=>`${process.env.BASE}/${file.replace('apps/client/','')}`;
+const fetchModule=file=>fetch(moduleUrl(file)).then(r=>r.text()).catch(()=>'');
+const served=async(file,before)=>{
+  const end=Date.now()+20000;
+  while(Date.now()<end){const body=await fetchModule(file);if(body&&body!==before)return true;await new Promise(y=>setTimeout(y,400));}
   return false;
 };
-const killedByFlow=()=>{
+const killedByFlow=(mode='desktop')=>{
   spawnSync(process.execPath,[...tsx,'tools/qa-claude/farm-cooking-fixture.ts'],{encoding:'utf8',timeout:60000,env:process.env});
-  const run=spawnSync(process.execPath,[...tsx,'tools/qa-claude/farm-cooking-flow.mts','desktop'],{encoding:'utf8',timeout:300000,env:process.env});
+  const run=spawnSync(process.execPath,[...tsx,'tools/qa-claude/farm-cooking-flow.mts',mode],{encoding:'utf8',timeout:420000,env:process.env});
   const why=/AssertionError[^\n]*|timed out[^\n]*|Timeout[^\n]*/.exec(`${run.stderr}\n${run.stdout}`)?.[0]??'';
   return{killed:run.status!==0,why:why.slice(0,110)};
 };
 (async()=>{
  // A check that already fails would count every mutant as killed.
- const unbroken=kind==='client'?!killedByFlow().killed:!killedByServer(cook);
+ const modes=kind==='client'?[...new Set(mutants.map(m=>m[4]??'desktop'))]:[];
+ const unbroken=kind==='client'?modes.every(m=>!killedByFlow(m).killed):!killedByServer(cook);
  if(!unbroken){console.log('BASELINE FAILED: nothing below would mean anything');process.exit(2);}
- console.log('baseline passes');
- for(const [name,file,a,b] of mutants){
-  const orig=fs.readFileSync(file,'utf8');
-  if(orig.split(a).length!==2){console.log('BADMUTANT',name);survived.push(name);continue;}
+ console.log('baseline passes',modes.join(' '));
+ for(const [name,file,a,b,mode] of mutants){
+  const orig=fs.readFileSync(file,'utf8'),from=[a].flat(),to=[b].flat();
+  if(from.some(s=>orig.split(s).length!==2)){console.log('BADMUTANT',name);survived.push(name);continue;}
+  const before=kind==='client'?await fetchModule(file):'';
   try{
-   fs.writeFileSync(file,orig.replace(a,()=>b));
+   fs.writeFileSync(file,from.reduce((text,s,i)=>text.replace(s,()=>to[i]),orig));
    if(kind==='client'){
-    if(!await served(file,a.split('\n')[0].trim())){console.log('NOTSERVED',name);survived.push(name);continue;}
-    const {killed,why}=killedByFlow();console.log(killed?'killed  ':'SURVIVED',name,why);if(!killed)survived.push(name);
+    if(!await served(file,before)){console.log('NOTSERVED',name);survived.push(name);continue;}
+    const {killed,why}=killedByFlow(mode);console.log(killed?'killed  ':'SURVIVED',name,why);if(!killed)survived.push(name);
    }else{const by=killedByServer(file);console.log(by==='BROKEN'?'BROKEN  ':by?`killed ${by}`:'SURVIVED',name);if(!by||by==='BROKEN')survived.push(name);}
-  }finally{fs.writeFileSync(file,orig);}
+  }finally{
+   fs.writeFileSync(file,orig);
+   // The next mutant compares against the restored module, so wait until Vite serves it again.
+   if(kind==='client'){const end=Date.now()+20000;while(Date.now()<end&&await fetchModule(file)!==before)await new Promise(y=>setTimeout(y,300));}
+  }
  }
  console.log('survivors:',survived.length,JSON.stringify(survived));
  process.exit(survived.length?1:0);
