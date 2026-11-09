@@ -1,0 +1,26 @@
+# Preserve the exact bytes of the imported baseline; do not renormalize game sources.
+* -text
+
+# New workflow files must work with Git for Windows' shell and other platforms.
+.githooks/* text eol=lf
+tools/git/*.mjs text eol=lf
+AGENTS.md text eol=lf
+CLAUDE.md text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.mp4 binary
+*.pdf binary
+*.xdb binary

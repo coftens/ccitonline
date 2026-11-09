@@ -10,6 +10,11 @@
     "dev": "npm run dev -w @cziu/client",
     "build": "npm run build -w @cziu/client",
     "typecheck": "npm run typecheck -w @cziu/client",
+    "git:setup": "node tools/git/workflow.mjs setup",
+    "git:doctor": "node tools/git/workflow.mjs doctor",
+    "git:check": "node tools/git/workflow.mjs check",
+    "git:test": "node --test tools/git/workflow.test.mjs",
+    "git:backup": "node tools/git/workflow.mjs backup",
     "mapgen:dwg": "node tools/mapgen/dwg_parse.mjs \"信息学院平面图（CAD）/信息学院平面图.dwg\" data/build/cad_db.json && python tools/mapgen/cad_flatten.py data/build/cad_db.json data/build/cad_segs.json",
     "mapgen": "python tools/mapgen/build_world.py"
   },
