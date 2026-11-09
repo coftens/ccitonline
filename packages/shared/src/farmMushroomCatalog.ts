@@ -25,6 +25,6 @@ export const FARM_MUSHROOM_MACHINE_RECIPES:readonly FarmMachineRecipe[]=['morel'
 export const FARM_MUSHROOM_COOKING=[
  {id:'fried_mushroom',name:'香煎双菇',input:{forage_commonmushroom:1,forage_morel:1,farm_oil:1},output:'farm_fried_mushroom',count:2},
  {id:'chanterelle_rice',name:'鸡油菌菜饭',input:{forage_chanterelle:2,farm_rice:1},output:'farm_rice_bowl',count:2},
- ...['wild_commonmushroom','purplemushroom','morel','chanterelle'].map(kind=>({id:'dried_mushroom_rice_'+kind,name:'菌菇干汤饭',input:{['farm_dried_'+kind]:1,farm_rice:1},output:'farm_rice_bowl',count:3})),
+ ...Object.entries({wild_commonmushroom:'普通菇干汤饭',purplemushroom:'紫菇干汤饭',morel:'羊肚菌干汤饭',chanterelle:'鸡油菌干汤饭'}).map(([kind,name])=>({id:'dried_mushroom_rice_'+kind,name,input:{['farm_dried_'+kind]:1,farm_rice:1},output:'farm_rice_bowl',count:3})),
 ];
 export const FARM_MUSHROOM_GARDEN_RECIPE={id:'four_mushroom_speed_gro',name:'四菌园艺配育',shop:'machines' as const,level:4,input:{forage_redmushroom:1,forage_purplemushroom:1,forage_morel:1,forage_chanterelle:1},output:'farm_deluxe_speed_gro',count:3};
