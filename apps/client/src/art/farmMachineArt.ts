@@ -1,8 +1,10 @@
 import { farmAtlas, farmAtlasCrop } from './farmAssets';
 import type { FarmFacilityKind } from '@cziu/shared';
+import {farmMushroomLogArt} from './farmMushroomLogArt';
 
 /** The supplied sheet predates these machines. Reuse its timber, trays and metalwork. */
-export function farmMachineArt(kind:FarmFacilityKind):HTMLCanvasElement|null{
+export function farmMachineArt(kind:FarmFacilityKind|'mushroom_log'):HTMLCanvasElement|null{
+  if(kind==='mushroom_log')return farmMushroomLogArt();
   if(kind==='oil_maker')return farmAtlasCrop('craftables',3*16,2*32,16,32);
   if(kind!=='dehydrator'&&kind!=='hopper'&&kind!=='big_chest')return null;
   const atlas=farmAtlas('craftables');if(!atlas)return null;
