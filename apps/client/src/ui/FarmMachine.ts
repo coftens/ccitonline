@@ -3,7 +3,7 @@ import { FARM_FACILITIES,ITEM_BY_ID,farmIsMachine,farmMachineInputPlan,farmMachi
 import { itemImg } from '../art/items';
 import { btn,h } from './Sheet';
 
-export const farmMachineInputHint=(kind:FarmFacilityKind)=>kind==='dehydrator'?'每批5份同种同品质水果或普通蘑菇；葡萄制葡萄干，不收咖啡豆和宝石甜莓':kind==='oil_maker'?'每批1份玉米、向日葵花或向日葵种子':kind==='seed_maker'?'每批1份可制种收成；野山葵、香味浆果、普通蘑菇、冬根可制对应野生种，咖啡豆直接播种':kind==='preserves_jar'?'每批1份可腌制原料；采集花不作食材':'每批1份适用果蔬；咖啡需5颗同品质豆，不收普通蘑菇或非食用采集花';
+export const farmMachineInputHint=(kind:FarmFacilityKind)=>kind==='dehydrator'?'每批5份同种同品质水果或普通、羊肚、鸡油、紫蘑菇；葡萄制葡萄干，不收红菇、松露、咖啡豆和宝石甜莓':kind==='oil_maker'?'每批1份玉米、向日葵花或向日葵种子':kind==='seed_maker'?'每批1份可制种收成；野山葵、香味浆果、普通蘑菇、冬根可制对应野生种，咖啡豆直接播种':kind==='preserves_jar'?'每批1份可腌制原料；采集花不作食材':'每批1份适用果蔬；咖啡需5颗同品质豆，不收普通蘑菇或非食用采集花';
 const name=(item:string)=>ITEM_BY_ID[item]?.name??item;
 export const farmMachineAcceptsItem=(kind:FarmFacilityKind,item:string)=>!!farmMachineRecipeForItem(kind,item);
 const time=(ms:number)=>{const seconds=Math.ceil(Math.max(0,ms)/1000);return `${Math.floor(seconds/60)}分${String(seconds%60).padStart(2,'0')}秒`;};

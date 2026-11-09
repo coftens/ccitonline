@@ -1,5 +1,5 @@
 # 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
-version: 26
+version: 27
 site:
   id: campus_farm
   name: 校园实践园
@@ -21,39 +21,39 @@ site:
   status: personal_farming_independent_greenhouse_live_locally_not_deployed
   implemented_crops: [cabbage, tomato, wheat, potato, radish, corn, strawberry, pumpkin, bluejazz, poppy, fairyrose, kale, greenbean, rice, beet, cauliflower, melon, grape, hops, sunflower, parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam, coffee, sweetgemberry, ancientfruit, carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit]
   crop_catalogue_counts: {total: 46, non_flower_processing_ingredients: 40, food_ingredients: 34, flowers: 6}
-  crop_count_definition: 非花40为旧兼容口径，含咖啡种料甜莓特殊果纤维材料和Qi，不是全部可加工食品；34普通鲜品资格还需当季等级温室筛选，六花另计；15wild不重复核心，八果树四育林树和茶独立
+  crop_count_definition: 非花40为旧兼容口径，含咖啡种料甜莓特殊果纤维材料和Qi，不是全部可加工食品；34普通鲜品资格还需当季等级温室筛选，六花另计；15wild不重复核心，八果树八育林树和茶独立
   original_field_crop_target: 46
   remaining_original_crops: []
   unified_plant_count: 61
   implemented_seed_group_count: 6
   wild_plant_outcome_count: 15
   new_forage_item_base_count: 14
-  total_recipes_including_hand_flour: 44
-  exact_machine_recipe_count: 189
+  total_recipes_including_hand_flour: 47
+  exact_machine_recipe_count: 194
   facility_kind_count: 12
   exact_smelting_recipe_count: 5
   alternative_equipment_route_count: 4
-  unique_item_count: 673
+  unique_item_count: 687
   upper_decoration_kind_count: 7
   flooring_kind_count: 3
   scarecrow_hat_kind_count: 2
   decoration_recipe_count: 12
   decoration_catalogue_definition: 布置7上层3地面2帽独立于原12设施与189作物加工；帽不增加10款稻草人目录，通用门随邻材变图但只有1物品
-  resource_recipe_count_definition: 三种资源设施采用专门单批状态，不计入189条普通作物加工配方；四条可选设备材料路线和五条熔炼分别统计
+  resource_recipe_count_definition: 三种资源设施采用专门单批状态，不计入194条普通作物加工配方；四条可选设备材料路线和五条熔炼分别统计
   dry_fruit_kind_count: 25
-  dry_mushroom_kind_count: 1
-  dry_ingredient_kind_count: 26
+  dry_mushroom_kind_count: 2
+  dry_ingredient_kind_count: 27
   allowed_potted_plant_count: 60
   implemented_soil_fertilizer_count: 9
   implemented_tree_fertilizer_count: 1
-  implemented_wood_trees: [oak, maple, pine, mahogany]
+  implemented_wood_trees: [oak, maple, pine, mahogany, mushroom, mystic, green_rain, fern]
   scarecrow_appearance_count: 10
   scarecrow_new_item_count: 9
   crop_catalogue_source: packages/shared/src/farmCrops.ts
-  batch_record_policy: 旧批次目录remaining和测试计数保留历史口径，不覆盖当前第26版；46核心为36原生加既有水稻及9明确组合，非46完整原图；61含15wild，八果树五巨型主体与硬木石英电池能源子集本地完成，果树特殊树完整机制及42ID其他项/G09/fullUI仍保留
+  batch_record_policy: 旧批次目录remaining和测试计数保留历史口径，不覆盖当前第27版；46核心为36原生加既有水稻及9明确组合，非46完整原图；61含15wild，八果树五巨型主体与硬木石英电池能源子集本地完成，果树特殊树完整机制及42ID其他项/G09/fullUI仍保留
   calendar: 北京时间每日06点为农事日边界、7现实日每季、需水作物缺水停长、跨不适生季节枯萎；生态沟限定范围稻谷自然湿润
-  implemented_loop: 私有连续农田、六类开荒、四农具五档升级、10级农耕、46核心及15独立野生、六混合野生种源、三棚架与16核心留株再生、五巨型三击守恒、纤维免浇无伪湿及4至7材料稳定掉落、芋头三格沟水98分钟、仙人掌温室生境、咖啡精确品质、甜莓古代永久种源、Qi一次9豆常驻交30果一次盆肥奖且不删资源、九种材料交换和纤维批量合成、44料理、独立茶及60合法盆栽、关系拜访限额及特殊主人份额、当季种源门槛采购与八树果园采购、喷灌附件十外观稻草人和888守田、小农机精确源耗尽停、按屏宽快捷栏与背包排序、P07真实库存及设备样本、私人四树及公共树液挂件、硬木石英精炼电池能源与四条设备材料路线、四材薄栏单双门三地面两灯自由布置、外星两帽真实换返、全owner容量与P07园内布置
-  production: 36和70格保物箱、189精确机器配方、咖啡5同品质冲煮与学识增益、25水果加1普通蘑菇共26种5同品质干燥、Qi仅普通但可制种酱饮干、fiber仅旧farm_fiber不入食物机、六种源和四野整组配种及指定制种、三油料和36格定向单批料斗、双36仓磨坊米糖、44料理复用19成品及分享、八果树鲜食果品、九土肥树肥及原三木产物、桃花心木可再生硬木、五条熔炼与三资源设施单批生产、野蜜加六花蜜且野生不供蜜、公共个人6台园艺树液与失效回收
+  implemented_loop: 私有连续农田、六类开荒、四农具五档升级、10级农耕、46核心及15独立野生、六混合野生种源、三棚架与16核心留株再生、五巨型三击守恒、纤维免浇无伪湿及4至7材料稳定掉落、芋头三格沟水98分钟、仙人掌温室生境、咖啡精确品质、甜莓古代永久种源、Qi一次9豆常驻交30果一次盆肥奖且不删资源、九种材料交换和纤维批量合成、47料理、独立茶及60合法盆栽、关系拜访限额及特殊主人份额、当季种源门槛采购与八树果园采购、喷灌附件十外观稻草人和888守田、小农机精确源耗尽停、按屏宽快捷栏与背包排序、P07真实库存及设备样本、私人八树及公共树液挂件、硬木石英精炼电池能源与四条设备材料路线、四材薄栏单双门三地面两灯自由布置、外星两帽真实换返、全owner容量与P07园内布置；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批
+  production: 36和70格保物箱、194精确机器配方、咖啡5同品质冲煮与学识增益、25水果加普通及紫蘑菇共27种5同品质干燥、Qi仅普通但可制种酱饮干、fiber仅旧farm_fiber不入食物机、六种源和四野整组配种及指定制种、三油料和36格定向单批料斗、双36仓磨坊米糖、47料理及分享、八果树鲜食果品、九土肥树肥及原三木产物、桃花心木可再生硬木、五条熔炼与三资源设施单批生产、野蜜加六花蜜且野生不供蜜、公共个人6台园艺树液与失效回收；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批
   bee_house: 蓝爵花虞美人玫瑰仙子向日葵郁金香夏季亮片六种成熟未摘地花或盆花供蜜；五格曼哈顿范围，收取时按最近距离及稳定来源ID确定；非冬室外每30分钟1蜜，离线单批，冬暂停、室内不产；盆花成熟随时间刷新，先摘花后收蜜重新判源
   orchard:
     status: locally_implemented_browser_validated_not_deployed
@@ -66,8 +66,8 @@ site:
     fruiting: 成熟后当季每1现实小时结果1颗，最多积3颗；非当季保留已有果实，采收后重新计时，无额外离线积压
     quality: 成熟后每28现实日提升一级，最高铱星
     ownership: 仅主人采果和移栽，访客只查看；不开放偷树果
-    transplant: 先收完果实，再经树旁浮层确认移回1株普通树苗；重种清零成长和树龄，不返木材
-    uses: 八树普通星级果可食酱饮干及料理分享，沿现有orchardId真实来源动态采购；种子机禁果制苗；品质苗返还整树保龄移栽雷击等完整机制仍未做，旧六树验证与本批两树证据分列
+    transplant: 5分钟服务端意图，满果保ID树龄品质部分进度跨本人田地温室；另有原收回普通苗重置成长动作，两者不混同
+    uses: 八树普通星级果可食酱饮干及料理分享，沿现有orchardId真实来源动态采购；种子机禁果制苗；整树保龄跨空间已验；品质苗返还雷击等其他机制仍未做，旧六树验证与本批两树证据分列
     max_trees_per_owner: 64
     greenhouse_row_range: [0, 9]
     greenhouse_columns: [98, 113]
@@ -822,8 +822,23 @@ site:
     limits: 等级原材料金币温室解锁与局部区域准备为隔离夹具，真实制作布局帽领取换返正常UI服务器事务；CDP非实体手机键盘，未验自然经济低端性能线上负载留存，不部署
     remaining: G04本批自由布置和G03外星两帽本地完成；S01S06花展桌椅聚餐合照社团名片、其他特殊树果树机制P06及G09全部42ID与fullUI仍开，旧批maintenance不改
 
+  batch27:
+    status: locally_validated_not_deployed
+    scope: G05特殊育林苔藓散种保龄移植加C02腌茶加C02C03田温室带株搬运
+    rules: docs/特殊育林苔藓与整树移植-20261109.md
+    integration: docs/validation/第27版并行整合验收-20261109.md
+    catalogue: 46核心61植株8果树8育林9外观5巨型12设施47料理194机器687唯一物品27干燥原料60盆
+    greenhouse_transfer: 木树只露天同空间；八果树及整盆盆茶裸茶可跨本人两空间，源提交前保留，结构revision和controller绑定，取消不变库存
+    moss: 橡枫松90分钟绿雨60分钟各2苔，留苔绿雨7乘7范围其他合格树1点5倍不叠加，拓扑事件分段
+    special_cycles: 蘑菇普通普通红普通紫每批1每60分钟；蕨手2每60分钟挂桶1每40或20分钟，装卸移树保当前批
+    natural_seeding: 默认关开启24小时后最近到期轮最多2苗上限16，连续快照落土65秒表现窗口适配60秒广播不改生产时钟
+    tea_pickles: 1普通叶到2腌叶5分钟每份22饱腹，原绿茶保持
+    validated: G05原169服务加23定向补验；C02茶10DB4WS10真实桌面；带株21DB7WS123相关回归及61输入13Phaser33真实往返9手机管理5移动落盆7网络9守恒；各报告分列不重复累加
+    final_build: 278模块index-Dcn5qxdW.js，根a93d743后构建，root补21DB和23G05通过
+    full_ui_passed: false
+    remaining: 宿舍个人窗边两盆位未实现；P01蘑菇木P02松露油果树品质苗G08G09与校园任务全部42ID及外部验证保留
   next_batch:
-    id: G05_special_trees_moss_research
-    state: pending_rules_research_not_implemented
-    source: docs/农耕全量收口与复刻差异-20261107.md
-    scope: 下一建议特殊树与苔藓规则研究待根进一步定稿，尚未生产或增加完成计数；其余42ID及G09和fullUI保留
+    id: P01_mushroom_log
+    state: implementing_in_three_git_worktrees
+    source: docs/蘑菇木与松露油完整链校园适配-20261109.md
+    scope: 先五菌蘑菇木及真实品质加工；松露猪与温育床独立后续。宿舍与果树品质苗G08G09及全部未完项不删除

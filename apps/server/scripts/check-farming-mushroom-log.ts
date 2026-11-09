@@ -57,6 +57,9 @@ try{
   const start=rainy-60*60000;assert.equal(farmMushroomLogProgress(start,start+work,work).completedAt,start+150*60000);
   const winter=FARM_EPOCH+22*FARM_DAY_MS;assert.equal(farmMushroomLogProgress(winter,winter+work,work).completedAt,winter+work);assert.equal(farmMushroomLogProgress(start,start-1,work).earned,0);
  });
+ check('processing profession cannot accelerate a new log or add harvesting mastery progression',()=>{
+  reset();const a=account();store.db.prepare("update farm_accounts set profession='producer' where acct=?").run(a);place(a);const working=state(a);assert.equal(working.readyAt!-working.startedAt,240*60000);finish(a);const before=farm.personal(a);assert(collect(a).changed);assert.equal(farm.personal(a).xp,before.xp!+5);assert.equal(farm.personal(a).harvests,before.harvests);
+ });
  check('mathematical N0/1/2/9/10/16 boundaries use a stable one-species one-quality batch and bounded consecutive quality upgrades',()=>{
   for(const n of [0,1,2,9,10,16])for(let i=0;i<50;i++){const neighbors=synthetic(n,Math.min(n,4),{oak:Math.min(n,1)}),a=farmMushroomLogRoll(1,'fixture',String(i),neighbors);assert.deepEqual(a,farmMushroomLogRoll(1,'fixture',String(i),neighbors));assert.equal(a.count,Math.min(5,Math.max(1,Math.floor(n/2)*(a.count===Math.floor(n/2)?1:2))));if(n<=1)assert.equal(a.count,1);if(n>=10)assert.equal(a.count,5);assert(FARM_MUSHROOM_BASES.includes(a.base));assert(farmMushroomQualityItems(a.base).includes(a.item));}
   const all=new Set(Array.from({length:4000},(_,i)=>farmMushroomLogRoll(1,'distribution',String(i),synthetic(8,4,{oak:2,pine:2,mystic:2,maple:2})).base));assert.deepEqual([...all].sort(),[...FARM_MUSHROOM_BASES].sort());
@@ -106,10 +109,18 @@ try{
   for(const item of farmMushroomQualityItems('forage_redmushroom'))for(const kind of ['preserves_jar','dehydrator','juicer','seed_maker'] as const)assert.equal(farmMachineInputPlan(kind,{[item]:99},undefined,item),null);
   assert.deepEqual(farmInputPlan({forage_redmushroom:1,forage_redmushroom_gold:1},{forage_redmushroom:2})!.items,{forage_redmushroom:1,forage_redmushroom_gold:1});
  });
+ check('four-fungus garden crafting validates level and exact quality materials while red mushrooms remain unusable as food',()=>{
+  reset();const a=account(),input={forage_redmushroom_gold:1,forage_purplemushroom_iridium:1,forage_morel_silver:1,forage_chanterelle_gold:1};for(const[id,n]of Object.entries(input))game.give(a,id,n);const before=bag(a),hunger=game.hunger(a);game.use(a,'forage_redmushroom_gold');assert.deepEqual(bag(a),before);assert.equal(game.hunger(a),hunger);
+  store.db.prepare('update farm_accounts set xp=? where acct=?').run(FARM_XP_LEVELS[3],a);assert(!call(a,'wood-special-craft',{recipe:'four_mushroom_speed_gro',quantity:1,expectedInputs:input},machines,null).changed);assert.deepEqual(bag(a),before);
+  store.db.prepare('update farm_accounts set xp=? where acct=?').run(FARM_XP_LEVELS[4],a);assert(!call(a,'wood-special-craft',{recipe:'four_mushroom_speed_gro',quantity:1,expectedInputs:{}},machines,null).changed);assert.deepEqual(bag(a),before);assert(call(a,'wood-special-craft',{recipe:'four_mushroom_speed_gro',quantity:1,expectedInputs:input},machines,null).changed);for(const id of Object.keys(input))assert.equal(game.count(a,id),0);assert.equal(game.count(a,'farm_deluxe_speed_gro'),3);
+ });
  check('real tree planting source produces every species then actual ingredients feed processing cooking sharing and procurement',()=>{
   reset();const a=account(),b=account();game.relate(a,b,'friend');const spots:[[number,number],FarmWoodKind][]=[[[17,17],'oak'],[[20,17],'pine'],[[23,17],'maple'],[[17,20],'mystic'],[[23,20],'oak'],[[17,23],'pine'],[[20,23],'maple'],[[23,23],'mystic']];
   for(const[[c,r],kind]of spots)tree(a,kind,c,r);now+=14*3600000;farm.advance(a,now,true);place(a);
-  const seen=new Set<string>();for(let i=0;i<80;i++){const ready=finish(a);seen.add(ready.product!.base);assert(collect(a).changed);if(seen.size===5&&FARM_EDIBLE_MUSHROOM_BASES.every(base=>farmMushroomQualityItems(base).some(id=>game.count(a,id)>=5)))break;}
+  // Keep one morel for cooking and three for any actual procurement after drying five.
+  const morelStock=()=>farmMushroomQualityItems('forage_morel').reduce((n,id)=>n+game.count(a,id),0);
+  const seen=new Set<string>();for(let i=0;i<80;i++){const ready=finish(a);seen.add(ready.product!.base);assert(collect(a).changed);if(seen.size===5&&FARM_EDIBLE_MUSHROOM_BASES.every(base=>farmMushroomQualityItems(base).some(id=>game.count(a,id)>=5))&&morelStock()>=9)break;}
+  assert(morelStock()>=9,'source batches must supply drying, cooking and possible procurement without granting final ingredients');
   assert.deepEqual([...seen].sort(),[...FARM_MUSHROOM_BASES].sort());assert(!game.count(a,'farm_dried_morel'));
   game.give(a,'farm_dehydrator');assert(call(a,'facility-place',{kind:'dehydrator',c:30,r:20},near(30,20)).changed);
   const morel=farmMushroomQualityItems('forage_morel').find(id=>game.count(a,id)>=5)!;assert(morel);const stock=game.count(a,morel);assert(call(a,'machine-start',{c:30,r:20,item:morel},near(30,20)).changed);assert.equal(game.count(a,morel),stock-5);now=facility(a,30,20).job!.readyAt;assert(call(a,'machine-collect',{c:30,r:20},near(30,20)).changed);assert.equal(game.count(a,'farm_dried_morel'),1);
