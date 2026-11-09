@@ -117,7 +117,10 @@ try{
  check('real tree planting source produces every species then actual ingredients feed processing cooking sharing and procurement',()=>{
   reset();const a=account(),b=account();game.relate(a,b,'friend');const spots:[[number,number],FarmWoodKind][]=[[[17,17],'oak'],[[20,17],'pine'],[[23,17],'maple'],[[17,20],'mystic'],[[23,20],'oak'],[[17,23],'pine'],[[20,23],'maple'],[[23,23],'mystic']];
   for(const[[c,r],kind]of spots)tree(a,kind,c,r);now+=14*3600000;farm.advance(a,now,true);place(a);
-  const seen=new Set<string>();for(let i=0;i<80;i++){const ready=finish(a);seen.add(ready.product!.base);assert(collect(a).changed);if(seen.size===5&&FARM_EDIBLE_MUSHROOM_BASES.every(base=>farmMushroomQualityItems(base).some(id=>game.count(a,id)>=5)))break;}
+  // Keep one morel for cooking and three for any actual procurement after drying five.
+  const morelStock=()=>farmMushroomQualityItems('forage_morel').reduce((n,id)=>n+game.count(a,id),0);
+  const seen=new Set<string>();for(let i=0;i<80;i++){const ready=finish(a);seen.add(ready.product!.base);assert(collect(a).changed);if(seen.size===5&&FARM_EDIBLE_MUSHROOM_BASES.every(base=>farmMushroomQualityItems(base).some(id=>game.count(a,id)>=5))&&morelStock()>=9)break;}
+  assert(morelStock()>=9,'source batches must supply drying, cooking and possible procurement without granting final ingredients');
   assert.deepEqual([...seen].sort(),[...FARM_MUSHROOM_BASES].sort());assert(!game.count(a,'farm_dried_morel'));
   game.give(a,'farm_dehydrator');assert(call(a,'facility-place',{kind:'dehydrator',c:30,r:20},near(30,20)).changed);
   const morel=farmMushroomQualityItems('forage_morel').find(id=>game.count(a,id)>=5)!;assert(morel);const stock=game.count(a,morel);assert(call(a,'machine-start',{c:30,r:20,item:morel},near(30,20)).changed);assert.equal(game.count(a,morel),stock-5);now=facility(a,30,20).job!.readyAt;assert(call(a,'machine-collect',{c:30,r:20},near(30,20)).changed);assert.equal(game.count(a,'farm_dried_morel'),1);
