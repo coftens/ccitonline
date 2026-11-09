@@ -1,0 +1,26 @@
+# G05 新树落种表现验证
+
+日期：2026-11-09。分支`fix/g05-seed-fall-visual`；独立worktree `C:\www\online-mastery-research`，基于根`8f5ae5e`正常merge后实施。本批只改育林图层、独立快照判定helper和验证文件，无服务端/协议/库存改动。
+
+## 行为
+
+- 连续已渲染同owner、同本人/访客身份、同field快照，才检查新ID；必须seed阶段、没有matureAt、`0 <= now-plantedAt <= 4000ms`。
+- 初始快照、尚未渲染前连续快照、null/换owner/换space/回钟、显式重连基线不播。seen ID移植、消失重现与重复setView不重播。
+- 最多两粒同时/同批；先排队，下一update中树图像已定位后才生成。屏外、已删除/移动/变阶段或排队超过500ms跳过，不在日后入屏补播。
+- 复用现原种子像素，320ms落地、轻弹、四粒淡土屑，总700ms销毁。没有交互对象、碰撞、私有奖励或库存改动，访客只见出现过程。
+- 原苔藓、采集器、产物与`bounds()`保留；`resetContinuity()`清理动画及判定基线但保留静态树。主场景offline/welcome接线由并行`g05_input_final`完成，本提交未改WorldScene。
+
+## 实际检查
+
+1. `node tools/check-farm-seed-arrivals.ts`：9组通过，涵盖四秒边界、未来/旧/非种阶段、初始/换主/访客/重连、重复/移植/重现、每批上限与回钟。Node给出既有无根type字段导致的MODULE_TYPELESS警告，不改全项目配置解决此专项。
+2. `npm run typecheck -w @cziu/client`：通过。
+3. 独立Vite端口5197加载`tools/qa/g05-seed-arrivals.html`，真实Phaser WebGL+生产FarmWoodlandLayer+生产素材。`tools/qa/g05-seed-arrivals-check.js`最终24项通过、pageerror为空。覆盖坐标不在0,0、触地轻弹、重复不重启、过期清理、访客无私有产物、离场/空间/重连、屏外跳过、移植、原苔藓/采集器/bounds和destroy释放。
+4. 已实际查看`falling.png`和`soil-contact.png`；原种子可见，土粒轻量，无新常驻UI。
+
+原始报告：`C:\www\online-mastery-research\output\playwright\g05-seed-arrivals-20261109\browser-report.json`，两图同目录。原日志含早期夹具错误：zoom后setScroll使目标在视口外；对象计数把替换旧树误计为只新增；补原苔藓后切owner触发基线导致清理断言失败。均修正夹具，最终通过；没有把这些说成生产缺陷。
+
+复现：自己的依赖安装后，在client启动独立Vite；打开`/@fs/<本worktree>/tools/qa/g05-seed-arrivals.html`，使用Playwright CLI `run-code --filename tools/qa/g05-seed-arrivals-check.js`。截图输出目录先建立。夹具依赖Vite根/src与workspace相对shared路径，不依赖根工作区源码。
+
+## 范围限制
+
+本验证使用合成服务器快照，但渲染对象/素材/生命周期是生产实现。没有宣称自然24小时散种、真实WebSocket成树、实体手机或线上性能已验。完整断线接线必须与WorldScene同批整合验证；没有这两处调用，短重连快照无法靠图层单独判断连接变化。没有运行全量构建或无关游戏回归。

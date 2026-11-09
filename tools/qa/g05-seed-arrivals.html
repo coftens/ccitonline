@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>G05 新树落种图层验证</title>
+<style>body{margin:0;background:#304536;color:#fff1c6;font:12px sans-serif}p{margin:12px}canvas{display:block;image-rendering:pixelated}</style>
+<p>真实 Phaser 生产图层 + 合成服务器快照；不代表自然等待散种或真实联机事务。</p><div id="game"></div>
+<script type="module">
+import Phaser from '/node_modules/.vite/deps/phaser.js';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {FarmWoodlandLayer} from '/src/world/FarmWoodlandLayer.ts';
+import {farmCellCenter} from '../../packages/shared/src/index.ts';
+import {PX_PER_M as S} from '/src/art/ground.ts';
+await loadFarmAssets();
+for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+const checks=[],assert=(name,ok,data)=>{checks.push({name,passed:!!ok,...(data===undefined?{}:{data})});if(!ok)throw Error(name);},wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let scene,wood,current=null,auto=true,index=0;
+const origin=farmCellCenter(10,10),pos={x:origin.x,y:origin.y+1};
+window.g05SeedDebug=()=>({checks,inspect:wood?.inspect(),camera:scene?.cameras.main.worldView});
+const tree=(id,extra={})=>({id,kind:'oak',c:10,r:10,plantedAt:Date.now(),growthMs:0,lastAt:Date.now(),stage:0,fertilized:false,blocked:false,matureAt:null,matureExpectedAt:null,nextStageAt:null,...extra});
+const view=(woodTrees=[],extra={})=>({owner:123,ownerName:'图层验证',mine:true,space:'field',now:Date.now(),revision:1,plots:[],woodTrees,trees:[],devices:[],facilities:[],debris:[],pots:[],tea:[],decorations:[],flooring:[],giants:[],tools:{greenhouseOwned:false},...extra});
+const push=v=>{current=v;wood.setView(v);return wood.inspect();};
+const draw=()=>{wood.update(Date.now(),pos,null);return wood.inspect();};
+await new Promise(resolve=>{new Phaser.Game({type:Phaser.WEBGL,parent:'game',width:720,height:420,backgroundColor:'#aac18f',render:{pixelArt:true,antialias:false},scene:{create(){scene=this;scene.cameras.main.setZoom(2).centerOn(origin.x*S+32,origin.y*S-36);wood=new FarmWoodlandLayer(scene);scene.add.graphics().setDepth(-1000).fillStyle(0x92754b,.35).fillEllipse(origin.x*S,origin.y*S+5,50,14);scene.game.events.once('postrender',resolve);},update(){if(auto&&wood)draw();}}});});
+push(view([tree('initial')]));draw();assert('initial fresh tree has no arrival',wood.inspect().seedArrivals.active.length===0);
+push(view([]));draw();
+auto=false;const fresh=tree('fresh'),queued=push(view([fresh]));assert('fresh snapshot waits for positioned update',queued.seedArrivals.queued===1&&queued.seedArrivals.active.length===0);
+const born=draw(),fall=born.seedArrivals.active[0];assert('native seed begins at the real world root',!!fall&&Math.abs(fall.rootX-origin.x*S)<.01&&Math.abs(fall.rootY-(origin.y*S+3))<.01&&fall.y>1000&&fall.item==='farm_acorn',fall);
+assert('particle does not add interactive object or change tree bounds',wood.byId('fresh')===fresh&&born.trees.length===1&&!!wood.bounds('fresh'));
+const firstAt=fall.at;for(let n=0;n<6;n++)push(view([fresh]));draw();assert('duplicate snapshots do not restart the effect',wood.inspect().seedArrivals.active.length===1&&wood.inspect().seedArrivals.active[0].at===firstAt);
+await wait(355);const contact=draw().seedArrivals.active[0];assert('seed reaches the soil and bounces lightly',contact.y>=contact.rootY-4&&contact.y<=contact.rootY+1,contact);
+await wait(390);draw();assert('effect expires and releases sprites',wood.inspect().seedArrivals.active.length===0);push(view([fresh]));draw();assert('expired seed does not replay',wood.inspect().seedArrivals.active.length===0);
+push(view([{...fresh,c:11}]));draw();assert('same ID transplanted has no new seed effect',wood.inspect().seedArrivals.active.length===0);
+push(view([{...fresh,c:11},tree('old',{plantedAt:Date.now()-6000,c:12}),tree('young',{stage:1,growthMs:3600000,c:13})]));draw();assert('old and non-seed trees do not play',wood.inspect().seedArrivals.active.length===0);
+const many=[tree('one',{c:10}),tree('two',{kind:'pine',c:12}),tree('three',{c:14})];push(view(many));draw();assert('three fresh trees create at most two effects',wood.inspect().seedArrivals.active.length===2);
+wood.resetContinuity();assert('explicit reconnect clears active and queued effects',wood.inspect().seedArrivals.active.length===0&&wood.inspect().seedArrivals.queued===0);push(view([...many,tree('reconnected',{c:15})]));draw();assert('reconnect first snapshot does not replay new trees',wood.inspect().seedArrivals.active.length===0);
+push(view([tree('other')],{owner:456,mine:false}));draw();assert('new visitor owner initial snapshot stays quiet',wood.inspect().seedArrivals.active.length===0);push(view([tree('other'),tree('visitor-new',{c:12})],{owner:456,mine:false}));draw();assert('visitor sees only native seed appearance without private produce',wood.inspect().seedArrivals.active.length===1&&wood.inspect().trees.every(t=>t.product===null));
+push(null);assert('leaving removes active effects immediately',wood.inspect().seedArrivals.active.length===0&&wood.inspect().trees.length===0);push(view([tree('return')]));draw();assert('return after leaving is an initial snapshot',wood.inspect().seedArrivals.active.length===0);
+push(view([],{space:'greenhouse'}));draw();push(view([tree('field-return')]));draw();assert('space switch suppresses first arrival',wood.inspect().seedArrivals.active.length===0);
+push(view([tree('remove-before')],{owner:789}));draw();push(view([tree('remove-before'),tree('deleted',{c:11})],{owner:789}));push(view([tree('remove-before')],{owner:789}));draw();assert('removed queued target does not spawn at zero',wood.inspect().seedArrivals.active.length===0);
+push(view([tree('remove-before'),tree('offscreen',{c:90,r:40})],{owner:789}));draw();assert('offscreen arrival is skipped instead of replayed later',wood.inspect().seedArrivals.active.length===0);
+const mature=tree('mature-original',{plantedAt:Date.now()-86400000,growthMs:21600000,stage:4,matureAt:Date.now()-3600000,moss:{cycleId:'moss',progressMs:3600000,lastAt:Date.now(),requiredMs:3600000,ready:true,count:2,rate:1,nextAt:null},tapper:{id:'bucket',kind:'normal',jobId:'job',output:'farm_oak_resin',count:1,startedAt:Date.now()-3600000,readyAt:Date.now(),status:'ready'}});push(view([mature]));draw();const original=wood.inspect().trees[0];assert('existing moss tapper product and bounds remain present',!!original.moss&&original.tapper==='normal'&&!!original.product&&!!wood.bounds(mature.id));
+push(view([mature,tree('cleanup',{c:12})]));const baseline=scene.children.list.length;draw();assert('active effect adds exactly seed plus dust',scene.children.list.length===baseline+2);wood.destroy();assert('destroy clears effects and owned texture references',wood.inspect().seedArrivals.active.length===0&&wood.inspect().textures===0);wood.destroy();assert('destroy is idempotent',wood.inspect().trees.length===0);
+wood=new FarmWoodlandLayer(scene);push(view([]));draw();auto=true;
+window.g05SeedArrival={ready:true,passed:checks.every(c=>c.passed),checks,renderType:'Phaser WebGL',inspect:()=>wood.inspect(),demo(){wood.resetContinuity();push(view([]));draw();push(view([tree('demo-'+(++index),{kind:'oak',c:10}),tree('demo-'+(++index),{kind:'maple',c:12})]));draw();},limits:['Synthetic snapshots exercise production Phaser layer; not natural 24-hour spawning, server transactions or physical phone tests.']};
+</script></html>
