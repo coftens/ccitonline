@@ -17,4 +17,4 @@ export type FarmPotMsg=
  | {t:'farm';op:'pot-uproot';id:string;plantId:string;rid:string}
  | {t:'farm';op:'pot-move';id:string;c:number;r:number;expectedRevision:number;rid:string}
  | {t:'farm';op:'pot-pick';id:string;discardFertilizer?:boolean;rid:string};
-export const FARM_POT_ITEMS:ItemDef[]=[{id:'farm_garden_pot',name:'种植花盆',cat:'tool',desc:'无需锄地，盆栽与下方土壤独立；不受喷灌与生态沟灌溉。室内全年可种，带株只能同空间移动，空盆才能收回。',how:'农机灌溉店 · 8币、石料10、纤维3'}];
+export const FARM_POT_ITEMS:ItemDef[]=[{id:'farm_garden_pot',name:'种植花盆',cat:'tool',desc:'无需锄地，盆栽与下方土壤独立；不受喷灌与生态沟灌溉。室内全年可种，带株可搬往本人农田或温室，露天需适季；空盆才能收回。',how:'农机灌溉店 · 8币、石料10、纤维3'}];
