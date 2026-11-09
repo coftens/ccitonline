@@ -5,17 +5,23 @@ import {farmItemCanvas} from '../art/farmItemAtlas';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {farmWoodVisual} from './farmWoodVisual';
 import {farmObjectBounds} from './farmObjectBounds';
+import {FarmSeedArrivals,FARM_SEED_ARRIVAL_LIMIT} from './farmSeedArrivals';
 import {PX_PER_M as S} from '../art/ground';
 
 const FONT="'Fusion Pixel 12px Proportional SC',sans-serif";
 type ObjectView={tree:FarmWoodTree;image:Phaser.GameObjects.Image;moss:Phaser.GameObjects.Image;tapper:Phaser.GameObjects.Image;product:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;stage:number};
 type Aim={c:number;r:number;kind:FarmWoodKind}|null;
+type SeedFall={image:Phaser.GameObjects.Image;dust:Phaser.GameObjects.Graphics;at:number;c:number;r:number;x:number;y:number;item:string};
+const SEED_FALL_MS=700;
 /** Fixed root footprints, native seasonal crowns and owner-only production detail. */
 export class FarmWoodlandLayer{
  private view:FarmView|null=null;
  private readonly objects=new Map<string,ObjectView>();
  private readonly keys=new Set<string>();
  private readonly hits=new Map<string,number>();
+ private readonly seedArrivals=new FarmSeedArrivals();
+ private readonly pendingSeeds=new Map<string,{c:number;r:number;at:number}>();
+ private readonly seedFalls=new Map<string,SeedFall>();
  private readonly preview:Phaser.GameObjects.Graphics;
  private readonly ghost:Phaser.GameObjects.Image;
  private offset=0;
@@ -36,15 +42,37 @@ export class FarmWoodlandLayer{
  private tapperTexture(kind:FarmTapperKind){return this.texture(`farm_wood_tapper_${kind}`,()=>farmTapperArt(kind));}
  private itemKey(item:string){const key=`farm_wood_product_${item}`;if(this.scene.textures.exists(key))return key;const source=farmItemCanvas(item);return source?this.texture(key,()=>source):null;}
  private removeObject(o:ObjectView){for(const part of [o.image,o.moss,o.tapper,o.product,o.label])part.destroy();}
+ private clearSeedFalls(){for(const fall of this.seedFalls.values()){fall.image.destroy();fall.dust.destroy();}this.seedFalls.clear();this.pendingSeeds.clear();}
+ /** Keep existing trees visible while a new connection establishes its first snapshot. */
+ resetContinuity(){this.seedArrivals.reset();this.clearSeedFalls();}
  setView(view:FarmView|null){
   if(this.destroyed)return;
-  if(this.view?.owner!==view?.owner||this.view?.space!==view?.space){this.hits.clear();this.inspection=null;}
+  if(this.view?.owner!==view?.owner||this.view?.space!==view?.space||this.view?.mine!==view?.mine||view&&this.view&&view.now<this.view.now){this.hits.clear();this.inspection=null;this.resetContinuity();}
+  for(const tree of this.seedArrivals.observe(view))if(this.pendingSeeds.size+this.seedFalls.size<FARM_SEED_ARRIVAL_LIMIT)this.pendingSeeds.set(tree.id,{c:tree.c,r:tree.r,at:performance.now()});
   this.view=view;this.offset=view?view.now-Date.now():0;const trees=view?.space==='greenhouse'?[]:view?.woodTrees??[],ids=new Set(trees.map(t=>t.id));
   for(const[id,o]of this.objects)if(!ids.has(id)){this.removeObject(o);this.objects.delete(id);}
   for(const tree of trees){const o=this.objects.get(tree.id);if(o){o.tree=tree;continue;}
    const image=this.scene.add.image(0,0,'__WHITE').setOrigin(.5,95/96).setVisible(false),moss=this.scene.add.image(0,0,'__WHITE').setOrigin(.5,95/96).setVisible(false),tapper=this.scene.add.image(0,0,'__WHITE').setOrigin(.5,1).setVisible(false),product=this.scene.add.image(0,0,'__WHITE').setVisible(false),label=this.scene.add.text(0,0,'',{fontFamily:FONT,fontSize:'12px',color:'#fff1c6',stroke:'#3d4827',strokeThickness:3,align:'center',lineSpacing:2}).setOrigin(.5,1).setDepth(1e6-18).setVisible(false);
    this.objects.set(tree.id,{tree,image,moss,tapper,product,label,stage:tree.stage});
   }this.preview.clear().setVisible(false);this.ghost.setVisible(false);
+ }
+ private updateSeedFalls(now:number){
+  // New images acquire their world coordinates in update, never at snapshot creation (0, 0).
+  for(const[id,queued]of this.pendingSeeds){
+   const o=this.objects.get(id);if(!o||!o.image.visible||o.stage!==0||o.tree.c!==queued.c||o.tree.r!==queued.r||now-queued.at>500)continue;
+   const item=FARM_WOOD_TREES[o.tree.kind].seed,key=this.itemKey(item);if(!key)continue;
+   const x=o.image.x,y=o.image.y-1,image=this.scene.add.image(x-6,y-22,key).setScale(.65).setDepth(y+1),dust=this.scene.add.graphics().setDepth(y+.5);
+   this.seedFalls.set(id,{image,dust,at:now,c:queued.c,r:queued.r,x,y,item});
+  }
+  this.pendingSeeds.clear();
+  for(const[id,fall]of this.seedFalls){
+   const age=now-fall.at,o=this.objects.get(id);
+   if(age<0||age>=SEED_FALL_MS||!o||o.stage!==0||o.tree.c!==fall.c||o.tree.r!==fall.r){fall.image.destroy();fall.dust.destroy();this.seedFalls.delete(id);continue;}
+   const t=Math.min(1,age/320),bounce=age>320&&age<480?Math.sin((age-320)/160*Math.PI)*3:0;
+   fall.image.setPosition(Math.round(fall.x-6*(1-t)),Math.round(fall.y-22*(1-t)*(1-t)-bounce)).setRotation(-.45*(1-t)).setAlpha(age>480?(SEED_FALL_MS-age)/220:1).setVisible(o.image.visible);
+   fall.dust.clear().setVisible(o.image.visible);
+   if(age>=320){const p=(age-320)/(SEED_FALL_MS-320);for(let i=0;i<4;i++){const side=i%2?1:-1;fall.dust.fillStyle(i%2?0xb79263:0x80613f,(1-p)*.65).fillRect(Math.round(fall.x+side*(2+p*(4+i))),Math.round(fall.y+2-Math.sin(p*Math.PI)*(2+i)),i%2+1,1);}}
+  }
  }
  setInspection(id:string|null){this.inspection=id;}
  byId(id:string){return this.objects.get(id)?.tree;}
@@ -70,12 +98,13 @@ export class FarmWoodlandLayer{
    o.label.setVisible(on&&near===id&&this.inspection!==id).setScale(1/z).setText([FARM_WOOD_TREES[t.kind].name,visual.status,visual.extra].filter(Boolean).join('\n'));
    const half=o.label.displayWidth/2,margin=8/z;o.label.setPosition(Math.max(v.x+half+margin,Math.min(v.right-half-margin,rootX)),Math.max(v.y+o.label.displayHeight+margin,rootY-height-6/z));
   }
+  this.updateSeedFalls(performance.now());this.seedArrivals.markRendered();
   if(aim){const at=farmCellCenter(aim.c,aim.r),reason=farmWoodPlacementProblem(this.view,aim.c,aim.r),valid=this.view.mine&&!reason&&Math.hypot(at.x-pos.x,at.y-pos.y)<=FARM_WOODLAND_RULES.reach,variant=aim.kind==='green_rain'?farmGreenRainVariant(this.view.owner,aim.c,aim.r):1;this.previewInfo={valid,reason,variant};this.preview.setVisible(true);
    for(const[c,r]of farmTreeClearanceCells(aim.c,aim.r)){const p=farmCellCenter(c,r);this.preview.fillStyle(valid?0x92b575:0xc08970,.12).fillRect(p.x*S-15,p.y*S-15,30,30);this.preview.lineStyle(1,valid?0xd5e1a3:0xdca18a,.75).strokeRect(p.x*S-15,p.y*S-15,30,30);}
    this.ghost.setTexture(this.treeTexture(aim.kind,0,season,false,variant)).setPosition(at.x*S,at.y*S+4).setDepth(at.y*S+4).setTint(valid?0xffffff:0xc58d79).setVisible(true);
   }
  }
- inspect(){return {active:!!this.view,trees:[...this.objects.values()].map(o=>({id:o.tree.id,kind:o.tree.kind,variant:o.tree.variant??1,c:o.tree.c,r:o.tree.r,stage:o.stage,texture:o.image.texture.key,x:o.image.x,y:o.image.y,visible:o.image.visible,alpha:o.image.alpha,moss:o.moss.visible?o.moss.texture.key:null,tapper:o.tapper.visible?tapperName(o.tapper.texture.key):null,tapperPosition:o.tapper.visible?{x:o.tapper.x,y:o.tapper.y}:null,product:o.product.visible?o.product.texture.key:null,label:o.label.visible?o.label.text:null})),preview:this.previewInfo,ghostVisible:this.ghost.visible,textures:this.keys.size,hits:this.hits.size};}
- destroy(){if(this.destroyed)return;this.destroyed=true;for(const o of this.objects.values())this.removeObject(o);this.objects.clear();this.hits.clear();this.preview.destroy();this.ghost.destroy();for(const key of this.keys)removeStaticTexture(this.scene,key);this.keys.clear();}
+ inspect(){return {active:!!this.view,seedArrivals:{queued:this.pendingSeeds.size,active:[...this.seedFalls].map(([id,f])=>({id,item:f.item,x:f.image.x,y:f.image.y,rootX:f.x,rootY:f.y,at:f.at,visible:f.image.visible,alpha:f.image.alpha}))},trees:[...this.objects.values()].map(o=>({id:o.tree.id,kind:o.tree.kind,variant:o.tree.variant??1,c:o.tree.c,r:o.tree.r,stage:o.stage,texture:o.image.texture.key,x:o.image.x,y:o.image.y,visible:o.image.visible,alpha:o.image.alpha,moss:o.moss.visible?o.moss.texture.key:null,tapper:o.tapper.visible?tapperName(o.tapper.texture.key):null,tapperPosition:o.tapper.visible?{x:o.tapper.x,y:o.tapper.y}:null,product:o.product.visible?o.product.texture.key:null,label:o.label.visible?o.label.text:null})),preview:this.previewInfo,ghostVisible:this.ghost.visible,textures:this.keys.size,hits:this.hits.size};}
+ destroy(){if(this.destroyed)return;this.destroyed=true;this.resetContinuity();for(const o of this.objects.values())this.removeObject(o);this.objects.clear();this.hits.clear();this.preview.destroy();this.ghost.destroy();for(const key of this.keys)removeStaticTexture(this.scene,key);this.keys.clear();}
 }
 const tapperName=(key:string)=>key.replace('farm_wood_tapper_','');

@@ -1,0 +1,12 @@
+const {DatabaseSync}=require('node:sqlite');const {resolve}=require('node:path');const {writeFileSync}=require('node:fs');const assert=require('node:assert/strict');
+const folder=resolve(__dirname,'../../output/planter-move-20261109'),db=new DatabaseSync(folder+'/preview.db');db.exec('pragma busy_timeout=5000');const rows=db.prepare("select id,user,bag from accounts where user like 'planterqa_%'").all();assert.equal(rows.length,1);const a=rows[0],mode=process.argv[2];assert(/^planterqa_\d+$/.test(a.user));
+if(mode==='supplies'){
+ const bag=JSON.parse(a.bag);Object.assign(bag,{farm_garden_pot:2,farm_tea_sapling:2,farm_deluxe_retaining_soil:1});db.prepare('update accounts set bag=? where id=?').run(JSON.stringify(bag),a.id);db.prepare('update farm_accounts set xp=1000,greenhouse_owned=1,greenhouse_version=1 where acct=?').run(a.id);db.prepare('delete from farm_debris where owner=? and c between 58 and 78 and r between 44 and 49').run(a.id);console.log({account:a.id,suppliesPrepared:true});
+}else if(mode==='mature'){
+ const pots=db.prepare('select * from farm_pots where owner=?').all(a.id),tea=db.prepare('select * from farm_tea_bushes where owner=?').all(a.id);assert.equal(pots.length,2);assert.equal(tea.length,2);assert.equal(pots.filter(p=>p.crop).length,1);const now=Date.now();
+ db.prepare("update farm_pots set growth_ms=growth_target_ms,ready_at=?,watered_at=?,moist_until=?,retained_water=1,fertilizer='retaining_deluxe',sim_at=?,growth_at=? where owner=? and crop is not null").run(now-100,now,now+86400000,now,now,a.id);
+ db.prepare('update farm_tea_bushes set planted_at=?,mature_at=?,last_at=?,leaf_count=3 where owner=?').run(now-21600100,now-100,now,a.id);
+ writeFileSync(folder+'/mature-fixture.json',JSON.stringify({account:a.id,before:{pots,tea},note:'Only age/crop maturity/wet retained soil and tea leaf readiness are fixtures; both pots and both teas were placed through real UI.'},null,2));console.log({account:a.id,matureWetCrop:1,fullTea:2});
+}else if(mode==='snapshot'){
+ const result={account:a.id,bag:JSON.parse(a.bag),pots:db.prepare('select * from farm_pots where owner=?').all(a.id),tea:db.prepare('select * from farm_tea_bushes where owner=?').all(a.id),intents:db.prepare('select id,owner,expires_at from farm_planter_move_intents').all()};writeFileSync(folder+'/'+(process.argv[3]??'snapshot')+'.json',JSON.stringify(result,null,2));console.log({pots:result.pots.length,tea:result.tea.length,intents:result.intents.length});
+}else throw Error('mode supplies|mature|snapshot');db.close();
