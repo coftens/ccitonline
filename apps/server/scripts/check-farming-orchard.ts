@@ -16,7 +16,7 @@ import {relocateGreenhouse} from '../src/farmingGreenhouse';
 const dir=mkdtempSync(join(tmpdir(),'cziu-orchard-')),file=join(dir,'test.db'),meta=JSON.parse(readFileSync(new URL('../../client/public/campus/campus.json',import.meta.url),'utf8')) as CampusMeta;
 let store=new Store(file),game=new Game(store.db,meta,join(dir,'photos')),now=FARM_EPOCH+3600000,farm=new Farming(store.db,game,()=>now),seq=0;
 const HOUR=3600000,cases:string[]=[],gate:Pos={...FARM_AREA.gate,b:null},shop:Pos={x:403,y:122,b:null};
-const req=(op:string,fields:Record<string,unknown>={}):FarmMsg=>({t:'farm',op,rid:`orchard_${++seq}`,...fields} as FarmMsg);
+const req=(op:string,fields:Record<string,unknown>={}):FarmMsg=>({t:'farm',op,rid:`orchard_${++seq}`,...(op==='tree-plant'?{item:FARM_FRUIT_TREES[fields.kind as FarmFruitKind]?.sapling}:{}),...fields} as FarmMsg);
 const pos=(c:number,r:number):Pos=>({...farmCellCenter(c,r),b:farmCellSpace(c,r)==='greenhouse'?FARM_GREENHOUSE_B:null});
 const near=(c:number,r:number):Pos=>({...pos(c,r),y:pos(c,r).y+1.2});
 const call=(a:number,op:string,fields:Record<string,unknown>={},p=gate,owner:number|null=null)=>farm.handle(a,req(op,fields),p,owner,p.b===FARM_GREENHOUSE_B?'greenhouse':'field');
@@ -30,7 +30,7 @@ const indoor=(a:number)=>store.db.prepare('update farm_accounts set greenhouse_o
 const tree=(a:number,c=20,r=20)=>farm.view(a,a,farmCellSpace(c,r)??'field').trees!.find(t=>t.c===c&&t.r===r)!;
 const plant=(a:number,c=20,r=20,kind:FarmFruitKind='apricot')=>{const sapling=FARM_FRUIT_TREES[kind].sapling,before=game.count(a,sapling);game.give(a,sapling);const result=call(a,'tree-plant',{kind,c,r},near(c,r),a);assert(result.changed,result.toast);assert.deepEqual(result.effect,{tool:'seed',cells:[[c,r]],item:sapling,count:1});assert.equal(game.count(a,sapling),before);return tree(a,c,r);};
 const collect=(a:number,c=20,r=20)=>call(a,'tree-harvest',{c,r},near(c,r),a);
-const uproot=(a:number,c=20,r=20)=>call(a,'tree-uproot',{c,r},near(c,r),a);
+const uproot=(a:number,c=20,r=20)=>call(a,'tree-uproot',{c,r,id:tree(a,c,r).id,expectedRevision:tree(a,c,r).revision,confirm:true},near(c,r),a);
 const facility=(a:number,c:number,r:number)=>{game.give(a,'farm_chest');const result=call(a,'facility-place',{kind:'chest',c,r},near(c,r),a);assert(result.changed,result.toast);};
 const check=(name:string,run:()=>void)=>{run();cases.push(name);console.log(`PASS ${name}`);};
 try{
@@ -94,7 +94,7 @@ try{
   store.db.prepare('update farm_accounts set tractor_owned=1 where acct=?').run(a);assert(call(a,'tractor-mount',{}, {x:228,y:212,b:null},a).changed);assert(!collect(a).changed);assert(call(a,'tractor-dismount',{},gate,a).changed);assert(collect(a).changed);
  });
  check('uprooting refuses fruit and returns one ordinary sapling whose replant starts young again',()=>{
-  reset();const a=account();plant(a);now+=9*HOUR;assert(!uproot(a).changed);assert(collect(a).changed);const m=req('tree-uproot',{c:20,r:20});assert(farm.handle(a,m,near(20,20),a).changed);assert(!farm.handle(a,m,near(20,20),a).changed);assert.equal(game.count(a,'farm_sapling_apricot'),1);assert(call(a,'tree-plant',{kind:'apricot',c:20,r:20},near(20,20),a).changed);assert.equal(tree(a).growthMs,0);assert.equal(tree(a).quality,'normal');assert.equal(tree(a).matureAt,null);assert.equal(game.count(a,'farm_wood'),0);
+  reset();const a=account();plant(a);now+=9*HOUR;assert(!uproot(a).changed);assert(collect(a).changed);const m=req('tree-uproot',{c:20,r:20,id:tree(a).id,expectedRevision:tree(a).revision,confirm:true});assert(farm.handle(a,m,near(20,20),a).changed);assert(!farm.handle(a,m,near(20,20),a).changed);assert.equal(game.count(a,'farm_sapling_apricot'),1);assert(call(a,'tree-plant',{kind:'apricot',c:20,r:20},near(20,20),a).changed);assert.equal(tree(a).growthMs,0);assert.equal(tree(a).quality,'normal');assert.equal(tree(a).matureAt,null);assert.equal(game.count(a,'farm_wood'),0);
  });
  check('tool actions and equipment never overwrite a root and an upgraded hoe skips roots inside its footprint',()=>{
   reset();const a=account();plant(a);game.give(a,'farm_sprinkler');game.give(a,'farm_chest');game.give(a,'farm_fertilizer');for(const tool of ['hoe','water','seed','harvest','axe','pickaxe','scythe'] as const)assert(!act(a,20,20,tool,'cabbage').changed);for(const[op,extra]of [['device-place',{kind:'sprinkler'}],['facility-place',{kind:'chest'}],['fertilize',{kind:'speed'}]] as const)assert(!call(a,op,{c:20,r:20,...extra},near(20,20),a).changed);
@@ -124,7 +124,7 @@ try{
  });
  check('failed sapling insertion or return rolls back payment and tree deletion',()=>{
   reset();const a=account();game.give(a,'farm_sapling_apricot');const m=req('tree-plant',{kind:'apricot',c:20,r:20}),before=bag(a);store.db.exec("create trigger reject_tree_insert before insert on farm_trees begin select raise(abort,'test tree insert failure'); end");let warn=console.warn;console.warn=()=>{};try{assert(!farm.handle(a,m,near(20,20),a).changed);}finally{console.warn=warn;}assert.deepEqual(bag(a),before);store.db.exec('drop trigger reject_tree_insert');assert(farm.handle(a,m,near(20,20),a).changed);
-  const id=tree(a).id,remove=req('tree-uproot',{c:20,r:20});store.db.exec(`create trigger reject_sapling_return before update of bag on accounts when NEW.id=${a} begin select raise(abort,'test sapling return failure'); end`);warn=console.warn;console.warn=()=>{};try{assert(!farm.handle(a,remove,near(20,20),a).changed);}finally{console.warn=warn;}assert.equal(tree(a).id,id);store.db.exec('drop trigger reject_sapling_return');assert(farm.handle(a,remove,near(20,20),a).changed);assert.equal(game.count(a,'farm_sapling_apricot'),1);
+  const id=tree(a).id,remove=req('tree-uproot',{c:20,r:20,id:tree(a).id,expectedRevision:tree(a).revision,confirm:true});store.db.exec(`create trigger reject_sapling_return before update of bag on accounts when NEW.id=${a} begin select raise(abort,'test sapling return failure'); end`);warn=console.warn;console.warn=()=>{};try{assert(!farm.handle(a,remove,near(20,20),a).changed);}finally{console.warn=warn;}assert.equal(tree(a).id,id);store.db.exec('drop trigger reject_sapling_return');assert(farm.handle(a,remove,near(20,20),a).changed);assert.equal(game.count(a,'farm_sapling_apricot'),1);
  });
  check('a real database reopen preserves identity, actual maturity, blocked growth and pending fruit',()=>{
   reset();const a=account();plant(a);plant(a,24,20);now+=2*HOUR;facility(a,25,20);now+=5*HOUR;const first=tree(a),second=tree(a,24,20);assert.equal(first.fruitCount,1);assert.equal(second.growthMs,2*HOUR);assert(second.blocked);store.db.close();store=new Store(file);game=new Game(store.db,meta,join(dir,'photos'));farm=new Farming(store.db,game,()=>now);assert.deepEqual(tree(a),first);assert.deepEqual(tree(a,24,20),second);assert(collect(a).changed);
