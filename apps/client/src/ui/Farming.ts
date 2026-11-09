@@ -244,7 +244,7 @@ export class FarmingUI {
   get serverNow(){return Date.now()+this.serverOffset;}
   treeMoveKey(){const move=this.previewTreeMove;return move?`${move.id}:${move.sourceId}:${move.revision}`:null;}
   placeTreeMove(c:number,r:number,key:string){return key===this.treeMoveKey()&&this.treeMove.begin(c,r)&&this.treeMove.release();}
-  private specialWoodHooks(){return {self:()=>this.hooks.self(),level:()=>this.personal.level??0,state:()=>this.personal.specialWoodland,pending:()=>this.pending,mine:()=>!!this.view?.mine,now:()=>Date.now()+this.serverOffset,send:(m:FarmMsg)=>this.send(m)};}
+  private specialWoodHooks(){return {self:()=>this.hooks.self(),level:()=>this.personal.level??0,state:()=>this.personal.specialWoodland,pending:()=>this.pending,mine:()=>!!this.view?.mine,online:()=>this.hooks.statsOnline?.()??true,now:()=>Date.now()+this.serverOffset,send:(m:FarmMsg)=>this.send(m)};}
   get previewDecoration():FarmDecorationKind|null{return this._selectedItem?farmDecorationFromItem(this._selectedItem):null;}
   get previewFloor():FarmFloorKind|null{return this._selectedItem?farmFloorFromItem(this._selectedItem):null;}
   gateAxis(c:number,r:number,dir:number):FarmGateAxis{return this.gateAxisOverride??farmGateAxis(c,r,this.view?.decorations??[],dir===1||dir===2?'v':'h');}
