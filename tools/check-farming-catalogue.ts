@@ -7,6 +7,6 @@ assert.equal(FARM_RECIPES.length,unique(FARM_RECIPES.map(r=>r.id)),'cooking reci
 assert.equal(FARM_MACHINE_RECIPES.length,unique(FARM_MACHINE_RECIPES.map(r=>r.id)),'machine recipe IDs must be unique');
 const dried=FARM_MACHINE_RECIPES.filter(r=>r.machine==='dehydrator');
 const edibleMushrooms=new Set<string>(FARM_EDIBLE_MUSHROOM_BASES);
-const driedMushrooms=new Set(dried.flatMap(r=>r.inputs.map(farmCropBase).filter(base=>edibleMushrooms.has(base))));
+const driedMushrooms=new Set(dried.flatMap(r=>r.inputs.map(farmCropBase).filter((base):base is string=>base!==null&&edibleMushrooms.has(base))));
 assert.equal(driedMushrooms.size,edibleMushrooms.size,'each edible mushroom must have a drying recipe');
 console.log(JSON.stringify({coreCrops:FARM_CROPS.length,plants:FARM_PLANTS.length,fruitTrees:Object.keys(FARM_FRUIT_TREES).length,woodKinds:Object.keys(FARM_WOOD_TREES).length,woodLooks:(Object.keys(FARM_WOOD_TREES) as FarmWoodKind[]).reduce((n,k)=>n+farmWoodKindAppearanceCount(k),0),cookingRecipes:FARM_RECIPES.length,machineRecipes:FARM_MACHINE_RECIPES.length,facilities:Object.keys(FARM_FACILITIES).length,items:ITEMS.length,uniqueItems:unique(ITEMS.map(i=>i.id)),dryIngredientKinds:dried.length,dryMushroomKinds:driedMushrooms.size,dehydratorRecipes:dried.map(r=>r.id)},null,2));
