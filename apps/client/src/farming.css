@@ -192,9 +192,9 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 .farm-special-trial,.farm-special-seeding { padding-top:12px; margin-top:12px; border-top:1px solid #b69766; }
 .farm-special-trial-rows { display:grid; gap:8px; }
 .farm-special-trial-row { display:grid;grid-template-columns:24px 1fr auto 48px auto;align-items:center;gap:5px; }
-.farm-special-trial-row input { min-width:0;width:48px;box-sizing:border-box; }
+.farm-special-trial-row input { min-width:0;width:48px;min-height:36px;box-sizing:border-box;border:2px solid #96703f;border-radius:0;background:#fff8df;color:var(--ink);text-align:center;padding:4px;font:12px/18px var(--pixel); }
 .farm-special-trial-row.complete { color:#5e783c; }
-@media(max-width:600px){.farm-special-trial-row{grid-template-columns:24px 1fr 48px auto}.farm-special-trial-row>span:nth-child(3){grid-column:2}.farm-special-trial-row input{grid-column:3;grid-row:span 2}.farm-special-trial-row button{grid-column:4;grid-row:span 2;min-height:44px}}
+@media(max-width:600px){.farm-special-trial-row{grid-template-columns:24px minmax(0,1fr) 48px auto}.farm-special-trial-row>span:nth-child(3){grid-column:2}.farm-special-trial-row input{grid-column:3;grid-row:span 2;min-height:44px;font-size:16px}.farm-special-trial-row button{grid-column:4;grid-row:span 2;min-height:44px}}
 .farm-production select { width:100%;min-height:42px;padding:7px 9px;border:1px solid #a27944;background:#fff0cd;color:#593c24;font:12px/20px var(--pixel); }
 .farm-production select[hidden],.farm-production progress[hidden],.farm-machine-clock[hidden],.farm-production .farm-stock[hidden] { display:none; }
 .farm-storage-grid { display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-height:280px;overflow-y:auto;overscroll-behavior:contain;padding:2px; }

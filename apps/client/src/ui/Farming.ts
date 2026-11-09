@@ -718,6 +718,7 @@ export class FarmingUI {
   useWoodTapper(id:string,expectedKey?:string):boolean{
     const tree=this.view?.woodTrees?.find(t=>t.id===id);if(!tree)return false;
     if(expectedKey!==undefined&&expectedKey!==this.woodTargetKey(id))return true;
+    if(this.tool==='scythe'&&tree.moss)return this.useWoodTree(id,expectedKey);
     const tapper=tree.tapper;if(this.view?.mine&&tapper&&farmTapperReady(tapper,Date.now()+this.serverOffset)){
       if(this.vehicle?.mounted){note('先下车，再领取挂树产物');return true;}
       if(!this.pending){this.closeDevice();this.send({t:'farm',op:'tapper-collect',treeId:id,tapperId:tapper.id,expectedJobId:tapper.jobId,rid:requestId()});}return true;
@@ -1363,7 +1364,7 @@ export class FarmingUI {
     const d=FARM_WOOD_TREES[kind],root=h('div.farm-detail'),stock=h('div.farm-stock'),price=h('b.farm-price'),input=h('input',{type:'number',min:1,max:5,step:1,value:1,'aria-label':'购买育林树种数量'});
     const minus=btn('−',()=>{input.value=String(Math.max(1,(Number(input.value)||1)-1));refresh();}),plus=btn('+',()=>{input.value=String(Math.min(5,(Number(input.value)||1)+1));refresh();});
     const action=this.footerAction('购买树种',()=>{refresh();if(!action.button.disabled)this.send({t:'farm',op:'wood-buy',kind,quantity:Number(input.value),rid:requestId()});});
-    root.append(h('div.farm-detail-hero',null,itemImg(d.seed,true,4),h('div',null,sectionTitle(ITEM_BY_ID[d.seed]?.name??d.name),caption(`农耕 ${d.level} 级 · 育林${d.name}`))),description('种在本人农田未耕空地；不用浇水，6小时长成。幼树周围八格留空，与树木间隔至少三格。'),caption(`成熟修枝每次得${ITEM_BY_ID[farmWoodPruneRecipe(kind).item]?.name??'木料'}${farmWoodPruneRecipe(kind).count}与树液1，${Math.round(farmWoodPruneRecipe(kind).cooldownMs/60000)}分钟恢复；挂采集器产${ITEM_BY_ID[d.output]?.name??d.output}；普通${d.minutes}分钟、重型${d.minutes/2}分钟一份。`),caption('不进温室或花盆。移除整株不返种子，首批不能整树移栽。'),stock,h('div.farm-stepper',null,h('span',null,'颗数'),minus,input,plus),price,action.node);
+    root.append(h('div.farm-detail-hero',null,itemImg(d.seed,true,4),h('div',null,sectionTitle(ITEM_BY_ID[d.seed]?.name??d.name),caption(`农耕 ${d.level} 级 · 育林${d.name}`))),description('种在本人农田未耕空地；不用浇水，6小时长成。幼树周围八格留空，与树木间隔至少三格。'),caption(`成熟修枝每次得${ITEM_BY_ID[farmWoodPruneRecipe(kind).item]?.name??'木料'}${farmWoodPruneRecipe(kind).count}与树液1，${Math.round(farmWoodPruneRecipe(kind).cooldownMs/60000)}分钟恢复；挂采集器产${ITEM_BY_ID[d.output]?.name??d.output}；普通${d.minutes}分钟、重型${d.minutes/2}分钟一份。`),caption('不进温室或花盆。树旁可移植整树，保留成长、苔藓和采集器；移除整株不返种子。'),stock,h('div.farm-stepper',null,h('span',null,'颗数'),minus,input,plus),price,action.node);
     const refresh=()=>{const n=Number(input.value),valid=Number.isInteger(n)&&n>=1&&n<=5;stock.textContent=`背包 ${this.count(d.seed)} 颗 · 单价 ${d.price} 币`;price.textContent=valid?`共 ${n*d.price} 校园币`:'数量应为1–5';const reason=(this.personal.level??0)<d.level?`需要农耕 ${d.level} 级`:!valid?'请输入1–5的整数':this.availability(d.price*n,{});action.button.disabled=!!reason;action.reason.textContent=reason||'树种放入背包，选择后直接点未耕空地';};input.addEventListener('input',refresh);return {root,refresh};
   }
   private treeFertilizerDetail():Detail{

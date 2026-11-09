@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>G05 场景输入与移植控制器检查</title>
+<pre id="result">正在检查生产输入方法……</pre><script type="module">
+import {WorldScene} from '/src/WorldScene.ts';
+import {FarmingUI} from '/src/ui/Farming.ts';
+import {FarmTreeMoveController} from '/src/ui/FarmTreeMove.ts';
+import {farmCellCenter} from '/@fs/C:/www/online/packages/shared/src/index.ts';
+const checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+const now=Date.now(),point=farmCellCenter(20,10),events=[];
+const fake=()=>{
+ const ui={active:true,view:{owner:4,mine:true,space:'field',woodTrees:[]},selectedItem:null,tool:null,vehicle:null,previewMove:null,previewTreeMove:null,previewTree:null,previewWoodSeed:null,previewTreeFertilizer:null,previewTapper:null,woodTargetKey:()=> 'current',openWoodTree:id=>events.push('manage:'+id),useWoodTapper:id=>events.push('bucket:'+id),useWoodTree:id=>events.push('tree:'+id),treeMoveKey:()=> 'intent-key',placeTreeMove:(c,r)=>events.push('move:'+c+','+r)};
+ const scene=Object.create(WorldScene.prototype);Object.assign(scene,{farmingUI:ui,play:{self:{acct:4}},net:{online:true},editor:{active:false},pos:{...point},dpr:1,pinchStart:null,frozen:()=>false,canvasTouches:()=>[],farmTap:null});return scene;
+};
+const pointer=(id=3,extra={})=>({id,x:100,y:100,wasCanceled:false,rightButtonReleased:()=>false,...extra});
+const target={kind:'wood-tapper',id:'tree',c:20,r:10};
+const prepare=(scene,age=70,t=target)=>{scene.beginFarmTap(pointer(),t);scene.farmTap.at=performance.now()-age;events.length=0;};
+let scene=fake();prepare(scene);scene.releaseFarmTap(pointer());assert('short tap on a full bucket remains direct collection',events.join()==='bucket:tree');
+scene=fake();prepare(scene,650);scene.releaseFarmTap(pointer());assert('long-holding the bucket opens management without taking its batch',events.join()==='manage:tree');
+scene=fake();prepare(scene,1950);scene.releaseFarmTap(pointer());assert('expired hold does not collect or open management',events.length===0);
+scene=fake();prepare(scene,650);scene.releaseFarmTap(pointer(9));assert('another pointer cannot release the held tree',events.length===0&&!!scene.farmTap);scene.releaseFarmTap(pointer());assert('owning pointer can release after unrelated pointer',events.join()==='manage:tree');
+scene=fake();prepare(scene,650);scene.releaseFarmTap(pointer(3,{wasCanceled:true}));assert('touch cancellation never commits a bucket action',events.length===0);
+scene=fake();prepare(scene,650);scene.releaseFarmTap(pointer(3,{x:130}));assert('dragging is not a long-press action',events.length===0);
+scene=fake();prepare(scene);scene.pos.x+=2;scene.releaseFarmTap(pointer());assert('moving within reach preserves the target action',events.join()==='bucket:tree');
+scene=fake();prepare(scene);scene.pos.x+=6;scene.releaseFarmTap(pointer());assert('moving out of reach cancels without collection',events.length===0);
+for(const [name,change]of [['item',s=>{s.farmingUI.selectedItem='farm_tool_axe';}],['account',s=>{s.play.self.acct=8;}],['space',s=>{s.farmingUI.view.space='greenhouse';}],['owner',s=>{s.farmingUI.view.owner=8;}],['pinch',s=>{s.pinchStart={};}],['revision',s=>{s.farmingUI.woodTargetKey=()=> 'changed';}]]){
+ scene=fake();prepare(scene);change(scene);scene.releaseFarmTap(pointer());assert(`${name} change cancels the locked target`,events.length===0);
+}
+scene=fake();prepare(scene,70,{kind:'tree-move',c:20,r:10});scene.releaseFarmTap(pointer());assert('tree move release retains its original destination',events.join()==='move:20,10');
+
+const tree={id:'oak',kind:'oak',c:20,r:10,growthMs:21600000,lastAt:now,matureAt:now-1000,stage:4,fertilized:false,blocked:false,revision:0,moss:{cycleId:'moss-cycle',ready:true,progressMs:5400000,lastAt:now,requiredMs:5400000,count:2,rate:1,nextAt:null},tapper:{id:'bucket',kind:'normal',jobId:'full',output:'farm_oak_resin',count:1,startedAt:now-3600000,readyAt:now,status:'ready'}};
+const sent=[],ui=Object.create(FarmingUI.prototype);
+Object.assign(ui,{view:{owner:4,mine:true,space:'field',woodTrees:[tree]},tool:'scythe',_selectedItem:'farm_tool_scythe',vehicle:null,serverOffset:0,pendingUntil:0,closeDevice:()=>{},send:m=>sent.push(m)});
+ui.useWoodTapper('oak');assert('selected scythe gathers moss even when a full bucket covers the trunk',sent.length===1&&sent[0].op==='wood-moss');
+sent.length=0;ui.tool=null;ui._selectedItem=null;ui.useWoodTapper('oak');assert('empty-hand bucket tap still gathers the bucket batch',sent.length===1&&sent[0].op==='tapper-collect');
+
+const view={owner:4,mine:true,space:'field',plots:[],woodTrees:[tree],trees:[],devices:[],facilities:[],pots:[],tea:[],debris:[],tools:{greenhouseOwned:true}};
+const moveSent=[];let activeView=view,account=4,clock=now,selected=null,intent={id:'intent',kind:'wood',sourceId:'oak',fromC:20,fromR:10,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:'bucket',jobId:'full',wood:tree};
+const control=new FarmTreeMoveController({view:()=>activeView,account:()=>account,now:()=>clock,intent:()=>intent,mounted:()=>false,blocked:()=>false,selected:()=>selected,send:m=>moveSent.push(m),name:()=>{}});
+control.refresh();assert('move preview can start with a full bucket',control.preview?.id==='intent');
+assert('legal destination starts a held move',control.begin(25,10));control.cancelHold();assert('canceling the gesture sends no commit',!control.release()&&moveSent.length===0);
+control.begin(25,10);selected='farm_tool_hoe';assert('changing selected tool rejects a held move',!control.release()&&moveSent.length===0);selected=null;
+control.begin(25,10);control.release();assert('commit contains the signed intent and fixed destination',moveSent.length===1&&moveSent[0].op==='tree-move-commit'&&moveSent[0].intentId==='intent'&&moveSent[0].c===25);
+moveSent.length=0;control.cancel();control.refresh();assert('dismissed server snapshot does not revive canceled move',!control.preview&&moveSent.length===1&&moveSent[0].op==='tree-move-cancel');
+intent=null;control.refresh();const fruit={id:'fruit',kind:'apple',c:60,r:10,stage:4,matureAt:now-9999,fruitCount:3};intent={id:'fruit-intent',kind:'fruit',sourceId:'fruit',fromC:60,fromR:10,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};control.refresh();activeView={...view,space:'greenhouse'};control.refresh();assert('fruit intent survives entering own greenhouse',control.preview?.id==='fruit-intent');
+account=9;control.refresh();assert('account change hides the intent',!control.preview);
+
+const accepted=[],remote=fake();Object.assign(remote,{canViewTreeActions:()=>true,remoteForestryPosition:()=>({x:point.x+2,y:point.y}),remoteResourceTree:()=>({id:'wood:oak',...point}),remoteForestryTimers:new Map(),remoteForestryPending:new Map(),remotes:{peer:()=>({id:5}),forestAct:(...args)=>{accepted.push(args);return true;},cancelForestAct:()=>{}},forestryLayer:{beginRemote:()=>true,updateRemote:()=>{}},time:{delayedCall:()=>({remove:()=>{}})}});
+const message={by:5,tree:'wood:oak',actorX:point.x,actorY:point.y,dir:1,grade:1,tool:'scythe',drops:[]};remote.remoteForestryPending.set(5,{message,receivedAt:performance.now()});remote.updateRemoteForestry(performance.now());assert('private moving actor starts the correct tool with movement allowed',accepted.length===1&&accepted[0][4]==='scythe'&&accepted[0][5]===true);
+accepted.length=0;remote.remoteForestryPending.set(5,{message:{...message,tree:'public-tree'},receivedAt:performance.now()});remote.updateRemoteForestry(performance.now());assert('public chopping still waits for its stopped position',accepted.length===0&&remote.remoteForestryPending.has(5));
+window.g05Input={passed:checks.every(c=>c.passed),checks,limits:['Production input methods and controllers with controlled collaborators, not physical touch or real server inventory transactions.']};
+document.getElementById('result').textContent=JSON.stringify(window.g05Input,null,2);
+</script></html>

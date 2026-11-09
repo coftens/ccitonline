@@ -14,7 +14,7 @@ import { staticTexture, removeStaticTexture } from '../rendering/texture';
 
 const TILE=FARM_AREA.cell*S,CHUNK=16,CHUNK_PX=CHUNK*TILE;
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
-type Aim={c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
+type Aim={c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;bareHands?:boolean;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
 interface Chunk { image:Phaser.GameObjects.Image;key:string }
 interface Crop { image:Phaser.GameObjects.Image;stage:number;kind:string;regrowing:boolean }
 interface DeviceImage {image:Phaser.GameObjects.Image;device:FarmDevice}
@@ -231,7 +231,7 @@ export class FarmingLayer {
       const cell=farmCellAt(vehicle.x,vehicle.y),cells=farmMachineFootprint(cell.c,cell.r,vehicle.dir);
       const valid=this.drawToolPreview(cells,vehicle.tool,serverNow,true);
       this.previewInfo={kind:'machine',valid,cells:cells.length};
-    }else if(aim?.tool&&!aim.refilling&&!(aim.tool==='seed'&&aim.heldItem)){
+    }else if(aim?.tool&&!aim.refilling&&!aim.bareHands&&!(aim.tool==='seed'&&aim.heldItem)){
       const cells=aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade).filter(([c,r])=>{const p=farmCellCenter(c,r);return Math.hypot(p.x-pos.x,p.y-pos.y)<=FARM_TOOL_REACH;}):aim.tool==='hoe'||aim.tool==='water'?farmFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.tool==='water'):farmFootprint(aim.c,aim.r,aim.dir,0,true);
       const valid=this.drawToolPreview(cells,aim.tool,serverNow,false);
       this.previewInfo={kind:aim.tool,valid,cells:cells.length};
@@ -241,7 +241,7 @@ export class FarmingLayer {
     const pose:FarmPose|null=aim?.tool&&aim.progress!==undefined?{tool:aim.tool,grade:aim.toolGrade??aim.grade,dir:aim.dir,progress:aim.progress,charging:!!aim.charging,refilling:aim.refilling}:null;
     if(pose&&!vehicle?.mounted){
       const anchor=farmToolPose(pose);
-      if(pose.tool!=='harvest'){
+      if(pose.tool!=='harvest'&&!aim?.bareHands){
         const crop=aim?.crop??this.lastAim?.crop??'cabbage',sapling=pose.tool==='seed'?aim?.heldItem??aim?.seedItem??null:null;
         const key=sapling?`farm_held_${sapling}`:`farm_atlas_tool_${pose.tool}_${pose.grade}_${pose.dir}_${anchor.step}_${pose.tool==='seed'?crop:''}`;
         if(!this.scene.textures.exists(key)){
@@ -264,7 +264,7 @@ export class FarmingLayer {
           this.particles.fillStyle(i%2?0xc5e4ed:0x79b1cf,.85-f*.35).fillRect(Math.round(x),Math.round(y),1,2);
         }
       }
-      this.basket.setVisible(pose.tool==='harvest').setPosition(pos.x*S+(pose.dir===1?-14:14),pos.y*S+2).setDepth(pos.y*S+3);
+      this.basket.setVisible(pose.tool==='harvest'&&!aim?.bareHands).setPosition(pos.x*S+(pose.dir===1?-14:14),pos.y*S+2).setDepth(pos.y*S+3);
     }else {this.tool.setVisible(false);this.basket.setVisible(false);}
   }
 
