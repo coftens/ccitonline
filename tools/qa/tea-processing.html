@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>C02 茶叶加工图标与原有设备浮层验收</title>
+<style>
+body{margin:0!important;background:#314739!important;color:#fff1c6;font:12px/18px var(--pixel)!important;overflow:auto!important}
+main{padding:16px;max-width:900px}h1{font:24px/30px var(--pixel);margin:0 0 10px}.note{margin:0 0 16px}
+#icons{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:20px}.sample{display:grid;gap:4px;justify-items:center}
+.sample canvas{width:64px;height:64px;image-rendering:pixelated}.sample span{font-size:12px}
+#panel{min-height:370px}#panel .farm-device-popup{position:relative;left:auto;top:auto}
+#checks{white-space:pre-wrap;font:12px/18px var(--pixel);word-break:break-word}
+main>h1,main>.note,main>#checks,.sample span{color:#fff1c6}
+</style>
+<main><h1>茶叶加工</h1><p class="note">素材与设备浮层夹具。这里的加工状态为模拟数据，真实扣料与分享由独立数据库验收覆盖。</p>
+<div id="icons"></div><div id="panel"></div><pre id="checks"></pre></main>
+<script type="module">
+import '../../apps/client/src/style.css';
+import '../../apps/client/src/farming.css';
+import '../../node_modules/@fontsource/fusion-pixel-12px-proportional-sc/index.css';
+import {loadFarmAssets} from '../../apps/client/src/art/farmAssets.ts';
+import {farmItemCanvas} from '../../apps/client/src/art/farmItemAtlas.ts';
+import {farmMachinePopup,farmMachineAcceptsItem,farmHopperInputPlan} from '../../apps/client/src/ui/FarmMachine.ts';
+import {ITEM_BY_ID,farmMachineInputPlan} from '../../packages/shared/src/index.ts';
+
+await loadFarmAssets();
+// Vite may reference the same source through both /src and /@fs paths.
+for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+await document.fonts.ready;
+const checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+const ids=['farm_tea_leaf','farm_green_tea','farm_pickle_tea_leaf','farm_pickle_cabbage'];
+const canvases=new Map(ids.map(id=>[id,farmItemCanvas(id)]));
+for(const id of ids){
+ const canvas=canvases.get(id);assert(`${id} uses actual 16px art`,canvas?.width===16&&canvas.height===16);
+ const card=document.createElement('div');card.className='sample';
+ const label=document.createElement('span');label.textContent=ITEM_BY_ID[id].name;card.append(canvas,label);document.querySelector('#icons').append(card);
+}
+assert('tea pickles differ from generic pickles',canvases.get(ids[2]).toDataURL()!==canvases.get(ids[3]).toDataURL());
+const teaPixels=canvases.get(ids[2]).getContext('2d').getImageData(0,0,16,16).data;
+const jarPixels=canvases.get(ids[3]).getContext('2d').getImageData(0,0,16,16).data;
+assert('tea pickles retain original jar silhouette',teaPixels.every((n,i)=>i%4!==3||n===jarPixels[i]));
+const now=Date.now(),bag={farm_tea_leaf:2},sent=[];
+let current={id:'qa-jar',kind:'preserves_jar',c:10,r:10,job:null};
+const hopper={id:'qa-hopper',kind:'hopper',c:10,r:9,slots:[{item:'farm_green_tea',count:1},{item:'farm_tea_leaf',count:3}]};
+const popup=farmMachinePopup(current,{facility:()=>current,hopper:()=>hopper,self:()=>({bag}),mine:()=>true,pending:()=>false,mounted:()=>false,now:()=>now,selectedItem:()=>ids[0],send:m=>sent.push(m)});
+document.querySelector('#panel').append(popup.root);popup.refresh();
+assert('exact ordinary leaf is accepted',farmMachineAcceptsItem('preserves_jar','farm_tea_leaf'));
+assert('invented silver leaf is rejected',!farmMachineAcceptsItem('preserves_jar','farm_tea_leaf_silver'));
+assert('hopper skips already brewed tea',farmHopperInputPlan(hopper,current)?.input==='farm_tea_leaf');
+assert('idle preview names input output count and five-minute wait',popup.root.textContent.includes('茶叶 × 1')&&popup.root.textContent.includes('腌茶叶 × 2')&&popup.root.textContent.includes('5分00秒'));
+popup.root.querySelector('.farm-primary').click();
+assert('existing optional action sends exact tea ID once',sent.length===1&&sent[0].op==='machine-start'&&sent[0].item==='farm_tea_leaf'&&!('crop' in sent[0]));
+const plan=farmMachineInputPlan('preserves_jar',bag,undefined,'farm_tea_leaf');
+current={...current,job:{recipeId:plan.recipeId,input:plan.input,inputCount:1,source:'bag',output:plan.output,count:plan.count,startedAt:now-60000,readyAt:now+240000}};popup.refresh();
+assert('working batch has no repeated input button',popup.root.querySelector('.farm-primary').hidden&&popup.root.textContent.includes('4分00秒'));
+current={...current,job:{...current.job,readyAt:now}};popup.refresh();popup.root.querySelector('.farm-primary').click();
+assert('ready batch sends existing collect operation',sent.length===2&&sent[1].op==='machine-collect');
+assert('ready batch names actual product',popup.root.textContent.includes('腌茶叶 × 2'));
+current={...current,job:null};popup.refresh();
+window.teaQA={checks,popup,sent,measure:()=>{const rect=popup.root.getBoundingClientRect();return {width:innerWidth,left:rect.left,right:rect.right,scrollWidth:document.documentElement.scrollWidth,within:rect.left>=0&&rect.right<=innerWidth};}};
+document.querySelector('#checks').textContent=`通过 ${checks.length} 项图标、原料预览与现有浮层消息检查。\n不代表主场景交互、实体手机或真实等待验证。`;
+</script>
+</html>

@@ -17,6 +17,7 @@ import {farmTropicalSaplingArt} from './farmTropicalTreeArt';
 import {farmResourceItemArt,FARM_RESOURCE_OBJECT_SPRITES} from './farmResourceArt';
 import {farmDecorationItemArt} from './farmDecorationArt';
 import {farmHatItemArt} from './farmHatArt';
+import {farmTeaProcessingArt} from './farmTeaProcessingArt';
 import {farmSpecialWoodItemArt} from './farmSpecialWoodlandArt';
 import type { FarmFacilityKind } from '@cziu/shared';
 
@@ -68,6 +69,7 @@ export function farmItemCanvas(id:string):HTMLCanvasElement|null{
   const woodland=farmWoodlandItemArt(id);if(woodland)return woodland;
   const fertilizer=farmFertilizerItemArt(id);if(fertilizer)return fertilizer;
   const vine=farmVineProductsArt(id);if(vine)return vine;
+  const teaProduct=farmTeaProcessingArt(id);if(teaProduct)return teaProduct;
   const garden=farmGardenItemArt(id);if(garden)return garden;
   if(id==='farm_pressure_nozzle'||id==='farm_enricher')return farmAttachmentArt(id==='farm_pressure_nozzle'?'pressure_nozzle':'enricher');
   if(['farm_dehydrator','farm_hopper','farm_big_chest','farm_oil_maker'].includes(id)){
