@@ -3,6 +3,7 @@ import {FARM_CROP_BY_ID,FARM_GIANT_KINDS,farmGiantCenter,farmGiantContains,farmG
 import {farmGiantArt,FARM_GIANT_ART} from '../art/farmGiantArt';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {PX_PER_M as S} from '../art/ground';
+import {farmObjectBounds} from './farmObjectBounds';
 const FONT="'Fusion Pixel 12px Proportional SC',sans-serif";
 type Entry={data:FarmGiantView;image:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;stage:number};
 export class FarmGiantsLayer{
@@ -32,6 +33,7 @@ export class FarmGiantsLayer{
  }
  setInspection(id:string|null){this.inspected=id;}
  byId(id:string){return this.entries.get(id)?.data??null;}
+ bounds(id:string){return farmObjectBounds(this.entries.get(id)?.image);}
  at(c:number,r:number){return [...this.entries.values()].find(e=>farmGiantContains(e.data,c,r))?.data??null;}
  pick(X:number,Y:number){return [...this.entries.values()].filter(e=>{if(!e.image.visible)return false;const x=Math.floor(X-e.image.x+FARM_GIANT_ART.origin.x),y=Math.floor(Y-e.image.y+FARM_GIANT_ART.origin.y);return x>=0&&x<96&&y>=0&&y<128&&(this.masks.get(e.image.texture.key)?.[(y*96+x)*4+3]??0)>30;}).sort((a,b)=>b.image.depth-a.image.depth)[0]?.data??null;}
  nearest(pos:{x:number;y:number},reach=5){return [...this.entries.values()].map(e=>e.data).filter(g=>farmGiantDistance(g,pos)<=reach).sort((a,b)=>farmGiantDistance(a,pos)-farmGiantDistance(b,pos))[0]??null;}

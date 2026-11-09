@@ -229,6 +229,10 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 .farm-attachment-comparison tbody td:last-child { color:#526c3c;font-weight:bold; }
 .farm-device-popup { position:fixed;z-index:7;display:grid;gap:3px;max-width:min(280px,calc(100vw - 16px));box-sizing:border-box;padding:7px 9px;border:1px solid #946b3e;background:#f7e4bbed;color:#5b4027;box-shadow:0 2px 0 #49351c44;font:12px/18px var(--pixel);overflow-y:auto;overscroll-behavior:contain; }
 .farm-device-popup [hidden],.farm-device-popup[hidden] { display:none !important; }
+.farm-device-popup { scrollbar-width:thin;scrollbar-color:#9c713f #e2c28d; }
+.farm-device-popup::-webkit-scrollbar { width:6px; }
+.farm-device-popup::-webkit-scrollbar-track { background:#e2c28d; }
+.farm-device-popup::-webkit-scrollbar-thumb { background:#9c713f;border:1px solid #d6b47a;border-radius:0; }
 .farm-device-heading { display:flex;align-items:center;gap:6px; }
 .farm-device-heading img { image-rendering:pixelated;flex:none; }
 .farm-device-heading b { font-size:13px;line-height:20px; }
