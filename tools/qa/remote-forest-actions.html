@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>G05 采集动作验证</title>
+<style>
+body{margin:0;background:#4f6243;color:#fff1cc;font:14px monospace}canvas{image-rendering:pixelated}#result{padding:10px;white-space:pre-wrap}
+</style>
+<div id="result">正在加载真实素材和 Phaser 图层……</div>
+<script type="module">
+import Phaser from '/node_modules/.vite/deps/phaser.js';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {ForestryLayer} from '/src/world/ForestryLayer.ts';
+import {RemotePlayers} from '/src/world/Avatars.ts';
+import {farmPoseFrame,farmActionDuration} from '/src/art/farmPose.ts';
+import {farmItemCanvas} from '/src/art/farmItemAtlas.ts';
+import {farmWoodTreeArt} from '/src/art/farmWoodlandArt.ts';
+import {staticTexture} from '/src/rendering/texture.ts';
+import {PX_PER_M as S} from '/src/art/ground.ts';
+import {ITEM_BY_ID,packState} from '../../packages/shared/src/index.ts';
+
+await loadFarmAssets();
+const checks=[];
+function check(name,passed,details){checks.push({name,passed:!!passed,details});if(!passed)throw new Error(name);}
+const tree={id:'wood:probe',t:'mushroom',name:'蘑菇树',x:12,y:14};
+function event(by,tool='axe',patch={}){
+ return {t:'forestry-anim',event:`event-${by}-${tool}-${checks.length}`,by,tree:tree.id,x:tree.x,y:tree.y,actorX:12,actorY:16,dir:3,grade:0,tool,drops:[],at:Date.now(),...patch};
+}
+class Review extends Phaser.Scene{
+ create(){
+  const layer=new ForestryLayer(this),remotes=new RemotePlayers(this,1);
+  let peer={id:1,name:'采集者',title:'',look:0,acct:1},tick=1;
+  const visible=(x=12,y=16,state=0)=>{
+   const now=performance.now();
+   remotes.reset([peer]);remotes.snapshot([{id:1,x,y,state}],now,tick++);remotes.update(now,1);
+   return now;
+  };
+  try{
+   let now=visible();
+   check('旧四参数动作仍默认为斧头',remotes.forestAct(1,3,2,now));
+   const legacy=event(1,undefined,{tree:'maple:public',grade:2});delete legacy.tool;
+   check('公共旧消息保持兼容',layer.beginRemote(legacy,now));
+   layer.updateRemote(now+220,()=>({x:12,y:16,state:0}));remotes.update(now+220,1);
+   check('斧头与身体共用动作阶段',layer.inspect().remoteActors[0].texture.startsWith('forestry_axe_2_3_')&&remotes.forestActs()[0].frame===farmPoseFrame({tool:'axe',dir:3,grade:2,progress:220/620,charging:false}));
+   layer.clearRemote();remotes.clearForestActs();
+
+   for(let dir=0;dir<4;dir++)for(let grade=0;grade<3;grade++){
+    now=visible();const m=event(1,'scythe',{dir,grade});
+    const started=remotes.forestAct(1,dir,grade,now,'scythe',true)&&layer.beginRemote(m,now);
+    layer.updateRemote(now+210,()=>({x:12,y:16,state:0}));remotes.update(now+210,1);
+    const visual=layer.inspect().remoteActors[0],body=remotes.forestActs()[0];
+    check(`镰刀四方向三档 dir${dir} grade${grade}`,started&&visual.texture.startsWith(`forestry_scythe_${grade}_${dir}_`)&&body.frame===farmPoseFrame({tool:'scythe',grade,dir,progress:210/520,charging:false}));
+    layer.updateRemote(now+521,()=>({x:12,y:16,state:0}));remotes.update(now+521,1);
+    check(`镰刀按520ms收势 dir${dir} grade${grade}`,layer.inspect().remoteAxes===0&&remotes.forestActs().length===0);
+   }
+
+   now=visible();remotes.forestAct(1,3,0,now,'harvest',true);layer.beginRemote(event(1,'harvest'),now);
+   layer.updateRemote(now+270,()=>({x:12,y:16,state:0}));remotes.update(now+270,1);
+   check('摇种使用徒手姿势且没有斧头贴图',!layer.inspect().remoteActors[0].visible&&remotes.forestActs()[0].tool==='harvest'&&remotes.forestActs()[0].frame===farmPoseFrame({tool:'harvest',dir:3,grade:0,progress:270/620,charging:false}));
+   check('服务器同一事件不能重复启动',!layer.beginRemote(event(1,'harvest',{event:layer.remoteAxes.get(1).event}),now));
+   layer.clearRemote();remotes.clearForestActs();
+
+   const items=['farm_wood','farm_sap','farm_hardwood','forage_commonmushroom','forage_redmushroom','forage_purplemushroom','forage_fiddlehead','farm_moss','farm_acorn','farm_mystic_seed','farm_green_rain_seed','farm_fern_tree_seed','farm_mushroom_tree_seed','farm_mystic_syrup'];
+   check('所有新旧采集产物均有注册名称和真实图标',items.every(item=>ITEM_BY_ID[item]&&farmItemCanvas(item)),items);
+   now=visible();layer.beginRemote(event(1,'scythe'),now);
+   const materialDrops=items.map(item=>({item,count:1}));
+   check('新产物接受后生成远程掉落实体',layer.hitRemote(tree,materialDrops,1,{x:12,y:16})&&layer.inspect().remoteDrops.length===items.length);
+   layer.clearRemote();now=visible();layer.beginRemote(event(1,'scythe'),now);layer.hitRemote(tree,[{item:'farm_moss',count:1}],1,{x:12,y:16});
+   layer.updateRemote(now+750,()=>({x:14,y:16,state:0}));
+   const remote=layer.inspect();
+   check('远程掉落吸向采集者而非观察者',remote.remoteDrops.every(d=>d.by===1&&d.target.x===14&&d.x>tree.x*S));
+   check('远程收获不弹本人通知',!remote.pickupVisible&&remote.pickupText==='');
+   layer.updateRemote(now+770,()=>null);check('采集者消失清理全部远程掉落',layer.inspect().remoteDrops.length===0&&layer.inspect().remoteAxes===0);
+
+   now=performance.now();layer.hit(tree,[{item:'forage_redmushroom',count:1},{item:'farm_moss',count:2},{item:'farm_hardwood',count:3},{item:'not_registered',count:1}],{x:12,y:16},'scythe');
+   layer.update(now+650,{x:12,y:16},null,null,null);
+   const local=layer.inspect();
+   check('本地名称使用注册物品且未知ID不绘制',local.pickupText===`${ITEM_BY_ID.forage_redmushroom.name} +1 · ${ITEM_BY_ID.farm_moss.name} +2 · ${ITEM_BY_ID.farm_hardwood.name} +3`&&!local.drops.some(d=>d.item==='not_registered'));
+   check('镰刀采收没有伪木屑演出',layer.bursts.every(b=>b.tool==='scythe'));
+   layer.clear();check('离开空间清理本人通知与掉落',layer.inspect().drops.length===0&&!layer.inspect().pickupVisible&&layer.inspect().pickupText==='');
+
+   for(const tool of ['scythe','harvest']){
+    now=visible(12,16,packState(2,true,false));
+    check(`私田步行可开始${tool}动作`,remotes.forestAct(1,2,0,now,tool,true)&&layer.beginRemote(event(1,tool,{dir:2}),now));
+    remotes.snapshot([{id:1,x:13,y:16,state:packState(2,true,false)}],now+250,tick+=250);remotes.update(now+400,1);
+    layer.updateRemote(now+250,()=>({x:13,y:16,state:packState(2,true,false)}));
+    check(`私田移动不取消${tool}且仍可反馈`,remotes.forestActs().length===1&&layer.hitRemote(tree,[{item:'farm_moss',count:1}],1,{x:13,y:16}));
+    layer.updateRemote(now+300,()=>({x:30,y:30,state:packState(2,true,false)}));
+    check(`私田离树超距取消${tool}`,layer.inspect().remoteAxes===0&&!layer.hitRemote(tree,[],1,{x:30,y:30}));
+    layer.clearRemote();remotes.clearForestActs();
+   }
+   now=visible(12,16,packState(2,true,false));
+   check('公共树仍拒绝移动时开始动作',!remotes.forestAct(1,2,0,now));
+   now=visible();layer.beginRemote(event(1,'axe',{tree:'maple:public'}),now);
+   layer.updateRemote(now+50,()=>({x:13,y:16,state:packState(2,true,false)}));
+   check('公共树保持原移动取消规则',layer.inspect().remoteAxes===0);
+   now=visible();remotes.forestAct(1,0,0,now,'harvest',true);remotes.rename({...peer,acct:2});
+   check('同连接换账号取消旧身体动作',remotes.forestActs().length===0);peer={...peer,acct:2};
+   now=visible();remotes.forestAct(1,0,0,now,'scythe',true);remotes.remove(1);
+   check('角色离场移除旧动作',remotes.forestActs().length===0&&remotes.count===0);
+   now=visible();remotes.forestAct(1,0,0,now,'axe');layer.beginRemote(event(1),now);layer.clearRemote();remotes.reset([]);
+   check('重置与断线接口清理全部演出',layer.inspect().remoteAxes===0&&layer.inspect().remoteDrops.length===0&&remotes.forestActs().length===0);
+   check('未知工具被拒绝',!layer.beginRemote(event(1,'invalid'),performance.now())&&!remotes.forestAct(1,0,0,performance.now(),'invalid'));
+
+   const textureKeys=[...layer.textures];layer.destroy();
+   check('图层销毁回收其动态纹理',textureKeys.every(key=>!this.textures.exists(key)));
+   remotes.reset([]);
+   this.cameras.main.setZoom(2).centerOn(250,160);
+   const display=new ForestryLayer(this),people=new RemotePlayers(this,1),at=performance.now();
+   const labels=['斧头修枝','镰刀收苔','徒手摇种'];
+   ['axe','scythe','harvest'].forEach((tool,i)=>{
+    const x=8+i*8,trees=['mystic','green_rain','oak'];
+    const key=`review_tree_${i}`;staticTexture(this,key,farmWoodTreeArt(trees[i],4,'summer',false,1));
+    this.add.image(x*S,12*S,key).setOrigin(.5,95/96).setDepth(12*S);
+    this.add.text(x*S,16*S,labels[i],{fontSize:'12px',color:'#fff1cc'}).setOrigin(.5,0);
+    people.add({id:i+10,name:'',title:'',look:i,acct:i+10});
+    people.snapshot([{id:i+10,x,y:14,state:0}],at,i+1000);people.update(at,2);
+    people.forestAct(i+10,3,tool==='scythe'?2:tool==='axe'?3:0,at,tool,true);
+    display.beginRemote(event(i+10,tool,{tree:`wood:display${i}`,x,y:12,actorX:x,actorY:14,grade:tool==='scythe'?2:tool==='axe'?3:0}),at);
+   });
+   people.update(at+250,2);display.updateRemote(at+250,id=>({x:8+(id-10)*8,y:14,state:0}));
+   window.remoteForestReview={passed:true,checks,scope:'Real Phaser Canvas, RemotePlayers and ForestryLayer with loaded production art and synthetic accepted-event snapshots; no server transactions or physical phone claim.'};
+  }catch(error){window.remoteForestReview={passed:false,checks,error:String(error),stack:error.stack};}
+  document.querySelector('#result').textContent=JSON.stringify({passed:window.remoteForestReview.passed,checks:checks.length,error:window.remoteForestReview.error},null,2);
+ }
+}
+window.game=new Phaser.Game({type:Phaser.CANVAS,width:1000,height:540,backgroundColor:'#657e4f',pixelArt:true,scene:Review});
+</script>
+</html>
