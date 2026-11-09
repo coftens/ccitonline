@@ -34,7 +34,7 @@
 ## 执行记录
 
 - `npx tsx apps/server/scripts/check-farming-mushroom-log.ts`：正式后端16组通过，含P07修复。
-- `npx tsx tools/qa/check-mushroom-log-audit.ts`：独立4组通过，覆盖上表绿雨历史、跨ready移树、倒钟、旧品质/精确种源。
+- `npx tsx tools/qa/check-mushroom-log-audit.ts`：首批独立4组通过；根追加state只投影不落库关注后扩为10组，覆盖上表绿雨历史、跨ready移树、倒钟、旧品质/精确种源，以及下述真实变更前持久化。
 - `npm run typecheck -w @cziu/server`：通过。
 - 审计提交前运行`git diff --check`与`npm run git:check`。
 
@@ -42,6 +42,14 @@
 
 独立报告：`C:\www\online-mastery-research\output\playwright\mushroom-log-audit-20261109\independent-db-report.json`；后端复验报告：同worktree `output\mushroom-log-20261109\mushroom-log-db-report.json`。原始输出不纳入Git。
 
+## state投影与持久化追加检查
+
+`FarmingMushrooms.state()`本身只投影、不save，不能把两次相同hash读出同产品当成冻结证据。追加场景直接通过生产`FarmingProduction.list`读出到期ready，同时SQL确认`farm_mushroom_logs.product_json`仍null；随后使用真实`Farming.handle`执行施育林肥、种树、回收种子、拔整树或跨ready整树移植，直接SQL确认`ready_at/product_json/neighbors_json`已落库且和变更前快照相同。再推进8小时/两日均不改已落库产物。
+
+另有两组开启真实自然散种、只调整预约时间的场景：散种预约分别在菌木完成前一小时和完成后一小时，迟读到完成后二小时，实际`spawn`产生幼树；比较数据库树`planted_at`和位置算应计邻树数，再直接读持久neighbors。完成后的新树排除；完成前已生成的树按范围计入。自然散种候选位置使用生产随机身份与算法，不伪造树记录；预约时间仍为明确时钟夹具，不代表实等一天。
+
+以上在`ffa648e`生产版本上10组通过，没有为这次追加审计修改生产代码。只读state暂不保存并未在这些支持的mutation路径导致历史拓扑丢失；不据此证明任意未来直接调用或新变更入口都已覆盖。
+
 ## 未覆盖
 
-本次不含真实WebSocket并发、多连接抢领、自然240分钟/跨天雨候、真实客户端/手机、生产部署或经济留存。当前独立测试是四个定向SQLite场景；不会和后端16组重复累加成新端到端数量。图层与物品美术由另一专题验证，不能代替后端真实来源；此审计也不能代替场景收获和触摸验收。
+本次不含真实WebSocket并发、多连接抢领、自然240分钟/跨天雨候、真实客户端/手机、生产部署或经济留存。当前独立测试是十个定向SQLite场景；不会和后端16组重复累加成新端到端数量。图层与物品美术由另一专题验证，不能代替后端真实来源；此审计也不能代替场景收获和触摸验收。
