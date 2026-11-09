@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {basename,join,resolve,sep} from 'node:path';
 import {createServer} from 'node:net';
 import WebSocket from 'ws';
-import {CANTEEN_SHIFT_RULES as RULES,Interiors,canteenStation,type CanteenShiftReply,type CanteenShiftState,type CanteenStationKind,type InteriorsData,type SelfState,type ServerMsg} from '@cziu/shared';
+import {CANTEEN_SHIFT_RULES as RULES,FARM_CROPS,Interiors,canteenStation,farmIngredientCount,type CanteenShiftReply,type CanteenShiftState,type CanteenStationKind,type FarmMessage,type InteriorsData,type SelfState,type ServerMsg} from '@cziu/shared';
 import {Store} from '../src/store';
 
 const dir=mkdtempSync(join(tmpdir(),'cziu-canteen-ws-')),file=join(dir,'test.db'),out=resolve('output/claude-c1-20261109'),nonce=randomUUID().slice(0,7);
@@ -36,6 +36,7 @@ class Client{
   async enter(){await this.send({t:'tp',x:door.x-1,y:door.y});await pause(300);this.send({t:'level',b:'canteen1',f:0,x:door.ix,y:door.iy});await pause(120);}
   async to(kind:CanteenStationKind,index=0){const s=canteenStation('canteen1',kind,index);await pause(280);this.send({t:'tp',x:s.x,y:s.y,in:true});await pause(120);}
   async shift(op:string,fields:Record<string,unknown>={},request=rid()){await pause(120);const from=this.events.length;this.send({t:'canteenShift',op,rid:request,...fields});return await this.wait(m=>m.t==='canteenShift'&&m.rid===request,from) as CanteenShiftReply;}
+  async farm(op:string,fields:Record<string,unknown>={}){await pause(560);const from=this.events.length;this.send({t:'farm',op,rid:rid(),...fields});return await this.wait(m=>m.t==='farm',from) as FarmMessage;}
   latest():SelfState{for(let i=this.events.length-1;i>=0;i--){const m=this.events[i];if(m.t==='self'&&m.s)return m.s;}throw Error('no self');}
   state():CanteenShiftState{const s=this.latest().canteenShift;assert(s,'self carries the shift state');return s;}
   async close(){if(!this.ws||this.ws.readyState===WebSocket.CLOSED)return;await new Promise<void>(yes=>{this.ws.once('close',()=>yes());this.ws.close();});}
@@ -124,7 +125,29 @@ try{
     await a.to('prep');assert((await a.shift('prep')).accepted);skipUnpack(a.acct);
     const cancel=await a.shift('cancel');assert(cancel.accepted);assert.equal(a.state().active,null);await b.close();
   });
-  mkdirSync(out,{recursive:true});writeFileSync(join(out,'canteen-shifts-ws-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limitations:['Temporary server and disposable SQLite state only; no existing preview services touched.','Unpack and chop timers were moved through the test database; the real timers are covered by the controlled-clock database check.','Position changes use the existing tp message; the browser flow is covered separately.','Bike, seat, fishing, sports and investigation busy wiring is not driven here; the database check covers the busy reason path only.']},null,2),'utf8');
+  await check('crops planted, watered and harvested on the personal field are what the prep table takes',async()=>{
+    const cc=reg('C'),c=await new Client(cc.account.id,cc.token).connect();clients.push(c);
+    c.send({t:'tp',x:231,y:212});await pause(400);await c.farm('claim');
+    store.db.prepare('delete from farm_debris where owner=?').run(c.acct);store.db.prepare('delete from farm_plots where owner=?').run(c.acct);
+    const dish=c.state().dishes[0],needs=Object.entries(dish.input),before=raw(c.acct).bag;
+    for(const [item] of needs)assert.equal(farmIngredientCount(before,item),0,'nothing was handed to this account before the harvest');
+    const crops=needs.map(([item])=>FARM_CROPS.find(x=>x.item===item)!);
+    // Only a crop that is not a starter needs a seed from outside; everything after that goes through the real farm.
+    give(c.acct,Object.fromEntries(crops.filter(x=>!before[x.seed]).map(x=>[x.seed,1])));
+    await c.farm('enter');
+    for(const [i,crop] of crops.entries()){const cell={c:50+i,r:48,dir:0};await c.farm('act',{tool:'hoe',...cell});await c.farm('act',{tool:'seed',crop:crop.id,...cell});await c.farm('act',{tool:'water',...cell});}
+    assert.equal((store.db.prepare('select count(*) n from farm_plots where owner=? and crop is not null').get(c.acct) as {n:number}).n,crops.length,'the real farm planted every crop');
+    // Only this account's growing plots are advanced; the harvest is the real transaction.
+    store.db.prepare('update farm_plots set growth_ms=growth_target_ms,ready_at=?,growth_at=? where owner=?').run(Date.now()-1,Date.now()-1,c.acct);
+    for(const i of crops.keys())await c.farm('act',{tool:'harvest',c:50+i,r:48,dir:0});
+    for(const [item,count] of needs)assert(farmIngredientCount(raw(c.acct).bag,item)>=count,`harvested ${item}`);
+    await c.farm('leave');await c.enter();await c.to('board');
+    const accepted=await c.shift('accept',{place:'canteen1',dish:dish.id,path:'own'});assert(accepted.accepted,accepted.reason);
+    await c.to('prep');const handed=await c.shift('prep');assert(handed.accepted,handed.reason);
+    const taken=c.state().active!.reserved;for(const [item,count] of needs)assert.equal(farmIngredientCount(taken,item),count,`prep table took ${item}`);
+    await c.to('bench');const started=await c.shift('start');assert(started.accepted,started.reason);assert.equal(c.state().active?.phase,'working');
+  });
+  mkdirSync(out,{recursive:true});writeFileSync(join(out,'canteen-shifts-ws-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limitations:['Temporary server and disposable SQLite state only; no existing preview services touched.','Unpack and chop timers were moved through the test database; the real timers are covered by the controlled-clock database check and the browser edge flow.','Position changes use the existing tp message; the browser flow is covered separately.','Crop growth was advanced on the test account; a real 20-240 minute wait was not observed. The farm transactions themselves are real, the farm screen was not driven here.','Bike, fishing, sports and investigation busy wiring is not driven here; the database check covers the busy reason path and the browser edge flow drives a real seat.']},null,2),'utf8');
   console.log(`${cases.length} canteen shift WebSocket groups passed`);
 }finally{
   for(const c of clients)await c.close();
