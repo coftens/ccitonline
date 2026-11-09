@@ -1,0 +1,1 @@
+async page=>{await page.reload();await page.waitForFunction(()=>window.qualitySaplings?.passed);await page.screenshot({path:'output/playwright/quality-saplings-client-20261109/sapling-contact.png',fullPage:true});return page.evaluate(()=>window.qualitySaplings);}

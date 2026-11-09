@@ -162,7 +162,7 @@ const CLASS_NAME = Object.fromEntries(CLASSES.map((c) => [c.id, c.name]));
 
 type Facing = 'down' | 'up' | 'left' | 'right';
 
-type FarmTapTarget = {kind:'tree-move'|'planter-move'|'mushroom-place';c:number;r:number}|{kind:'decoration';c:number;r:number;dir:number}|{kind:'facility'|'device'|'tree'|'tea'|'pot'|'trellis';c:number;r:number}|{kind:'wood'|'wood-tapper';id:string;c:number;r:number}|{kind:'repair';target:FarmRestorationTarget};
+type FarmTapTarget = {kind:'tree-move'|'planter-move'|'mushroom-place'|'sapling-place';c:number;r:number}|{kind:'decoration';c:number;r:number;dir:number}|{kind:'facility'|'device'|'tree'|'tea'|'pot'|'trellis';c:number;r:number}|{kind:'wood'|'wood-tapper';id:string;c:number;r:number}|{kind:'repair';target:FarmRestorationTarget};
 type FarmTap = {target:FarmTapTarget;key:string;pointer:number;x:number;y:number;at:number;acct:number;owner:number;space:string;item:string|null;tool:FarmTool|null};
 
 const CATEGORY_NAME: Record<string, string> = {
@@ -1077,6 +1077,7 @@ export class WorldScene extends Phaser.Scene {
       if(this.farmingUI?.active&&this.farmingUI.previewTreeMove&&!this.frozen()&&p.leftButtonDown()){const cell=farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M),at=farmCellCenter(cell.c,cell.r);if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)<=FARM_TOOL_REACH){this.beginFarmTap(p,{kind:'tree-move',...cell});this.downAt=null;return;}}
       if(this.farmingUI?.active&&this.farmingUI.previewMove&&!this.frozen()&&p.leftButtonDown()){const cell=farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M),at=farmCellCenter(cell.c,cell.r);if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)<=FARM_TOOL_REACH){this.beginFarmTap(p,{kind:'planter-move',...cell});this.downAt=null;return;}}
       if(this.farmingUI?.active&&this.farmingUI.previewFacility==='mushroom_log'&&!this.frozen()&&p.leftButtonDown()){const cell=farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M),at=farmCellCenter(cell.c,cell.r);if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)<=FARM_TOOL_REACH){this.beginFarmTap(p,{kind:'mushroom-place',...cell});this.downAt=null;return;}}
+      if(this.farmingUI?.active&&this.farmingUI.previewTree&&!this.frozen()&&p.leftButtonDown()){const cell=farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M),at=farmCellCenter(cell.c,cell.r);if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)<=FARM_TOOL_REACH){this.beginFarmTap(p,{kind:'sapling-place',...cell});this.downAt=null;return;}}
       if(this.farmingUI?.active&&!this.farmingUI.vehicle?.mounted&&!this.farmingUI.previewMove&&!this.farmingUI.previewTreeMove&&!this.frozen()&&p.leftButtonDown()){
         const dc=farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M),selectedLayout=this.farmingUI.previewDecoration||this.farmingUI.previewFloor;
         const decoration=selectedLayout?null:this.farmDecorations.at(dc.c,dc.r)??this.farmDecorations.pick(p.worldX,p.worldY),target=decoration??dc,da=farmCellCenter(target.c,target.r);
@@ -1958,6 +1959,7 @@ export class WorldScene extends Phaser.Scene {
     if(target.kind==='tree-move')return this.farmingUI.treeMoveKey();
     if(target.kind==='planter-move')return this.farmingUI.planterMoveKey();
     if(target.kind==='mushroom-place')return this.farmingUI.mushroomLogPlacementKey();
+    if(target.kind==='sapling-place')return this.farmingUI.saplingPlacementKey();
     if(target.kind==='decoration')return this.farmingUI.decorationTargetKey(c,r,target.dir);
     if(target.kind==='wood'||target.kind==='wood-tapper')return this.farmingUI.woodTargetKey(target.id);
     if(target.kind==='facility'){const f=view.facilities?.find(f=>f.c===c&&f.r===r);return f?JSON.stringify([f.id,f.kind,f.job?.startedAt,f.job?.output,f.resource?.batchId,f.resource?.sample,f.resource?.status,f.mushroomLog?.batchId,f.mushroomLog?.status,f.mushroomLog?.product?.item,f.mushroomLog?.product?.count,f.mushroomLogAppearance?.status]):null;}
@@ -1992,6 +1994,7 @@ export class WorldScene extends Phaser.Scene {
     if(target.kind==='tree-move'){ui.placeTreeMove(c,r,tap.key);return;}
     if(target.kind==='planter-move'){ui.placePlanterMove(c,r,tap.key);return;}
     if(target.kind==='mushroom-place'){ui.placeMushroomLog(c,r,tap.key);return;}
+    if(target.kind==='sapling-place'){ui.placeSapling(c,r,tap.key);return;}
     if(target.kind==='decoration'){
       const gate=ui.view?.decorations?.find(d=>d.c===c&&d.r===r&&d.kind==='gate');
       if(gate&&!ui.previewDecoration&&!ui.previewFloor&&tap.tool!=='pickaxe'&&performance.now()-tap.at>=450)ui.openDecoration(c,r);
