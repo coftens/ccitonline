@@ -141,6 +141,7 @@ export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
   | import('./canteenShifts').CanteenShiftMsg
+  | import('./farmCooking').FarmCookMsg
   | import('./farmScarecrows').FarmScarecrowStateMsg
   | import('./sports').SportsMsg
   | import('./dormRooms').DormRoomRequest
@@ -252,6 +253,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 
 export type ServerMsg =
   | import('./canteenShifts').CanteenShiftReply
+  | import('./farmCooking').FarmCookReply
   | import('./farmScarecrows').FarmScarecrowState
   | import('./farmWoodland').ForestryTapperAnimation
   | import('./farmWoodland').FarmWoodAnimation
