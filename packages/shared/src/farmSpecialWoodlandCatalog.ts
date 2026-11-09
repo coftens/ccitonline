@@ -1,3 +1,4 @@
+import {farmMushroomQualityItems,FARM_MUSHROOM_GARDEN_RECIPE} from './farmMushroomCatalog';
 import type {ItemDef} from './play';
 import type {FarmMachineRecipe} from './farmMachineRecipes';
 
@@ -36,7 +37,7 @@ export const FARM_SPECIAL_WOOD_SEEDS:readonly FarmSpecialWoodSeed[]=[
  {kind:'mystic',id:'farm_mystic_seed',name:'神秘树种',level:9,input:{farm_acorn:5,farm_maple_seed:5,farm_pine_cone:5,farm_mahogany_seed:5},output:'farm_mystic_seed',count:1,requiresTrial:true},
 ];
 export interface FarmSpecialWoodRecipe {id:string;name:string;shop:'machines'|'seeds'|'kitchen';level:number;input:Record<string,number>;output:string;count:number}
-export const FARM_SPECIAL_WOOD_RECIPES:readonly FarmSpecialWoodRecipe[]=[
+export const FARM_SPECIAL_WOOD_RECIPES:readonly FarmSpecialWoodRecipe[]=[FARM_MUSHROOM_GARDEN_RECIPE,
  {id:'red_mushroom_tree_fertilizer',name:'红菇育林肥',shop:'machines',level:5,input:{forage_redmushroom:2,farm_fiber:5},output:'farm_tree_fertilizer',count:2},
  {id:'moss_pine_speed_gro',name:'苔藓生长肥',shop:'machines',level:5,input:{farm_moss:5,farm_pine_tar:1},output:'farm_deluxe_speed_gro',count:5},
  {id:'mystic_hyper_speed_gro',name:'神秘糖浆强效肥',shop:'machines',level:9,input:{farm_mystic_syrup:1,farm_moss:5,farm_sap:6},output:'farm_hyper_speed_gro',count:5},
@@ -47,8 +48,8 @@ export const FARM_SPECIAL_WOOD_RECIPES:readonly FarmSpecialWoodRecipe[]=[
 ];
 export const FARM_SPECIAL_WOOD_COOKING=FARM_SPECIAL_WOOD_RECIPES.filter(r=>r.shop==='kitchen');
 export const FARM_SPECIAL_WOOD_MACHINE_RECIPES:readonly FarmMachineRecipe[]=[
- {id:'dehydrate_purplemushroom',machine:'dehydrator',inputs:['forage_purplemushroom'],inputCount:5,output:'farm_dried_purplemushroom',outputCount:1,minutes:15,label:'紫菇干燥',product:{id:'farm_dried_purplemushroom',name:'紫蘑菇干',cat:'food',food:35,desc:'5份普通紫菇制成，恢复35饱腹，可丰收分享。',how:'干燥机 · 紫蘑菇'}},
- {id:'preserve_purplemushroom',machine:'preserves_jar',inputs:['forage_purplemushroom'],inputCount:1,output:'farm_pickle_purplemushroom',outputCount:2,minutes:5,label:'腌紫蘑菇',product:{id:'farm_pickle_purplemushroom',name:'腌紫蘑菇',cat:'food',food:22,desc:'普通紫菇腌制，恢复22饱腹，可丰收分享。',how:'腌制罐 · 紫蘑菇'}},
+ {id:'dehydrate_purplemushroom',machine:'dehydrator',inputs:farmMushroomQualityItems('forage_purplemushroom'),inputCount:5,output:'farm_dried_purplemushroom',outputCount:1,minutes:15,label:'紫菇干燥',product:{id:'farm_dried_purplemushroom',name:'紫蘑菇干',cat:'food',food:35,desc:'5份同品质紫菇制成，恢复35饱腹，可丰收分享。',how:'干燥机 · 紫蘑菇'}},
+ {id:'preserve_purplemushroom',machine:'preserves_jar',inputs:farmMushroomQualityItems('forage_purplemushroom'),inputCount:1,output:'farm_pickle_purplemushroom',outputCount:2,minutes:5,label:'腌紫蘑菇',product:{id:'farm_pickle_purplemushroom',name:'腌紫蘑菇',cat:'food',food:22,desc:'任一品质紫菇腌制，恢复22饱腹，可丰收分享。',how:'腌制罐 · 紫蘑菇'}},
  {id:'preserve_fiddlehead',machine:'preserves_jar',inputs:['forage_fiddlehead'],inputCount:1,output:'farm_pickle_fiddlehead',outputCount:2,minutes:5,label:'腌蕨菜',product:{id:'farm_pickle_fiddlehead',name:'腌蕨菜',cat:'food',food:22,desc:'树产蕨菜腌制，恢复22饱腹，可丰收分享。',how:'腌制罐 · 蕨菜'}},
  {id:'juice_fiddlehead',machine:'juicer',inputs:['forage_fiddlehead'],inputCount:1,output:'farm_juice_fiddlehead',outputCount:2,minutes:10,label:'蕨菜饮',product:{id:'farm_juice_fiddlehead',name:'蕨菜饮',cat:'food',food:26,desc:'树产蕨菜制成的无酒精饮品，恢复26饱腹，可丰收分享。',how:'饮品加工机 · 蕨菜'}},
 ];

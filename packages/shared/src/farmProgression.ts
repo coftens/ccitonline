@@ -1,3 +1,5 @@
+import {FARM_RESOURCE_QUALITY_BASES} from './farmMushroomCatalog';
+import type {FarmMushroomLogState,FarmMushroomLogAppearance} from './farmMushrooms';
 import {farmPlantQualityItems,farmPlantQualities} from './farmPlantRules';
 import type {FarmResourceKind,FarmResourceState,FarmResourceAppearance} from './farmResources';
 /** Campus farming progression; independent of farming.ts to avoid item-definition cycles. */
@@ -15,7 +17,7 @@ export const FARM_QUALITIES:FarmQuality[]=['normal','silver','gold','iridium'];
 export const FARM_QUALITY_NAMES:Record<FarmQuality,string>={normal:'普通',silver:'银星',gold:'金星',iridium:'铱星'};
 export const FARM_QUALITY_BONUS:Record<FarmQuality,number>={normal:0,silver:1,gold:2,iridium:3};
 export function farmCropBase(item:string):string|null{
-  const forage=FARM_FORAGE_BASES.find(base=>item===base||item===base+'_silver'||item===base+'_gold'||item===base+'_iridium');if(forage)return forage;
+  const forage=[...FARM_FORAGE_BASES,...FARM_RESOURCE_QUALITY_BASES].find(base=>item===base||item===base+'_silver'||item===base+'_gold'||item===base+'_iridium');if(forage)return forage;
   const fruit=/^fruit_([a-z]+)(?:_(silver|gold|iridium))?$/.exec(item);
   if(fruit&&Object.hasOwn(FARM_FRUIT_TREES,fruit[1]))return FARM_FRUIT_TREES[fruit[1] as FarmFruitKind].fruit;
   const match=/^crop_([a-z]+)(?:_(silver|gold|iridium))?$/.exec(item);
@@ -62,12 +64,13 @@ export function farmRollQuality(level:number,fertilizer:FarmFertilizerKind|null|
 
 export const farmPlantHarvestQuality=(crop:Pick<CropDef,'fixedNormalQuality'|'wild'>,level:number,fertilizer:FarmFertilizerKind|null|undefined,roll:number):FarmQuality=>crop.fixedNormalQuality?'normal':farmRollQuality(level,crop.wild?null:fertilizer,roll);
 
-export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|FarmResourceKind;
+export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|'mushroom_log'|FarmResourceKind;
 export const FARM_CHEST_SLOTS=36,FARM_BIG_CHEST_SLOTS=70,FARM_HOPPER_SLOTS=36,FARM_STACK_MAX=999;
 export const farmIsChest=(kind:FarmFacilityKind)=>kind==='chest'||kind==='big_chest';
 export const farmStorageCapacity=(kind:FarmFacilityKind)=>kind==='big_chest'?FARM_BIG_CHEST_SLOTS:kind==='chest'?FARM_CHEST_SLOTS:kind==='hopper'?FARM_HOPPER_SLOTS:0;
 export const farmIsMachine=(kind:FarmFacilityKind)=>['seed_maker','preserves_jar','juicer','dehydrator','oil_maker'].includes(kind);
 export const FARM_FACILITIES={
+  mushroom_log:{name:'蘑菇木',item:'farm_mushroom_log',level:4,coins:0,materials:{farm_hardwood:10,farm_moss:10},minutes:240},
   chest:{name:'储物箱',item:'farm_chest',level:0,coins:8,materials:{farm_wood:12},minutes:0},
   big_chest:{name:'大储物箱',item:'farm_big_chest',level:3,coins:35,materials:{farm_wood:30,farm_copper_bar:1},minutes:0},
   hopper:{name:'料斗',item:'farm_hopper',level:5,coins:85,materials:{farm_wood:25,farm_iron_bar:2,farm_gold_bar:1},minutes:0},
@@ -83,7 +86,7 @@ export const FARM_FACILITIES={
 } as const;
 export interface FarmStack {item:string;count:number}
 export interface FarmProductionJob {recipeId?:string;input:string;inputCount?:number;source?:'bag'|'hopper';output:string;count:number;startedAt:number;readyAt:number}
-export interface FarmFacility {id:string;kind:FarmFacilityKind;c:number;r:number;name?:string;slots?:(FarmStack|null)[];job?:FarmProductionJob|null;bee?:FarmBeeState;resource?:FarmResourceState;resourceAppearance?:FarmResourceAppearance}
+export interface FarmFacility {mushroomLog?:FarmMushroomLogState;mushroomLogAppearance?:FarmMushroomLogAppearance;id:string;kind:FarmFacilityKind;c:number;r:number;name?:string;slots?:(FarmStack|null)[];job?:FarmProductionJob|null;bee?:FarmBeeState;resource?:FarmResourceState;resourceAppearance?:FarmResourceAppearance}
 export type FarmSpace='field'|'greenhouse';
 export const FARM_GREENHOUSE_B='farm_greenhouse';
 /** The field contains a closed building; its interior uses a disjoint cell namespace. */
@@ -111,6 +114,7 @@ export function farmMachineInputPlan(kind:FarmFacilityKind,stock:Record<string,n
   return input?{recipeId:recipe.id,crop:recipe.cropAlias??'',input,inputCount:recipe.inputCount,output:recipe.output,count:recipe.outputCount,minutes:recipe.minutes}:null;
 }
 export function farmFacilityDescription(kind:FarmFacilityKind):string{
+  if(kind==='mushroom_log')return '仅本人露天；240有效分钟一批，雨段双速。成熟时7×7邻树与苔藓决定五菌与品质，待领只存一批。';
   if(kind==='solar_panel')return '仅露天；按本园晴日北京时间08–16点累计180分钟产1蓄电池组，夜间雨雪暂停，待领只存一批。';
   if(kind==='lightning_rod')return '仅露天；本园雨日12点前已摆好的空针接收一次集能，60分钟产1电池组，不伤田；待领不叠批。';
   if(kind==='crystalarium')return '另投1枚普通石英作样本，每40分钟复制1枚；未领不追加。回收返样本，待领可领取并收回。';
