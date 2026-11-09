@@ -9,26 +9,28 @@ import type { FarmRow } from './farmingSimulation';
 import type { FarmResult } from './farming';
 import { FarmingBees,type BeeRow } from './farmingBees';
 import {FarmingResources} from './farmingResources';
+import {FarmingMushrooms} from './farmingMushrooms';
 
 interface FacilityRow extends BeeRow {kind:FarmFacilityKind;slots:string;job:string|null;name:string}
 export class FarmingProduction {
   potFlowers:(owner:number,now:number)=>FarmFlowerSource[]=()=>[];
   private readonly bees:FarmingBees;
   readonly resources:FarmingResources;
+  readonly mushrooms:FarmingMushrooms;
   constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
     db.exec(`create table if not exists farm_facilities(owner integer not null,id text not null unique,kind text not null,c integer not null,r integer not null,slots text not null default '[]',job text,primary key(owner,c,r))`);
     if(!(db.prepare('pragma table_info(farm_facilities)').all() as {name:string}[]).some(c=>c.name==='name'))db.exec("alter table farm_facilities add column name text not null default ''");
     this.bees=new FarmingBees(db);
-    this.resources=new FarmingResources(db,game,clock);
+    this.resources=new FarmingResources(db,game,clock);this.mushrooms=new FarmingMushrooms(db,game,clock);
   }
   at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare('select * from farm_facilities where owner=? and c=? and r=?').get(owner,c,r) as FacilityRow|undefined;}
   list(owner:number,privateContents=false,now=this.clock(),flowerSources?:{plots:FarmPlot[];pots:FarmFlowerSource[]}):FarmFacility[]{
     const rows=this.db.prepare('select * from farm_facilities where owner=? order by r,c').all(owner) as unknown as FacilityRow[];
     const hasBees=rows.some(r=>r.kind==='bee_house'),flowers=hasBees?flowerSources?.plots??this.flowerPlots(owner):[],pots=hasBees?flowerSources?.pots??this.potFlowers(owner,now):[];
     return rows.map(r=>({id:r.id,kind:r.kind,c:r.c,r:r.r,
-      ...(farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{name:r.name}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
+      ...(r.kind==='mushroom_log'?privateContents?{mushroomLog:this.mushrooms.state(r,now)}:{mushroomLogAppearance:{status:this.mushrooms.state(r,now).status}}:farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{name:r.name}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
   }
-  advance(owner:number,now:number){const bees=this.bees.advance(owner,now),resources=this.resources.advance(owner,now);return bees||resources;}
+  advance(owner:number,now:number){const bees=this.bees.advance(owner,now),resources=this.resources.advance(owner,now);const mushrooms=this.mushrooms.advance(owner,now);return bees||resources||mushrooms;}
   private flowerPlots(owner:number):FarmPlot[]{
     return (this.db.prepare('select c,r,crop,ready_at,growth_ms,growth_target_ms,withered_at from farm_plots where owner=? and crop is not null').all(owner) as {c:number;r:number;crop:string;ready_at:number;growth_ms:number;growth_target_ms:number;withered_at:number}[])
       .filter(p=>FARM_CROP_BY_ID[p.crop]?.produceType==='flower')
@@ -73,12 +75,14 @@ export class FarmingProduction {
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
     const placement=farmResourcePlacementProblem(kind,farmCellSpace(c,r)??'field');if(placement)return {toast:placement};
     if((this.db.prepare('select count(*) n from farm_facilities where owner=?').get(acct) as {n:number}).n>=128)return {toast:'本园最多摆放128件储物或加工设施'};
+    if(kind==='mushroom_log'&&(this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='mushroom_log'").get(acct) as {n:number}).n>=8)return {toast:'每个菜园最多摆放8根蘑菇木'};
     const d=FARM_FACILITIES[kind];if(!this.game.take(acct,d.item))return {toast:'背包里没有这件设施'};
     this.db.prepare('insert into farm_facilities(owner,id,kind,c,r,slots,bee_at) values(?,?,?,?,?,?,?)').run(acct,randomUUID(),kind,c,r,JSON.stringify(Array(farmStorageCapacity(kind)).fill(null)),kind==='bee_house'?now:0);
-    const placed=this.at(acct,c,r)!;if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
+    const placed=this.at(acct,c,r)!;if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
     return {changed:true,ownerChanged:acct,toast:kind==='bee_house'?(c>=100?'蜂箱已放好，室内不产蜜，可随时收回':'蜂箱已放好，非冬季自动产蜜，成熟花留在地里可酿花蜜'):kind==='crystalarium'?'晶种机已放好，拿1枚普通石英直接点机装入样本':farmIsResourceFacility(kind)?`${d.name}已放好，按本园气象自动积累，完成后点设备领取`:`${d.name}已放好，走近后打开使用`};
   }
   pick(acct:number,row:FacilityRow):FarmResult{
+    if(row.kind==='mushroom_log')return {toast:'先领完成熟菌菇；未完成时须明确确认放弃本批进度再收回'};
     if(farmIsResourceFacility(row.kind))return {toast:'请在设备近处选择领取并收回，或明确放弃本批进度后收回'};
     if(row.kind==='bee_house'&&this.bees.state(row,[],this.clock()).status==='ready')return {toast:'先领取这批蜂蜜，再收回蜂箱'};
     if(farmStorageCapacity(row.kind)&&this.slots(row).some(Boolean))return {toast:row.kind==='hopper'?'先取出料斗内所有物品，再收回料斗':'先取出箱内所有物品，再收回箱子'};
