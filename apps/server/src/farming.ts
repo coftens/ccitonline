@@ -4,6 +4,7 @@ import {FarmingSeedTrades} from './farmingSeedTrades';
 import {FarmingDecorations} from './farmingDecorations';
 import {FarmingSpecialWoodland} from './farmingSpecialWoodland';
 import {FarmingTreeMove} from './farmingTreeMove';
+import {FarmingPlanterMove} from './farmingPlanterMove';
 import {type FarmSpecialWoodlandMsg} from '@cziu/shared';
 import {farmIsLampKind,type FarmDecorationMsg} from '@cziu/shared';
 /** Persistent, server-authoritative personal farms and the four farm service shops. */
@@ -64,6 +65,7 @@ export class Farming {
   private readonly decorations:FarmingDecorations;
   private readonly specialWoodland:FarmingSpecialWoodland;
   private readonly treeMove:FarmingTreeMove;
+  private readonly planterMove:FarmingPlanterMove;
   occupantsFor:(owner:number,space:FarmSpace)=>{x:number;y:number}[]=()=>[];
   private transactionDepth=0;
   private readonly blockers=new Map<string,{at:number;revision:number;value:Blocker}>();
@@ -116,9 +118,9 @@ export class Farming {
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
-    this.specialWoodland=new FarmingSpecialWoodland(db,game,this.woodland);this.treeMove=new FarmingTreeMove(db,this.woodland,this.orchard);
-    this.specialWoodland.snapshot=this.treeMove.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);
-    this.specialWoodland.occupants=owner=>this.occupantsFor(owner,'field');this.treeMove.occupants=(owner,space)=>this.occupantsFor(owner,space);
+    this.specialWoodland=new FarmingSpecialWoodland(db,game,this.woodland);this.treeMove=new FarmingTreeMove(db,this.woodland,this.orchard);this.planterMove=new FarmingPlanterMove(db,this.pots,this.tea);
+    this.specialWoodland.snapshot=this.treeMove.snapshot=this.planterMove.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);
+    this.specialWoodland.occupants=owner=>this.occupantsFor(owner,'field');this.treeMove.occupants=this.planterMove.occupants=(owner,space)=>this.occupantsFor(owner,space);
     this.restoration=new FarmingRestoration(db,this.game);
     this.simulation=new FarmSimulation(db);
     this.simulation.onDayBoundary=(owner,plots,at)=>this.formGiants(owner,plots,at);
@@ -131,12 +133,13 @@ export class Farming {
   }
   personal(acct:number,includePrivate=true,controller?:string):FarmPersonal {
     const row=this.row(acct);
-    return row?{claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
+    return row?{claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null,planterMove:controller?this.planterMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
   }
   /** Complete two-space snapshot without recursively advancing during placement/ecology transactions. */
   private layoutView(owner:number,space:FarmSpace,now:number):FarmView{return{owner,ownerName:this.account(owner)?.name??'',mine:true,now,revision:this.row(owner)?.revision??0,space,open:true,visitorRemaining:0,tools:this.personal(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),devices:this.devices(owner),facilities:this.production.list(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),debris:this.simulation.debris(owner),giants:this.giants.list(owner),decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),restoration:this.restoration.state(owner)};}
   cancelTreeMove(acct:number,controller?:string){this.treeMove.clear(acct,controller);}
-  switchTreeMoveSpace(acct:number,owner:number,controller:string){this.charges.delete(acct);if(owner!==acct)this.treeMove.clear(acct,controller);else this.treeMove.keepAcrossSpace(acct,controller,this.clock());}
+  cancelPlanterMove(acct:number,controller?:string){this.planterMove.clear(acct,controller);}
+  switchTreeMoveSpace(acct:number,owner:number,controller:string){this.charges.delete(acct);if(owner!==acct)this.treeMove.clear(acct,controller);else this.treeMove.keepAcrossSpace(acct,controller,this.clock());if(owner!==acct)this.planterMove.clear(acct,controller);else this.planterMove.keepAcrossSpace(acct,controller,this.clock());}
   private account(acct:number):{id:number;name:string}|undefined {
     if(!Number.isSafeInteger(acct)||acct<=0)return undefined;
     return this.db.prepare('select id,name from accounts where id=? and banned_until<=?').get(acct,this.clock()) as {id:number;name:string}|undefined;
@@ -320,7 +323,7 @@ export class Farming {
     const crop=FARM_PLANT_BY_ID[p.crop!];if(crop.visitorHarvest===false)return {error:crop.wild?'野生小收成留给主人，你仍可以帮忙浇水':'珍稀单果留给主人，你仍可以帮忙浇水'};if(p.stolen>=Math.floor(crop.yield*.2))return {error:'这茬可摘份额已经用完，剩下的留给主人'};
     if(this.db.prepare("select 1 from farm_steals where acct=? and owner=? and target_kind='pot' and target_id=? and cycle=?").get(acct,p.owner,p.id,p.cycle))return {error:'这盆本茬已经摘过一份'};
     if(this.remaining(acct,p.owner,now)<=0)return {error:'今天可摘的份额已经用完'};
-    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p);this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
+    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p,true);this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
   }
   private clearPlant(p:PlotRow){
     p.crop=null;p.seed_source=null;p.planted_at=0;p.watered_at=0;p.ready_at=0;p.cycle='';p.stolen=0;p.tutorial=0;p.growth_ms=0;p.growth_target_ms=0;p.withered_at=0;p.harvest_count=0;p.bird_loss=0;p.migration_shield=0;
@@ -517,12 +520,12 @@ export class Farming {
     if(m.op==='facility-place')after.facilities!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
     else if(m.op==='device-place')after.devices!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
     else if(m.op==='tree-plant'){if(!Object.hasOwn(FARM_FRUIT_TREES,m.kind))return null;after.trees!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r,growthMs:0,stage:0,blocked:false,matureAt:null,fruitCount:0,fruitProgressMs:0,nextFruitAt:null,quality:'normal',status:'growing'});}
-    else if(m.op==='pot-place')after.pots!.push({id:'candidate',c:m.c,r:m.r,plantId:null,crop:null,tea:null,fertilizer:null,moistUntil:0});
+    else if(m.op==='pot-place')after.pots!.push({id:'candidate',revision:0,c:m.c,r:m.r,plantId:null,crop:null,tea:null,fertilizer:null,moistUntil:0});
     else if(m.op==='pot-move'){const p=after.pots!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;if(p.crop){p.crop.c=m.c;p.crop.r=m.r;}if(p.tea){p.tea.c=m.c;p.tea.r=m.r;}}
     else if(m.op==='tea-move'){const p=after.tea!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;}
     else if(m.op==='tea-plant'){
       const pot=m.potId?after.pots!.find(p=>p.id===m.potId):undefined;if(m.potId&&!pot)return null;
-      const tea={id:'candidate',c:pot?.c??m.c!,r:pot?.r??m.r!,plantedAt:now,matureAt:now+FARM_TEA_RULES.matureMs,lastYieldDay:-1,leafCount:0,stage:0 as const,status:'growing' as const,nextLeafAt:null};if(pot)pot.tea={...tea,potId:pot.id};else after.tea!.push(tea);
+      const tea={id:'candidate',revision:0,c:pot?.c??m.c!,r:pot?.r??m.r!,plantedAt:now,matureAt:now+FARM_TEA_RULES.matureMs,lastYieldDay:-1,leafCount:0,stage:0 as const,status:'growing' as const,nextLeafAt:null};if(pot)pot.tea={...tea,potId:pot.id};else after.tea!.push(tea);
     }else if(m.op==='pot-seed'){const p=after.pots!.find(p=>p.id===m.id);if(!p)return null;p.crop={c:p.c,r:p.r,crop:m.crop??null,plantedAt:now,wateredAt:0,readyAt:0,cycle:'candidate',stolen:0};}
     else if(m.op==='greenhouse-prepare'){if(!after.restoration||after.restoration.reserved)return null;after.restoration.reserved=true;}
     else if(m.op==='act'){const p=after.plots.find(p=>p.c===m.c&&p.r===m.r);if(!p)return null;p.crop=m.crop!;p.witheredAt=0;}
@@ -577,8 +580,11 @@ export class Farming {
   }
 
   private mutate(acct:number,m:FarmMsg,pos:Pos,owner:number|null,now:number,occupants:{x:number;y:number}[],controller:string):FarmResult {
+    if(m.op==='planter-move-begin'||m.op==='planter-move-commit'||m.op==='planter-move-cancel'){
+      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后搬运植株'};const result=this.planterMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.changed&&m.op==='planter-move-begin')this.treeMove.clear(acct,controller);if(result.ownerChanged)this.bump(acct);return result;
+    }
     if(m.op==='tree-move-begin'||m.op==='tree-move-commit'||m.op==='tree-move-cancel'){
-      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后移植树木'};const result=this.treeMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.ownerChanged)this.bump(acct);return result;
+      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后移植树木'};const result=this.treeMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.changed&&m.op==='tree-move-begin')this.planterMove.clear(acct,controller);if(result.ownerChanged)this.bump(acct);return result;
     }
     if(['wood-special-buy','wood-special-craft','wood-trial-start','wood-trial-submit','wood-natural-seeding'].includes(m.op)){
       if(!this.row(acct)?.claimed)return{toast:'先领取自己的农具'};if(m.op==='wood-natural-seeding'&&owner!==acct)return{toast:'请在自己的菜园设置自然散种'};
@@ -646,7 +652,7 @@ export class Farming {
         const result=this.tea.plant(acct,pot?null:c,pot?null:r,pot?.id??null,now);if(result.changed){this.bump(acct);result.effect={tool:'seed',cells:[[c,r]],item:'farm_tea_sapling',count:1};}return result;
       }
       const tea=this.tea.row(acct,m.id);if(!tea)return {toast:'这株茶丛已不存在'};const at=this.tea.location(tea),error=this.gardenTarget(acct,at.c,at.r,pos);if(error)return {toast:error};let result:FarmResult;
-      if(m.op==='tea-move'){const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(at.c,at.r)!==farmCellSpace(m.c,m.r))return {toast:'茶丛只能在当前空间完整移动'};if(this.gardenOccupied(acct,m.c,m.r,undefined,tea.id)||this.getPlot(acct,m.c,m.r))return {toast:'先选一格未翻耕且没有物品的空地'};result=this.tea.move(tea,m.c,m.r);}
+      if(m.op==='tea-move'){if(!Number.isSafeInteger(m.expectedRevision)||m.expectedRevision!==tea.revision)return {toast:'茶丛状态已变化，请重新选取'};const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(at.c,at.r)!==farmCellSpace(m.c,m.r))return {toast:'茶丛只能在当前空间完整移动'};if(this.gardenOccupied(acct,m.c,m.r,undefined,tea.id)||this.getPlot(acct,m.c,m.r))return {toast:'先选一格未翻耕且没有物品的空地'};result=this.tea.move(tea,m.c,m.r);}
       else result=m.op==='tea-harvest'?this.tea.harvest(tea,now):this.tea.uproot(tea,now);if(result.changed)this.bump(acct);return result;
     }
     if(m.op==='pot-place'||m.op==='pot-seed'||m.op==='pot-fertilize'||m.op==='pot-uproot'||m.op==='pot-move'||m.op==='pot-pick'||m.op==='pot-act'){
@@ -659,7 +665,7 @@ export class Farming {
       const p=this.pots.row(acct,m.id);if(!p)return {toast:'这个花盆已不存在'};const error=this.gardenTarget(acct,p.c,p.r,pos);if(error)return {toast:error};this.pots.settle(p,now);let result:FarmResult;
       if(m.op==='pot-seed')result=this.pots.seed(p,{crop:m.crop,item:m.item,seedSource:m.seedSource},now,this.seedGroups);
       else if(m.op==='pot-fertilize'){if(p.crop?m.plantId!==p.plant_id:m.plantId!==undefined&&m.plantId!==null)return {toast:'盆内植株已变化，请重新选择肥料目标'};result=this.pots.fertilize(p,m.kind,now);}
-      else if(m.op==='pot-move'){const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(p.c,p.r)!==farmCellSpace(m.c,m.r))return {toast:'带株花盆只可在同一空间移动，空盆可收回再摆'};if(this.gardenOccupied(acct,m.c,m.r,p.id))return {toast:'目标位置已有植株或物品'};result=this.pots.move(p,m.c,m.r);}
+      else if(m.op==='pot-move'){if(!Number.isSafeInteger(m.expectedRevision)||m.expectedRevision!==p.revision)return {toast:'花盆状态已变化，请重新选取'};const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(p.c,p.r)!==farmCellSpace(m.c,m.r))return {toast:'带株花盆只可在同一空间移动，空盆可收回再摆'};if(this.gardenOccupied(acct,m.c,m.r,p.id))return {toast:'目标位置已有植株或物品'};result=this.pots.move(p,m.c,m.r);}
       else if(m.op==='pot-pick'){if(m.discardFertilizer!==undefined&&typeof m.discardFertilizer!=='boolean')return {toast:'请确认是否放弃盆肥'};result=this.pots.pick(p,m.discardFertilizer);}
       else {if(!p.crop||p.plant_id!==m.plantId)return {toast:'盆内植株已变化，请重新确认'};if(this.pots.ready(p))return {toast:'先收获成熟作物，再确认移除整株'};this.pots.clear(p);result={changed:true,ownerChanged:acct,effect:{tool:'axe',cells:[[p.c,p.r]]},toast:'盆内整株已移除，盆土和肥料保留，不返种子'};}
       if(result.changed)this.bump(acct);return result;
@@ -838,6 +844,7 @@ export class Farming {
       if(this.vehicles.has(acct))return {toast:'已经在农机上了'};
       if(farmSpaceBlocker.circleBlocked(pos.x,pos.y,.3))return {toast:'请走到可通行的上车位置'};
       this.charges.delete(acct);
+      this.treeMove.clear(acct,controller);this.planterMove.clear(acct,controller);
       this.vehicles.set(acct,{view:{mounted:true,working:false,tool:'hoe',crop:'cabbage',x:pos.x,y:pos.y,dir:3},lastAt:now,workAt:now,workX:pos.x,workY:pos.y,seen:new Set()});
       return {changed:true,ownerChanged:acct,toast:'已上农机，选择附件后开启作业，移动时才会处理前方田格'};
     }
