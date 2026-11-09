@@ -329,6 +329,7 @@ export interface Relation {
 /** What a logged-in player sees of themselves (server → client after every change). */
 export interface SelfState {
   farmOrders?:FarmOrderState;
+  canteenShift?:import('./canteenShifts').CanteenShiftState;
   fishing?: FishingStats;
   acct: number;
   role: Role;

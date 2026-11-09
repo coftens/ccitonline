@@ -14,7 +14,7 @@ import {
   FARM_AREA, FARM_CHARGE_MS, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_STARTER_CROP_IDS, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
   FARM_DEVICES, FARM_SPRINKLER_ATTACHMENTS,FARM_ENRICHER_CAPACITY,FARM_TRACTOR, FARM_ORDER_TEMPLATES, FARM_DELIVERY_POINTS, QUESTS_PER_DAY,
   FARM_EPOCH, FARM_SEASONS, FARM_DEBRIS, FARM_SMELTING, FARM_CRAFTING, FARM_MATERIAL_SHOP, FARM_FRUIT_TREES,
-  FARM_FERTILIZERS, PLAYER_RADIUS,FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,FARM_GREENHOUSE_B, farmGreenhouseCell,farmGreenhouseExteriorCell, farmGrowthMultiplier, farmProfessionBonus, farmCropVariants,farmProductionOutput,farmWaterDurationMs,farmFertilizerUseProblem,FARM_WOOD_TREES,FARM_WOODLAND_RULES,farmWoodPlacementProblem,FARM_SCARECROWS,farmScarecrowVariant,farmDeviceItem,farmDeviceName,type FarmScarecrowStateMsg,farmSeedInputPlan,farmSeedItemsForCrop,farmPlantableItemForCrop,farmSeedShopProblem,FARM_ANCIENT_EXCHANGE,
+  FARM_FERTILIZERS, PLAYER_RADIUS,FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,FARM_GREENHOUSE_B, farmGreenhouseCell,farmGreenhouseExteriorCell, farmGrowthMultiplier, farmCropVariants,farmProductionOutput,farmWaterDurationMs,farmFertilizerUseProblem,FARM_WOOD_TREES,FARM_WOODLAND_RULES,farmWoodPlacementProblem,FARM_SCARECROWS,farmScarecrowVariant,farmDeviceItem,farmDeviceName,type FarmScarecrowStateMsg,farmSeedInputPlan,farmSeedItemsForCrop,farmPlantableItemForCrop,farmSeedShopProblem,FARM_ANCIENT_EXCHANGE,
   farmCellAt, farmCellCenter, farmCellValid,farmDeviceCellValid,farmCellSpace,farmInSpace,farmAreaForSpace, farmFootprint, farmWaterCapacity, nearFarmWork,
   farmDeviceCoverage, farmMachineFootprint, farmScytheFootprint, farmTrellisPlacementProblem, farmSpaceBlocker, farmSpaceWithDebris, farmCalendar, farmLevel, farmWaterCost,farmTreeCellValid,farmRestorationCell,farmPaddyGrowthMultiplier,
   FARM_TEA_RULES,FARM_POT_RULES,FARM_SCYTHE_UPGRADES,farmScytheGrade,farmScytheCanHarvest,farmGiantCells,farmGiantDistance,farmPotCellValid,farmTeaCellValid,farmPlacementProblem,farmSceneBlocker,farmPotFlowerSources,type FarmStatsFarmSnapshot,
@@ -24,6 +24,7 @@ import {
 import type { Game, Pos } from './game';
 import { FarmSimulation, type FarmRow, type PlotRow } from './farmingSimulation';
 import { FarmingProduction, isFarmProgressionOp } from './farmingProduction';
+import { FarmOrderBox } from './farmOrderBox';
 import { FarmingOrchard } from './farmingOrchard';
 import { FarmingRestoration,isFarmRestorationOp } from './farmingRestoration';
 import {FarmingTea} from './farmingTea';
@@ -53,6 +54,7 @@ export class Farming {
   private readonly vehicles=new Map<number,VehicleRun>();
   private readonly simulation:FarmSimulation;
   private readonly production:FarmingProduction;
+  private readonly orderBox:FarmOrderBox;
   private readonly orchard:FarmingOrchard;
   private readonly restoration:FarmingRestoration;
   private readonly tea:FarmingTea;
@@ -114,7 +116,7 @@ export class Farming {
     this.seedTrades=new FarmingSeedTrades(db,game);
     this.decorations=new FarmingDecorations(db,game);
     this.scarecrows=new FarmingScarecrows(db,game,this.clock);
-    this.production=new FarmingProduction(db,this.game,this.clock);
+    this.production=new FarmingProduction(db,this.game,this.clock);this.orderBox=new FarmOrderBox(db,this.game);
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
@@ -363,7 +365,8 @@ export class Farming {
   private today(){return new Date(this.clock()+8*3600_000).toISOString().slice(0,10);}
   private orderRecord(row:OrderRow):FarmOrder{
     const order=JSON.parse(row.json) as FarmOrder;
-    return {...order,id:row.id,tpl:row.tpl,acceptedAt:row.accepted_at,status:row.status==='done'?'done':'active'};
+    const box=row.status==='active'?this.orderBox.contents(row.acct,row.id):{};
+    return {...order,id:row.id,tpl:row.tpl,acceptedAt:row.accepted_at,status:row.status==='done'?'done':'active',...(Object.keys(box).length?{box}:{})};
   }
   orders(acct:number):FarmOrderState{
     const rows=this.db.prepare('select * from farm_orders where acct=? and (status=? or id like ?) order by accepted_at,id')
@@ -886,7 +889,7 @@ export class Farming {
       run.workX=run.view.x;run.workY=run.view.y;run.workAt=now;
       return {changed:true,ownerChanged:acct,toast:m.working?'附件已开启，沿田垄行驶开始作业':'附件已关闭，可以自由驾驶'};
     }
-    if(m.op==='order-accept'||m.op==='order-cancel'||m.op==='order-deliver'){
+    if(m.op==='order-accept'||m.op==='order-cancel'||m.op==='order-deliver'||m.op==='order-deposit'||m.op==='order-withdraw'){
       if(typeof m.id!=='string'||m.id.length>64)return {toast:'采购单编号无效'};
       const row=this.db.prepare('select * from farm_orders where acct=? and id=?').get(acct,m.id) as unknown as OrderRow|undefined;
       if(m.op==='order-accept'){
@@ -900,19 +903,15 @@ export class Farming {
       if(!row||row.status!=='active')return {toast:'这张采购单不在进行中'};
       const order=this.orderRecord(row);
       if(m.op==='order-cancel'){
+        const refunded=this.orderBox.refund(acct,m.id);
         this.db.prepare('update farm_orders set status=? where acct=? and id=?').run('cancelled',acct,m.id);
-        return {changed:true,toast:'已取消采购单，尚未交付的食材仍在背包里'};
+        return {changed:true,toast:Object.keys(refunded).length?'已取消采购单，存料已原样退回背包':'已取消采购单，尚未交付的食材仍在背包里'};
       }
       const delivery=FARM_DELIVERY_POINTS.find(p=>p.place===order.place);
       const atCounter=this.validPos(pos)&&delivery&&Math.hypot(pos.x-delivery.x,pos.y-delivery.y)<=4;
       if(owner!==null||(!this.game.at(pos,order.place)&&!atCounter))return {toast:`请到${order.place==='canteen1'?'第一':'第二'}食堂采购台交付`};
-      const plan=this.production.inputPlan(acct,order.input);if(!plan)return {toast:'食材还没有备齐，采购单会继续保留'};
-      if(!this.game.claimDailyCompletion(acct,`farm:${order.id}`,order.title,now))return {toast:'今天3个每日委托的奖励已领完，采购单可留到明天'};
-      this.production.consume(acct,plan.items);
-      const personal=this.row(acct)!,professionBonus=farmProfessionBonus(personal.profession,farmLevel(personal.xp),order.coins),total=order.coins+plan.qualityBonus+professionBonus;
-      this.game.addCoins(acct,total);this.game.addRep(acct,order.rep,'quest',order.title);this.game.recordQuestTotal(acct);
-      this.db.prepare('update farm_orders set status=?,completed_at=? where acct=? and id=?').run('done',now,acct,m.id);
-      return {changed:true,toast:`「${order.title}」已交付，校园币 +${total}${plan.qualityBonus?`（品质加价${plan.qualityBonus}）`:''}${professionBonus?`（专精加价${professionBonus}）`:''}`};
+      if(m.op==='order-withdraw')return Object.keys(this.orderBox.refund(acct,m.id)).length?{changed:true,toast:'存料已原样退回背包，采购单继续保留'}:{toast:'箱里还没有存料'};
+      return m.op==='order-deposit'?this.orderBox.deposit(acct,order,now,m.items):this.orderBox.deliver(acct,order,now);
     }
     if(m.op==='seed-trade'||m.op==='qi-trial-start'||m.op==='qi-trial-deliver'){
       if(owner!==null||!this.shop(pos,'seeds'))return {toast:'请到种子与育苗铺柜台操作'};
