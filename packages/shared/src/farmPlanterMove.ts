@@ -1,3 +1,4 @@
+import {farmFacilityCells} from './farmFacilityFootprint';
 import {farmCalendar,farmCellSpace} from './farming';
 import {farmGiantContains} from './farmGiants';
 import {farmGreenhouseExteriorCell,type FarmSpace} from './farmProgression';
@@ -29,7 +30,7 @@ export function farmPlanterMovePlacementProblem(view:FarmPlacementSnapshot&{now?
  if(space==='field'&&(view.tools?.greenhouseOwned&&farmGreenhouseExteriorCell(c,r)||(view.restoration??view.tools?.restoration)?.reserved&&farmRestorationCell(c,r)))return '这里是温室或修复保留区';
  if(farmDecorationOccupied(view,c,r,true)||view.giants?.some(g=>farmGiantContains(g,c,r)))return '这里已有道路、布置或巨型作物';
  const occupied=(list:readonly {id?:string;c:number;r:number}[]|undefined,ownKind?:'pot'|'tea')=>list?.some(p=>p.c===c&&p.r===r&&!(ownKind===intent.kind&&p.id===intent.sourceId));
- if(occupied(view.pots,'pot')||occupied(view.tea?.filter(t=>!t.potId),'tea')||occupied(view.devices)||occupied(view.facilities)||occupied(view.trees)||occupied(view.woodTrees)||occupied(view.debris))return '目标位置已有植株或物品';
+ if(occupied(view.pots,'pot')||occupied(view.tea?.filter(t=>!t.potId),'tea')||occupied(view.devices)||occupied(view.facilities?.flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))))||occupied(view.trees)||occupied(view.woodTrees)||occupied(view.debris))return '目标位置已有植株或物品';
  const plot=view.plots.find(p=>p.c===c&&p.r===r);if(intent.kind==='tea'?!!plot:!!plot?.crop)return intent.kind==='tea'?'茶丛要放在未翻耕的空地':'花盆下方已有作物';
  if(intent.kind==='pot'){
   const source=view.pots?.find(p=>p.id===intent.sourceId)??intent.pot,p=source.crop;
