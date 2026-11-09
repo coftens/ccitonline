@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>T1 采菌伙伴美术接触表</title>
+<style>body{margin:0;background:#263a2d;color:#f5e6c8;font:16px sans-serif}canvas{display:block;image-rendering:pixelated}#live{margin:12px}</style>
+<canvas id="sheet" width="1240" height="1370"></canvas><canvas id="live" width="1000" height="260"></canvas>
+<script type="module">
+import {loadFarmAssets,farmAtlas,farmAtlasCrop} from '/src/art/farmAssets.ts';
+import {farmTrufflePigArt,farmTruffleShelterArt,farmTruffleSpotArt,FARM_TRUFFLE_PIG_ART,FARM_TRUFFLE_SHELTER_ART} from '/src/art/farmTruffleArt.ts';
+import {farmItemCanvas} from '/src/art/farmItemAtlas.ts';
+import {farmMachineArt} from '/src/art/farmMachineArt.ts';
+import {buildAvatarSheet} from '/src/art/avatars.ts';
+await loadFarmAssets();for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+const sheet=document.getElementById('sheet'),c=sheet.getContext('2d');c.imageSmoothingEnabled=false;
+c.fillStyle='#e2d6b9';c.fillRect(0,0,sheet.width,sheet.height);c.fillStyle='#3e3124';c.font='24px sans-serif';c.fillText('T1 采菌伙伴 · 原猪帧 / 校园派生动作 / 两格小棚',24,36);
+c.font='15px sans-serif';c.fillText('走路、待机为原帧；嗅探/回望/刨土为局部组合。四方向 = 下、左、右、上；每方向四帧。',24,62);
+const poses=['idle','walk','sniff','look','dig'],labels=['待机','原行走','低头嗅探（组合）','回望（组合）','刨土（组合）'];
+for(const [row,pose]of poses.entries()){
+ const y=90+row*110;c.fillStyle=row%2?'#a7b97c':'#b5c48a';c.fillRect(16,y,1208,104);c.fillStyle='#3c362b';c.fillText(labels[row],24,y+18);
+ for(let dir=0;dir<4;dir++)for(let frame=0;frame<4;frame++){const art=farmTrufflePigArt({dir,pose,frame});c.drawImage(art,140+dir*268+frame*62,y+32,64,64);}
+}
+const avatar=buildAvatarSheet(0);c.fillStyle='#3c362b';c.fillText('同一人物比例：猪32px，小棚64×80px；雨/冬保留入口与接地细节',24,672);
+for(const [i,[season,wet,name]]of [['summer',false,'夏'],['summer',true,'雨'],['winter',false,'雪'],['winter',true,'冬雨表现兼容']].entries()){
+ const x=20+i*305,y=692;c.fillStyle=season==='winter'?'#cfdbd5':'#9aad72';c.fillRect(x,y,296,266);c.fillStyle='#3c362b';c.fillText(name,x+10,y+20);
+ c.drawImage(farmTruffleShelterArt(season,wet),x+12,y+65,128,160);c.drawImage(avatar,0,0,16,28,x+255,y+169,32,56);c.drawImage(farmTrufflePigArt({dir:2,pose:'sniff',frame:1},season,wet),x+175,y+161,64,64);
+}
+c.fillStyle='#3c362b';c.fillText('地痕：嗅探 / 已发现裂土 / 锄挖土粒（不泄露产物品质）',24,986);
+for(const[status,col]of [['sniffing',0],['ready',1],['dig',2]])for(let frame=0;frame<4;frame++)c.drawImage(farmTruffleSpotArt(status,frame),40+col*390+frame*82,1000,96,96);
+const items=['farm_truffle','farm_truffle_silver','farm_truffle_gold','farm_truffle_iridium','farm_truffle_oil','farm_truffle_feed','farm_truffle_rice','farm_truffle_potato','farm_truffle_toast','farm_truffle_shelter','farm_oil','farm_oil_maker'];
+c.fillText('四品质松露 / 原松露油 / 粮包 / 三道校园料理 / 小棚 / 原油与油机',24,1140);
+for(const[i,id]of items.entries()){const art=farmItemCanvas(id);if(art)c.drawImage(art,24+i*100,1170,64,64);c.font='11px sans-serif';c.fillText(id.replace('farm_',''),16+i*100,1256);c.font='15px sans-serif';}
+c.fillText('下方为生产 Canvas 动态预览；这里的角色位置与天气色罩是合成展示，不是库存或联机验收。',24,1300);
+const checks=[],check=(name,ok,data)=>{checks.push({name,passed:!!ok,...(data===undefined?{}:{data})});if(!ok)throw Error(name);};
+const bytes=art=>art.getContext('2d').getImageData(0,0,art.width,art.height).data;
+const signature=art=>{let h=2166136261;for(const value of bytes(art))h=Math.imul(h^value,16777619);return h>>>0;};
+const bounds=art=>{const d=bytes(art);let left=art.width,top=art.height,right=0,bottom=0,pixels=0;for(let y=0;y<art.height;y++)for(let x=0;x<art.width;x++)if(d[(y*art.width+x)*4+3]){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+1);bottom=Math.max(bottom,y+1);pixels++;}return{left,top,right,bottom,pixels};};
+check('pig metadata keeps a fixed 32px frame and grounded foot',FARM_TRUFFLE_PIG_ART.width===32&&FARM_TRUFFLE_PIG_ART.height===32&&FARM_TRUFFLE_PIG_ART.footY===31);
+for(const season of ['summer','winter'])for(const wet of [false,true])for(let dir=0;dir<4;dir++)for(const pose of poses)for(let frame=0;frame<4;frame++){
+ const state={dir,pose,frame},before=JSON.stringify(state),art=farmTrufflePigArt(state,season,wet),b=bounds(art);
+ check(`${season} wet:${wet} ${dir} ${pose} ${frame} stays in its grounded frame`,art.width===32&&art.height===32&&b.pixels>180&&b.bottom===32,b);
+ check(`${season} wet:${wet} ${dir} ${pose} ${frame} is deterministic and pure`,signature(art)===signature(farmTrufflePigArt(state,season,wet))&&JSON.stringify(state)===before);
+}
+for(let dir=0;dir<4;dir++){
+ check(`walk direction ${dir} uses four differing original steps`,new Set([0,1,2,3].map(frame=>signature(farmTrufflePigArt({dir,pose:'walk',frame})))).size===4);
+ check(`sniff direction ${dir} has a perceptible lowered beat`,new Set([0,1,2,3].map(frame=>signature(farmTrufflePigArt({dir,pose:'sniff',frame})))).size>=2);
+ check(`look direction ${dir} visibly turns to the player`,signature(farmTrufflePigArt({dir,pose:'look',frame:1}))!==signature(farmTrufflePigArt({dir,pose:'idle',frame:1})));
+}
+for(const[dir,row]of [[0,0],[2,1],[3,2]])for(let frame=0;frame<4;frame++)check(`native ${dir} walk ${frame} retains exact supplied pixels`,signature(farmTrufflePigArt({dir,pose:'walk',frame}))===signature(farmAtlasCrop('trufflePig',frame*32,row*32,32,32)));
+for(const season of ['summer','winter'])for(const wet of [false,true]){const art=farmTruffleShelterArt(season,wet),b=bounds(art);check(`shelter ${season} ${wet} fits two-cell width with southern ground contact`,art.width===64&&art.height===80&&b.bottom===79&&b.pixels>2000,b);}
+check('rain and winter each alter the shelter details',new Set([signature(farmTruffleShelterArt()),signature(farmTruffleShelterArt('winter')),signature(farmTruffleShelterArt('summer',true))]).size===3);
+for(const status of ['sniffing','ready','dig'])for(let frame=0;frame<4;frame++){const art=farmTruffleSpotArt(status,frame),b=bounds(art);check(`ground ${status} ${frame} never fills the whole tile`,b.pixels>90&&b.left>0&&b.right<32&&b.bottom<32,b);}
+check('dig arc has four distinct dirt frames',new Set([0,1,2,3].map(frame=>signature(farmTruffleSpotArt('dig',frame)))).size===4);
+for(const id of items){const art=farmItemCanvas(id);check(`${id} integrated inventory art exists`,!!art&&bounds(art).pixels>20);}
+for(const[id,index]of [['farm_truffle',430],['farm_truffle_oil',432],['farm_oil',247]])check(`${id} uses its actual supplied object`,signature(farmItemCanvas(id))===signature(farmAtlasCrop('objects',index%24*16,Math.floor(index/24)*16,16,16)));
+check('four qualities use four distinct existing star overlays',new Set(items.slice(0,4).map(id=>signature(farmItemCanvas(id)))).size===4);
+check('campus recipe icons remain distinct',new Set(['farm_truffle_rice','farm_truffle_potato','farm_truffle_toast'].map(id=>signature(farmItemCanvas(id)))).size===3);
+check('machine default resolves the same detailed shelter',signature(farmMachineArt('truffle_shelter'))===signature(farmTruffleShelterArt()));
+const live=document.getElementById('live'),l=live.getContext('2d');l.imageSmoothingEnabled=false;
+function animate(t){l.fillStyle='#9aad72';l.fillRect(0,0,1000,260);l.drawImage(farmTruffleShelterArt(),20,10,192,240);const frame=Math.floor(t/160)%4;for(const[dir,x]of [[0,290],[1,470],[2,650],[3,830]]){l.drawImage(farmTruffleSpotArt('dig',frame),x,126,96,96);l.drawImage(farmTrufflePigArt({dir,pose:poses[Math.floor(t/2000)%5],frame}),x,62,96,96);}requestAnimationFrame(animate);}requestAnimationFrame(animate);
+window.truffleArt={ready:true,passed:true,checks,limitations:['Production Canvas functions; synthetic state/position and no multiplayer transactions.','Night and actual game lighting require the integrating client scene.']};
+</script></html>

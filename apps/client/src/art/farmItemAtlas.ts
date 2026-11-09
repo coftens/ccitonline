@@ -20,6 +20,7 @@ import {farmHatItemArt} from './farmHatArt';
 import {farmTeaProcessingArt} from './farmTeaProcessingArt';
 import {farmSpecialWoodItemArt} from './farmSpecialWoodlandArt';
 import {FARM_MUSHROOM_OBJECTS,farmMushroomArtBase,farmMushroomLogItemArt} from './farmMushroomLogArt';
+import {FARM_TRUFFLE_OBJECTS,farmTruffleItemArt} from './farmTruffleArt';
 import type { FarmFacilityKind } from '@cziu/shared';
 
 /** Verified against the supplied 24-column springobjects sheet; indices are source sprite IDs. */
@@ -27,6 +28,7 @@ export const FARM_OBJECT_SPRITES:Record<string,number>={
   ...FARM_RESOURCE_OBJECT_SPRITES,
   ...FARM_WILD_OBJECT_SPRITES,
   ...FARM_MUSHROOM_OBJECTS,
+  ...FARM_TRUFFLE_OBJECTS,
   crop_cabbage:278,crop_tomato:256,crop_wheat:262,crop_potato:192,crop_radish:264,
   crop_corn:270,crop_strawberry:400,crop_pumpkin:276,crop_kale:250,crop_greenbean:188,
   crop_cauliflower:190,crop_melon:254,
@@ -59,6 +61,7 @@ export const FARM_OBJECT_SPRITES:Record<string,number>={
 };
 export const FARM_CRAFTABLE_SPRITES:Record<string,number>={farm_chest:130,farm_seed_maker:25,farm_preserves_jar:15,farm_juicer:12,farm_bee_house:10,farm_oil_maker:19};
 export function farmItemCanvas(id:string):HTMLCanvasElement|null{
+  const truffle=farmTruffleItemArt(id);if(truffle)return truffle;
   const mushroom=farmMushroomLogItemArt(id);if(mushroom)return mushroom;
   const specialWood=farmMushroomArtBase(id)?null:farmSpecialWoodItemArt(id);if(specialWood)return specialWood;
   const decoration=farmDecorationItemArt(id)??farmHatItemArt(id);if(decoration)return decoration;
