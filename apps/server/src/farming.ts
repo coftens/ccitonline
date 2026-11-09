@@ -1,4 +1,4 @@
-import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan} from '@cziu/shared';
+import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan,FARM_EDIBLE_MUSHROOM_BASES,FARM_MUSHROOM_NAMES,farmMushroomQualityItems} from '@cziu/shared';
 import {FARM_RESOURCE_RULES,FARM_RESOURCE_RECIPE_BY_ID,FARM_QUARTZ_REFINING,farmIsResourceFacility,farmExactResourceInputs} from '@cziu/shared';
 import {FarmingSeedTrades} from './farmingSeedTrades';
 import {FarmingDecorations} from './farmingDecorations';
@@ -118,6 +118,7 @@ export class Farming {
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
+    this.production.mushrooms.treesAt=(owner,at)=>this.woodland.mushroomTreesAt(owner,at);this.woodland.beforeAdvance=(owner,at)=>this.production.mushrooms.advance(owner,at);
     this.specialWoodland=new FarmingSpecialWoodland(db,game,this.woodland);this.treeMove=new FarmingTreeMove(db,this.woodland,this.orchard);this.planterMove=new FarmingPlanterMove(db,this.pots,this.tea);
     this.specialWoodland.snapshot=this.treeMove.snapshot=this.planterMove.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);
     this.specialWoodland.occupants=owner=>this.occupantsFor(owner,'field');this.treeMove.occupants=this.planterMove.occupants=(owner,space)=>this.occupantsFor(owner,space);
@@ -408,6 +409,19 @@ export class Farming {
       // One stable daily identity prevents changing stock or equipment from rerolling a second orchard reward.
       if(candidates.length){const options=candidates[orderDay%candidates.length],choice=options[Math.floor(orderDay/candidates.length)%options.length];offers.push({id:orchardId,tpl:'orchard',...choice,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
     }
+    const fungiId=`${this.today()}:fungi`;
+    if(this.personal(acct).claimed&&!existing.has(fungiId)){
+      const inventory=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(inventory.bag) as Record<string,number>,found=JSON.parse(inventory.found||'{}') as Record<string,number>;
+      const logs=this.production.list(acct,true).filter(f=>f.kind==='mushroom_log'),options:{title:string;input:Record<string,number>;coins:number}[]=[];
+      for(const base of FARM_EDIBLE_MUSHROOM_BASES){
+        const variants=farmMushroomQualityItems(base),available=variants.reduce((n,id)=>n+(stock[id]??0),0),known=variants.some(id=>(found[id]??0)>0);
+        const source=logs.some(log=>base==='forage_morel'?(log.mushroomLog?.neighbors.matureKinds.oak??0)>0:base==='forage_chanterelle'?(log.mushroomLog?.neighbors.matureKinds.pine??0)>0:true);
+        if(available>=3||known&&source)options.push({title:`食堂菌物采购 · ${FARM_MUSHROOM_NAMES[base]}`,input:{[base]:3},coins:18});
+      }
+      for(const kind of ['wild_commonmushroom','purplemushroom','morel','chanterelle'])if((stock['farm_dried_'+kind]??0)>=1)options.push({title:'食堂菌物采购 · 菌菇干',input:{['farm_dried_'+kind]:1},coins:18});
+      if((stock.farm_fried_mushroom??0)>=2)options.push({title:'食堂菌物采购 · 香煎双菇',input:{farm_fried_mushroom:2},coins:20});
+      if(options.length)offers.push({id:fungiId,tpl:'fungi',...options[orderDay%options.length],rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});
+    }
     return {offers,active:rows.filter(r=>r.status==='active').map(r=>this.orderRecord(r)),completedToday:this.game.dailyCompleted(acct,this.clock()),limit:QUESTS_PER_DAY};
   }
   vehicle(acct:number):FarmVehicle|null{const run=this.vehicles.get(acct);return run?{...run.view}:null;}
@@ -580,6 +594,9 @@ export class Farming {
   }
 
   private mutate(acct:number,m:FarmMsg,pos:Pos,owner:number|null,now:number,occupants:{x:number;y:number}[],controller:string):FarmResult {
+    if(m.op==='mushroom-log-collect'||m.op==='mushroom-log-pick'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作蘑菇木'};const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const log=this.production.at(acct,m.c,m.r);if(!log||log.kind!=='mushroom_log'||log.id!==m.id)return {toast:'这根蘑菇木已不在原位'};const result=m.op==='mushroom-log-collect'?this.production.mushrooms.collect(log,m.expectedBatchId,now):this.production.mushrooms.pick(log,m.expectedBatchId,m.discardProgress,now);if(result.ownerChanged)this.bump(acct);return result;
+    }
     if(m.op==='planter-move-begin'||m.op==='planter-move-commit'||m.op==='planter-move-cancel'){
       if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后搬运植株'};const result=this.planterMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.changed&&m.op==='planter-move-begin')this.treeMove.clear(acct,controller);if(result.ownerChanged)this.bump(acct);return result;
     }
