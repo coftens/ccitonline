@@ -1,3 +1,4 @@
+import {FARM_TRUFFLE_ITEMS} from './farmTruffleCatalog';
 import {FARM_RESOURCE_QUALITY_BASES} from './farmMushroomCatalog';
 import type {FarmMushroomLogState,FarmMushroomLogAppearance} from './farmMushrooms';
 import {farmPlantQualityItems,farmPlantQualities} from './farmPlantRules';
@@ -9,7 +10,7 @@ import {FARM_FERTILIZERS,farmFertilizerGrowthMultiplier,type FarmFertilizerKind}
 export {FARM_FERTILIZERS,type FarmFertilizerKind} from './farmFertilizers';
 import { FARM_CROP_BY_ID, type CropDef } from './farmCrops';
 import {farmMachineRecipeForCrop,farmMachineRecipeForItem,farmMachineProductItems} from './farmMachineRecipes';
-import { FARM_FRUIT_TREES, type FarmFruitKind } from './farmOrchard';
+import { FARM_FRUIT_TREES,farmSaplingItem,farmSaplingMultiplier,type FarmFruitKind } from './farmOrchard';
 import { farmHoneyVariants, type FarmBeeState } from './farmBees';
 
 export type FarmQuality='normal'|'silver'|'gold'|'iridium';
@@ -17,7 +18,7 @@ export const FARM_QUALITIES:FarmQuality[]=['normal','silver','gold','iridium'];
 export const FARM_QUALITY_NAMES:Record<FarmQuality,string>={normal:'普通',silver:'银星',gold:'金星',iridium:'铱星'};
 export const FARM_QUALITY_BONUS:Record<FarmQuality,number>={normal:0,silver:1,gold:2,iridium:3};
 export function farmCropBase(item:string):string|null{
-  const forage=[...FARM_FORAGE_BASES,...FARM_RESOURCE_QUALITY_BASES].find(base=>item===base||item===base+'_silver'||item===base+'_gold'||item===base+'_iridium');if(forage)return forage;
+  const forage=[...FARM_FORAGE_BASES,...FARM_RESOURCE_QUALITY_BASES,FARM_TRUFFLE_ITEMS[0]].find(base=>item===base||item===base+'_silver'||item===base+'_gold'||item===base+'_iridium');if(forage)return forage;
   const fruit=/^fruit_([a-z]+)(?:_(silver|gold|iridium))?$/.exec(item);
   if(fruit&&Object.hasOwn(FARM_FRUIT_TREES,fruit[1]))return FARM_FRUIT_TREES[fruit[1] as FarmFruitKind].fruit;
   const match=/^crop_([a-z]+)(?:_(silver|gold|iridium))?$/.exec(item);
@@ -64,12 +65,13 @@ export function farmRollQuality(level:number,fertilizer:FarmFertilizerKind|null|
 
 export const farmPlantHarvestQuality=(crop:Pick<CropDef,'fixedNormalQuality'|'wild'>,level:number,fertilizer:FarmFertilizerKind|null|undefined,roll:number):FarmQuality=>crop.fixedNormalQuality?'normal':farmRollQuality(level,crop.wild?null:fertilizer,roll);
 
-export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|'mushroom_log'|FarmResourceKind;
+export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|'mushroom_log'|'truffle_shelter'|FarmResourceKind;
 export const FARM_CHEST_SLOTS=36,FARM_BIG_CHEST_SLOTS=70,FARM_HOPPER_SLOTS=36,FARM_STACK_MAX=999;
 export const farmIsChest=(kind:FarmFacilityKind)=>kind==='chest'||kind==='big_chest';
 export const farmStorageCapacity=(kind:FarmFacilityKind)=>kind==='big_chest'?FARM_BIG_CHEST_SLOTS:kind==='chest'?FARM_CHEST_SLOTS:kind==='hopper'?FARM_HOPPER_SLOTS:0;
 export const farmIsMachine=(kind:FarmFacilityKind)=>['seed_maker','preserves_jar','juicer','dehydrator','oil_maker'].includes(kind);
 export const FARM_FACILITIES={
+  truffle_shelter:{name:'采菌小棚',item:'farm_truffle_shelter',level:6,coins:60,materials:{farm_wood:20,farm_hardwood:10,farm_iron_bar:2},minutes:0},
   mushroom_log:{name:'蘑菇木',item:'farm_mushroom_log',level:4,coins:0,materials:{farm_hardwood:10,farm_moss:10},minutes:240},
   chest:{name:'储物箱',item:'farm_chest',level:0,coins:8,materials:{farm_wood:12},minutes:0},
   big_chest:{name:'大储物箱',item:'farm_big_chest',level:3,coins:35,materials:{farm_wood:30,farm_copper_bar:1},minutes:0},
@@ -114,6 +116,7 @@ export function farmMachineInputPlan(kind:FarmFacilityKind,stock:Record<string,n
   return input?{recipeId:recipe.id,crop:recipe.cropAlias??'',input,inputCount:recipe.inputCount,output:recipe.output,count:recipe.outputCount,minutes:recipe.minutes}:null;
 }
 export function farmFacilityDescription(kind:FarmFacilityKind):string{
+  if(kind==='truffle_shelter')return '仅本人露天，占2×2格，每号一座；喂一份采菌粮包，伙伴依次找三处松露。每日两次、间隔两小时，离园暂停并保留进度。';
   if(kind==='mushroom_log')return '仅本人露天；240有效分钟一批，雨段双速。成熟时7×7邻树与苔藓决定五菌与品质，待领只存一批。';
   if(kind==='solar_panel')return '仅露天；按本园晴日北京时间08–16点累计180分钟产1蓄电池组，夜间雨雪暂停，待领只存一批。';
   if(kind==='lightning_rod')return '仅露天；本园雨日12点前已摆好的空针接收一次集能，60分钟产1电池组，不伤田；待领不叠批。';
@@ -121,7 +124,7 @@ export function farmFacilityDescription(kind:FarmFacilityKind):string{
   if(farmIsChest(kind))return `个人${farmStorageCapacity(kind)}格储物箱，可命名整理。空箱可收回，访客不能存取。`;
   if(kind==='hopper')return '36格料仓，放在加工机正北一格，只向南侧机器补一批兼容原料。成品必须手领，未领不继续扣料。';
   if(kind==='dehydrator')return '投入5份同种同品质水果，15分钟后领取1份果干；葡萄产葡萄干。不混品质，未领取不追加。';
-  if(kind==='oil_maker')return '每批1份原料得1份油：向日葵花5分钟、玉米10分钟、向日葵种子15分钟。只消耗所选原料。';
+  if(kind==='oil_maker')return '每批1份原料得1份油：向日葵花5分钟、玉米10分钟、向日葵种子15分钟；松露6分钟得松露油。只消耗所选精确原料。';
   if(kind==='bee_house')return '室外非冬季每30分钟产1份蜜，只存一批。收蜜时五格范围内成熟未摘花决定花蜜，先收蜜再摘花。';
   return `投入1份作物，${FARM_FACILITIES[kind].minutes}分钟后领取，等待期间不自动追加。`;
 }
@@ -132,8 +135,9 @@ export function farmProcessingItems():ItemDef[]{return [
   {id:'farm_oil',name:'食用油',cat:'mat',desc:'玉米、向日葵花或向日葵种子分别榨成的料理用油，可制作田园炒蔬。',how:'榨油机 · 一次只消耗一种原料'},
   {id:'farm_stir_fry',name:'田园炒蔬',cat:'food',food:30,desc:'自种时蔬与自制食用油炒成，食用恢复30饱腹，可放入丰收分享篮。',how:'丰收加工坊制作'},
 ];}
-export function farmOrchardItems():ItemDef[]{return Object.entries(FARM_FRUIT_TREES).flatMap(([,tree])=>[
+export function farmOrchardItems():ItemDef[]{return Object.entries(FARM_FRUIT_TREES).flatMap(([kind,tree])=>[
   {id:tree.sapling,name:tree.treeName+'苗',cat:'mat' as const,desc:'种在未开垦空地，幼树周围八格需留空；六小时成熟，不需浇水。成熟后当季每小时结果，最多积三份。',how:tree.exchangeOnly?'农耕4级 · 育苗柜材料交换':`农耕${tree.level}级 · 种子与育苗铺`},
+  ...(['silver','gold','iridium'] as const).map(q=>({id:farmSaplingItem(kind as FarmFruitKind,q),name:FARM_QUALITY_NAMES[q]+tree.treeName+'苗',cat:'mat' as const,desc:`成长与成熟后的有效果龄均按${farmSaplingMultiplier(q)}倍累积；空旷时${q==='silver'?'3小时':q==='gold'?'2小时':'72分钟'}成熟。初熟果仍为普通品质。收回不降苗品质，重种成长和果龄归零。`,how:'本人果树收存 · 商店不售高品质苗'})),
   ...FARM_QUALITIES.map(q=>({id:farmQualityItem(tree.fruit,q),name:(q==='normal'?'':FARM_QUALITY_NAMES[q])+tree.name,cat:'food' as const,food:12+FARM_QUALITY_BONUS[q]*4,desc:'果树收获，可直接食用、做果酱或无酒精果饮。品质随成熟树龄提升。',how:tree.treeName+'采摘'})),
 
 ]);}

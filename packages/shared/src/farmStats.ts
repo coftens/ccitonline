@@ -101,7 +101,7 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   const status=cropState(p.crop);s.pots[status]++;if(status==='growing'&&farmPlantRequiresWater(FARM_PLANT_BY_ID[p.crop.crop],{space:s.space,medium:'pot',c:p.c,r:p.r})&&!wet({...p.crop,moistUntil:p.moistUntil,retainsWater:p.retainsWater},s.space,true))s.pots.dryGrowing++;next(p.crop.readyAt);if(status==='growing')next(p.moistUntil);
  }
  for(const t of source.tea)if(!t.potId)addTea(t,false);
- for(const t of source.trees){const s=spaceFor(t);if(!s)continue;s.trees.total++;s.trees[t.status==='out_of_season'?'outOfSeason':t.status]++;if(t.fruitCount>0){s.trees.readyTrees++;s.trees.fruitUnits+=count(t.fruitCount);}next(t.nextFruitAt);if(t.status==='growing')next(now+Math.max(1,FARM_ORCHARD_RULES.matureMs-t.growthMs));}
+ for(const t of source.trees){const s=spaceFor(t);if(!s)continue;s.trees.total++;s.trees[t.status==='out_of_season'?'outOfSeason':t.status]++;if(t.fruitCount>0){s.trees.readyTrees++;s.trees.fruitUnits+=count(t.fruitCount);}next(t.nextFruitAt);next(t.nextQualityAt);if(t.status==='growing')next(t.matureExpectedAt??now+Math.max(1,(FARM_ORCHARD_RULES.matureMs-t.growthMs)/(t.growthRate??1)));}
  if(source.specialWoodland){spaces.field.woodland.naturalSeedingEnabled=source.specialWoodland.naturalSeeding.enabled;spaces.field.woodland.nextSeedingAt=source.specialWoodland.naturalSeeding.nextAt;next(source.specialWoodland.naturalSeeding.nextAt);}
  for(const t of source.woodTrees??[]){
   const s=spaceFor(t);if(!s)continue;s.woodland.total++;

@@ -1,4 +1,4 @@
-import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan,FARM_EDIBLE_MUSHROOM_BASES,FARM_MUSHROOM_NAMES,farmMushroomQualityItems} from '@cziu/shared';
+import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan,FARM_EDIBLE_MUSHROOM_BASES,FARM_MUSHROOM_NAMES,farmMushroomQualityItems,farmSaplingIdentity,farmSaplingItem,FARM_ORCHARD_RULES} from '@cziu/shared';
 import {FARM_RESOURCE_RULES,FARM_RESOURCE_RECIPE_BY_ID,FARM_QUARTZ_REFINING,farmIsResourceFacility,farmExactResourceInputs} from '@cziu/shared';
 import {FarmingSeedTrades} from './farmingSeedTrades';
 import {FarmingDecorations} from './farmingDecorations';
@@ -533,7 +533,7 @@ export class Farming {
     if(m.op==='wood-plant'){const error=farmWoodPlacementProblem(before,m.c,m.r);if(error)return error;after.woodTrees=[...(after.woodTrees??[]),{id:'candidate',kind:m.kind,c:m.c,r:m.r,plantedAt:now,growthMs:0,lastAt:now,stage:0,fertilized:false,blocked:false,matureAt:null,matureExpectedAt:now+FARM_WOODLAND_RULES.growthMs,nextStageAt:now+1800000}];return farmPlacementProblem(before,after,occupants);}
     if(m.op==='facility-place')after.facilities!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
     else if(m.op==='device-place')after.devices!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
-    else if(m.op==='tree-plant'){if(!Object.hasOwn(FARM_FRUIT_TREES,m.kind))return null;after.trees!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r,growthMs:0,stage:0,blocked:false,matureAt:null,fruitCount:0,fruitProgressMs:0,nextFruitAt:null,quality:'normal',status:'growing'});}
+    else if(m.op==='tree-plant'){if(!Object.hasOwn(FARM_FRUIT_TREES,m.kind))return null;const seed=farmSaplingIdentity(m.item);if(!seed||seed.kind!==m.kind)return null;after.trees!.push({saplingQuality:seed.quality,growthRate:seed.rate,qualityAgeMs:0,returnSapling:farmSaplingItem(m.kind,seed.quality),returnQuality:seed.quality,matureExpectedAt:now+FARM_ORCHARD_RULES.matureMs/seed.rate,nextQualityAt:null,id:'candidate',kind:m.kind,c:m.c,r:m.r,growthMs:0,stage:0,blocked:false,matureAt:null,fruitCount:0,fruitProgressMs:0,nextFruitAt:null,quality:'normal',status:'growing'});}
     else if(m.op==='pot-place')after.pots!.push({id:'candidate',revision:0,c:m.c,r:m.r,plantId:null,crop:null,tea:null,fertilizer:null,moistUntil:0});
     else if(m.op==='pot-move'){const p=after.pots!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;if(p.crop){p.crop.c=m.c;p.crop.r=m.r;}if(p.tea){p.tea.c=m.c;p.tea.r=m.r;}}
     else if(m.op==='tea-move'){const p=after.tea!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;}
@@ -707,10 +707,10 @@ export class Farming {
       if(m.op==='tree-plant'){
         const treeBlock=farmSpaceWithDebris([],[],this.posSpace(pos),false,[{c:m.c,r:m.r}]);
         if(treeBlock.circleBlocked(pos.x,pos.y,PLAYER_RADIUS))return {toast:'先往旁边站一步，果树不能种在自己脚下'};
-        result=this.orchard.plant(acct,m.kind,m.c,m.r,{decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),plots:this.simulation.plots(acct).map(p=>this.plot(p)),devices:this.devices(acct),facilities:this.production.list(acct),debris:this.simulation.debris(acct),trees:this.orchard.list(acct,now),woodTrees:this.woodland.list(acct,now),giants:this.giants.list(acct),pots:this.pots.list(acct,now),tea:this.tea.list(acct,now),tools:this.personal(acct),space:this.posSpace(pos)},now);
+        result=this.orchard.plant(acct,m.kind,m.c,m.r,{decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),plots:this.simulation.plots(acct).map(p=>this.plot(p)),devices:this.devices(acct),facilities:this.production.list(acct),debris:this.simulation.debris(acct),trees:this.orchard.list(acct,now),woodTrees:this.woodland.list(acct,now),giants:this.giants.list(acct),pots:this.pots.list(acct,now),tea:this.tea.list(acct,now),tools:this.personal(acct),space:this.posSpace(pos)},now,m.item);
       }else{
         const tree=this.orchard.at(acct,m.c,m.r);if(!tree)return {toast:'这里没有果树'};
-        result=m.op==='tree-harvest'?this.orchard.harvest(acct,tree,now):this.orchard.uproot(acct,tree,now);
+        result=m.op==='tree-harvest'?this.orchard.harvest(acct,tree,now):this.orchard.uproot(acct,tree,now,m.id,m.expectedRevision,m.confirm);
       }
       if(result.ownerChanged)this.bump(acct);return result;
     }
