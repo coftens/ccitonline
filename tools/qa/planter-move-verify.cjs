@@ -1,0 +1,7 @@
+const {readFileSync,writeFileSync}=require('node:fs'),{resolve}=require('node:path'),assert=require('node:assert/strict');
+const folder=resolve(__dirname,'../../output/planter-move-20261109'),read=name=>JSON.parse(readFileSync(folder+'/'+name+'.json','utf8')),before=read('before-moves'),after=read('after-moves'),checks=[];
+const check=(name,ok)=>{assert(ok,name);checks.push({name,passed:true});};check('inventory conserved across all actual moves',JSON.stringify(before.bag)===JSON.stringify(after.bag));check('exactly two pots and two teas remain',after.pots.length===2&&after.tea.length===2);check('no pending move remains',after.intents.length===0);
+const potFields=['id','plant_id','crop','cycle','planted_at','watered_at','growth_ms','growth_target_ms','moist_until','withered_at','harvest_count','stolen','fertilizer','retained_water','seed_source'];
+for(const old of before.pots){const moved=after.pots.find(p=>p.id===old.id);check('pot '+old.c+' retains all planting and soil identity fields',!!moved&&potFields.every(key=>moved[key]===old[key]));check('pot '+old.c+' returns to intended new field cell',moved.c===old.c+1&&moved.r===old.r);}
+const teaFields=['id','pot_id','planted_at','mature_at','last_yield_day','leaf_count'];for(const old of before.tea){const moved=after.tea.find(p=>p.id===old.id);check('tea '+old.id+' preserves host age cursor and all leaves',!!moved&&teaFields.every(key=>moved[key]===old[key]));}
+writeFileSync(folder+'/conservation-result.json',JSON.stringify({passed:true,checks},null,2));console.log({passed:true,count:checks.length});
