@@ -12,6 +12,16 @@ function object(index:number){const atlas=farmAtlas('objects');if(!atlas)throw E
 function neutralMushroom(){const cv=object(404),c=cv.getContext('2d')!,pixels=c.getImageData(0,0,16,16),palette=[[76,59,40],[171,164,124],[221,217,173],[245,234,197]];for(let i=0;i<pixels.data.length;i+=4)if(pixels.data[i+3]){const p=pixels.data,value=p[i]*.35+p[i+1]*.5+p[i+2]*.15,tone=palette[value<50?0:value<95?1:value<135?2:3];p[i]=tone[0];p[i+1]=tone[1];p[i+2]=tone[2];}c.putImageData(pixels,0,0);return cv;}
 const positions=[[17,21],[23,15],[25,26],[12,16],[27,20]] as const;
 
+/** Separate accepted-harvest overlay; callers may shrink the cluster without shrinking its log. */
+export function farmMushroomLogCropArt(output?:string,count=1,_season?:FarmSeason):HTMLCanvasElement{
+ const cv=blank(),c=cv.getContext('2d')!,known=output?farmMushroomArtBase(output):null;
+ if(known){
+  const amount=Math.max(1,Math.min(5,Math.floor(Number.isFinite(count)?count:1))),sprite=object(FARM_MUSHROOM_OBJECTS[known]);
+  for(let i=0;i<amount;i++){const[x,foot]=positions[i],w=known==='forage_morel'?7:9,h=known==='forage_morel'?12:known==='forage_chanterelle'?9:10;c.drawImage(sprite,x-Math.floor(w/2),foot-h,w,h);}
+ }else{const sprite=neutralMushroom();for(const[x,y]of [[17,20],[23,16]])c.drawImage(sprite,x-4,y-9,8,9);}
+ return cv;
+}
+
 /** Local composition from the supplied resource log, moss and mushroom pixels, not a native 1.6 log frame. */
 export function farmMushroomLogArt(state:FarmMushroomLogArtState={status:'working',growthStage:0},season:FarmSeason='summer'):HTMLCanvasElement{
  const atlas=farmAtlas('objects');if(!atlas)throw Error('Mushroom log atlas is not loaded');
@@ -24,17 +34,13 @@ export function farmMushroomLogArt(state:FarmMushroomLogArtState={status:'workin
   // Sparse source snow sits on the upper bark; the fruiting bodies remain legible.
   const snow=farmAtlas('woodOakWinter');if(snow){c.drawImage(snow,18,15,6,3,18,12,6,2);c.drawImage(snow,10,22,4,2,11,18,4,1);}
  }
- const known=state.output?farmMushroomArtBase(state.output):null;
- if(state.status==='ready'&&known){
-  const amount=Math.max(1,Math.min(5,Math.floor(Number.isFinite(state.count)?state.count!:1))),sprite=object(FARM_MUSHROOM_OBJECTS[known]);
-  for(let i=0;i<amount;i++){const[x,foot]=positions[i],w=known==='forage_morel'?7:9,h=known==='forage_morel'?12:known==='forage_chanterelle'?9:10;c.drawImage(sprite,x-Math.floor(w/2),foot-h,w,h);}
- }else{
+ if(state.status==='ready')c.drawImage(farmMushroomLogCropArt(state.output,state.count,season),0,0);
+ else{
   // Unknown working/visitor state uses neutral native stems, not a private future mushroom or count.
   const sprite=neutralMushroom(),phase=state.growthStage??0;
-  if(state.status==='working')for(const[x,y]of [[14,24],[15,23],[16,23],[19,19],[20,18]])c.drawImage(sprite,8,11,1,1,x,y,1,1);
+  for(const[x,y]of [[14,24],[15,23],[16,23],[19,19],[20,18]])c.drawImage(sprite,8,11,1,1,x,y,1,1);
   for(const[x,y]of (phase===2?[[17,20],[23,16],[26,25]]:[[17,20],[23,16]])){
-   if(state.status==='ready')c.drawImage(sprite,x-4,y-9,8,9);
-   else if(phase===0)c.drawImage(sprite,7,10,3,4,x,y-1,2,2);
+   if(phase===0)c.drawImage(sprite,7,10,3,4,x,y-1,2,2);
    else c.drawImage(sprite,x-2,y-(phase===1?6:8),phase===1?6:8,phase===1?7:9);
   }
  }
