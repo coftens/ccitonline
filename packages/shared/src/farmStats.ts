@@ -1,3 +1,5 @@
+import {farmFacilityCells} from './farmFacilityFootprint';
+import type {FarmTruffleState} from './farmTruffleForaging';
 import {farmPlantRequiresWater} from './farmPlantRules';
 import {FARM_DECORATIONS,FARM_FLOORING,farmIsHatItem,type FarmDecoration,type FarmFlooring} from './farmDecorations';
 import {farmIsResourceFacility} from './farmResources';
@@ -52,7 +54,7 @@ export interface FarmStatsState {
 }
 /** Server-internal owner snapshot. No client packet can provide one of these. */
 export type FarmStatsFarmSnapshot=Required<Pick<FarmView,'plots'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'>>&{
- revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;
+ revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;truffle?:FarmTruffleState;
 };
 export interface FarmStatsSource extends FarmStatsFarmSnapshot {bag:Record<string,number>;mill:FarmMillState}
 const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0?n:0;
@@ -88,7 +90,7 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
  const spaceFor=(p:{c:number;r:number})=>{const key=farmCellSpace(p.c,p.r);return key?spaces[key]:null;};
  const add=(item:string,n:number,where:FarmStockLocation)=>{if(!count(n)||typeof item!=='string'||!item)return;let row=rows.get(item);if(!row){row={item,...Object.fromEntries(FARM_STOCK_LOCATIONS.map(k=>[k,0]))} as FarmStockRow;rows.set(item,row);}row[where]+=n;};
  const addSlots=(slots:readonly (FarmStack|null)[],where:FarmStockLocation)=>{for(const s of slots)if(s)add(s.item,s.count,where);};
- const occupied=new Set([...source.devices,...source.facilities,...source.trees,...source.pots,...source.tea,...source.debris,...(source.woodTrees??[]),...(source.decorations??[]),...(source.flooring??[])].map(at));
+ const occupied=new Set([...source.devices,...source.facilities.flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))),...source.trees,...source.pots,...source.tea,...source.debris,...(source.woodTrees??[]),...(source.decorations??[]),...(source.flooring??[])].map(at));
  for(const g of source.giants??[]){spaces.field.giants.total++;spaces.field.giants.occupiedCells+=9;spaces.field.giants.yieldUnits+=g.yieldCount??0;for(const[c,r]of farmGiantCells(g))occupied.add(`${c},${r}`);}
  const cropState=(p:FarmPlot)=>p.witheredAt?'withered':farmStage(p,now)===4?'ready':'growing';
  const wet=(p:FarmPlot,space:FarmSpace,pot:boolean)=>farmSoilWet(p,now)||space==='field'&&calendar.weather==='rain'||!pot&&p.crop==='rice'&&farmRiceIrrigated(p.c,p.r);
@@ -133,6 +135,7 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   else if(f.kind==='hopper'){s.hoppers.total++;s.hoppers.usedSlots+=used(f.slots??[]);s.hoppers.totalSlots+=farmStorageCapacity(f.kind);s.hoppers[farmStatsHopperStatus(f,source.facilities,now)]++;addSlots(f.slots??[],'hoppers');}
  }
  for(const[item,n]of Object.entries(source.bag))add(item,n,'bag');
+ const truffle=source.truffle?.outing,point=truffle?.points[truffle.index];if(point?.item&&point.status!=='collected')add(point.item,1,'treeReady');
  const mill=source.mill,batch=mill.batch;addSlots(mill.input,'millInput');addSlots(mill.output,'millOutput');
  if(batch){addSlots(batch.inputs,'processingInput');addSlots(batch.outputs,'plannedOutput');next(batch.readyAt);}
  return {t:'farmStats',scope:'own',acct,rid,at:now,available:true,revision:source.revision,greenhouseOwned:source.greenhouseOwned,spaces,

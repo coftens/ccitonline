@@ -1,4 +1,5 @@
 import {FARM_AREA,FARM_TRELLIS_HALF,farmCellCenter,farmCellSpace,farmLiveTrellis,farmSpaceWithDebris,type FarmView} from './farming';
+import {farmTruffleDoor} from './farmTruffleForaging';
 import {FARM_GREENHOUSE,FARM_GREENHOUSE_AREA} from './farmProgression';
 import {FARM_POT_RULES} from './farmPots';
 import {FARM_TEA_RULES} from './farmTea';
@@ -20,7 +21,7 @@ export function farmSceneBlocker(view:FarmPlacementSnapshot,options:{gatesOpen?:
   const add=(p:{c:number;r:number},hx:number,hy=hx)=>{if(farmCellSpace(p.c,p.r)===space)addRect({...farmCellCenter(p.c,p.r),hx,hy});};
   for(const d of view.decorations??[])if(farmCellSpace(d.c,d.r)===space)for(const rect of farmDecorationRects(d,view.decorations??[],options)){addRect(rect);if(d.kind==='gate'||d.kind.startsWith('fence_'))fenceRects.add(rect);}
   for(const p of view.plots)if(farmLiveTrellis(p))add(p,FARM_TRELLIS_HALF);
-  for(const p of view.facilities??[])add(p,.65,.4);
+  for(const p of view.facilities??[])if(p.kind==='truffle_shelter'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+1,y:a.y+1,hx:2,hy:2});}}else add(p,.65,.4);
   for(const p of view.trees??[])add(p,.45,.28);
   for(const p of view.woodTrees??[])add(p,.45,.28);
   for(const p of view.pots??[])add(p,FARM_POT_RULES.half);
@@ -144,7 +145,7 @@ function targets(view:FarmPlacementSnapshot):Target[]{
   for(const p of view.plots)if(farmLiveTrellis(p))add(`plot:${p.c},${p.r}`,p,2,'棚架');else if(p.crop&&farmCellSpace(p.c,p.r)===space)out.push({id:`plot:${p.c},${p.r}`,at:farmCellCenter(p.c,p.r),distance:4.5,name:'作物',crop:true});
   for(const p of view.pots??[])add(`pot:${p.id}`,p,1,'花盆');
   for(const p of view.tea??[])if(!p.potId)add(`tea:${p.id}`,p,1.5,'茶丛');
-  for(const p of view.facilities??[])add(`facility:${p.id}`,p,1.5,'设施');
+  for(const p of view.facilities??[])if(p.kind==='truffle_shelter'&&space==='field')out.push({id:`facility:${p.id}`,at:farmTruffleDoor(p.c,p.r),distance:.3,name:'采菌小棚入口'});else add(`facility:${p.id}`,p,1.5,'设施');
   for(const p of view.trees??[])add(`tree:${p.id}`,p,1.5,'果树');
   for(const p of view.woodTrees??[])add(`wood:${p.id}`,p,1.5,'育林树');
   for(const p of view.devices??[])add(`device:${p.id}`,p,1.5,'设备');
