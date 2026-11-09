@@ -42,6 +42,7 @@ import {ForestryTappers} from './forestryTappers';
 import { FarmSharing, type FarmSharingChanges, type FarmSharingResult } from './farmSharing';
 import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
+import { FarmCooking } from './farmCooking';
 import { FarmingStats } from './farmingStats';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
@@ -121,6 +122,8 @@ game.fishingOf = a => fishing.state(a);
 game.farmOrdersOf = a => farming.orders(a);
 const canteenShifts = new CanteenShifts(store.db, game, sem, semClock());
 game.canteenShiftOf = a => canteenShifts.state(a);
+const farmCooking = new FarmCooking(store.db, game, semClock());
+game.farmCookOf = a => farmCooking.state(a);
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
@@ -664,6 +667,8 @@ const farmMillMutationAt = new WeakMap<Player,number>();
 const farmStatsAt = new WeakMap<Player,number>();
 const farmScarecrowsAt=new WeakMap<Player,number>();
 const canteenShiftAt=new WeakMap<Player,number>();
+const farmCookAt=new WeakMap<Player,number>();
+const activityBusy=(p:Player,acct:number)=>p.bike>=0?'先从车上下来':p.sitAt?'先站起来':wonders.runOf(p as WPlayer)?'先结束当前校园调查':sports.active(p)?'请先退出球场运动':fishingOwners.has(acct)?'先收起鱼竿':null;
 
 function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
@@ -686,8 +691,15 @@ function onText(p: Player, m: ClientMsg) {
       if(!p.account)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上班'});
       if(now-(canteenShiftAt.get(p)??0)<100)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});
       canteenShiftAt.set(p,now);
-      const busy=p.bike>=0?'先从车上下来':p.sitAt?'先站起来':wonders.runOf(p as WPlayer)?'先结束当前校园调查':sports.active(p)?'请先退出球场运动':fishingOwners.has(p.account.id)?'先收起鱼竿':null;
-      const result=canteenShifts.handle(p.account.id,m,{...posOf(p),f:p.level?.f??0},busy);
+      const result=canteenShifts.handle(p.account.id,m,{...posOf(p),f:p.level?.f??0},activityBusy(p,p.account.id));
+      if(result.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
+      return send(p,result.message);
+    }
+    case 'farmCook': {
+      if(!p.account)return send(p,{t:'farmCook',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上灶'});
+      if(now-(farmCookAt.get(p)??0)<100)return send(p,{t:'farmCook',rid:String(m.rid??''),accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});
+      farmCookAt.set(p,now);
+      const result=farmCooking.handle(p.account.id,m,posOf(p),activityBusy(p,p.account.id));
       if(result.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
       return send(p,result.message);
     }
