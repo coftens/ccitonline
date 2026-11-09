@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>M1 蘑菇木素材比例检查</title><style>body{margin:0;background:#1b2428;color:#e8dfca;font:16px sans-serif}canvas{display:block;image-rendering:pixelated}</style><canvas id="sheet" width="1400" height="1000"></canvas><script type="module">
 import {loadFarmAssets} from '/src/art/farmAssets.ts';
-import {farmMushroomLogArt,FARM_MUSHROOM_OBJECTS,farmMushroomLogItemArt} from '/src/art/farmMushroomLogArt.ts';
+import {farmMushroomLogArt,farmMushroomLogCropArt,FARM_MUSHROOM_OBJECTS,farmMushroomLogItemArt} from '/src/art/farmMushroomLogArt.ts';
 import {buildAvatarSheet} from '/src/art/avatars.ts';
 import {farmItemCanvas} from '/src/art/farmItemAtlas.ts';
 import {farmMachineArt} from '/src/art/farmMachineArt.ts';
@@ -26,5 +26,7 @@ const products=['farm_mushroom_log','farm_dried_morel','farm_pickle_morel','farm
 check('machine factory renders mushroom log default',signature(farmMachineArt('mushroom_log'))===signature(farmMushroomLogArt()));
 check('original mature oak and oil maker are still nonempty',bounds(farmWoodTreeArt('oak',4)).pixels>500&&bounds(farmMachineArt('oil_maker')).pixels>100);
 check('no mushroom render mutates output state',(()=>{const input={status:'ready',output:'forage_purplemushroom_gold',count:4},before=JSON.stringify(input);farmMushroomLogArt(input);return JSON.stringify(input)===before;})());
+for(const base of bases)for(let count=1;count<=5;count++){const cluster=farmMushroomLogCropArt(base,count),full=farmMushroomLogArt({status:'ready',output:base,count}),b=bounds(cluster),cp=bytes(cluster),fp=bytes(full);check(`${base} ${count} harvest overlay contains only matching cluster`,b.pixels>0&&b.bottom<31&&cp.every((v,i)=>!cp[i-i%4+3]||v===fp[i]));}
+check('visitor overlay is neutral and fixed',signature(farmMushroomLogCropArt(undefined,1))===signature(farmMushroomLogCropArt(undefined,5)));
 window.mushroomArt={ready:true,passed:checks.every(x=>x.passed),checks,bases,canvas:sheet.toDataURL('image/png'),limitations:['Canvas production art verification; night uses a declared color overlay, not full game weather/lighting.','Synthetic states; production transactions and real devices are validated by the integrating task.']};
 </script></html>
