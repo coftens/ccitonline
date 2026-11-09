@@ -1,6 +1,7 @@
 import type {FarmView,FarmWoodTree} from '@cziu/shared';
 
-export const FARM_SEED_ARRIVAL_MAX_AGE_MS=4000;
+// Connected gardens broadcast at 60-second intervals; keep five seconds of delivery tolerance.
+export const FARM_SEED_ARRIVAL_MAX_AGE_MS=65000;
 export const FARM_SEED_ARRIVAL_LIMIT=2;
 
 /** Snapshot presentation only: an initial/reconnected view establishes a baseline. */
@@ -18,7 +19,7 @@ export class FarmSeedArrivals {
   const arrivals:FarmWoodTree[]=[];
   for(const tree of view!.woodTrees??[]){
    const age=view!.now-tree.plantedAt;
-   if(!fresh&&this.rendered&&!this.seen.has(tree.id)&&tree.stage===0&&!tree.matureAt&&Number.isFinite(age)&&age>=0&&age<=FARM_SEED_ARRIVAL_MAX_AGE_MS&&arrivals.length<FARM_SEED_ARRIVAL_LIMIT)arrivals.push(tree);
+   if(!fresh&&this.rendered&&!this.seen.has(tree.id)&&tree.stage===0&&!tree.matureAt&&Number.isFinite(age)&&tree.plantedAt>=this.lastNow&&age>=0&&age<=FARM_SEED_ARRIVAL_MAX_AGE_MS&&arrivals.length<FARM_SEED_ARRIVAL_LIMIT)arrivals.push(tree);
    this.seen.add(tree.id);
   }
   this.lastNow=view!.now;
