@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,sep,basename} from 'node:path';
 import {FARM_AREA,FARM_EPOCH,FARM_DAY_MS,FARM_XP_LEVELS,FARM_GREENHOUSE_B,FARM_FRUIT_TREES,FARM_SAPLING_QUALITIES,ITEM_BY_ID,ITEMS,farmSaplingItem,farmSaplingIdentity,farmSaplingMultiplier,farmCellCenter,farmCellSpace,farmCropBase,farmShareItemAllowed,type CampusMeta,type FarmMsg,type FarmFruitKind,type FarmQuality,type FarmFruitTree} from '@cziu/shared';
 import {Store} from '../src/store';import {Game,type Pos} from '../src/game';import {Farming} from '../src/farming';import {FarmingOrchard} from '../src/farmingOrchard';
+import {FarmingStats} from '../src/farmingStats';import {FarmingMill} from '../src/farmingMill';
 const dir=mkdtempSync(join(tmpdir(),'cziu-quality-saplings-')),file=join(dir,'test.db'),meta=JSON.parse(readFileSync(new URL('../../client/public/campus/campus.json',import.meta.url),'utf8')) as CampusMeta,photos=join(dir,'photos'),hour=3600000,day=FARM_DAY_MS;
 let store=new Store(file),game=new Game(store.db,meta,photos),now=FARM_EPOCH+hour,farm=new Farming(store.db,game,()=>now),seq=0;
 const cases:string[]=[],gate:Pos={...FARM_AREA.gate,b:null},pt=(c:number,r:number):Pos=>({...farmCellCenter(c,r),b:farmCellSpace(c,r)==='greenhouse'?FARM_GREENHOUSE_B:null}),near=(c:number,r:number):Pos=>({...pt(c,r),x:pt(c,r).x+1.2,y:pt(c,r).y+1.2});
@@ -63,6 +64,9 @@ try{
  });
  check('actual database reopen preserves accelerated sapling identity effective ages and hanging fruit',()=>{
   reset();const a=account();plant(a,'banana','gold',98,3);now+=5*hour;const before=tree(a,98,3);store.db.close();store=new Store(file);game=new Game(store.db,meta,photos);farm=new Farming(store.db,game,()=>now);assert.deepEqual(tree(a,98,3),before);now+=day;assert.equal(tree(a,98,3).qualityAgeMs,before.qualityAgeMs+day*3);assert.equal(tree(a,98,3).fruitCount,3);
+ });
+ check('owner overview schedules quality sapling maturity at its real accelerated deadline without collecting or changing inventory',()=>{
+  reset();const a=account(),t=plant(a,'apple','iridium'),before=bag(a),stats=new FarmingStats(store.db,farm,new FarmingMill(store.db,game,()=>now),()=>now),s=stats.handle(a,{t:'farmStats',op:'state',rid:'quality_overview'});assert(s.available);assert.equal(s.nextChangeAt,t.matureExpectedAt);assert.equal(s.nextChangeAt,now+72*60000);assert.equal(s.spaces.field!.trees.growing,1);assert.deepEqual(bag(a),before);
  });
  const out=resolve('output/quality-saplings-20261109');mkdirSync(out,{recursive:true});writeFileSync(join(out,'quality-saplings-db-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limits:['Disposable SQLite accounts; clock, raw saplings, levels and greenhouse ownership are explicit fixtures.','Eight species by four quality growth and cross-room movement matrices use real handlers; no natural multi-day waiting or physical mobile claim.','Migration creates a true pre-quality legacy table before instantiating production orchard migration; no production database is touched.']},null,2),'utf8');console.log(`${cases.length} quality sapling DB groups passed`);
 }finally{store.db.close();const target=resolve(dir);assert(target.startsWith(resolve(tmpdir())+sep)&&basename(target).startsWith('cziu-quality-saplings-'));rmSync(target,{recursive:true,maxRetries:20,retryDelay:100});}
