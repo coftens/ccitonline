@@ -68,7 +68,7 @@ export const FARM_DEBRIS:Record<FarmDebrisKind,{name:string;tool:FarmTool;hp:num
   stone:{name:'碎石',tool:'pickaxe',hp:3,grade:0,drops:{farm_stone:3,farm_coal:1}},boulder:{name:'硬石',tool:'pickaxe',hp:8,grade:1,drops:{farm_stone:8,farm_iron_ore:3}},
   stump:{name:'树桩',tool:'axe',hp:8,grade:2,drops:{farm_wood:12}},ore:{name:'矿石',tool:'pickaxe',hp:4,grade:0,drops:{farm_copper_ore:4}},
 };
-export interface FarmOrder {id:string;tpl:string;title:string;input:Record<string,number>;coins:number;rep:number;place:string;acceptedAt?:number;status:'offer'|'active'|'done'}
+export interface FarmOrder {id:string;tpl:string;title:string;input:Record<string,number>;coins:number;rep:number;place:string;acceptedAt?:number;status:'offer'|'active'|'done';box?:Record<string,number>}
 export interface FarmOrderState {offers:FarmOrder[];active:FarmOrder[];completedToday:number;limit:number}
 export const FARM_ORDER_TEMPLATES=[
   {id:'greens',title:'午餐鲜蔬采购',input:{crop_cabbage:4,crop_tomato:2},coins:16,rep:2,place:'canteen1'},
@@ -223,7 +223,8 @@ export type FarmMsg=FarmPlanterMoveMsg|FarmSpecialWoodlandMsg|FarmDecorationMsg|
   | {t:'farm';op:'device-load';c:number;r:number;kind:FarmFertilizerKind;quantity:number;rid:string}
   | {t:'farm';op:'tractor-buy'|'tractor-mount'|'tractor-dismount';rid:string}
   | {t:'farm';op:'tractor-mode';tool:FarmMachineTool;crop?:string;item?:string;seedSource?:FarmSeedGroupId;working:boolean;rid:string}
-  | {t:'farm';op:'order-accept'|'order-cancel'|'order-deliver';id:string;rid:string}
+  | {t:'farm';op:'order-accept'|'order-cancel'|'order-deliver'|'order-withdraw';id:string;rid:string}
+  | {t:'farm';op:'order-deposit';id:string;rid:string;items?:Record<string,number>}
   | {t:'farm';op:'trellis-uproot';c:number;r:number;rid:string}
   | {t:'farm';op:'open';value:boolean;rid:string};
 

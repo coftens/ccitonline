@@ -140,6 +140,7 @@ export type PetAct = 'pet' | 'feed' | 'play' | 'photo';
 export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
+  | import('./canteenShifts').CanteenShiftMsg
   | import('./farmScarecrows').FarmScarecrowStateMsg
   | import('./sports').SportsMsg
   | import('./dormRooms').DormRoomRequest
@@ -250,6 +251,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./canteenShifts').CanteenShiftReply
   | import('./farmScarecrows').FarmScarecrowState
   | import('./farmWoodland').ForestryTapperAnimation
   | import('./farmWoodland').FarmWoodAnimation
