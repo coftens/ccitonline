@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>G05 空手与移植预览渲染检查</title>
+<style>body{margin:0;background:#263e35;color:#fff1c6;font:12px sans-serif}p,pre{margin:12px}canvas{display:block;image-rendering:pixelated}</style>
+<p>生产 Phaser 图层与角色动作夹具 · 合成状态，不是实际存档、服务端交易或实体手机验收。</p><div id="game"></div><pre id="result">正在检查……</pre>
+<script type="module">
+import Phaser from '/node_modules/.vite/deps/phaser.js';
+import '../../node_modules/@fontsource/fusion-pixel-12px-proportional-sc/index.css';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {FarmingLayer} from '/src/world/FarmingLayer.ts';
+import {FarmTreeMoveLayer} from '/src/world/FarmTreeMoveLayer.ts';
+import {FarmWoodlandLayer} from '/src/world/FarmWoodlandLayer.ts';
+import {Avatar,characterTexture} from '/src/world/Avatars.ts';
+import {farmCellCenter} from '../../packages/shared/src/index.ts';
+import {PX_PER_M as S} from '/src/art/ground.ts';
+await loadFarmAssets();
+for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+await document.fonts.ready;
+const now=Date.now(),checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+const tree={id:'oak',kind:'oak',c:20,r:14,revision:0,growthMs:21600000,lastAt:now,matureAt:now-1000,stage:4,fertilized:false,blocked:false,moss:{cycleId:'moss',ready:true,progressMs:5400000,lastAt:now,requiredMs:5400000,count:2,rate:1,nextAt:null},tapper:{id:'bucket',kind:'normal',jobId:'full',output:'farm_oak_resin',count:1,startedAt:now-3600000,readyAt:now,status:'ready'}};
+const fruit={id:'apple',kind:'apple',c:60,r:10,revision:0,stage:4,matureAt:now-9999,fruitCount:3};
+const view={owner:4,mine:true,space:'field',now,plots:[],woodTrees:[tree],trees:[fruit],devices:[],facilities:[],pots:[],tea:[],debris:[],tools:{greenhouseOwned:true}};
+const intent={id:'wood-intent',kind:'wood',sourceId:tree.id,fromC:tree.c,fromR:tree.r,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:'bucket',jobId:'full',wood:tree};
+const fruitIntent={id:'fruit-intent',kind:'fruit',sourceId:fruit.id,fromC:fruit.c,fromR:fruit.r,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};
+const point=farmCellCenter(20,10),layers=[],avatars=[];let scene,move,wood;
+await new Promise(resolve=>new Phaser.Game({type:Phaser.WEBGL,parent:'game',width:1024,height:480,backgroundColor:'#abc391',render:{pixelArt:true,antialias:false},scene:{create(){
+ scene=this;this.cameras.main.setScroll(point.x*S-100,point.y*S-100).setZoom(2);
+ for(let n=0;n<4;n++){
+  const layer=new FarmingLayer(this);layer.setView(view);layers.push(layer);
+  const img=this.add.image(0,0,characterTexture(this,0),0).setOrigin(.5,1),avatar=new Avatar(this,img,1);avatars.push(avatar);
+ }
+ move=new FarmTreeMoveLayer(this);wood=new FarmWoodlandLayer(this);wood.setView(view);
+ this.game.events.once('postrender',resolve);
+}}}));
+const aim=(n,extra={})=>({c:20+n*4,r:10,tool:n<2?'seed':'harvest',grade:0,dir:0,progress:.5,bareHands:n%2===1,crop:'cabbage',...extra});
+const updatePose=(n,extra={})=>{const a=aim(n,extra),pos=farmCellCenter(a.c,a.r);layers[n].update(now,pos,a);avatars[n].setFarmPose(a);avatars[n].place(pos.x*S,pos.y*S,0,0,scene.cameras.main.zoom,performance.now());return layers[n].inspect();};
+// Recenter after Phaser has computed its zoomed viewport.
+scene.cameras.main.centerOn((point.x+12)*S,(point.y+3)*S);scene.cameras.main.preRender();
+const texts=['播种：种子袋','移植：空手','收菜：收获篮','摇树：空手'];
+for(let n=0;n<4;n++){const at=farmCellCenter(20+n*4,10);scene.add.text(at.x*S,at.y*S-42,texts[n],{fontFamily:"'Fusion Pixel 12px Proportional SC'",fontSize:'12px',color:'#fff1c6',stroke:'#3b4f33',strokeThickness:3}).setOrigin(.5,0).setScale(.5).setDepth(1e6);updatePose(n);}
+assert('ordinary seed pose renders the actual seed bag',layers[0].inspect().handToolVisible&&layers[0].inspect().handToolTexture.includes('seed'));
+assert('bare-hand seed pose hides bag, basket and ordinary tool preview',!layers[1].inspect().handToolVisible&&!layers[1].basket.visible&&layers[1].inspect().preview===null);
+assert('ordinary harvest retains the harvest basket',layers[2].basket.visible);
+assert('bare-hand harvest hides basket and tool preview',!layers[3].basket.visible&&!layers[3].inspect().handToolVisible&&layers[3].inspect().preview===null);
+for(let dir=0;dir<4;dir++)for(const progress of [.05,.3,.55,.85]){updatePose(1,{dir,progress});assert(`bare-hand seed dir ${dir} progress ${progress} never shows held props`,!layers[1].tool.visible&&!layers[1].basket.visible);}
+updatePose(1);layers[0].setView(null);assert('leaving farming clears held tools and basket',!layers[0].tool.visible&&!layers[0].basket.visible&&!layers[0].inspect().active);layers[0].setView(view);updatePose(0);
+const at=farmCellCenter(24,14);wood.update(now,at,null);move.update(view,intent,{c:20,r:14},farmCellCenter(20,14),now);
+assert('same-cell move preview shows an invalid reason',!move.inspect().preview.valid&&move.inspect().label==='选择另一处空地移植');
+move.update(view,intent,{c:24,r:14},at,now);let shown=move.inspect();
+assert('whole tree preview retains ready moss, tapper and product',shown.preview.valid&&shown.ghost&&!!shown.moss&&shown.tapper&&!!shown.product);
+const textures=scene.textures.getTextureKeys().length;for(let n=0;n<60;n++)move.update(view,intent,{c:24,r:14},at,now+n);
+assert('sixty repeated frames reuse move textures',scene.textures.getTextureKeys().length===textures);
+move.update(view,fruitIntent,{c:24,r:14},at,now);assert('fruit preview carries all hanging fruit without stale moss or bucket',move.inspect().fruits===3&&!move.inspect().moss&&!move.inspect().tapper&&!move.inspect().product);
+move.update(view,{...intent,expiresAt:now}, {c:24,r:14},at,now);assert('expiry clears all tree preview parts',!move.inspect().ghost&&!move.inspect().moss&&!move.inspect().tapper&&!move.inspect().product&&move.inspect().fruits===0&&!move.inspect().label);
+move.update(view,intent,{c:24,r:14},at,now);move.update(null,null,null,at,now);assert('null view clears the preview immediately',!move.inspect().ghost&&!move.inspect().label);
+const camera=scene.cameras.main,scroll={x:camera.scrollX,y:camera.scrollY},labelChecks=[];
+for(const width of [320,390])for(const edge of ['left','right','top']){
+ camera.setSize(width,480).setZoom(2);camera.centerOn(at.x*S+(edge==='left'?70:edge==='right'?-70:0),at.y*S+(edge==='top'?115:0));camera.preRender();move.update(view,intent,{c:24,r:14},at,now);
+ const b=move.label.getBounds(),v=camera.worldView,inside=b.left>=v.left&&b.right<=v.right&&b.top>=v.top;labelChecks.push({width,edge,inside,bounds:{left:b.left,right:b.right,top:b.top},viewport:{left:v.left,right:v.right,top:v.top}});assert(`${width}px ${edge} edge keeps label inside camera`,inside);
+}
+camera.setSize(1024,480).setZoom(2).setScroll(scroll.x,scroll.y);camera.preRender();move.update(view,intent,{c:24,r:14},at,now);
+window.g05Feedback={passed:checks.every(c=>c.passed),checks,labelChecks,renderType:'Phaser WebGL',limits:['Synthetic production-renderer fixture; no real server transaction, end-to-end gameplay or physical phone evidence.'],cleanup:()=>{move.destroy();wood.destroy();layers.forEach(l=>l.destroy());return{moveTextureKeys:scene.textures.getTextureKeys().filter(k=>k.startsWith('farm_tree_move_')),objects:scene.children.list.filter(o=>o.texture?.key?.startsWith('farm_tree_move_')).length};}};
+document.getElementById('result').textContent=JSON.stringify({passed:window.g05Feedback.passed,count:checks.length},null,2);
+</script></html>
