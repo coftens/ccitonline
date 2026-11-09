@@ -190,11 +190,20 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 .farm-gate-rotate[hidden] { display:none; }
 @media (pointer:coarse) { .farm-gate-rotate { width:44px;height:44px; } }
 .farm-special-trial,.farm-special-seeding { padding-top:12px; margin-top:12px; border-top:1px solid #b69766; }
+.farm-material-trade { display:grid;gap:8px;min-width:0; }
+.farm-material-trade>.farm-detail-hero .farm-section-title { font:24px/30px var(--pixel); }
+.farm-material-trade .farm-stepper .btn,.farm-material-trade .farm-stepper input { min-height:44px;min-width:44px; }
+.farm-special-trial>.farm-section-title,.farm-special-seeding>.farm-section-title { font:12px/18px var(--pixel);margin:0 0 6px; }
+.farm-special-trial>.farm-copy,.farm-special-seeding>.farm-copy { margin-bottom:8px!important; }
 .farm-special-trial-rows { display:grid; gap:8px; }
-.farm-special-trial-row { display:grid;grid-template-columns:24px 1fr auto 48px auto;align-items:center;gap:5px; }
+.farm-special-trial-row { display:grid;grid-template-columns:24px minmax(0,1fr) auto 48px auto;align-items:center;gap:5px; }
+.farm-special-trial-row>img { grid-column:1; }
+.farm-special-trial-name { grid-column:2;min-width:0; }
+.farm-special-trial-progress { grid-column:3;white-space:nowrap;font:12px/18px var(--pixel);color:var(--ink-dim); }
 .farm-special-trial-row input { min-width:0;width:48px;min-height:36px;box-sizing:border-box;border:2px solid #96703f;border-radius:0;background:#fff8df;color:var(--ink);text-align:center;padding:4px;font:12px/18px var(--pixel); }
 .farm-special-trial-row.complete { color:#5e783c; }
-@media(max-width:600px){.farm-special-trial-row{grid-template-columns:24px minmax(0,1fr) 48px auto}.farm-special-trial-row>span:nth-child(3){grid-column:2}.farm-special-trial-row input{grid-column:3;grid-row:span 2;min-height:44px;font-size:16px}.farm-special-trial-row button{grid-column:4;grid-row:span 2;min-height:44px}}
+.farm-special-trial .farm-text-button,.farm-special-seeding .farm-text-button { min-height:44px;margin-top:6px; }
+@media(max-width:600px){.farm-special-trial-row{grid-template-columns:24px minmax(0,1fr) 48px auto;grid-template-rows:auto auto;row-gap:0;padding:3px 0}.farm-special-trial-row>img{grid-row:1/3}.farm-special-trial-name{grid-row:1}.farm-special-trial-progress{grid-column:2;grid-row:2;font-size:12px}.farm-special-trial-row input{grid-column:3;grid-row:1/3;min-height:44px;font-size:16px}.farm-special-trial-row button{grid-column:4;grid-row:1/3;min-height:44px}.farm-special-trial-row.complete{grid-template-rows:auto}}
 .farm-production select { width:100%;min-height:42px;padding:7px 9px;border:1px solid #a27944;background:#fff0cd;color:#593c24;font:12px/20px var(--pixel); }
 .farm-production select[hidden],.farm-production progress[hidden],.farm-machine-clock[hidden],.farm-production .farm-stock[hidden] { display:none; }
 .farm-storage-grid { display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-height:280px;overflow-y:auto;overscroll-behavior:contain;padding:2px; }
@@ -257,6 +266,10 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 .farm-planter-warning.confirming { color:#8e4f34; }
 .farm-planter-actions { display:flex;flex-wrap:wrap;gap:6px; }
 .farm-planter-actions .btn { min-height:36px;font:12px/18px var(--pixel); }
+.farm-wood-popup .farm-tree-move,.farm-tree-popup .farm-device-actions .farm-tree-move { background:#e3d9ab;color:#4b6335;border:1px solid #849352;box-shadow:inset 0 1px #f5ecc9,inset 0 -2px #bdc18b; }
+.farm-tree-popup { padding:9px 11px;background:var(--paper);border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 1px var(--wood-lt),inset 0 0 0 3px var(--wood),0 3px 0 #29160855; }
+.farm-tree-popup .farm-bee-hint,.farm-tree-popup .farm-tree-warning { font:12px/18px var(--pixel); }
+@media(max-width:600px),(pointer:coarse) { .farm-tree-popup .farm-device-actions .btn { min-height:44px; } }
 @media(max-width:600px),(pointer:coarse) { .farm-planter-actions .btn { min-height:44px; } }
 .farm-machine-popup { width:296px;max-width:calc(100vw - 16px);gap:7px;padding:11px;background:var(--paper);border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 1px var(--wood-lt),inset 0 0 0 3px var(--wood),0 3px 0 #29160855; }
 .farm-machine-popup .farm-device-heading b,.farm-machine-popup p { margin:0;font:12px/18px var(--pixel); }
