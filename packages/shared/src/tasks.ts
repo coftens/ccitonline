@@ -4,6 +4,7 @@ import type { CampusMeta } from './world';
 import type { WView } from './protocol';
 import { FARM_DELIVERY_POINTS } from './farming';
 import { farmIngredientCount } from './farmProgression';
+import { canteenShiftObjective } from './canteenShifts';
 
 export interface TaskEntry {
   id: string; kind: 'story' | 'main' | 'side' | 'daily' | 'job'; category: string; rank: number;
@@ -57,6 +58,9 @@ export function taskEntries(self: SelfState | null, wonder: WView | null, meta: 
       objective:Object.entries(order.input).map(([id,n])=>`${id==='farm_honey'?'蜂蜜（任意）':ITEM_BY_ID[id]?.name??id} ${Math.min(farmIngredientCount(self.bag,id),n)}/${n}`).join(' · '),
       detail:`${order.coins} 校园币 · 接单后跨日保留`,place:order.place,point:point?{x:point.x,y:point.y}:undefined});
   }
+  const shift=self.canteenShift?.active;
+  if(shift)out.push({id:`canteen-shift:${shift.id}`,kind:'daily',category:'食堂班次',rank:3,title:shift.dish.title,
+    objective:canteenShiftObjective(shift,self.bag,self.canteenShift!.at),detail:shift.path==='own'?'自产补货 · 开班前取消可退料':'备用供货 · 材料不进背包',place:shift.place});
   if (job && JOB_BY_ID[job]) out.push({ id: `job:${job}`, kind: 'job', category: '勤工俭学', rank: 4, title: JOB_BY_ID[job].name,
     objective: '本班工作进行中 · 完成小游戏后结算', detail: '提前离开本班不计报酬' });
   return out.sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id));

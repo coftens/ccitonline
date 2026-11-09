@@ -102,6 +102,16 @@ export class Semester {
     return g ? `${STATS[k].name} +${g}${up}` : '';
   }
 
+  /** Wage for a shift run outside the old mini-game: same jobPay and stat gain, its own daily cap. */
+  settleWork(acct: number, job: string, score: number): { coins: number; text: string } {
+    const s = this.load(acct), before = { ...s.xp }, pay = jobPay(score);
+    this.game.addCoins(acct, pay.coins);
+    const gains: Partial<Record<StatKey, number>> = {};
+    for (const k of JOB_BY_ID[job]?.stats ?? []) gains[k] = this.gain(s, k, pay.xp);
+    this.save(acct, s);
+    return { coins: pay.coins, text: `校园币 +${pay.coins} · ${this.xpText(s, gains, before)}` };
+  }
+
   /** Ate / drank something with a buff. */
   buff(acct: number, k: StatKey) {
     const s = this.load(acct);
