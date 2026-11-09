@@ -1,6 +1,10 @@
 import type {FarmQuality} from './farmProgression';
+import {farmRollQuality} from './farmProgression';
 export * from './farmTruffleCatalog';
 export const FARM_TRUFFLE_RULES={level:6,maxShelters:1,cols:2,rows:2,points:3,sniffMs:20_000,digMs:650,dailyLimit:2,cooldownMs:120*60_000,searchRadius:8,treeRadius:3,walkSpeed:2.4,xp:7} as const;
+/** Campus-specific iridium opportunity; the remaining probability retains the old unfertilized roll. */
+export function farmTruffleQuality(level:number,u:number):FarmQuality{const lv=Math.max(0,Math.min(10,Number.isFinite(level)?level:0)),p=Math.max(0,lv-5)*.01,roll=Math.max(0,Math.min(1-Number.EPSILON,Number.isFinite(u)?u:1-Number.EPSILON));return roll<p?'iridium':farmRollQuality(lv,null,(roll-p)/(1-p));}
+export const farmTruffleDoor=(c:number,r:number)=>({x:128+(c+1)*2,y:110+(r+2)*2+.8});
 export type FarmTrufflePhase='idle'|'walking'|'sniffing'|'ready'|'waiting';
 export interface FarmTrufflePoint {index:number;c:number;r:number;revision:number;status:'queued'|'walking'|'sniffing'|'ready'|'collected';sniffMs:number;item:string|null;quality:FarmQuality|null}
 export interface FarmTrufflePig {x:number;y:number;phase:FarmTrufflePhase;route:[number,number][];routeRemainingMs:number;target:{c:number;r:number;ready:boolean}|null}
