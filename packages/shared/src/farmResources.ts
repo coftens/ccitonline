@@ -11,7 +11,7 @@ export interface FarmResourceState {
  progressMs:number;requiredMs:number;readyAt:number|null;nextChangeAt:number|null;at:number;
 }
 export interface FarmResourceAppearance {status:FarmResourceStatus}
-export function farmResourcePlacementProblem(kind:unknown,space:'field'|'greenhouse'):string|null{return (kind==='solar_panel'||kind==='lightning_rod'||kind==='mushroom_log'||kind==='truffle_shelter')&&space!=='field'?kind==='truffle_shelter'?'采菌小棚只能放在自己的露天菜园':kind==='mushroom_log'?'蘑菇木只能放在自己的露天菜园':'太阳能板和避雷针只能放在自己的露天菜园':null;}
+export function farmResourcePlacementProblem(kind:unknown,space:'field'|'greenhouse'):string|null{if(kind==='magma_bed'&&space!=='greenhouse')return '温育菌床只能放在本人已修复的温室内';return (kind==='solar_panel'||kind==='lightning_rod'||kind==='mushroom_log'||kind==='truffle_shelter')&&space!=='field'?kind==='truffle_shelter'?'采菌小棚只能放在自己的露天菜园':kind==='mushroom_log'?'蘑菇木只能放在自己的露天菜园':'太阳能板和避雷针只能放在自己的露天菜园':null;}
 
 export type FarmResourceRecipeId='quartz_sprinkler'|'battery_sprinkler'|'hardwood_tapper'|'hardwood_oil_maker';
 export interface FarmResourceRecipe {id:FarmResourceRecipeId;name:string;target:string;level:number;coins:number;input:Record<string,number>;output:string;count:1}

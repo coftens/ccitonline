@@ -427,13 +427,13 @@ export class Farming {
     const fungiId=`${this.today()}:fungi`;
     if(this.personal(acct).claimed&&!existing.has(fungiId)){
       const inventory=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(inventory.bag) as Record<string,number>,found=JSON.parse(inventory.found||'{}') as Record<string,number>;
-      const logs=this.production.list(acct,true).filter(f=>f.kind==='mushroom_log'),options:{title:string;input:Record<string,number>;coins:number}[]=[];
+      const facilities=this.production.list(acct,true),logs=facilities.filter(f=>f.kind==='mushroom_log'),options:{title:string;input:Record<string,number>;coins:number}[]=[];
       for(const base of FARM_EDIBLE_MUSHROOM_BASES){
         const variants=farmMushroomQualityItems(base),available=variants.reduce((n,id)=>n+(stock[id]??0),0),known=variants.some(id=>(found[id]??0)>0);
-        const source=logs.some(log=>base==='forage_morel'?(log.mushroomLog?.neighbors.matureKinds.oak??0)>0:base==='forage_chanterelle'?(log.mushroomLog?.neighbors.matureKinds.pine??0)>0:true);
+        const source=base==='forage_magmacap'?!!this.personal(acct).greenhouseOwned&&available+facilities.filter(f=>f.kind==='magma_bed'&&farmCellSpace(f.c,f.r)==='greenhouse').reduce((sum,f)=>sum+(f.magmaBed?.batch?.count??0),0)>=3:logs.some(log=>base==='forage_morel'?(log.mushroomLog?.neighbors.matureKinds.oak??0)>0:base==='forage_chanterelle'?(log.mushroomLog?.neighbors.matureKinds.pine??0)>0:true);
         if(available>=3||known&&source)options.push({title:`食堂菌物采购 · ${FARM_MUSHROOM_NAMES[base]}`,input:{[base]:3},coins:18});
       }
-      for(const kind of ['wild_commonmushroom','purplemushroom','morel','chanterelle'])if((stock['farm_dried_'+kind]??0)>=1)options.push({title:'食堂菌物采购 · 菌菇干',input:{['farm_dried_'+kind]:1},coins:18});
+      for(const kind of ['wild_commonmushroom','purplemushroom','morel','chanterelle','magmacap'])if((stock['farm_dried_'+kind]??0)>=1)options.push({title:'食堂菌物采购 · 菌菇干',input:{['farm_dried_'+kind]:1},coins:18});
       if((stock.farm_fried_mushroom??0)>=2)options.push({title:'食堂菌物采购 · 香煎双菇',input:{farm_fried_mushroom:2},coins:20});
       if(options.length)offers.push({id:fungiId,tpl:'fungi',...options[orderDay%options.length],rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});
     }
@@ -620,6 +620,11 @@ export class Farming {
       if(m.op==='truffle-feed-craft'){if(owner!==null||!this.shop(pos,'machines')||farmLevel(this.row(acct)!.xp)<6)return {toast:'农耕6级后到园艺店配制采菌粮'};}
       else if(owner!==acct||pos.b||this.vehicles.has(acct)||!this.validPos(pos)||!farmInSpace(pos.x,pos.y,'field'))return {toast:'请在本人露天菜园下车后操作采菌伙伴'};
       const result=this.truffle.handle(acct,m as FarmTruffleMsg,pos,controller,now);if(result.ownerChanged)this.bump(acct);return result;
+    }
+    if(m.op==='magma-bed-start'||m.op==='magma-bed-collect'||m.op==='magma-bed-pick'){
+      if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='greenhouse'||!this.personal(acct).greenhouseOwned)return {toast:'请在本人已修复的温室内下车后照料菌床'};
+      const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const bed=this.production.at(acct,m.c,m.r);if(!bed||bed.kind!=='magma_bed'||bed.id!==m.id)return {toast:'这台温育菌床已不在原位'};
+      const result=m.op==='magma-bed-start'?this.production.magmaBeds.start(bed,m.expectedRevision,m.expectedInputs,now):m.op==='magma-bed-collect'?this.production.magmaBeds.collect(bed,m.expectedRevision,m.expectedBatchId,now):this.production.magmaBeds.pick(bed,m.expectedRevision,m.discardBatchId,now);if(result.ownerChanged)this.bump(acct);return result;
     }
     if(m.op==='mushroom-log-collect'||m.op==='mushroom-log-pick'){
       if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作蘑菇木'};const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const log=this.production.at(acct,m.c,m.r);if(!log||log.kind!=='mushroom_log'||log.id!==m.id)return {toast:'这根蘑菇木已不在原位'};const result=m.op==='mushroom-log-collect'?this.production.mushrooms.collect(log,m.expectedBatchId,now):this.production.mushrooms.pick(log,m.expectedBatchId,m.discardProgress,now);if(result.ownerChanged)this.bump(acct);return result;

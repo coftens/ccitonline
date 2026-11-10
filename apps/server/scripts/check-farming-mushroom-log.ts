@@ -36,7 +36,7 @@ try{
  check('five resource species and four qualities resolve once without creating fake crops or edible red mushrooms',()=>{
   assert.equal(ITEMS.length,new Set(ITEMS.map(i=>i.id)).size);
   for(const base of FARM_MUSHROOM_BASES)for(const item of farmMushroomQualityItems(base)){assert(ITEM_BY_ID[item]);assert.equal(farmCropBase(item),base);assert.equal(farmCropVariants(base).length,4);assert.equal(!!ITEM_BY_ID[item].food,base!=='forage_redmushroom');assert.equal(farmShareItemAllowed(item),base!=='forage_redmushroom');}
-  for(const fake of ['crop_morel','crop_chanterelle','forage_magmacap','farm_truffle','forage_morel_diamond']){assert(!ITEM_BY_ID[fake]);assert.equal(farmCropBase(fake),null);}
+  for(const fake of ['crop_morel','crop_chanterelle','forage_magmacap_diamond','farm_truffle_diamond','forage_morel_diamond']){assert(!ITEM_BY_ID[fake]);assert.equal(farmCropBase(fake),null);}
   assert.equal(ITEM_BY_ID.forage_morel.food,12);assert.equal(ITEM_BY_ID.forage_chanterelle.food,16);
  });
  check('level-four exact hardwood and moss crafting consumes once and takes no currency',()=>{
