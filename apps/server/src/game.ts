@@ -386,6 +386,7 @@ export class Game {
   fishingOf: (acct: number) => FishingStats = () => emptyFishingStats();
   farmOrdersOf: (acct:number) => FarmOrderState | undefined = () => undefined;
   canteenShiftOf: (acct:number) => import('@cziu/shared').CanteenShiftState | undefined = () => undefined;
+  farmCookOf: (acct:number) => import('@cziu/shared').FarmCookState | undefined = () => undefined;
   activeFarmTasks: (acct:number) => number = () => 0;
 
   dailyCompleted(acct:number,now=Date.now()):number {
@@ -512,7 +513,7 @@ export class Game {
       acct, role: r.role, pending: !!this.db.prepare("select 1 from students where acct = ? and status = 'pending'").get(acct),
       rep: r.rep, repToday: today, credit: r.credit, coins: r.coins, hunger: Math.round(this.hunger(acct) * 10) / 10,
       bag: this.bag(r), inventoryOrder:this.inventoryOrder(acct), found: JSON.parse(r.found || '{}'), quests: this.quests(acct), bonds,
-      questTotal: this.questTotal(acct), exploration: this.exploration(acct), fishing: this.fishingOf(acct), farmOrders:this.farmOrdersOf(acct), canteenShift:this.canteenShiftOf(acct),
+      questTotal: this.questTotal(acct), exploration: this.exploration(acct), fishing: this.fishingOf(acct), farmOrders:this.farmOrdersOf(acct), canteenShift:this.canteenShiftOf(acct), farmCook:this.farmCookOf(acct),
       rels: this.rels(acct).map((x) => ({ ...x, id: 0, line: 0 })), adopted: { n: ad.n, last: ad.last ?? 0 }, sem: this.semOf(acct),
     };
   }
