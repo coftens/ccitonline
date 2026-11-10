@@ -386,7 +386,7 @@ export class FarmingLayer {
     const fertilizer=effect.tool==='seed'?(Object.keys(FARM_FERTILIZERS) as FarmFertilizerKind[]).find(kind=>FARM_FERTILIZERS[kind].item===effect.item):undefined;
     for(const d of [...new Set(delays)])this.effects.push({tool:effect.tool,cells,started:now+d,seed:cells[0][0]*7+cells[0][1],grainCells,fertilizer});
     if(this.effects.length>8)this.effects.shift();
-    if(effect.drops?.length&&(effect.tool==='scythe'||effect.tool==='harvest'||effect.giant?.broken))this.flyScytheDrops(effect.drops,cells,delay);
+    if(effect.drops?.length&&(effect.tool==='scythe'||effect.tool==='harvest'||effect.tool==='axe'||effect.tool==='pickaxe'||effect.giant?.broken))this.flyScytheDrops(effect.drops,cells,delay);
     if(effect.tool==='harvest'&&!effect.drops?.length)for(const [c,r] of cells.slice(0,8)){
       if(this.flying.size>=24)break;
       const at=farmCellCenter(c,r),kind=this.crops.get(`${c},${r}`)?.kind??'cabbage';
