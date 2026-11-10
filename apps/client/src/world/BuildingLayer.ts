@@ -6,6 +6,10 @@ import { DETAIL_ZOOM } from './GroundLayer';
 import { removeStaticTexture, staticTexture } from '../rendering/texture';
 import { mobileGraphics } from '../rendering/support';
 import { BAKED_BUILDINGS, BakedBuildings } from './BakedBuildings';
+import { PX_PER_M } from '../art/ground';
+
+type Bounds = { x0: number; y0: number; x1: number; y1: number };
+const overlaps = (a: Bounds, b: Bounds) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 interface Entry {
   b: CampusBuilding;
@@ -14,6 +18,8 @@ interface Entry {
   images?: Phaser.GameObjects.Image[];
   /** depth (south edge) of each image, for the see-through fade */
   depths?: number[];
+  /** Actual cropped screen bounds, rather than the entire texture tile. */
+  pieceBounds?: Bounds[];
   keys?: string[];
   /** a paint request is out at the worker */
   busy?: boolean;
@@ -42,6 +48,8 @@ export class BuildingLayer {
   mode: PaintMode = 'day';
   /** V2: the building the player is inside — its roof and walls are lifted off (faded out) */
   lifted: string | null = null;
+  private footprintFor: string | null = null;
+  private interiorFootprint: Bounds | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -85,6 +93,15 @@ export class BuildingLayer {
   /** `sync` paints on this thread (tests / first frame) instead of asking the worker. */
   update(cam: Phaser.Cameras.Scene2D.Camera, player: { x: number; y: number }, sync = false) {
     this.view = cam.worldView;
+    if (this.footprintFor !== this.lifted) {
+      this.footprintFor = this.lifted;
+      const host = this.entries.find(e => e.b.id === this.lifted)?.b;
+      const points = host?.cat === 'dorm' ? host.rings.filter(r => !r.hole).flatMap(r => r.pts) : [];
+      this.interiorFootprint = points.length ? {
+        x0: Math.min(...points.map(p => p[0])) * PX_PER_M, y0: Math.min(...points.map(p => p[1])) * PX_PER_M,
+        x1: Math.max(...points.map(p => p[0])) * PX_PER_M, y1: Math.max(...points.map(p => p[1])) * PX_PER_M,
+      } : null;
+    }
     const detail = cam.zoom >= DETAIL_ZOOM;
     // nearest first
     // missing buildings first (nearest first), then stale day/night variants
@@ -116,9 +133,12 @@ export class BuildingLayer {
       const near = player.x >= e.bounds.x0 - 8 && player.x <= e.bounds.x1 + 8 && player.y >= e.bounds.y0 && player.y <= e.bounds.y1;
       const lifted = e.b.id === this.lifted;
       const hidden = !lifted && near && hides(s, player.x, player.y, 26);
-      this.occluding ||= hidden;
+      if (!this.interiorFootprint) this.occluding ||= hidden;
       e.images.forEach((img, k) => {
-        const target = lifted ? 0 : hidden && e.depths![k] > player.y ? this.seeThrough : 1;
+        // A neighbouring roof can cover a desk while missing the player. Protect the open dorm floor,
+        // retaining the original exterior pieces and collision so leaving restores the ordinary fade.
+        const coversInterior = this.interiorFootprint && overlaps(e.pieceBounds![k], this.interiorFootprint);
+        const target = lifted || coversInterior ? 0 : hidden && e.depths![k] > player.y ? this.seeThrough : 1;
         if (img.alpha !== target) {
           const a = img.alpha + (target - img.alpha) * 0.3;
           img.setAlpha(Math.abs(target - a) < 0.03 ? target : a);
@@ -137,15 +157,20 @@ export class BuildingLayer {
     e.mode = mode;
     e.images = [];
     e.depths = [];
+    e.pieceBounds = [];
     e.keys = [];
     s.layers.forEach((layer, n) => {
       const key = `${base}_${n}`;
       staticTexture(this.scene, key, layer.canvas);
       e.keys!.push(key);
       for (const p of layer.pieces) {
+        const bounds = { x0: layer.ox + p.x, y0: layer.oy + p.y, x1: layer.ox + p.x + p.w, y1: layer.oy + p.y + p.h };
+        const lifted = e.b.id === this.lifted || !!this.interiorFootprint && overlaps(bounds, this.interiorFootprint);
+        // Async day/night replacements must not flash a roof over an already open room.
         // the name tells DayNight whether the night tint is already baked in
-        e.images!.push(this.scene.add.image(layer.ox, layer.oy, key).setOrigin(0, 0).setCrop(p.x, p.y, p.w, p.h).setDepth(p.depth).setName(`bld:${mode}`));
+        e.images!.push(this.scene.add.image(layer.ox, layer.oy, key).setOrigin(0, 0).setCrop(p.x, p.y, p.w, p.h).setDepth(p.depth).setAlpha(lifted ? 0 : 1).setName(`bld:${mode}`));
         e.depths!.push(p.depth);
+        e.pieceBounds!.push(bounds);
       }
     });
   }
@@ -155,6 +180,7 @@ export class BuildingLayer {
     e.keys?.forEach((k) => removeStaticTexture(this.scene, k));
     e.images = undefined;
     e.depths = undefined;
+    e.pieceBounds = undefined;
     e.keys = undefined;
     e.sprite = undefined;
   }

@@ -2,6 +2,8 @@
 
 日期：2026-11-09。工作分支：`feat/dorm-garden-anchors`，起点 `9089c7c`。本记录只交付 C03 固定桌沿几何、美术接口与可复现视觉检查；不代表私人盆栽服务端和客户端交互已经完成。
 
+后续修复：原 181 房的前景遮挡已在 `fix/dorm-garden-visibility` 解决，目录现全部启用；见 [宿舍外部前景修复验收](dorm-garden-visibility-20261109.md)。下文保留初次交付时的禁用原因，不能当作当前开放数量。
+
 ## 固定目录
 
 - `packages/shared/src/dormGardenAnchorCatalog.json` 明确列出 2334 个数字学生宿舍，每房选择同 y 的末端左右两桌，共 4668 个几何锚；中间第三桌不参与。地址由 `{b,f,room,anchor}` 标识，`anchor` 仅 `desk-a` / `desk-b`，`deskKey` 为 `room-end-west-desk` / `room-end-east-desk`，不依赖家具数组索引。
