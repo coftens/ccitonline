@@ -1,5 +1,5 @@
 # 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
-version: 31
+version: 32
 site:
   id: campus_farm
   name: 校园实践园
@@ -19,21 +19,21 @@ site:
     buildings: [farm_forge, farm_seeds, farm_machines, farm_kitchen]
     status: seed_tool_processing_irrigation_machine_services_live_locally
   status: personal_farming_independent_greenhouse_live_locally_not_deployed
-  implemented_crops: [cabbage, tomato, wheat, potato, radish, corn, strawberry, pumpkin, bluejazz, poppy, fairyrose, kale, greenbean, rice, beet, cauliflower, melon, grape, hops, sunflower, parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam, coffee, sweetgemberry, ancientfruit, carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit]
-  crop_catalogue_counts: {total: 46, non_flower_processing_ingredients: 40, food_ingredients: 34, flowers: 6}
+  implemented_crops: [cabbage, tomato, wheat, potato, radish, corn, strawberry, pumpkin, bluejazz, poppy, fairyrose, kale, greenbean, rice, beet, cauliflower, melon, grape, hops, sunflower, parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam, coffee, sweetgemberry, ancientfruit, carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit, soybean]
+  crop_catalogue_counts: {total: 47, non_flower_processing_ingredients: 41, food_ingredients: 35, flowers: 6}
   crop_count_definition: 非花40为旧兼容口径，含咖啡种料甜莓特殊果纤维材料和Qi，不是全部可加工食品；34普通鲜品资格还需当季等级温室筛选，六花另计；15wild不重复核心，八果树八育林树和茶独立
   original_field_crop_target: 46
   remaining_original_crops: []
-  unified_plant_count: 61
+  unified_plant_count: 62
   implemented_seed_group_count: 6
   wild_plant_outcome_count: 15
   new_forage_item_base_count: 14
-  total_recipes_including_hand_flour: 57
-  exact_machine_recipe_count: 201
-  facility_kind_count: 17
+  total_recipes_including_hand_flour: 59
+  exact_machine_recipe_count: 202
+  facility_kind_count: 19
   exact_smelting_recipe_count: 5
   alternative_equipment_route_count: 4
-  unique_item_count: 750
+  unique_item_count: 766
   upper_decoration_kind_count: 7
   flooring_kind_count: 3
   scarecrow_hat_kind_count: 2
@@ -43,14 +43,14 @@ site:
   dry_fruit_kind_count: 25
   dry_mushroom_kind_count: 5
   dry_ingredient_kind_count: 30
-  allowed_potted_plant_count: 60
+  allowed_potted_plant_count: 61
   implemented_soil_fertilizer_count: 9
   implemented_tree_fertilizer_count: 1
   implemented_wood_trees: [oak, maple, pine, mahogany, mushroom, mystic, green_rain, fern]
   scarecrow_appearance_count: 10
   scarecrow_new_item_count: 9
   crop_catalogue_source: packages/shared/src/farmCrops.ts
-  batch_record_policy: 旧批次目录和测试计数保留历史口径，当前以第30版及代码导出为准；46核心为36原生加既有水稻及9明确组合，非46完整原图；61含15wild，菌床和32品质苗独立；全部42ID及未完成项/G09/fullUI仍保留
+  batch_record_policy: 旧批次保留历史口径，当前以第32版及代码导出为准；原46核心加校园黄豆1共47，62含15wild；全部42ID/G09依赖与最终UI/外部证据保留
   calendar: 北京时间每日06点为农事日边界、7现实日每季、需水作物缺水停长、跨不适生季节枯萎；生态沟限定范围稻谷自然湿润
   implemented_loop: 私有连续农田、六类开荒、四农具五档升级、10级农耕、46核心及15独立野生、六混合野生种源、三棚架与16核心留株再生、五巨型三击守恒、纤维免浇无伪湿及4至7材料稳定掉落、芋头三格沟水98分钟、仙人掌温室生境、咖啡精确品质、甜莓古代永久种源、Qi一次9豆常驻交30果一次盆肥奖且不删资源、九种材料交换和纤维批量合成、57料理、独立茶及60合法盆栽、关系拜访限额及特殊主人份额、当季种源门槛采购与八树果园采购、喷灌附件十外观稻草人和888守田、小农机精确源耗尽停、按屏宽快捷栏与背包排序、P07真实库存及设备样本、私人八树及公共树液挂件、硬木石英精炼电池能源与四条设备材料路线、四材薄栏单双门三地面两灯自由布置、外星两帽真实换返、全owner容量与P07园内布置；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批；第28版五菌蘑菇木及32品质苗、食堂班次与订单暂存见batch28；当前第30版宿舍两私人桌位、温育菌床和连续收获小站见batch30
   production: 36和70格保物箱、201精确机器配方、咖啡5同品质冲煮与学识增益、25水果加普通紫羊肚鸡油熔岩五菌共30种5同品质干燥、Qi仅普通但可制种酱饮干、fiber仅旧farm_fiber不入食物机、六种源和四野整组配种及指定制种、三油料和36格定向单批料斗、双36仓磨坊米糖、57料理及分享、八果树鲜食果品、九土肥树肥及原三木产物、桃花心木可再生硬木、五条熔炼与三资源设施单批生产、野蜜加六花蜜且野生不供蜜、公共个人6台园艺树液与失效回收；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批；第28版菌木与专属消费见batch28；当前第30版宿舍两私人桌位、温育菌床和连续收获小站见batch30
@@ -885,7 +885,17 @@ site:
     build: index-DZ5m9WG9.js与index-CYkReRwb.css；paintWorker-CLnOR5mG.js
     full_ui_passed: false
     limits: 原其他技能精通依赖与S03三轮旁观未完成；全部42ID、最终UI和外部证据保留，未部署
+  batch32:
+    status: locally_validated_partial_scope_not_deployed
+    integration: docs/validation/第32版校园生产与库存整合-20261110.md
+    production: 3f00071
+    scope: S01S06野餐聚餐展示、P06独立栈、S10连续操作、S05豆制堆肥花材、S09首菜试吃与S03货运三轮
+    catalogue: 47核心62植株61合法盆19设施59配方58食物202普通机器766唯一物品30干燥输入；原46之外增加校园黄豆
+    verified: 根358模块build与server类型；P06真实WS3组、S10库存组合浏览器3项、S05数据库8组、S09数据库4组、三轮关键6组；各独立真实主流程证据沿专题接受，不重复全矩阵
+    build: index-MUEf6BTi.js与index-Bb0Lkvnv.css；paintWorker-m0LjxRMv.js
+    full_ui_passed: false
+    limits: 实体手机自然经济学生留存目标负载未验；全42ID与原适配依赖保留，未部署
   next_batch:
-    id: P06_S05_S10_and_picnic_integration
-    state: implementing_in_separate_git_worktrees
-    scope: P06前后端并行整合、S05豆制品堆肥链、S10连续操作；ClaudeS01待整合，S06S09及三轮继续
+    id: final_ui_scope_and_density
+    state: parallel_targeted_final_review
+    scope: 先收口自身核心后接Claude遗留UI；坐姿点击夜景花瓶合照、密集田与20次空间切换、全账差异核对，不反复旧交易矩阵
