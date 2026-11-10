@@ -3551,6 +3551,15 @@ export class WorldScene extends Phaser.Scene {
         place: byId('hud-place').textContent,
       }),
       fps: () => Math.round(this.game.loop.actualFps),
+      /** Read-only lifecycle census for the dense-farm QA fixture; no render work is added to the frame loop. */
+      farmLifecycle:()=>{
+        const roots=this.children.list,objects:Phaser.GameObjects.GameObject[]=[];
+        const visit=(o:Phaser.GameObjects.GameObject)=>{objects.push(o);if(o instanceof Phaser.GameObjects.Container)for(const child of o.list)visit(child);};for(const o of roots)visit(o);
+        const textures=Object.values(this.textures.list) as Phaser.Textures.Texture[],farmTextures=textures.filter(t=>t.key.startsWith('farm_')||t.key.startsWith('greenhouse_'));
+        return {space:this.farmingUI.view?.space??'campus',objects:objects.length,roots:roots.length,farmImages:objects.filter(o=>'texture'in o&&String((o as Phaser.GameObjects.Image).texture?.key??'').startsWith('farm_')).length,
+          textures:textures.length,farmTextureKeys:farmTextures.map(t=>t.key).sort(),farmTextureBytes:farmTextures.reduce((sum,t)=>sum+t.source.reduce((n,s)=>n+s.width*s.height*4,0),0),
+          renderer:this.game.renderer.type,activeTweens:this.tweens.getTweens().length,farm:this.farmingLayer.inspect(),orchard:this.farmOrchard.inspect().trees.length,facilities:this.farmFacilities.inspect().facilities.length};
+      },
       bandAudio: () => this.audio.bandAudioState(),
       rendering: () => {
         const textures = (Object.values(this.textures.list) as Phaser.Textures.Texture[]).map(t => ({ key: t.key,
