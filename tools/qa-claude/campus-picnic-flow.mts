@@ -52,8 +52,11 @@ const open=async(token:string|null,query='')=>{
 type Page=Awaited<ReturnType<typeof open>>['page'];
 type Locator=ReturnType<Page['locator']>;
 type View={ui:{open:boolean;mat:string|null;pending:boolean;mats:number;mine:string|null;target:{kind:string;id?:string}|null;problem:string|null};
-  render:{flying:number;mats:{id:string;visible:boolean;depth:number;tint:number;basketTint:number;count:string|null;vase:string|null;name:string|null;scaleX:number}[]};
-  state:{mine:{id:string}|null}|null;playerDepth:number;tint:number};
+  render:{flying:number;held:number;mats:{id:string;visible:boolean;depth:number;tint:number;basketTint:number;variant:number;laying:boolean;rolling:boolean;count:string|null;vase:string|null;name:string|null;scaleX:number}[]};
+  state:{mine:{id:string}|null}|null;playerDepth:number;tint:number;sitting:boolean};
+/** One animation frame of what the scene shows, sampled in the page on every frame for a while. */
+type Frame={t:number;x:number;target:string|null;pose:string|null;tex:string;rolling:boolean;laying:boolean;flying:number;held:number;remote:{id:number;tool:string;texture:string|null}[];counts:(string|null)[];sitting:boolean};
+const sample=(page:Page,ms:number)=>page.evaluate(`new Promise(done=>{const out=[],t0=performance.now();const tick=()=>{const v=window.__cziu.campusPicnic();out.push({t:performance.now()-t0,x:window.__cziu.state().x,target:v.ui.target?v.ui.target.kind:null,pose:v.pose?v.pose.tool:null,tex:v.playerTexture,rolling:v.render.mats.some(m=>m.rolling),laying:v.render.mats.some(m=>m.laying),flying:v.render.flying,held:v.render.held,remote:v.remotePoses,counts:v.render.mats.map(m=>m.count),sitting:v.sitting});if(performance.now()-t0<${ms})requestAnimationFrame(tick);else done(out);};tick();})`) as Promise<Frame[]>;
 const hook=(page:Page,code:string)=>page.evaluate(code);
 const pos=(page:Page)=>hook(page,'window.__cziu.state()') as Promise<{x:number;y:number}>;
 const prompt=(page:Page)=>hook(page,'window.__cziu.prompt()') as Promise<string|null>;
@@ -70,6 +73,7 @@ const walkTo=async(page:Page,x:number,y:number)=>{
   await hook(page,'window.__cziu.input(0,0)');await pause(200);
 };
 /** West of the lawn, then a short walk east so the player faces it, then still long enough for the lay prompt. */
+/** E offers laying last, so a student NPC strolling past takes E for a moment: the lay prompt waits for them to pass. */
 const toLawn=async(page:Page,l:{x:number;y:number})=>{
   await hook(page,`window.__cziu.teleport(${l.x-RULES.ahead-1.2},${l.y})`);await pause(700);
   await walkTo(page,l.x-RULES.ahead,l.y);await pause(900);
@@ -92,7 +96,7 @@ const login=async(page:Page,acc:Account)=>{
   await page.evaluate(()=>{const close=document.getElementById('login-close');if(!document.getElementById('login')!.hidden)close!.click();});
 };
 const layAt=async(page:Page,who:Account,l:{x:number;y:number})=>{
-  await toLawn(page,l);await until('the lay prompt',async()=>/铺开野餐垫/.test(await prompt(page)??''),4000);
+  await toLawn(page,l);await until('the lay prompt',async()=>/铺开野餐垫/.test(await prompt(page)??''),12_000);
   await act(page);await until('laid',()=>matRow(who.acct)?.status==='active');await pause(400);
 };
 const putFood=async(page:Page,title:string,quantity:number)=>{
@@ -104,22 +108,41 @@ const putFood=async(page:Page,title:string,quantity:number)=>{
 const flow=async()=>{
   const who=touch?fixture[`phone${mode}`]:fixture.owner,l=fixture.lawns[touch?(mode==='390'?1:2):0];
   const {page}=await open(who.token);
-  await hook(page,`window.__cziu.teleport(${l.x-RULES.ahead-1.2},${l.y})`);await pause(700);await walkTo(page,l.x-RULES.ahead,l.y);
+  let guestPage:Awaited<ReturnType<typeof open>>|null=null;
+  await hook(page,`window.__cziu.teleport(${l.x-RULES.ahead-1.6},${l.y})`);await pause(1200);
+  // A slow walk (a joystick barely pushed) moves only a little each frame; it is still walking, so no lay prompt yet.
+  const strolling=sample(page,1300);await hook(page,'window.__cziu.input(.3,0,false)');const sf=await strolling;await hook(page,'window.__cziu.input(0,0)');
+  // From rest the prompt may linger for the first few centimetres; past those, never while still moving.
+  const moving=sf.filter((f,i)=>i>0&&f.x-sf[i-1].x>.001&&f.x-sf[0].x>.15);
+  assert(moving.length>20,'the slow walk moved');assert(!moving.some(f=>f.target==='lay'),'no lay prompt while walking slowly');
+  await walkTo(page,l.x-RULES.ahead,l.y);
   assert.doesNotMatch(await prompt(page)??'',/铺开野餐垫/,'no lay prompt the moment the player stops');await pause(900);
-  await until('the lay prompt',async()=>/铺开野餐垫/.test(await prompt(page)??''),4000);await shot(page,'01-lay-prompt');
+  await until('the lay prompt',async()=>/铺开野餐垫/.test(await prompt(page)??''),12_000);await shot(page,'01-lay-prompt');
   pass('standing still on a legal lawn with a mat in the bag, E offers to lay it',`(${l.x},${l.y})`);
 
-  await act(page);await until('laid',()=>matRow(who.acct)?.status==='active');await pause(500);
+  const laying=sample(page,1400);await act(page);const lf=await laying;
+  assert(lf.some(f=>f.pose==='seed'&&f.tex.startsWith('farm_pose_')),'the player bends down to lay the mat');
+  assert(lf.some(f=>f.rolling),'the cloth unrolls from a roll');assert(!lf[lf.length-1].rolling&&!lf[lf.length-1].laying,'and then lies flat');
+  await until('laid',()=>matRow(who.acct)?.status==='active');await pause(300);
   let row=matRow(who.acct)!,v=await view(page);
+  assert.equal(v.render.mats.find(m=>m.id===row.id)?.variant,who.acct%3,'the owner\'s own cloth');
   assert.equal(bag(who.acct)[RULES.mat]??0,0,'the mat left the bag');assert(Math.hypot(row.x-l.x,row.y-l.y)<.3,`laid ahead: ${row.x},${row.y}`);
   assert(v.render.mats.some(m=>m.id===row.id&&m.visible&&m.depth<v.playerDepth),'the mat lies under the player');assert.match(await prompt(page)??'',/我的野餐垫/);await shot(page,'02-laid');
-  pass('E lays the mat in front of the player; it leaves the bag and appears on the lawn');
+  pass('E lays the mat in front of the player: they bend down and the cloth unrolls from a roll; it leaves the bag');
 
   await act(page);await popup(page).waitFor();const box=await noOverflow(page,'popover');await shot(page,'03-popover');
-  await putFood(page,'清爽拌菜',3);await until('food on the mat',()=>matRow(who.acct)?.food_remaining===3);
+  const filling=sample(page,2600);await putFood(page,'清爽拌菜',3);const ff=await filling;await until('food on the mat',()=>matRow(who.acct)?.food_remaining===3);
+  assert(ff.some(f=>f.pose==='seed'),'the owner bends to put the food in');
+  // While the portions are in the air the basket keeps its old look (one frame of slack for a state drawn just before its
+  // effect); it fills as the last one lands.
+  const inAir=ff.map((f,i)=>f.flying>0?i:-1).filter(i=>i>=0),early=inAir.filter(i=>ff[i].counts.includes('3 份'));
+  assert(inAir.length>0,'the portions fly into the basket');
+  assert(early.length<=1,`the basket fills as they land, not before (${early.length} of ${inAir.length} frames in the air)`);
+  assert(ff.slice(inAir[inAir.length-1]).some(f=>f.counts.includes('3 份')),'and shows the count once they have landed');
   await until('the count shows',async()=>(await view(page)).render.mats.find(m=>m.id===row.id)?.count==='3 份');
   assert.equal(bag(who.acct).farm_salad??0,touch?0:1);
-  pass('the owner’s popover puts three salads in the basket; the basket shows the count',`${Math.round(box.right-box.left)}x${Math.round(box.bottom-box.top)}`);
+  assert.equal(await popup(page).locator('canvas.campus-picnic-basket').count(),1,'the popover shows the basket as it is on the mat');
+  pass('the owner’s popover puts three salads in the basket: they arc in from the owner\'s hand and the basket shows the count',`${Math.round(box.right-box.left)}x${Math.round(box.bottom-box.top)}`);
 
   await press(popup(page).locator('.campus-picnic-chip[title="插上虞美人"]'));await until('a flower in the vase',()=>JSON.parse(matRow(who.acct)!.flowers).length===1);
   await until('the vase shows',async()=>!!(await view(page)).render.mats.find(m=>m.id===row.id)?.vase);await shot(page,'04-flower');
@@ -130,12 +153,30 @@ const flow=async()=>{
     await hook(guest.page,`window.__cziu.teleport(${l.x+RULES.ahead},${l.y})`);await pause(1200);
     await until('the visitor sees the mat',async()=>(await view(guest.page)).render.mats.some(m=>m.id===row.id&&m.count==='3 份'));
     assert.match(await prompt(guest.page)??'',/领一份清爽拌菜 · 「/);await shot(guest.page,'05-visitor-prompt');
-    await act(guest.page);await until('taken',()=>(bag(fixture.visitor.acct).farm_salad??0)===1);
+    const watching=sample(page,1800),taking=sample(guest.page,1800);await act(guest.page);const [ow,tv]=await Promise.all([watching,taking]);
+    await until('taken',()=>(bag(fixture.visitor.acct).farm_salad??0)===1);
+    assert(tv.some(f=>f.pose==='harvest'&&f.tex.startsWith('farm_pose_')),'the visitor bends to take a portion');
+    assert(tv.some(f=>f.flying>0),'the portion flies to them');assert(tv.some(f=>f.held>0),'and is held up over their head');
+    assert(ow.some(f=>f.remote.some(r=>r.tool==='harvest'&&r.texture?.startsWith('farm_pose_'))),'the owner sees the visitor bend');
+    assert(/领到一份清爽拌菜/.test(await said(guest.page)),'the visitor is told what they got');
     await until('the visitor is told it is done',async()=>/领过一份/.test(await prompt(guest.page)??''));
     await act(guest.page);assert.equal(bag(fixture.visitor.acct).farm_salad,1,'a second E takes nothing');
     await until('the owner sees 2 left',async()=>(await view(page)).render.mats.find(m=>m.id===row.id)?.count==='2 份');
-    pass('another student walks up and takes one portion with E; a second try takes nothing; the owner sees two left');
-    await guest.context.close();
+    pass('another student walks up and takes one portion with E (they bend, it is held up, the owner sees it); a second try takes nothing; the owner sees two left');
+    // On the mat, E sits down at the free spot nearest: behind the basket and vase, or at either end.
+    await walkTo(guest.page,row.x+.9,row.y+.1);await pause(300);
+    const stood=await pos(guest.page),spots=[[0,-.45],[-1.45,.1],[1.45,.1]].map(([dx,dy])=>({x:row.x+dx,y:row.y+dy}));
+    const nearest=spots.sort((a,b)=>Math.hypot(a.x-stood.x,a.y-stood.y)-Math.hypot(b.x-stood.x,b.y-stood.y))[0];
+    assert.match(await prompt(guest.page)??'',/坐下歇会儿 · 「/);await act(guest.page);
+    await until('the visitor sits',async()=>(await view(guest.page)).sitting);
+    const seat=await pos(guest.page);assert(Math.abs(seat.x-nearest.x)<.05&&Math.abs(seat.y-nearest.y)<.05,`seated at the nearest spot ${nearest.x},${nearest.y}: ${seat.x},${seat.y}`);
+    pass('standing on someone\'s mat, E sits down at the free spot nearest');
+    // The owner, standing on their own mat, is offered a seat on E; tapping the mat still opens their popover.
+    await walkTo(page,row.x-.6,row.y+.1);await pause(300);await until('the popover closes on the walk',async()=>!(await view(page)).ui.open,2000);
+    assert.match(await prompt(page)??'',/在野餐垫上坐一会儿/);
+    await hook(page,`window.__cziu.click(${row.x},${row.y})`);await popup(page).waitFor();
+    pass('on their own mat the owner may sit; a tap on the mat opens their popover');
+    guestPage=guest;
   }
 
   await press(popup(page).locator('.campus-picnic-chip.in').first());await until('flower back',()=>JSON.parse(matRow(who.acct)!.flowers).length===0);
@@ -143,6 +184,7 @@ const flow=async()=>{
   await press(popup(page).getByRole('button',{name:/收起野餐垫/}));await until('folded',()=>matRow(who.acct)?.status==='folded');await pause(400);
   assert.equal(bag(who.acct)[RULES.mat],1);assert.equal(bag(who.acct).farm_salad??0,3);
   v=await view(page);assert(!v.render.mats.some(m=>m.id===row.id),'gone from the lawn');assert.equal(v.ui.open,false);
+  if(!touch){await until('the visitor stands up as the mat is folded',async()=>!(await view(guestPage!.page)).sitting,3000);await guestPage!.context.close();}
   pass('taking the flower back and folding up return everything left; the mat is gone from the lawn');
 
   if(!touch){
