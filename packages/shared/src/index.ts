@@ -37,6 +37,7 @@ export * from './canteenShifts';
 export * from './farmOrderBox';
 export * from './farmCooking';
 export * from './farmCart';
+export * from './campusPicnic';
 
 export * from "./canteens";
 
