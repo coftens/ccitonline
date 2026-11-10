@@ -30,7 +30,7 @@ const fertilize=(acct:number,id:string,kind:keyof typeof FARM_FERTILIZERS)=>{con
 const begin=(acct:number,id:string,kind:'pot'|'tea'='pot',controller=`test:${acct}`)=>{const p=kind==='pot'?row(acct,id):teaRow(acct,id);const result=call(acct,'planter-move-begin',{kind,id,expectedRevision:p.revision},near(p.c!,p.r!),acct,controller);assert(result.changed,result.toast);const intent=farm.personal(acct,true,controller).planterMove!;assert(intent);return intent;};
 const commit=(acct:number,intent:FarmPlanterMoveIntent,c=100,r=3,controller=`test:${acct}`)=>call(acct,'planter-move-commit',{intentId:intent.id,c,r},near(c,r),acct,controller);
 const reset=(day=0)=>{now=FARM_EPOCH+day*FARM_DAY_MS+3600000;};
-const stable=(p:PotRow)=>{const {c:_c,r:_r,revision:_revision,...rest}=p;return rest;};
+const stable=(p:PotRow)=>{const {c:_c,r:_r,farm_space:_space,revision:_revision,...rest}=p;return rest;};
 const check=(name:string,run:()=>void)=>{run();cases.push(name);console.log('PASS '+name);};
 try{
  check('wet fertilized half-grown crop preserves every live column and identity on both-space roundtrip',()=>{

@@ -6,7 +6,7 @@ const key=(c:number,r:number)=>`${c},${r}`;
 export function relocateGreenhouse(db:DatabaseSync,owner:number){
   const tables=['farm_plots','farm_devices','farm_facilities'] as const;
   const occupied=new Set<string>(),sources=new Map<string,Cell&{plot:boolean;device:boolean}>();
-  for(const table of ['farm_pots','farm_tea_bushes','farm_giant_cells','farm_decorations','farm_flooring'])if(db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const p of db.prepare(`select c,r from ${table} where owner=? and c is not null`).all(owner) as Cell[]){
+  for(const table of ['farm_pots','farm_tea_bushes','farm_giant_cells','farm_decorations','farm_flooring'])if(db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const p of db.prepare(`select c,r from ${table} where owner=? and c is not null${table==='farm_pots'?" and location_kind='farm'":""}`).all(owner) as Cell[]){
     if(p.c>=FARM_GREENHOUSE.c&&p.c<FARM_GREENHOUSE.c+FARM_GREENHOUSE.cols&&p.r>=FARM_GREENHOUSE.r&&p.r<FARM_GREENHOUSE.r+FARM_GREENHOUSE.rows)throw Error('旧温室位置仍有茶丛、花盆或巨型作物，原有内容保持原状');
     if(farmGreenhouseDeviceCell(p.c,p.r))occupied.add(key(p.c,p.r));
   }
