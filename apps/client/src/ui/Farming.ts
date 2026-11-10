@@ -1,3 +1,4 @@
+import {mountFarmCatalogueDetail} from './FarmCatalogue';
 import {farmIsByproductFacility,farmByproductRecipeForItem,farmByproductInputPlan} from '@cziu/shared';
 import {farmByproductPopup,farmByproductPhase} from './FarmByproducts';
 import {farmToolEnchantment,farmToolDuration,farmToolChargeMs,farmToolChargeGrade,type FarmEnchantment} from '@cziu/shared';
@@ -10,7 +11,7 @@ import {
   FARM_FACILITIES, FARM_FERTILIZERS, FARM_GREENHOUSE, FARM_PROFESSIONS, FARM_BEE_RULES, farmIngredientCount, farmInputPlan, farmProfessionBonus, farmGrowthMultiplier, farmProcessingMultiplier,
   FARM_FRUIT_TREES, FARM_ORCHARD_RULES, farmTreeCellValid, farmTreePlacementProblem,farmSaplingIdentity,
   FARM_TEA_RULES,FARM_POT_RULES,farmTeaCellValid,farmPotCellValid,farmPotFlowerSources,
-  FARM_SCYTHE_GRADES,FARM_SCYTHE_UPGRADES,farmScytheGrade,farmScytheFootprint,farmGiantKind,
+  FARM_SCYTHE_GRADES,FARM_SCYTHE_UPGRADES,farmScytheGrade,farmScytheFootprint,
   FARM_AREA,FARM_RESTORATION_NODES,FARM_RESTORATION_RULES,farmRestorationPoint,
   farmStorageCapacity,farmIsMachine,farmMachineInputPlan,farmFacilityDescription,farmMachineRecipeForItem,
   farmCellValid, farmDeviceCellValid, farmWaterCapacity, farmBeeFlower, farmHoneyItem, farmStage, farmLiveTrellis,
@@ -694,7 +695,9 @@ export class FarmingUI {
     this.closeDevice();
     this.viewRoot=root;this.isolate(root);
     document.getElementById('card')?.classList.add('farm-card');
-    this.hooks.card.show({title,tag,pages:[[root]],actions:[{label:closeLabel,run:()=>this.cancel()}]});
+    this.hooks.card.show({title,tag,pages:[[root]],actions:[{label:'×',run:()=>this.cancel()}]});
+    const close=document.querySelector<HTMLButtonElement>('#card-actions button');
+    if(close){close.setAttribute('aria-label',closeLabel);close.title=closeLabel;}
   }
   private refreshPanel(){
     if(!this.viewRoot?.isConnected||!this.hooks.card.open){
@@ -705,7 +708,7 @@ export class FarmingUI {
   }
   private requestState(){this.hooks.send({t:'farm',op:'state'});}
   showNotice(text:string,sub?:string):boolean{
-    if(this.disposed||!this.active)return false;
+    if(this.disposed)return false;
     const panel=this.devicePopup?.root??(this.hooks.card.open&&this.viewRoot?.isConnected?this.viewRoot:null);
     if(!panel)return false;
     this.clearNotice();
@@ -1235,8 +1238,7 @@ export class FarmingUI {
     this.cancel();this.requestState();this.shop=shop;this.shopTab='main';this.selected='';this.renderShop();return true;
   }
   private renderShop(){
-    const shop=this.shop!;const root=h('div.farm-card-body');
-    root.append(h('div.farm-shop-welcome',null,h('strong',null,shop.owner.name),h('span',null,shop.owner.role),caption(shop.owner.greeting)));
+    const shop=this.shop!;const root=h('div.farm-card-body.farm-shop-panel');
     const wallet=h('span.farm-wallet');
     const head=h('div.farm-shop-controls',null,wallet);
     const shopTabs=shop.kind==='forge'?[{id:'main',name:'农具升级'},{id:'mastery',name:'精通与调校'},{id:'smelt',name:'熔炼'},{id:'materials',name:'材料'}]:shop.kind==='machines'?[{id:'main',name:'灌溉'},{id:'attachments',name:'附件'},{id:'facilities',name:'设施与盆栽'},{id:'fertilizers',name:'土肥'},{id:'scarecrows',name:'守田收藏'},{id:'decorations',name:'布置'},{id:'craft',name:'合成'}]:shop.kind==='seeds'?[{id:'main',name:'买种子'},{id:'groups',name:'混合与野生种'},{id:'trees',name:'苗木'},{id:'seeds',name:'留种'}]:[{id:'main',name:'做料理'},{id:'seeds',name:'留种'},{id:'mill',name:'批量磨坊'}];
@@ -1293,7 +1295,7 @@ export class FarmingUI {
       entries=FARM_RECIPES.map(r=>({id:r.id,title:r.name,subtitle:`制作 ${r.count} 份`,icon:()=>itemImg(r.output,true,2)}));detail=id=>this.recipeDetail(id);
     }
     this.selected=entries.some(e=>e.id===this.selected)?this.selected:entries[0].id;
-    const content=h('div');root.append(content);const update=this.catalogue(content,entries,detail,this.shopTab==='seeds'||shop.kind==='seeds'&&this.shopTab==='main');
+    const content=h('div.farm-catalogue-host');root.append(content);const update=this.catalogue(content,entries,detail,this.shopTab==='seeds'||shop.kind==='seeds'&&this.shopTab==='main');
     const links=h('div.farm-panel-links');
     if(shop.kind==='forge'&&this.onDemo)links.append(btn('农具试用台',()=>{this.cancel();this.onDemo?.(shop);}));
     if(shop.kind==='kitchen')links.append(btn('查看食堂采购单',()=>this.openOrders()));
@@ -1306,16 +1308,17 @@ export class FarmingUI {
   private catalogue(parent:HTMLElement,entries:CatalogueEntry[],detail:(id:string)=>Detail,searchable=false):()=>void{
     const nav=h('div.farm-catalogue-nav',{'aria-label':'选择商品'}),body=h('div.farm-catalogue-detail');
     const layout=h('div.farm-catalogue',null,nav,body);parent.append(layout);
-    const list=searchable?h('div.farm-seed-list'):nav;
+    const list=h('div.farm-seed-list');
     const query=searchable?h('input.farm-seed-search',{type:'search',placeholder:'查找作物或季节','aria-label':'查找种源',autocomplete:'off'}):null;
     const count=searchable?h('span.farm-seed-count',{'aria-live':'polite'}):null;
-    if(query&&count){layout.classList.add('farm-seed-catalogue');nav.append(query,count,list);}
+    if(query&&count){layout.classList.add('farm-seed-catalogue');nav.append(query,count);}
+    nav.append(list);
     let current:Detail;
     const buttons=new Map<string,HTMLButtonElement>();
     const choose=(id:string)=>{
       this.selected=id;
       for(const [key,b] of buttons){b.classList.toggle('on',key===id);b.setAttribute('aria-pressed',String(key===id));}
-      current=detail(id);body.replaceChildren(current.root);current.refresh();
+      current=detail(id);mountFarmCatalogueDetail(body,current.root);current.refresh();
     };
     for(const item of entries){
       const b=btn('',()=>choose(item.id));b.classList.add('farm-catalogue-item');
@@ -1351,7 +1354,7 @@ export class FarmingUI {
     hero.append(icon,h('div',null,title,caption(tool==='hoe'?'蓄力开垦，松手翻土':tool==='water'?'浇水范围与储水量提升':tool==='axe'?'更快清理枯枝，钢斧可清理树桩':'更快敲碎石块，铜镐可清理硬石')));
     const needBox=h('div'),cost=h('b.farm-price');
     const action=this.footerAction('升级',()=>this.send({t:'farm',op:'upgrade',tool,expected:this.personal[tool]??0,rid:requestId()}));
-    root.append(hero,stats,sectionTitle('升级所需'),needBox,cost,action.node,caption(tool==='hoe'||tool==='water'?'短按单格，长按蓄力；升级不会锁住土地。':'选中工具直接点障碍物，材料会进入背包。'));
+    root.append(hero,stats,sectionTitle('升级所需'),needBox,cost,action.node);
     let level=-1,requirements:{node:HTMLElement;refresh:()=>void}|null=null;
     const refresh=()=>{
       const lv=Math.max(0,Math.min(4,this.personal[tool]??0)),now=FARM_HOE_GRADES[lv],next=FARM_HOE_GRADES[lv+1],price=FARM_UPGRADES[lv],area=tool==='hoe'||tool==='water';
@@ -1361,14 +1364,14 @@ export class FarmingUI {
       requirements?.refresh();cost.textContent=price?`${price.coins} 校园币`:'';
       const reason=!price?'已达最高级':this.availability(price.coins,cleanMaterials(price.materials));action.button.disabled=!!reason;
       action.button.textContent=price?`升级为${FARM_TOOL_GRADE_NAMES[lv+1]}${UPGRADE_NAMES[tool]}`:'已满级';
-      action.reason.textContent=reason||(tool==='water'?`容量 ${farmWaterCapacity(lv)} → ${farmWaterCapacity(lv+1)}`:'确认后扣除上方材料与校园币');
+      action.reason.textContent=reason||(tool==='water'?`容量 ${farmWaterCapacity(lv)} → ${farmWaterCapacity(lv+1)}`:'');
     };return {root,refresh};
   }
 
   private scytheDetail():Detail{
     const root=h('div.farm-detail'),icon=h('span.farm-tool-preview'),title=sectionTitle(''),shape=h('div.farm-scythe-comparison'),needBox=h('div'),cost=h('b.farm-price'),description=h('p.farm-copy');
     const action=this.footerAction('升级镰刀',()=>this.send({t:'farm',op:'scythe-upgrade',expected:this.scytheGrade,rid:requestId()}));let old=-1,requirements:{node:HTMLElement;refresh:()=>void}|null=null;
-    root.append(h('div.farm-detail-hero',null,icon,h('div',null,title,caption('选中镰刀，直接点目标挥扫'))),shape,description,sectionTitle('升级所需'),needBox,cost,action.node,caption('范围为校园规则；每格仍须在当前工具距离内。升级后保留同一个背包工具位置。'));
+    root.append(h('div.farm-detail-hero',null,icon,h('div',null,title,caption('选中镰刀，直接点目标挥扫'))),shape,description,sectionTitle('升级所需'),needBox,cost,action.node);
     const diagram=(grade:number,label:string)=>{
       const d=FARM_SCYTHE_GRADES[farmScytheGrade(grade)],cells=farmScytheFootprint(10,10,3,false,grade),minC=Math.min(...cells.map(p=>p[0])),maxC=Math.max(...cells.map(p=>p[0])),minR=Math.min(...cells.map(p=>p[1])),maxR=Math.max(...cells.map(p=>p[1]));
       const grid=h('div.farm-scythe-grid',{role:'img','aria-label':`${d.name}，${d.shape}，最多${d.cells}格`,style:`grid-template-columns:repeat(${maxC-minC+1},14px)`});
@@ -1380,7 +1383,7 @@ export class FarmingUI {
       if(old!==grade){old=grade;icon.replaceChildren(farmUiIcon('scythe',64,grade));shape.replaceChildren(diagram(grade,'当前'),...(next?[h('span.farm-scythe-arrow',{'aria-hidden':'true'},'→'),diagram(grade+1,'升级后')]:[]));requirements=upgrade?this.requirementList(cleanMaterials(upgrade.materials)):null;needBox.replaceChildren(...(requirements?[requirements.node]:[caption('铱镰刀已是当前最高等级。')]));}
       description.textContent=next?.allRipe?'升级为铱镰刀后，可在3×3范围采收成熟地种和盆栽作物，保留再生株。':grade===2?'3×3范围采收成熟地种与盆栽，保留再生株；主人专属收成不能收走，未熟植株不受损。':'普通与金镰刀专收小麦、羽衣甘蓝、稻谷、苋菜与纤维植株；可清杂草和枯株，不割健康野生苗。';
       requirements?.refresh();cost.textContent=upgrade?`${upgrade.coins} 校园币 · 农耕 ${upgrade.level} 级`:'';
-      const level=this.personal.level??0,reason=!upgrade?'已达最高级':level<upgrade.level?`需要农耕 ${upgrade.level} 级，当前 ${level} 级`:this.availability(upgrade.coins,cleanMaterials(upgrade.materials));action.button.disabled=!!reason;action.button.textContent=next?`升级为${next.name}`:'已满级';action.reason.textContent=reason||'确认后扣除上方材料与校园币';
+      const level=this.personal.level??0,reason=!upgrade?'已达最高级':level<upgrade.level?`需要农耕 ${upgrade.level} 级，当前 ${level} 级`:this.availability(upgrade.coins,cleanMaterials(upgrade.materials));action.button.disabled=!!reason;action.button.textContent=next?`升级为${next.name}`:'已满级';action.reason.textContent=reason||'';
     };return {root,refresh};
   }
 
@@ -1409,7 +1412,7 @@ export class FarmingUI {
       requirements?.refresh();stock.textContent=`背包 ${this.count(id)} 份 · 单价 ${rules.price} 币`;
       price.textContent=valid?`共 ${rules.price*n} 校园币`:'数量应为1–5';
       const reason=!valid?'请输入1–5的整数':(this.personal.level??0)<rules.level?`需要农耕 ${rules.level} 级`:this.availability(rules.price*n,materials);
-      action.button.disabled=!!reason;action.reason.textContent=reason||`购买后获得 ${n} ${tea?'株茶苗':'个花盆'}`;
+      action.button.disabled=!!reason;action.reason.textContent=reason;
     };
     input.addEventListener('input',refresh);return {root,refresh};
   }
@@ -1418,7 +1421,7 @@ export class FarmingUI {
     const tree=FARM_FRUIT_TREES[kind],root=h('div.farm-detail'),stock=h('div.farm-stock'),price=h('b.farm-price');
     if(tree.exchangeOnly&&(kind==='banana'||kind==='mango')){
       const exchange=farmSeedTradeDetail(kind,this.seedTradeHooks());
-      root.append(h('div.farm-detail-hero',null,itemImg(tree.sapling,true,4),h('div',null,sectionTitle(tree.treeName+'苗'),caption(`农耕${tree.level}级 · 约6小时长成`))),h('div.farm-seed-season',null,'夏季结果 · 温室全年'),caption('无需浇水，幼树周围八格留空。每小时结1颗，最多挂3颗。'),caption('果实可鲜食、供货，或制作果酱、果饮、果干和料理。'),caption('温室种在两侧外围步道。收回实际品质树苗会重置成长和有效果龄。'),exchange.root);return{root,refresh:exchange.refresh};
+      root.append(h('div.farm-detail-hero',null,itemImg(tree.sapling,true,4),h('div',null,sectionTitle(tree.treeName+'苗'),caption(`农耕${tree.level}级 · 约6小时长成`))),h('div.farm-seed-season',null,'夏季结果 · 温室全年'),caption('无需浇水，幼树周围八格留空。每小时结1颗，最多挂3颗。'),caption('果实可鲜食、供货，或制作果酱、果饮、果干和料理。'),caption('温室种于两侧步道；收苗重置树龄。'),exchange.root);return{root,refresh:exchange.refresh};
     }
     const input=h('input',{type:'number',min:1,max:5,step:1,value:this.treeQuantity,'aria-label':'购买树苗数量'});
     const minus=btn('−',()=>{this.treeQuantity=Math.max(1,(Number(input.value)||1)-1);input.value=String(this.treeQuantity);refresh();});
@@ -1427,19 +1430,17 @@ export class FarmingUI {
     root.append(h('div.farm-detail-hero',null,itemImg(tree.sapling,true,4),h('div',null,sectionTitle(tree.treeName+'苗'),caption(`农耕 ${tree.level} 级 · 约${timeLeft(FARM_ORCHARD_RULES.matureMs)}长成`))),
       h('div.farm-seed-season',null,`${FARM_SEASON_NAMES[tree.season]}季结果 · 温室全年结果`),
       caption(`长成后每${timeLeft(FARM_ORCHARD_RULES.fruitMs)}结1颗，最多留${FARM_ORCHARD_RULES.maxFruit}颗。无需浇水或施肥。`),
-      caption('种在未开垦的空地；幼树周围8格留空，两棵树的生长区域不能重叠。'),
-      caption('温室只能种在两侧外围步道，中央耕地和木边留给作物与设备。'),
-      caption(`普通苗成熟后每满${Math.round(FARM_ORCHARD_RULES.qualityAgeMs/86_400_000)}个有效日，果实品质提升一级。银/金/铱苗由果树收回取得，成长与有效果龄按2/3/5倍累积；初熟果仍为普通品质。`),
-      caption(`果实可直接吃，也可制果酱和无酒精饮品；种子机不能制造树苗。`),stock,
-      h('div.farm-stepper',null,h('span',null,'株数'),minus,input,plus),price,action.node,
-      caption('选树苗点地种植；树旁移植整树保留树龄和挂果，收回实际品质树苗才会重置成长与有效果龄。'));
+      caption('幼树周围8格留空；温室种于两侧步道。'),
+      caption(`树龄每满${Math.round(FARM_ORCHARD_RULES.qualityAgeMs/86_400_000)}日，果实提升一星。`),
+      stock,
+      h('div.farm-stepper',null,h('span',null,'株数'),minus,input,plus),price,action.node);
     const refresh=()=>{
       const n=Number(input.value),valid=Number.isInteger(n)&&n>=1&&n<=5;
       if(valid)this.treeQuantity=n;
       stock.textContent=`背包 ${this.count(tree.sapling)} 株 · 单价 ${tree.price} 币`;
       price.textContent=valid?`共 ${tree.price*n} 校园币`:'株数应为1–5';
       const reason=!valid?'请输入1–5的整数':(this.personal.level??0)<tree.level?`需要农耕 ${tree.level} 级`:this.availability(tree.price*n,{});
-      action.button.disabled=!!reason;action.reason.textContent=reason||`购买后获得 ${n} 株`;
+      action.button.disabled=!!reason;action.reason.textContent=reason;
     };
     input.addEventListener('input',refresh);return {root,refresh};
   }
@@ -1449,25 +1450,17 @@ export class FarmingUI {
     const seedName=crop.id==='ancientfruit'?'古代种子':ITEM_BY_ID[crop.seed]?.name??crop.name+'种子',unit=crop.seed===crop.item?'颗':'袋',max=crop.id==='sweetgemberry'||crop.id==='ancientfruit'?5:20;
     root.append(h('div.farm-detail-hero',null,itemImg(crop.seed,true,4),h('div',null,sectionTitle(make?crop.name+'留种':seedName),caption(`${crop.regrowMinutes?'首熟':'成熟'} ${crop.minutes}分钟 · 每格每茬 ${crop.id==='fiber'?'4–7':crop.yield}份`))));
     const season=h('div.farm-seed-season'),warning=h('div.farm-season-warning'),stock=h('div.farm-stock'),price=h('b.farm-price');
-    root.append(season,warning,...(crop.harvestMethod==='scythe'?[caption('镰刀收割 · 可农机收获')]:[]),caption(crop.regrowMinutes?`留株再生 · 后续每 ${crop.regrowMinutes}分钟收一茬`:'一次采收 · 收获后重新播种'),caption(`用途：${crop.use}`));
-    if(crop.trellis)root.append(caption('棚架会挡路 · 留一格通道 · 采空后会再长。下车手播，选收获篮点根部采摘；用斧头点棚架可查看拆除。'));
-    if(farmGiantKind(crop.id))root.append(caption('露天连续3×3同种作物，九株成熟且湿润后，每天06:00有1%机会长成巨型；温室和花盆不形成。'));
-    if(crop.id==='rice')root.append(caption('校园生态沟边3田格内免浇水，基准90分钟成熟；远处120分钟，需保持湿润。'),caption('取水桶和温室水槽不算自然水源。'));
-    if(crop.id==='taro')root.append(caption('生态沟边3田格内免浇水，基准98分钟；远处和盆栽140分钟，仍需浇水。用收获篮采芋头。'));
-    if(crop.waterRequirement==='none')root.append(caption('四季免浇水，干土也会生长。生长肥有效，品质肥与保水土不会改善本株；成熟后用镰刀收材料。'));
-    if(crop.indoorOnly)root.append(caption('只能种在温室耕土或温室花盆，仍需浇水；露天不会扣种。'));
-    if(crop.fixedNormalQuality&&crop.produceType!=='material')root.append(caption('收成固定普通品质，品质肥无效；生长肥和保水土可以用。'));
-    if(crop.id==='coffee')root.append(caption('任一品质的豆子都能播种，一颗一株；只消耗当前选中的品质，高星不会遗传。'),caption('饮品机每批用5颗同品质豆冲煮咖啡；不能用手工或种子机制种。'));
-    if(crop.visitorHarvest===false)root.append(caption(crop.waterRequirement==='none'?'纤维材料由主人收割。':'每株仅结一枚，收成留给主人；好友可以帮浇水。'));
-    if(crop.potAllowed===false)root.append(caption('只能种在露天耕地或温室土里，不能放入花盆。'));
-    if(crop.manualSeedYield===0&&crop.seedMakerYield)root.append(caption(`种子机每份果实制${crop.seedMakerYield}袋种子，不能手工留种。`));
+    root.append(season,warning,caption(crop.regrowMinutes?`留株再生 · 每 ${crop.regrowMinutes}分钟一茬`:'一次采收'),caption(crop.use));
+    const traits=[crop.harvestMethod==='scythe'?'镰刀收割':'',crop.trellis?'棚架挡路，留出通道':'',crop.waterRequirement==='none'?'免浇水':'',crop.indoorOnly?'仅限温室':'',crop.fixedNormalQuality?'固定普通品质':'',crop.potAllowed===false?'不可盆栽':'',crop.visitorHarvest===false?'主人采收':''];
+    if(crop.id==='rice'||crop.id==='taro')traits.push('生态沟旁免浇水，长得更快');
+    if(traits.some(Boolean))root.append(caption(traits.filter(Boolean).join(' · ')));
     const refreshSeason=()=>{
       const cal=this.calendar,inside=this.view?.space==='greenhouse',fit=inside||!crop.indoorOnly&&!!cal&&crop.seasons.includes(cal.season);
       season.textContent=crop.indoorOnly?'仅限温室 · 全年可种':inside?'温室全年可种':`露天适种 ${crop.seasons.map(s=>FARM_SEASON_NAMES[s]).join(' / ')}季${cal?` · ${fit?'当季可种':'本季不可播种'}`:''}`;
       season.classList.toggle('in-season',fit);
       const left=cal?cal.nextSeasonAt-Date.now():Infinity,nextSeason=cal?FARM_SEASONS[(FARM_SEASONS.indexOf(cal.season)+1)%FARM_SEASONS.length]:null,continues=!!nextSeason&&crop.seasons.includes(nextSeason);
       const growth= crop.minutes*60_000*farmGrowthMultiplier(this.personal.profession,this.personal.level??0,null);
-      warning.textContent=inside?'':crop.indoorOnly?'请在修复好的温室里种植。':cal&&!fit?'露天需等适种季节；已建成的温室全年可种。':!continues&&left<growth?'按未施肥计算，本季剩余时间不足；可用生长堆肥缩短时间，或在温室种植。':!continues&&left<86_400_000?`距换季 ${timeLeft(left)}，请留意露天作物成熟时间。`:'';
+      warning.textContent=inside?'':crop.indoorOnly?'需要温室':cal&&!fit?'露天不适季，温室可种':!continues&&left<growth?'本季剩余时间不足以成熟':!continues&&left<86_400_000?`距换季 ${timeLeft(left)}`:'';
       warning.hidden=!warning.textContent;
     };
     refreshSeason();
@@ -1494,10 +1487,10 @@ export class FarmingUI {
       stock.textContent=`背包${crop.id==='coffee'?'普通豆 ':''}${this.count(crop.seed)} ${unit} · 单价 ${crop.price} 币`;
       price.textContent=valid?`共 ${crop.price*n} 校园币`:`数量应为1–${max}`;
       const reason=farmSeedShopProblem(id,this.personal.level??0,this.hooks.self()?.found??{},!!this.personal.greenhouseOwned)||(!valid?`请输入1–${max}的整数`:this.availability(crop.price*n,{}));
-      action.button.disabled=!!reason;action.reason.textContent=reason||`购买后获得 ${n} ${unit}${exchange?' · 首次获得后永久开放补购':''}`;
+      action.button.disabled=!!reason;action.reason.textContent=reason;
     };
     input.addEventListener('input',refresh);
-    root.append(stock,h('div.farm-stepper',null,h('span',null,crop.id==='coffee'?'颗数':'袋数'),minus,input,plus),price,action.node,...(crop.id==='rice'?[]:[caption('保持土壤湿润，离线继续成长；缺水暂停。')]));return {root,refresh};
+    root.append(stock,h('div.farm-stepper',null,h('span',null,crop.id==='coffee'?'颗数':'袋数'),minus,input,plus),price,action.node);return {root,refresh};
   }
 
   private seedExchangeDetail():Detail{
@@ -1506,8 +1499,8 @@ export class FarmingUI {
     const root=h('section.farm-seed-exchange',{'aria-label':'育苗柜样本交换'}),stock=h('p.farm-caption'),select=h('select',{'aria-label':'选择交换用宝石甜莓的品质'});
     select.append(...ids.map(id=>h('option',{value:id},ITEM_BY_ID[id]?.name??id)));select.value=selected;
     const action=this.footerAction('用1枚甜莓换1袋古代种子',()=>{if((this.personal.level??0)>=rule.level&&this.count(selected)>=1&&!this.pending)this.send({t:'farm',op:'seed-exchange',kind:rule.kind,item:selected,rid:requestId()});});
-    root.append(sectionTitle('育苗柜 · 样本交换'),caption('用一枚实际收获的宝石甜莓换一袋古代种子；首次获得后永久开放补购。'),select,stock,action.node);
-    const refresh=()=>{for(const option of select.options)option.textContent=`${ITEM_BY_ID[option.value]?.name??option.value} · ${this.count(option.value)}枚`;select.disabled=this.pending;stock.textContent=`本次只消耗 ${ITEM_BY_ID[selected]?.name??selected} × 1`;const reason=(this.personal.level??0)<rule.level?`农耕 ${rule.level} 级开放交换`:this.count(selected)<1?'背包里没有所选品质的宝石甜莓':this.availability(0,{});action.button.disabled=!!reason;action.reason.textContent=reason||'交换不会自动改用其他品质。';};
+    root.append(sectionTitle('育苗柜 · 样本交换'),caption('首次换得后可直接补购'),select,stock,action.node);
+    const refresh=()=>{for(const option of select.options)option.textContent=`${ITEM_BY_ID[option.value]?.name??option.value} · ${this.count(option.value)}枚`;select.disabled=this.pending;stock.textContent=`本次只消耗 ${ITEM_BY_ID[selected]?.name??selected} × 1`;const reason=(this.personal.level??0)<rule.level?`农耕 ${rule.level} 级开放交换`:this.count(selected)<1?'背包里没有所选品质的宝石甜莓':this.availability(0,{});action.button.disabled=!!reason;action.reason.textContent=reason;};
     select.addEventListener('change',()=>{selected=select.value;refresh();});return {root,refresh};
   }
 
@@ -1530,7 +1523,7 @@ export class FarmingUI {
     const d=FARM_WOOD_TREES[kind],root=h('div.farm-detail'),stock=h('div.farm-stock'),price=h('b.farm-price'),input=h('input',{type:'number',min:1,max:5,step:1,value:1,'aria-label':'购买育林树种数量'});
     const minus=btn('−',()=>{input.value=String(Math.max(1,(Number(input.value)||1)-1));refresh();}),plus=btn('+',()=>{input.value=String(Math.min(5,(Number(input.value)||1)+1));refresh();});
     const action=this.footerAction('购买树种',()=>{refresh();if(!action.button.disabled)this.send({t:'farm',op:'wood-buy',kind,quantity:Number(input.value),rid:requestId()});});
-    root.append(h('div.farm-detail-hero',null,itemImg(d.seed,true,4),h('div',null,sectionTitle(ITEM_BY_ID[d.seed]?.name??d.name),caption(`农耕 ${d.level} 级 · 育林${d.name}`))),description('种在本人农田未耕空地；不用浇水，6小时长成。幼树周围八格留空，与树木间隔至少三格。'),caption(`成熟修枝每次得${ITEM_BY_ID[farmWoodPruneRecipe(kind).item]?.name??'木料'}${farmWoodPruneRecipe(kind).count}与树液1，${Math.round(farmWoodPruneRecipe(kind).cooldownMs/60000)}分钟恢复；挂采集器产${ITEM_BY_ID[d.output]?.name??d.output}；普通${d.minutes}分钟、重型${d.minutes/2}分钟一份。`),caption('不进温室或花盆。树旁可移植整树，保留成长、苔藓和采集器；移除整株不返种子。'),stock,h('div.farm-stepper',null,h('span',null,'颗数'),minus,input,plus),price,action.node);
+    root.append(h('div.farm-detail-hero',null,itemImg(d.seed,true,4),h('div',null,sectionTitle(ITEM_BY_ID[d.seed]?.name??d.name),caption(`农耕 ${d.level} 级 · 育林${d.name}`))),description('6小时长成 · 免浇水 · 周围8格留空'),caption(`成熟修枝每次得${ITEM_BY_ID[farmWoodPruneRecipe(kind).item]?.name??'木料'}${farmWoodPruneRecipe(kind).count}与树液1，${Math.round(farmWoodPruneRecipe(kind).cooldownMs/60000)}分钟恢复；挂采集器产${ITEM_BY_ID[d.output]?.name??d.output}；普通${d.minutes}分钟、重型${d.minutes/2}分钟一份。`),caption('仅限露天；移除整株不返种子。'),stock,h('div.farm-stepper',null,h('span',null,'颗数'),minus,input,plus),price,action.node);
     const refresh=()=>{const n=Number(input.value),valid=Number.isInteger(n)&&n>=1&&n<=5;stock.textContent=`背包 ${this.count(d.seed)} 颗 · 单价 ${d.price} 币`;price.textContent=valid?`共 ${n*d.price} 校园币`:'数量应为1–5';const reason=(this.personal.level??0)<d.level?`需要农耕 ${d.level} 级`:!valid?'请输入1–5的整数':this.availability(d.price*n,{});action.button.disabled=!!reason;action.reason.textContent=reason||'树种放入背包，选择后直接点未耕空地';};input.addEventListener('input',refresh);return {root,refresh};
   }
   private treeFertilizerDetail():Detail{
@@ -1538,7 +1531,7 @@ export class FarmingUI {
     const input=h('input',{type:'number',min:1,max:50,step:1,value:1,'aria-label':'补购育林肥数量'}),minus=btn('−',()=>{input.value=String(Math.max(1,(Number(input.value)||1)-1));refresh();}),plus=btn('+',()=>{input.value=String(Math.min(50,(Number(input.value)||1)+1));refresh();}),quantity=h('div.farm-stepper',null,h('span',null,'份数'),minus,input,plus);
     const action=this.footerAction('制作育林肥',()=>{refresh();if(action.button.disabled)return;this.send(mode==='buy'?{t:'farm',op:'wood-supply-buy',item:d.item,quantity:Number(input.value),rid:requestId()}:{t:'farm',op:'craft',recipe:recipe.id,rid:requestId()});});
     const tabs=this.tabs([{id:'craft',name:'制作'},{id:'buy',name:'补购'}],mode,id=>{mode=id as typeof mode;for(const b of tabs.querySelectorAll('button')){const on=b.textContent===(mode==='buy'?'补购':'制作');b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));}refresh();});
-    root.append(h('div.farm-detail-hero',null,itemImg(d.item,true,4),h('div',null,sectionTitle(d.name),caption(`农耕 ${d.level} 级解锁`))),description('只给自己已种的未成熟育林树施一次，之后成长更快，只缩短尚余时间。'),caption('不作用果树、茶丛、校园公共树或土/盆作物；不能装入施肥器。周围受阻时先清开，施肥不能绕过遮挡。'),trade);trade.append(tabs,stock,req.node,quantity,price,action.node);
+    root.append(h('div.farm-detail-hero',null,itemImg(d.item,true,4),h('div',null,sectionTitle(d.name),caption(`农耕 ${d.level} 级解锁`))),description('加快育林幼树成长 · 每株一次'),caption('果树、茶丛和校园树不可用。'),trade);trade.append(tabs,stock,req.node,quantity,price,action.node);
     const refresh=()=>{const buying=mode==='buy',n=Number(input.value),valid=Number.isInteger(n)&&n>=1&&n<=50;req.node.hidden=buying;quantity.hidden=price.hidden=!buying;req.refresh();stock.textContent=`背包 ${this.count(d.item)} 份${buying?` · 单价 ${d.price} 币`:''}`;price.textContent=valid?`共 ${d.price*n} 校园币`:'数量应为1–50';const reason=(this.personal.level??0)<d.level?`需要农耕 ${d.level} 级`:buying&&!valid?'请输入1–50的整数':this.availability(buying?d.price*n:0,buying?{}:recipe.input);action.button.textContent=buying?'购买育林肥':'制作育林肥';action.button.disabled=!!reason;action.reason.textContent=reason||(buying?`获得 ${n} 份育林肥`:'只消耗纤维与石料，获得1份育林肥');};input.addEventListener('input',refresh);return {root,refresh};
   }
 
@@ -1619,14 +1612,14 @@ export class FarmingUI {
     const copy=farmFacilityDescription(kind);
     root.append(h('div.farm-detail-hero',null,itemImg(d.item,true,4),h('div',null,sectionTitle(d.name),caption(`农耕 ${d.level} 级解锁`))),description(copy));
     if(kind==='bee_house')root.append(caption(`附近${FARM_BEE_RULES.range}格内保留成熟鲜花，收取时获得对应花蜜；先摘花会变野蜜。室内不产蜜，冬季暂停。`));
-    if(kind==='big_chest')root.append(caption('选中大储物箱点击已有普通箱，可原位扩至70格；原内容与箱名保留，普通箱返还。'));
-    if(kind==='hopper')root.append(caption('放在机器正北一格，按料仓格子顺序优先补足一批。存入、摆放或领取成品时触发；不会自动收成品。'));
-    if(kind==='harvester_hut')root.append(caption('累计25000农耕经验解锁；3×2占地，每园最多2站。选蓄电池组或葡萄干点站，点门旁收成袋取货。主人在线即可工作，不增加自动收获经验。'));
-    if(kind==='truffle_shelter')root.append(caption('2×2格，每园一座；南门留可达步道。自种粮包每次带伙伴找3处松露，选锄头点痕迹挖取。离园暂停，没有缺席惩罚。'));
-    if(kind==='mushroom_log')root.append(caption('本人露天菜园最多8根；摆好自动开始一批。7×7邻树影响产量和品质，成熟时决定菌种；红菇只能作园艺材料。'));
-    if(kind==='dehydrator')root.append(caption('葡萄、蓝莓等水果，以及普通、羊肚、鸡油、紫蘑菇及熔岩菇可用；咖啡豆、宝石甜莓、红蘑菇与松露不收。每批5份同种同品质原料；成品可食用或丰收分享。'));
-    if(kind==='oil_maker')root.append(caption('玉米、向日葵和葵花籽可制食用油；1份任一品质松露可榨1份松露油，6分钟。只消耗所选精确品质，松露油供特色料理与食堂采购。'));
-    root.append(sectionTitle('装配所需'),req.node,...(d.coins?[h('b.farm-price',null,`${d.coins} 校园币`)]:[]),stock,action.node,caption('装配后收入背包，安排到物品栏，选中后直接点地摆放。'));
+    if(kind==='big_chest')root.append(caption('可将普通箱原位扩至70格，保留箱内物品。'));
+    if(kind==='hopper')root.append(caption('放于机器北侧一格；自动投料，手动收取。'));
+    if(kind==='harvester_hut')root.append(caption('25000农耕经验解锁 · 3×2格 · 每园2站 · 在线工作'));
+    if(kind==='truffle_shelter')root.append(caption('2×2格 · 每园一座 · 南门留路 · 每包粮找3处松露'));
+    if(kind==='mushroom_log')root.append(caption('露天每园8根；邻近树木影响收成。红菇不可食用。'));
+    if(kind==='dehydrator')root.append(caption('每批5份同种同品质水果或可食用蘑菇'));
+    if(kind==='oil_maker')root.append(caption('玉米、向日葵或葵花籽制油；1松露 → 1松露油，6分钟。'));
+    root.append(sectionTitle('装配所需'),req.node,...(d.coins?[h('b.farm-price',null,`${d.coins} 校园币`)]:[]),stock,action.node);
     return {root,refresh:()=>{req.refresh();stock.textContent=`背包已有 ${this.count(d.item)} 件${kind==='harvester_hut'?` · 农耕经验 ${this.personal.xp??0} / ${FARM_HARVESTER_RULES.xp}`:''}`;const reason=kind==='blessing_statue'&&(this.personal.mastery?.points??0)<2500?'2500点农耕精通解锁':kind==='harvester_hut'&&(this.personal.xp??0)<FARM_HARVESTER_RULES.xp?`累计${FARM_HARVESTER_RULES.xp}农耕经验解锁`:kind==='magma_bed'&&!this.personal.greenhouseOwned?'先修复本人温室':(this.personal.level??0)<d.level?`需要农耕 ${d.level} 级`:this.availability(d.coins,needs);action.button.disabled=!!reason;action.reason.textContent=reason||(kind==='bee_house'?'酿好后直接点蜂箱收蜜':'摆放后走近设施打开使用');}};
   }
 
@@ -1638,9 +1631,9 @@ export class FarmingUI {
       const table=h('table.farm-attachment-comparison',{'aria-label':'加压前后浇水范围'}),head=h('thead'),body=h('tbody');
       head.append(h('tr',null,h('th',null,'喷灌器'),h('th',null,'原范围'),h('th',null,'加压后')));
       for(const [label,before,after]of [['十字',4,8],['环形',8,24],['铱制',24,48]] as const)body.append(h('tr',null,h('th',{scope:'row'},label),h('td',null,`${before}格`),h('td',null,`${after}格`)));
-      table.append(head,body);root.append(table,caption('不含设备中心格；边界外与不能种植的位置不会计入有效范围。'));
-    }else root.append(caption('已有肥料不覆盖；缺料仍可正常播种。选中肥料直接点施肥器装入。'));
-    root.append(caption('每台喷灌器只能装一种附件；加压喷头和施肥器不能同时安装。'),sectionTitle('装配所需'),req.node,h('b.farm-price',null,`${d.coins} 校园币`),stock,action.node,caption('装配后选中物品栏里的附件，直接点喷灌器安装；走近设备可拆下或换装。'));
+      table.append(head,body);root.append(table,caption('不含设备中心格'));
+    }else root.append(caption('不覆盖已有肥料；缺料不影响播种。'));
+    root.append(caption('每台喷灌器限装一个附件'),sectionTitle('装配所需'),req.node,h('b.farm-price',null,`${d.coins} 校园币`),stock,action.node);
     return {root,refresh:()=>{req.refresh();stock.textContent=`背包已有 ${this.count(d.item)} 件`;const reason=(this.personal.level??0)<d.level?`需要农耕 ${d.level} 级`:this.availability(d.coins,needs);action.button.disabled=!!reason;action.reason.textContent=reason||'附件收入背包，可随时拆下复用';}};
   }
 
@@ -1686,13 +1679,13 @@ export class FarmingUI {
   }
   private orderFingerprint(){return JSON.stringify([this.ordersTab,this.orders.offers.map(o=>[o.id,o.status]),this.orders.active.map(o=>[o.id,o.status,o.box])]);}
   private renderOrders(){
-    const root=h('div.farm-card-body'),quota=h('div.farm-order-quota'),wallet=h('span');
-    root.append(h('div.farm-order-heading',null,farmUiIcon('orders',38),h('div',null,sectionTitle('食堂采购簿'),caption('接下的单子跨日保留，可以分批存料，交齐才结算。'))),quota);
+    const root=h('div.farm-card-body.farm-order-panel'),quota=h('div.farm-order-quota'),wallet=h('span');
+    root.append(h('div.farm-order-heading',null,farmUiIcon('orders',38),h('div',null,sectionTitle('食堂采购簿'),caption('分批备料 · 备齐结算'))),quota);
     root.append(this.tabs([{id:'offer',name:`可接 ${this.orders.offers.length}`},{id:'active',name:`已接 ${this.orders.active.length}`}],this.ordersTab,id=>{this.ordersTab=id as 'offer'|'active';this.selectedOrder='';this.renderOrders();}));
     const auth=this.authDetail();
     if(auth){root.append(auth.root);this.refreshCurrent=auth.refresh;this.show(root,'食堂采购','采购簿');return;}
     const list=(this.ordersTab==='offer'?this.orders.offers:this.orders.active).filter(o=>o.status!=='done');
-    const host=h('div');root.append(host);
+    const host=h('div.farm-catalogue-host');root.append(host);
     let update=()=>{};
     if(!list.length)host.append(h('div.farm-empty',null,farmUiIcon('orders',48),sectionTitle(this.ordersTab==='active'?'还没有接下采购单':'今日暂无新采购'),caption(this.ordersTab==='active'?'切换到“可接”，先看看需要哪些食材。':'可以继续耕种、加工，已接订单仍保留。')));
     else{
@@ -1701,7 +1694,7 @@ export class FarmingUI {
       let detail:Detail;
       const choose=(id:string)=>{
         this.selectedOrder=id;for(const [key,b]of buttons){b.classList.toggle('on',key===id);b.setAttribute('aria-pressed',String(key===id));}
-        detail=this.orderDetail(list.find(o=>o.id===id)!);detailHost.replaceChildren(detail.root);detail.refresh();
+        detail=this.orderDetail(list.find(o=>o.id===id)!);mountFarmCatalogueDetail(detailHost,detail.root);detail.refresh();
       };
       for(const order of list){
         const first=Object.keys(order.input)[0];const b=btn('',()=>choose(order.id));b.classList.add('farm-catalogue-item');b.append(itemImg(first,true,2),h('span',null,h('strong',null,order.title),h('small',null,placeName(order.place))));buttons.set(order.id,b);nav.append(b);
