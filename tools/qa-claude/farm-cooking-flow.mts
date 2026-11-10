@@ -11,7 +11,7 @@ import {createRequire} from 'node:module';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {FARM_COOK_STATION as STATION,ITEM_BY_ID,farmCookInput,farmCookRecipe} from '@cziu/shared';
+import {FARM_COOK_STATION as STATION,ITEM_BY_ID,farmCookInput,farmCookRecipe,farmCookOrder,farmCookMethod,farmInputPlan} from '@cziu/shared';
 
 const env=(k:string)=>{const v=process.env[k];if(!v)throw Error(`${k} is required`);return v;};
 const {chromium}=createRequire(import.meta.url)(env('PW_CORE')) as typeof import('playwright-core');
@@ -21,9 +21,10 @@ const shots=join(OUT,'shots',evidenceTag);
 mkdirSync(shots,{recursive:true});
 type Account={acct:number;token:string;user:string;pass:string;bag:Record<string,number>};
 const accounts=JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')) as Record<string,Account>;
-const file=join(OUT,'test.db'),db=new DatabaseSync(file,{readOnly:true});
+const dbName=process.env.DB_NAME??'test.db';if(!/^[a-zA-Z0-9_-]+\.db$/.test(dbName))throw Error('DB_NAME must name a database inside OUT');
+const file=join(OUT,dbName),db=new DatabaseSync(file,{readOnly:true});
 const touch=mode.includes('390')||mode.includes('320'),viewport=mode.includes('390')?{width:390,height:844}:mode.includes('320')?{width:320,height:568}:{width:1280,height:800};
-const who=mode.startsWith('joystick')?accounts[mode]:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
+const who=mode.startsWith('joystick')||mode.startsWith('catalogue')?accounts[mode]:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
 const RICE=farmCookRecipe('pineapple_rice')!,SALAD=farmCookRecipe('salad')!,STATION_REACH=2.0;
 const results:{name:string;detail?:string}[]=[],errors:string[]=[];
 const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
@@ -326,8 +327,27 @@ const joystick=async()=>{
  await until('movement closes cooking',async()=>!(await cook(page)).open&&!potRow(who.acct));const after=await pos(page);assert(Math.hypot(after.x-from.x,after.y-from.y)>.2);assert.deepEqual(bag(who.acct),before);pass('real CDP joystick drag moves actor and cancels cooking without spending');
  assert.equal(await page.locator('.farm-cook-scene-target').count(),0);assert(await page.evaluate(()=>getComputedStyle(document.getElementById('hud-left')!).visibility!=='hidden'));await shot(page,'j-02-moved');pass('scene target is removed and prior HUD visibility is restored');
 };
+const catalogue=async()=>{
+  const {page}=await open(who.token);await toCounter(page);
+  for(const id of ['truffle_potato','truffle_rice','truffle_toast','mystic_sweet_bread','purple_mushroom_rice','fiddlehead_garlic','fried_mushroom']){
+    const recipe=farmCookRecipe(id)!;await walkTo(page,499,123);const card=await openRecipe(page,recipe.name);
+    const preview=farmInputPlan(bag(who.acct),recipe.input)!,needsPreview=recipe.level!==undefined||Object.keys(preview.items).some(item=>!Object.hasOwn(recipe.input,item));
+    if(needsPreview){assert.match(await card.innerText(),/将使用/);for(const item of Object.keys(preview.items))assert((await card.innerText()).includes(ITEM_BY_ID[item].name));}
+    if(id==='truffle_potato'||id==='mystic_sweet_bread'){
+      const before=bag(who.acct);await press(card.getByRole('button',{name:'快速制作',exact:true}));await until('level-gated quick recipe output',()=> (bag(who.acct)[recipe.output]??0)===(before[recipe.output]??0)+recipe.count);
+      assert.deepEqual(clean(bag(who.acct)),clean(plus(less(before,preview.items),recipe.output,recipe.count)));pass(recipe.name+' quick recipe sends its exact input preview and consumes once');
+    }
+    const before=bag(who.acct),plan=farmInputPlan(before,recipe.input)!;await stove(page,card);await waitStep(page,'order');assert.deepEqual(bag(who.acct),before);
+    assert.equal((await cook(page)).vessel,farmCookMethod(recipe));for(const item of Object.keys(plan.items))assert((await popup(page).innerText()).includes(ITEM_BY_ID[item].name));
+    const row=db.prepare('select inputs from farm_cook_sessions where acct=?').get(who.acct) as {inputs:string};assert.deepEqual(JSON.parse(row.inputs),plan.items);
+    await noOverflow(page,id);await clearOfPlayer(page,id);await shot(page,`${id}-order`);
+    for(const item of farmCookOrder(recipe))await pick(page,item);await waitStep(page,'heat');await heatHit(page);await waitStep(page,'plate');await holdPlate(page,await plateMs(page));await until('new recipe plated',()=>!potRow(who.acct));
+    assert.equal(rounds(who.acct,recipe.id),1);const after=bag(who.acct),given=(after[recipe.output]??0)-(before[recipe.output]??0);assert(given===recipe.count||given===recipe.count+1);assert.deepEqual(clean(after),clean(plus(less(before,plan.items),recipe.output,given)));
+    await shot(page,`${id}-done`);pass(`${recipe.name} uses ${farmCookMethod(recipe)} and its locked exact-quality inputs through a real round`);await press(popup(page).getByRole('button',{name:'关闭',exact:true}));
+  }
+};
 try{
-  await (mode.startsWith('joystick')?joystick():mode==='edges'?edges():flow());
+  await (mode.startsWith('catalogue')?catalogue():mode.startsWith('joystick')?joystick():mode==='edges'?edges():flow());
   writeFileSync(join(OUT,`flow-${evidenceTag}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);

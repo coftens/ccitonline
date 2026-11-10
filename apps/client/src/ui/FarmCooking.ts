@@ -1,6 +1,6 @@
 import { FARM_COOK_BATCHES, FARM_COOK_METHODS, FARM_COOK_ORDER_HINT, FARM_COOK_RULES as RULES, FARM_COOK_STAGES, FARM_COOK_STATION as STATION, FARM_COOK_STEP_NAMES, ITEM_BY_ID,
   farmCookBatches, farmCookFill, farmCookHeatLimit, farmCookInput, farmCookMethod, farmCookNeedle, farmCookRank, farmCookRecipe, farmCookStage, farmCookSteps, farmCookZone,
-  farmIngredientCount, farmInputPlan, type FarmCookEffect, type FarmCookMsg, type FarmCookReply, type FarmCookState, type FarmCookView, type FarmRecipe, type SelfState } from '@cziu/shared';
+  farmIngredientCount, farmInputPlan, farmCropQuality, type FarmCookEffect, type FarmCookMsg, type FarmCookReply, type FarmCookState, type FarmCookView, type FarmRecipe, type SelfState } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { FARM_COOK_ART_W, FARM_COOK_ART_H } from '../art/farmCooking';
 import type { FarmCookScene } from '../world/FarmCookLayer';
@@ -99,7 +99,12 @@ export class FarmCookUI {
     if (farmCookBatches(rounds).length === 1) this.begin(id, 1);
   }
 
-  private begin(id: string, batch: number) { this.choosing = id; this.result = null; this.send({ op: 'begin', recipe: id, batch }); }
+  private begin(id: string, batch: number) {
+    const recipe=farmCookRecipe(id);if(!recipe)return;
+    const plan=farmInputPlan(this.hooks.self()?.bag??{},farmCookInput(recipe,batch));
+    this.choosing = id; this.result = null;
+    this.send({ op: 'begin', recipe: id, batch,expectedInputs:plan?.items });
+  }
 
   /** What a scene scene layer draws: only this window's pot. */
   scene(): FarmCookScene | null {
@@ -322,6 +327,7 @@ export class FarmCookUI {
     const key = JSON.stringify([pot, this.choosing, this.result, state.mastery[recipe.id] ?? 0, state.bonusToday, counts, this.busy && this.pending?.op]);
     if (key === this.key) return;
     this.key = key;
+    this.dropHold();
     this.live = { needle: null, fill: null };
     if (pot) this.renderPot(root, recipe, pot, state);
     else this.renderChoice(root, recipe, state);
@@ -370,6 +376,7 @@ export class FarmCookUI {
     const method = farmCookMethod(recipe), m = FARM_COOK_METHODS[method];
     const bonus = state.bonusToday < state.bonusLimit ? `零失误多 1 份（今天还可加 ${state.bonusLimit - state.bonusToday} 份）` : `今天的 ${state.bonusLimit} 份加份已满`;
     const parts: Node[] = [this.heading(recipe, `${m.vessel} · ${farmCookRank(state.mastery[recipe.id] ?? 0)}`, pot.batch), this.steps(recipe, pot)];
+    if(pot.step==='heat'&&!farmCookSteps(recipe).includes('order')&&pot.inputs&&Object.keys(pot.inputs).some(id=>!Object.hasOwn(recipe.input,id)))parts.push(h('p.canteen-caption',null,`用料：${Object.entries(pot.inputs).map(([id,n])=>`${name(id)} × ${n}`).join('、')}`));
     if (pot.step === 'order') parts.push(...this.orderStep(recipe, pot));
     else if (pot.step === 'heat') parts.push(...this.heatStep(pot, method));
     else parts.push(...this.plateStep(pot, method));
@@ -382,7 +389,12 @@ export class FarmCookUI {
     const items = Object.keys(recipe.input).sort((a, b) => hash(`${pot.id}:${pot.attempt}:${a}`) - hash(`${pot.id}:${pot.attempt}:${b}`));
     const row = h('div.farm-cook-items', null, ...items.map(id => {
       const done = pot.picked.includes(id);
-      const button = h(`button.farm-cook-item${done ? '.in' : ''}`, { type: 'button', 'aria-pressed': done }, itemImg(id, true, 2), h('span', null, name(id)), h('small', null, done ? '已下锅' : FARM_COOK_STAGES[farmCookStage(id)])) as HTMLButtonElement;
+      const inputs=pot.inputs?farmInputPlan(pot.inputs,{[id]:recipe.input[id]*pot.batch})?.items:undefined;
+      const exact=Object.entries(inputs??{[id]:recipe.input[id]*pot.batch});
+      const detail=exact.map(([item,n])=>`${name(item)} ×${n}`).join('、');
+      const label=exact.length===1?name(exact[0][0]):name(id);
+      const amount=exact.length===1?`×${exact[0][1]}`:exact.map(([item,n])=>`${({normal:'普',silver:'银',gold:'金',iridium:'铱'} as const)[farmCropQuality(item)]}${n}`).join(' ');
+      const button = h(`button.farm-cook-item${done ? '.in' : ''}`, { type: 'button', 'aria-pressed': done,'aria-label':detail,title:detail }, itemImg(exact[0][0], true, 2), h('span', null, label), h('small', null, done ? '已下锅' : `${exact.length===1?FARM_COOK_STAGES[farmCookStage(id)]+' ':''}${amount}`)) as HTMLButtonElement;
       button.disabled = done || this.busy;
       button.addEventListener('click', () => { if (!done) this.send({ op: 'pick', session: pot.id, item: id }); });
       return button;

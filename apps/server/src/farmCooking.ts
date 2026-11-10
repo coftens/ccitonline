@@ -2,13 +2,13 @@
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
 import {FARM_COOK_BATCHES,FARM_COOK_RULES as RULES,FARM_COOK_STATION,FARM_COOK_STEP_NAMES,ITEM_BY_ID,farmCookBatches,farmCookHeat,farmCookInput,farmCookMethod,farmCookMissText,farmCookNear,
-  farmCookNextRank,farmCookPickError,farmCookPlate,farmCookRank,farmCookRecipe,farmCookSteps,farmCookZone,farmIngredientCount,farmInputPlan,farmLevel,
+  farmCookNextRank,farmCookPickError,farmCookPlate,farmCookRank,farmCookRecipe,farmCookSteps,farmCookZone,farmIngredientCount,farmInputPlan,farmLevel,farmExactResourceInputs,
   type FarmCookEffect,type FarmCookMsg,type FarmCookReply,type FarmCookState,type FarmCookStep,type FarmCookView,type FarmRecipe} from '@cziu/shared';
 import {day,type Game,type Pos} from './game';
 
 const REQUEST_KEEP_MS=7*24*3600_000;
 export interface FarmCookOutcome {message:FarmCookReply;changed:boolean}
-interface Row {acct:number;id:string;recipe:string;batch:number;attempt:number;step:FarmCookStep;step_at:number;picked:string;mistakes:number;touched_at:number}
+interface Row {acct:number;id:string;recipe:string;batch:number;attempt:number;step:FarmCookStep;step_at:number;picked:string;mistakes:number;touched_at:number;inputs:string|null}
 
 const missing=(bag:Record<string,number>,input:Record<string,number>)=>Object.entries(input)
   .map(([id,n])=>({id,short:n-farmIngredientCount(bag,id)})).filter(x=>x.short>0)
@@ -25,6 +25,7 @@ export class FarmCooking {
       create table if not exists farm_cook_days (acct integer not null, day text not null, bonus integer not null default 0, primary key(acct,day));
       create table if not exists farm_cook_requests (acct integer not null, rid text not null, at integer not null, primary key(acct,rid));
     `);
+    if(!(db.prepare('pragma table_info(farm_cook_sessions)').all() as {name:string}[]).some(c=>c.name==='inputs'))db.exec('alter table farm_cook_sessions add column inputs text');
     db.prepare('delete from farm_cook_requests where at<?').run(this.clock()-REQUEST_KEEP_MS);
   }
 
@@ -74,11 +75,12 @@ export class FarmCooking {
         const need=FARM_COOK_BATCHES.find(b=>b.size===batch);
         return no(need?`${recipe.name}做满 ${need.rounds} 轮成为${need.rank}后，才能一次做 ×${batch}`:'请选择份数');
       }
-      const input=farmCookInput(recipe,batch),bag=this.bag(acct);
-      if(!farmInputPlan(bag,input))return no(`材料还差：${missing(bag,input)}`);
+      const input=farmCookInput(recipe,batch),bag=this.bag(acct),plan=farmInputPlan(bag,input);
+      if(!plan)return no(`材料还差：${missing(bag,input)}`);
+      if((recipe.level!==undefined||m.expectedInputs!==undefined)&&!farmExactResourceInputs(plan.items,m.expectedInputs))return no('实际料理材料已变化，请刷新后重试');
       const replaced=!!row&&!this.stale(row,now);
-      this.db.prepare('insert or replace into farm_cook_sessions(acct,id,recipe,batch,attempt,step,step_at,picked,mistakes,touched_at) values(?,?,?,?,0,?,?,\'[]\',0,?)')
-        .run(acct,randomUUID(),recipe.id,batch,farmCookSteps(recipe)[0],now,now);
+      this.db.prepare('insert or replace into farm_cook_sessions(acct,id,recipe,batch,attempt,step,step_at,picked,mistakes,touched_at,inputs) values(?,?,?,?,0,?,?,\'[]\',0,?,?)')
+        .run(acct,randomUUID(),recipe.id,batch,farmCookSteps(recipe)[0],now,now,JSON.stringify(plan.items));
       return ok({kind:'begin',text:`上灶：${recipe.name}${batch>1?` ×${batch}`:''}`,sub:replaced?'上一锅已作废，没有扣材料':'装盘成功才扣材料'});
     }
 
@@ -130,12 +132,13 @@ export class FarmCooking {
   }
 
   private settle(acct:number,row:Row,recipe:FarmRecipe,now:number,ok:(effect?:FarmCookEffect)=>FarmCookOutcome,no:(reason:string,changed?:boolean,effect?:FarmCookEffect)=>FarmCookOutcome){
-    const input=farmCookInput(recipe,row.batch),bag=this.bag(acct),plan=farmInputPlan(bag,input);
-    if(!plan){
+    const bag=this.bag(acct),inputs=JSON.parse(row.inputs!) as Record<string,number>;
+    const short=Object.entries(inputs).filter(([id,n])=>(bag[id]??0)<n).map(([id,n])=>`${ITEM_BY_ID[id]?.name??id} ${n-(bag[id]??0)}`).join('、');
+    if(short){
       this.end(acct);
-      return no(`背包里的材料变了，还差：${missing(bag,input)}。这一锅作废，没有扣任何东西`,true,{kind:'cancel'});
+      return no(`背包里的材料变了，还差：${short}。这一锅作废，没有扣任何东西`,true,{kind:'cancel'});
     }
-    for(const [item,count] of Object.entries(plan.items))if(!this.game.take(acct,item,count))throw Error('Farm cooking ingredients changed');
+    for(const [item,count] of Object.entries(inputs))if(!this.game.take(acct,item,count))throw Error('Farm cooking ingredients changed');
     const flawless=row.mistakes===0,bonus=flawless&&this.bonusToday(acct,now)<RULES.bonusPerDay?1:0,count=recipe.count*row.batch+bonus;
     this.game.give(acct,recipe.output,count);
     this.db.prepare('insert into farm_cook_mastery(acct,recipe,rounds) values(?,?,1) on conflict(acct,recipe) do update set rounds=rounds+1').run(acct,recipe.id);
@@ -149,10 +152,10 @@ export class FarmCooking {
   }
 
   private row(acct:number){return this.db.prepare('select * from farm_cook_sessions where acct=?').get(acct) as unknown as Row|undefined;}
-  private stale(row:Row,now:number){return now-row.touched_at>RULES.idleMs;}
+  private stale(row:Row,now:number){return !row.inputs||now-row.touched_at>RULES.idleMs;}
   private end(acct:number){this.db.prepare('delete from farm_cook_sessions where acct=?').run(acct);}
   private view(row:Row):FarmCookView{
-    return {id:row.id,recipe:row.recipe,batch:row.batch,attempt:row.attempt,step:row.step,stepAt:row.step_at,picked:JSON.parse(row.picked) as string[],mistakes:row.mistakes};
+    return {id:row.id,recipe:row.recipe,batch:row.batch,attempt:row.attempt,step:row.step,stepAt:row.step_at,picked:JSON.parse(row.picked) as string[],mistakes:row.mistakes,...(row.inputs?{inputs:JSON.parse(row.inputs) as Record<string,number>}:{})};
   }
   private rounds(acct:number,recipe:string){return (this.db.prepare('select rounds from farm_cook_mastery where acct=? and recipe=?').get(acct,recipe) as {rounds:number}|undefined)?.rounds??0;}
   private mastery(acct:number){

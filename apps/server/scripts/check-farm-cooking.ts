@@ -4,7 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {FARM_AREA,FARM_COOK_METHODS,FARM_COOK_RULES,FARM_COOK_STATION,FARM_EPOCH,FARM_RECIPES,FARM_SPECIAL_WOOD_COOKING,ITEM_BY_ID,farmCookInput,farmCookMethod,farmCookOrder,farmCookPickError,farmCookRecipe,farmCookRecipes,farmCookStage,farmCookSteps,farmCookZone,farmCropVariants,
+import {DatabaseSync} from 'node:sqlite';
+import {FARM_AREA,FARM_COOK_METHODS,FARM_COOK_RULES,FARM_COOK_STATION,FARM_EPOCH,FARM_RECIPES,FARM_XP_LEVELS,ITEM_BY_ID,farmCookInput,farmCookMethod,farmCookOrder,farmCookPickError,farmCookRecipe,farmCookRecipes,farmCookStage,farmCookSteps,farmCookZone,farmCropVariants,farmInputPlan,
   type CampusMeta,type FarmCookMsg,type FarmCookView,type FarmMsg,type FarmRecipe} from '@cziu/shared';
 import {Store} from '../src/store';
 import {Game,day,type Pos} from '../src/game';
@@ -29,7 +30,7 @@ const recipe=(id:string)=>{const r=farmCookRecipe(id);assert(r,id);return r;};
 const stock=(acct:number,r:FarmRecipe,batch=1)=>{for(const[item,n]of Object.entries(farmCookInput(r,batch)))game.give(acct,item,n);};
 const send=(acct:number,m:Record<string,unknown>,pos:Pos=bench,id=rid(),busy:string|null=null)=>cook.handle(acct,{t:'farmCook',rid:id,...m} as FarmCookMsg,pos,busy);
 const active=(acct:number)=>cook.state(acct).active as FarmCookView;
-const begin=(acct:number,r:FarmRecipe,batch=1)=>{const out=send(acct,{op:'begin',recipe:r.id,batch});assert(out.message.accepted,out.message.reason);return active(acct);};
+const begin=(acct:number,r:FarmRecipe,batch=1)=>{const out=send(acct,{op:'begin',recipe:r.id,batch,expectedInputs:farmInputPlan(bag(acct),farmCookInput(r,batch))?.items});assert(out.message.accepted,out.message.reason);return active(acct);};
 const zone=(s:FarmCookView,step:'heat'|'plate')=>farmCookZone(s.id,s.attempt,step,farmCookMethod(recipe(s.recipe)));
 const pickAll=(acct:number,r:FarmRecipe)=>{if(active(acct).step!=='order')return;for(const item of farmCookOrder(r))assert(send(acct,{op:'pick',session:active(acct).id,item}).message.accepted);};
 /** Taps the middle of the sweet spot on the needle's first pass. */
@@ -40,11 +41,10 @@ const check=(name:string,run:()=>void)=>{run();groups++;console.log(`PASS ${name
 const RICE=recipe('pineapple_rice'),SALAD=recipe('salad');
 
 try{
-  check('every food recipe except the G05 special-wood dishes can go on the stove, and each has a valid plan',()=>{
-    const ok=farmCookRecipes();assert.equal(ok.length,FARM_RECIPES.filter(r=>!FARM_SPECIAL_WOOD_COOKING.some(s=>s.id===r.id)&&ITEM_BY_ID[r.output]?.cat==='food').length);assert.equal(new Set(ok.map(r=>r.id)).size,ok.length);
-    for(const r of FARM_SPECIAL_WOOD_COOKING)assert(!farmCookRecipe(r.id),r.id);
+  check('every food recipe including woodland and truffle dishes has a valid stove plan',()=>{
+    const ok=farmCookRecipes();assert.equal(ok.length,FARM_RECIPES.filter(r=>ITEM_BY_ID[r.output]?.cat==='food').length);assert.equal(new Set(ok.map(r=>r.id)).size,ok.length);
     assert(!farmCookRecipe('flour'),'hand-milled flour stays on the quick path');
-    for(const r of FARM_RECIPES.filter(r=>!ok.includes(r)))assert(FARM_SPECIAL_WOOD_COOKING.some(s=>s.id===r.id)||ITEM_BY_ID[r.output]?.cat!=='food',r.id);
+    for(const r of FARM_RECIPES.filter(r=>!ok.includes(r)))assert(ITEM_BY_ID[r.output]?.cat!=='food',r.id);
     for(const r of ok){
       assert.equal(ITEM_BY_ID[r.output]?.cat,'food',r.id);
       const steps=farmCookSteps(r);assert.deepEqual(steps.slice(-2),['heat','plate'],r.id);
@@ -54,6 +54,41 @@ try{
     }
     assert.deepEqual(farmCookOrder(recipe('broccoli_garlic')),['farm_oil','crop_garlic','crop_broccoli']);
     assert.equal(farmCookSteps(SALAD)[0],'heat','one-class salads skip the order step');
+    assert.equal(farmCookStage('farm_truffle_oil'),0);
+    assert.equal(farmCookStage('farm_mystic_syrup'),4);
+    assert.equal(farmCookMethod(recipe('truffle_potato')),'bake');
+    assert.equal(farmCookMethod(recipe('truffle_toast')),'bake');
+    assert.equal(farmCookMethod(recipe('truffle_rice')),'fry');
+    assert.equal(farmCookMethod(recipe('fiddlehead_garlic')),'fry');
+    assert.deepEqual(farmCookOrder(recipe('mystic_sweet_bread')),['farm_bread','farm_mystic_syrup']);
+  });
+
+  check('all eligible recipes really plate and consume their own exact plan, including level-gated recipes',()=>{
+    for(const r of farmCookRecipes()){
+      const acct=account();store.db.prepare('update farm_accounts set xp=? where acct=?').run(FARM_XP_LEVELS.at(-1)!,acct);stock(acct,r);
+      const result=round(acct,r);assert.equal(result.item,r.output,r.id);assert.equal(result.count,r.count+1,r.id);
+      assert.deepEqual(clean(bag(acct)),{[r.output]:r.count+1},r.id);
+    }
+  });
+
+  check('quality previews are checked on begin and the pot cannot silently substitute a different quality at plating',()=>{
+    const acct=account(),r=recipe('fried_mushroom');store.db.prepare('update farm_accounts set xp=? where acct=?').run(FARM_XP_LEVELS.at(-1)!,acct);stock(acct,r);
+    const wrong=send(acct,{op:'begin',recipe:r.id,batch:1,expectedInputs:{farm_oil:1}});assert.equal(wrong.message.accepted,false);assert.match(wrong.message.reason!,/材料已变化/);assert.equal(cook.state(acct).active,null);
+    const other=account(),[plain,silver,gold]=farmCropVariants('crop_cabbage');game.give(other,plain,2);game.give(other,'crop_tomato',1);begin(other,SALAD);assert.deepEqual(active(other).inputs,SALAD.input);
+    game.take(other,plain,2);game.give(other,gold,2);const before=bag(other);assert(heat(other).message.accepted);const result=plate(other);assert.equal(result.message.accepted,false);assert.match(result.message.reason!,/材料变了/);assert.deepEqual(bag(other),before);assert.equal(cook.state(other).active,null);
+    begin(other,SALAD);const locked=active(other).inputs!;assert.equal(locked[gold],2);game.give(other,silver,2);game.give(other,plain,2);assert(heat(other).message.accepted);assert(plate(other).message.accepted);assert.equal(bag(other)[gold]??0,0);assert.equal(bag(other)[silver],2);assert.equal(bag(other)[plain],2);
+  });
+
+  check('legacy pending pots gain an exact-input column idempotently and expire without consuming ingredients',()=>{
+    const legacy=new DatabaseSync(':memory:');
+    try{
+      legacy.exec("create table farm_cook_sessions(acct integer primary key,id text,recipe text,batch integer,attempt integer,step text,step_at integer,picked text,mistakes integer,touched_at integer)");
+      legacy.prepare("insert into farm_cook_sessions values(1,'old','salad',1,0,'heat',?,'[]',0,?)").run(now,now);
+      const before=bag(1),first=new FarmCooking(legacy,game,()=>now);assert.equal(first.state(1).active,null);
+      assert.equal(legacy.prepare('select inputs from farm_cook_sessions where acct=1').get()!.inputs,null);
+      const again=new FarmCooking(legacy,game,()=>now);assert.equal(again.state(1).active,null);assert.deepEqual(bag(1),before);
+      assert.equal((legacy.prepare('pragma table_info(farm_cook_sessions)').all() as {name:string}[]).filter(c=>c.name==='inputs').length,1);
+    }finally{legacy.close();}
   });
 
   check('a guest-free refusal set: unclaimed, far away, busy, unknown recipe and flour change nothing',()=>{
