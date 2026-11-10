@@ -357,7 +357,7 @@ export function farmScytheFootprint(c:number,r:number,dir:number,containers=fals
   const tier=farmScytheGrade(grade),cells:[number,number][]=tier===2?[[c,r],...Array.from({length:9},(_,i):[number,number]=>[c+i%3-1,r+Math.floor(i/3)-1]).filter(([x,y])=>x!==c||y!==r)]:[0,-1,1,...(tier===1?[-2,2]:[])].map((offset):[number,number]=>[c-dy*offset,r+dx*offset]);
   return cells.filter(([x,y])=>(containers||farmCellValid(x,y))&&farmCellSpace(x,y)===space);
 }
-export function farmStage(p:FarmPlot,now:number):number{
+export function farmStage(p:Omit<FarmPlot,'c'|'r'>,now:number):number{
   if(!p.crop)return 0;if(p.witheredAt)return 5;
   if(p.readyAt>0&&now>=p.readyAt)return 4;
   if(p.growthMs!==undefined){

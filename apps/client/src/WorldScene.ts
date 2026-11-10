@@ -23,6 +23,8 @@ import { FarmCookUI } from './ui/FarmCooking';
 import { FARM_COOK_STATION, type FarmCookEffect } from '@cziu/shared';
 import {FarmTreeMoveLayer} from './world/FarmTreeMoveLayer';
 import {FarmTruffleLayer} from './world/FarmTruffleLayer';
+import {DormGardenLayer} from './world/DormGardenLayer';
+import {GardenUI} from './ui/Garden';
 import {FarmTruffleDigController,farmTruffleCurrent,farmTrufflePointKey} from './ui/FarmTruffle';
 import {farmTruffleDoor,FARM_TRUFFLE_RULES,type FarmTruffleAnimation} from '@cziu/shared';
 import { FarmDecorationsLayer } from './world/FarmDecorationsLayer';
@@ -375,6 +377,8 @@ export class WorldScene extends Phaser.Scene {
   private farmDecorations!:FarmDecorationsLayer;
   private farmTreeMove!:FarmTreeMoveLayer;
   private farmTruffle!:FarmTruffleLayer;
+  private dormGarden!:DormGardenLayer;
+  private gardenUI!:GardenUI;
   private truffleDig!:FarmTruffleDigController;
   private trufflePose:{dir:number;at:number}|null=null;
   private farmPaddy!: FarmPaddyLayer;
@@ -487,6 +491,7 @@ export class WorldScene extends Phaser.Scene {
     this.farmDecorations = new FarmDecorationsLayer(this);
     this.farmTreeMove = new FarmTreeMoveLayer(this);
     this.farmTruffle=new FarmTruffleLayer(this);
+    this.dormGarden=new DormGardenLayer(this);
     this.farmPaddy = new FarmPaddyLayer(this);
     this.farmGarden = new FarmGardenLayer(this);
     this.farmGiants = new FarmGiantsLayer(this);
@@ -665,6 +670,9 @@ export class WorldScene extends Phaser.Scene {
       woodScreen:id=>{const tree=this.farmWoodland.byId(id);return tree?this.farmManagedScreen(farmCellCenter(tree.c,tree.r),this.farmWoodland.bounds(id)):null;},
       openCampusTappers:()=>{this.card.hide();this.campusTappers.openRecovery();},
       cancelTruffle:()=>this.truffleDig?.cancel(),
+      moveGardenPot:pot=>this.gardenUI.beginFarmPot(pot),
+      cancelGarden:()=>this.gardenUI?.cancelMove(),
+      gardenRecovery:()=>this.gardenUI?.recoveryActions()??[],
       navigate:(x,y,name)=>{
         closePanels();
         if(this.farmingUI.active){this.farmNavigation={x,y,name,until:performance.now()+10_000};this.net.send({t:'farm',op:'leave',rid:crypto.randomUUID()});}
@@ -696,6 +704,9 @@ export class WorldScene extends Phaser.Scene {
         this.net.send(m);
       }});
     this.truffleDig=new FarmTruffleDigController({view:()=>this.farmingUI.view,state:()=>this.farmingUI.personal.truffle,account:()=>this.play.self?.acct??null,now:()=>this.farmingUI.serverNow,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.farmingUI.vehicle?.mounted||!!this.pinchStart||document.hidden,tool:()=>this.farmingUI.selectedItem,position:()=>this.pos,send:m=>this.net.send(m),pose:dir=>{this.trufflePose={dir,at:performance.now()};this.facing=DIRS[dir];},clearPose:()=>{this.trufflePose=null;}});
+    this.gardenUI=new GardenUI({self:()=>this.play.self,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.pinchStart||document.hidden,mounted:()=>!!this.riding||!!this.farmingUI.vehicle?.mounted,room:()=>this.currentDormRoom(),level:()=>this.level,line:()=>this.net.line,position:()=>this.pos,interiors:()=>this.interiors??null,view:()=>this.farmingUI.view,screen:anchor=>this.farmManagedScreen(anchor,this.dormGarden.bounds(anchor)),send:m=>this.net.send(m),prepareMove:()=>this.farmingUI.prepareGardenMove(),effect:e=>{const location=e.location;if(location.kind==='dorm'?(this.level?.b!==location.b||this.level.f!==location.f):(!this.farmingUI.view?.mine||this.farmingUI.view.space!==location.space))return;this.dormGarden.effect(e,this.gardenContext());this.facing=DIRS[e.dir];this.audio.farmTools(e.tool==='move'||e.tool==='pick'?'harvest':e.tool,e.grade);}});
+    this.events.once('shutdown',()=>this.gardenUI.destroy());
+    this.play.onItemSelected=id=>this.gardenUI.selectItem(id);
     this.farmWorksUI.onService=shop=>this.farmingUI.openShop(shop);
     this.play.farmPersonal=()=>this.farmingUI.personal;
     this.farmingUI.onDemo=shop=>this.farmWorksUI.demo(shop);
@@ -730,7 +741,7 @@ export class WorldScene extends Phaser.Scene {
     this.campusTappers=new CampusTappersUI({self:()=>this.play.self,send:m=>this.net.send(m),online:()=>!!this.net?.online,available:()=>this.canCampusTapper(),closeBag:()=>this.play.bag.close(),screen:id=>{const t=this.campusTapperLayer.point(id);return t?this.resourceScreen(t,FARM_WOODLAND_RULES.campusReach+.4):null;},machineShopNearby:()=>!this.farmingUI.active&&!this.level&&nearFarmWork(this.pos.x,this.pos.y)?.kind==='machines',onEffect:e=>this.campusTapperEffect(e)});
     this.events.once('shutdown',()=>this.campusTappers.destroy());
     this.play.itemExtra = (id) => {
-      const actions = [...this.sem.itemActions(id),...this.campusTappers.itemActions(id)];
+      const actions = [...this.sem.itemActions(id),...this.campusTappers.itemActions(id),...this.gardenUI.itemHint(id)];
       if (id === FISHING_ROD || id === FISHING_BAIT || FISHING_LOOT_BY_ID[id]) {
         actions.push(btn('渔事手册', () => this.fishing.open()), btn('去溪畔渔屋', () => {
           closePanels(); this.startNav(FISHING_HUT.x, FISHING_HUT.y + 2, FISHING_HUT.name);
@@ -905,6 +916,7 @@ export class WorldScene extends Phaser.Scene {
     this.farmWoodland.update(Date.now(),this.pos,farmOn&&!this.farmingUI.previewTreeMove&&this.farmingUI.previewWoodSeed?{...farmAim,kind:this.farmingUI.previewWoodSeed}:null,companionTarget?farmCellCenter(companionTarget.c,companionTarget.r):null);
     this.farmTreeMove.update(this.farmingUI.view,this.farmingUI.previewTreeMove,farmOn?farmAim:null,this.pos,this.farmingUI.serverNow);
     this.truffleDig.update();this.farmTruffle.update(this.farmingUI.view,this.farmingUI.personal.truffle,this.farmingUI.serverNow,this.pos,this.net.online,id=>this.remoteForestryPosition(id),this.truffleDig.target,this.farmingUI.truffleSampledAt);
+    this.gardenUI.update();this.dormGarden.update(this.gardenUI,this.pos,this.farmingUI.view,farmOn?farmAim:null,this.gardenContext(),this.net.online);
     this.farmGreenhouse.update(this.pos);
     if(this.refillWalkingUntil){
       if(!greenhouseOn||!this.farmingUI.view?.mine||now>this.refillWalkingUntil)this.stopAutoWalk();
@@ -1099,6 +1111,8 @@ export class WorldScene extends Phaser.Scene {
     this.input.addPointer(2);
     // a short tap / click (not a drag, not a pinch): pick a player, an NPC or a building, else walk there
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if(this.canvasTouches().length>1)this.gardenUI?.cancelHold();
+      if(this.gardenUI&&!this.frozen()&&!this.pinchStart&&p.leftButtonDown()&&this.canvasTouches().length<=1){const anchor=this.dormGarden.pick(p.worldX,p.worldY),cell=this.farmingUI.view?.mine&&this.gardenUI.intent?farmCellAt(p.worldX/PX_PER_M,p.worldY/PX_PER_M):null;if(anchor||cell){this.gardenUI.begin(anchor?{kind:'dorm',anchor}:{kind:'farm',...cell!},p.id,p.x/this.dpr,p.y/this.dpr);this.downAt=null;return;}}
       if(this.truffleDig?.working)this.truffleDig.cancel();
       if(this.canvasTouches().length>1){this.campusTap=null;}
       if(this.campusTap){this.campusTap=null;this.downAt=null;return;}
@@ -1173,6 +1187,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-ESC',()=>{this.giantHold=null;});
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if(this.gardenUI?.release(p.id,p.x/this.dpr,p.y/this.dpr,p.wasCanceled||!!this.pinchStart||p.rightButtonReleased())){this.downAt=null;return;}
       if(this.campusTap){if(this.campusTap.pointer!==p.id)return;const held=this.campusTap;this.campusTap=null;this.downAt=null;if(p.wasCanceled||p.rightButtonReleased()||Math.hypot(p.x-held.x,p.y-held.y)>12*this.dpr||!this.validCampusTap(held))return;if(held.kind==='tapper')this.campusTappers.useTapper(held.tree.id,held.key);else this.campusTappers.useTree(held.tree.id,held.key);return;}
       if(this.farmTap){if(this.farmTap.pointer!==p.id)return;this.releaseFarmTap(p);this.downAt=null;return;}
       if(this.giantHold){if(this.giantHold.source!==p.id)return;this.releaseGiant(!!this.pinchStart||p.wasCanceled);this.downAt=null;return;}
@@ -1185,11 +1200,11 @@ export class WorldScene extends Phaser.Scene {
       if (Math.hypot(p.x - d.x, p.y - d.y) > 12 * this.dpr || performance.now() - d.t > 600) return;
       this.clickAt(p.worldX, p.worldY);
     });
-    this.input.on('pointerupoutside',(p:Phaser.Input.Pointer)=>{if(this.campusTap?.pointer===p.id)this.campusTap=null;if(this.farmTap?.pointer===p.id)this.farmTap=null;if(this.giantHold?.source===p.id)this.giantHold=null;if(this.farmInputSource===p.id){this.farmingUI.cancel();this.farmInputSource=null;this.downAt=null;}});
+    this.input.on('pointerupoutside',(p:Phaser.Input.Pointer)=>{if(this.gardenUI?.heldPointer===p.id)this.gardenUI.cancelHold();if(this.campusTap?.pointer===p.id)this.campusTap=null;if(this.farmTap?.pointer===p.id)this.farmTap=null;if(this.giantHold?.source===p.id)this.giantHold=null;if(this.farmInputSource===p.id){this.farmingUI.cancel();this.farmInputSource=null;this.downAt=null;}});
     this.game.canvas.addEventListener('pointerenter', () => { this.pointerInside = true; });
     this.game.canvas.addEventListener('pointercancel',()=>{this.giantHold=null;this.sports?.cancel();},{capture:true});
-    const cancelTap=()=>{this.farmTap=null;this.campusTap=null;this.downAt=null;};
-    const otherSurface=(e:Event)=>{if((this.farmTap||this.campusTap)&&e.target!==this.game.canvas&&!(e.target instanceof Element&&e.target.closest('#stick')))cancelTap();};
+    const cancelTap=()=>{this.farmTap=null;this.campusTap=null;this.downAt=null;this.gardenUI?.cancelHold();};
+    const otherSurface=(e:Event)=>{if((this.farmTap||this.campusTap||this.gardenUI?.heldPointer!==null)&&e.target!==this.game.canvas&&!(e.target instanceof Element&&e.target.closest('#stick')))cancelTap();};
     const hidden=()=>{if(document.hidden)cancelTap();};
     this.game.canvas.addEventListener('pointercancel',cancelTap,true);
     this.game.canvas.addEventListener('touchcancel',cancelTap,true);
@@ -1199,6 +1214,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('blur',cancelTap);
     this.events.once('shutdown',()=>{cancelTap();this.game.canvas.removeEventListener('pointercancel',cancelTap,true);this.game.canvas.removeEventListener('touchcancel',cancelTap,true);document.removeEventListener('pointerdown',otherSurface,true);document.removeEventListener('touchstart',otherSurface,true);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',cancelTap);});
     this.input.on('pointermove', (p:Phaser.Input.Pointer) => {
+      this.gardenUI?.pointerMove(p.id,p.x/this.dpr,p.y/this.dpr);
       if(this.campusTap?.pointer===p.id&&Math.hypot(p.x-this.campusTap.x,p.y-this.campusTap.y)>12*this.dpr)this.campusTap=null;
       if(this.farmTap?.pointer===p.id&&Math.hypot(p.x-this.farmTap.x,p.y-this.farmTap.y)>12*this.dpr)this.farmTap=null;
       this.sports?.aimAtWorld(p.worldX/PX_PER_M,p.worldY/PX_PER_M);
@@ -2096,6 +2112,7 @@ export class WorldScene extends Phaser.Scene {
     return {...cell,dir};
   }
   private currentFarmPose(now:number,dir:number):FarmPose|null {
+    const gardenPose=this.dormGarden?.pose(now);if(gardenPose)return gardenPose;
     if(this.trufflePose&&this.truffleDig.working){const age=now-this.trufflePose.at;if(age<FARM_TRUFFLE_RULES.digMs)return{tool:'hoe',grade:this.farmingUI.personal.hoe,dir:this.trufflePose.dir,charging:false,progress:Math.min(1,age/FARM_TRUFFLE_RULES.digMs)};}
     const tapper=this.campusTapperAction;
     if(tapper&&!this.farmingUI.active&&this.canCampusTapper()&&now-tapper.at<farmActionDuration(tapper.tool))return {tool:tapper.tool,dir:tapper.dir,grade:0,progress:(now-tapper.at)/farmActionDuration(tapper.tool),charging:false};
@@ -2120,6 +2137,7 @@ export class WorldScene extends Phaser.Scene {
   private sharingPublic():boolean {
     return !this.level&&!this.farmingUI?.active&&!this.wonder?.active&&(this.net?.line??1)<FARM_SHARE_RULES.publicLineLimit;
   }
+  private gardenContext(){return `${this.play.self?.acct??''}:${this.net.line}:${this.level?.b??''}:${this.level?.f??''}:${this.farmingUI.view?.owner??''}:${this.farmingUI.view?.space??''}`;}
   private resourceScreen(at:{x:number;y:number},reach:number){
     if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)>reach||this.frozen())return null;
     const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect(),x=box.left+(at.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y=box.top+((at.y-1.7)*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height;
@@ -3146,6 +3164,7 @@ export class WorldScene extends Phaser.Scene {
             }
             case 'fishing': this.fishing.receive(m); break;
             case 'farm': this.receiveFarm(m);status();break;
+            case 'garden':{this.gardenUI.receive(m);const state=this.gardenUI.state;if(state&&state.owner===this.play.self?.acct)this.farmingUI.personal.waterLeft=state.tools.waterLeft;if(m.ok&&m.effect)this.farmingUI.markStatsDirty();break;}
             case 'farmTruffle':this.farmingUI.receiveTruffle(m);break;
             case 'farm-truffle-anim':this.receiveTruffleAnimation(m);break;
             case 'farmMill': this.farmingUI.receiveMill(m);this.farmingUI.markStatsDirty();if(m.acct===this.play.self?.acct){this.farmWorksLayer.setMillState(m,this.pos);if(m.accepted&&m.effect)this.audio.farmTools(m.effect.kind==='start'?'machine':'harvest');}break;
@@ -3435,6 +3454,7 @@ export class WorldScene extends Phaser.Scene {
       greenhouseRepairScreen:(target:FarmRestorationTarget)=>{const p=farmRestorationPoint(target),cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(p.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((p.y*PX_PER_M-8)-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       farmFacilities:()=>this.farmFacilities.inspect(),
       farmTruffle:()=>({state:this.farmingUI.personal.truffle,appearance:this.farmingUI.view?.truffleAppearance,render:this.farmTruffle.inspect(),dig:this.truffleDig.inspect(),tap:this.farmTap}),
+      garden:()=>({...this.gardenUI.inspect(),render:this.dormGarden.inspect()}),
       farmDecorations:()=>this.farmDecorations.inspect(),
       farmTreeMove:()=>({intent:this.farmingUI.previewTreeMove,render:this.farmTreeMove.inspect()}),
       farmPlanterMove:()=>({intent:this.farmingUI.previewMove,render:this.farmGarden.inspect()}),

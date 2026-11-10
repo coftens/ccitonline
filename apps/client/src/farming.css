@@ -306,6 +306,8 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 .farm-machine-actions .btn { min-height:36px;font:12px/18px var(--pixel); }
 .farm-mushroom-log-popup { width:280px;gap:6px; }
 .farm-truffle-popup { width:280px;gap:6px; }
+.garden-popup { width:280px;gap:6px; }
+@media(max-width:600px),(pointer:coarse) { .garden-popup .farm-planter-actions .btn { min-height:44px; } }
 @media(max-width:600px),(pointer:coarse) { .farm-truffle-popup .farm-machine-actions .btn { min-height:44px; } }
 .farm-mushroom-log-popup .farm-resource-sample { display:flex;align-items:center; }
 @media(max-width:600px),(pointer:coarse) { .farm-mushroom-log-popup .farm-machine-actions .btn { min-height:44px; } }

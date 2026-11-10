@@ -1,5 +1,5 @@
 # 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
-version: 28
+version: 29
 site:
   id: campus_farm
   name: 校园实践园
@@ -849,8 +849,21 @@ site:
     build: index-DHj8suVf.js及index-BBi_5P8W.css
     full_ui_passed: false
     limits: 原料等级时间为明确夹具，真实浏览器与CDP不等于实体手机，自然经济学生留存线上负载未验，全部42ID与G09保留
+  batch29:
+    status: locally_validated_partial_scope_not_deployed
+    integration: docs/validation/第29版松露伙伴与料理整合验收-20261109.md
+    production: bb29ed3
+    scope: P02采菌伙伴松露油与S04场景料理完成；C03宿舍服务端和桌位整合但客户端仍验收中
+    catalogue: 46核心61植株8果树32品质苗8育林9外观5巨型14设施56料理199机器741唯一物品29干燥输入60盆
+    cooking: 55食物配方全上灶，点锅控火按锅装盘；精确用料开锅锁定，装盘才扣，品质变化不代扣；炒12烤16煮15拌12共34下料
+    truffle: 每日2趟每趟3点真实路径20秒嗅探650毫秒挖取，离园暂停，原料真制油自然6分钟及料理食用
+    dorm: 2334房4668锚已启用，单potId位置迁移和真实门楼梯WS通过，客户端尚未根整合
+    verified: 308模块构建与server类型；23料理DB8WS和三宽各9新菜流程；16宿舍DB9WS9审计8几何；T1独立12路线6及24输入；UI受控28项
+    build: index-Dj5NlRRB.js与index-P30ayKcm.css；paintWorker-fHxEJyCz.js
+    full_ui_passed: false
+    limits: 保留42ID及G09，实体手机自然经济学生留存目标负载未验，未部署
   next_batch:
-    id: T1_truffle_companion
-    state: implementing_in_three_git_worktrees
+    id: M2_dorm_G08_parallel
+    state: implementing_in_separate_git_worktrees
     source: docs/蘑菇木与松露油完整链校园适配-20261109.md
-    scope: 采菌猪三点主动嗅探挖取和松露油消费；温育床、宿舍两盆位、G08/G09与校园其余任务继续保留
+    scope: M2温育菌床、宿舍私人盆栽客户端、G08连续自动收获并行；G09和其他校园任务全量保留
