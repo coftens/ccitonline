@@ -208,7 +208,7 @@ export class Farming {
     return {t:'farm',farm:allowed?this.view(acct,owner!,space):null,
       personal:this.personal(acct,true,controller),at:this.clock(),calendar:farmCalendar(this.clock()),orders:this.orders(acct),vehicle:space==='field'?this.vehicle(acct):null,space,...(effect&&cells?.length?{effect:{...effect,cells,...(drops?{drops}:{})}}:{})};
   }
-  truffleTick(owner:number,active:boolean,controller:string,at=this.clock()){return this.transaction(()=>this.truffle.tick(owner,active,controller,at));}
+  truffleTick(owner:number,active:boolean,controller:string,at=this.clock()){const checkpoint=this.truffle.runtimeCheckpoint(owner);try{return this.transaction(()=>this.truffle.tick(owner,active,controller,at));}catch(error){this.truffle.restoreRuntime(owner,checkpoint);throw error;}}
   private transaction<T>(fn:()=>T):T {
     if(this.transactionDepth)return fn();
     this.db.exec('begin immediate');
@@ -586,6 +586,7 @@ export class Farming {
     }
     if(!ridOk(m.rid))return {toast:'操作编号无效，请重新操作'};
     const rid=m.rid;
+    const truffleCheckpoint=this.truffle.runtimeCheckpoint(acct);
     try{
       return this.transaction(()=>{
         if(this.db.prepare('select 1 from farm_requests where acct=? and rid=?').get(acct,rid))return {toast:'这个操作已处理，状态已刷新'};
@@ -602,6 +603,7 @@ export class Farming {
         return treesChanged&&!result.ownerChanged?{...result,ownerChanged:acct}:result;
       });
     }catch(error){
+      this.truffle.restoreRuntime(acct,truffleCheckpoint);
       console.warn('[farming] operation rolled back',error);
       return {toast:'操作未完成，物品未扣除，请稍后重试'};
     }
