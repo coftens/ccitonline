@@ -151,7 +151,7 @@ export class Garden {
   this.pots.settle(p,now);this.tea.advance(actor.owner,now);
   let result:Mutation,tool:GardenEffect['tool']='seed',drops:GardenEffect['drops'];
   if(m.op==='pot-water'){
-   tool='water';const tools=this.personal(actor.owner),water=tools.enchantments?.water;if(water?.revision&&m.toolRevision!==water.revision)return {toast:'水壶调校已变化，请重新选择工具'};const cost=farmToolWaterCost(0,1,farmToolEnchantment(tools.enchantments,'water'));if(tools.waterLeft<cost)return {toast:'水壶已空，请回实践园补水'};
+   tool='water';const tools=this.personal(actor.owner),water=tools.enchantments?.water,waterRevision=water?.revision??0;if(!(waterRevision===0&&m.toolRevision===undefined||m.toolRevision===waterRevision))return {toast:'水壶调校已变化，请重新选择工具'};const cost=farmToolWaterCost(0,1,farmToolEnchantment(tools.enchantments,'water'));if(tools.waterLeft<cost)return {toast:'水壶已空，请回实践园补水'};
    if(!this.pots.water(p,now))return {toast:p.crop&&FARM_PLANT_BY_ID[p.crop]?.waterRequirement==='none'||this.tea.inPot(actor.owner,p.id)?'这株不用浇水':p.withered_at?'先清理枯株':soilWet(p,now)?'盆土已经湿润':'暂时不能浇水'};
    this.db.prepare('update farm_accounts set water_left=water_left-? where acct=? and water_left>=?').run(cost,actor.owner,cost);result={changed:true};
   }else if(m.op==='pot-seed'){
