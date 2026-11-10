@@ -2,6 +2,7 @@ import {FARM_STATS_RULES,ITEM_BY_ID,type FarmStatsMsg,type FarmStatsState,type F
 import {itemImg} from '../art/items';
 import {Card} from './Card';
 import {btn,h} from './Sheet';
+import './FarmManagement.css';
 import './FarmStats.css';
 
 interface StatsHooks {self():SelfState|null;card:Card;login():void;online():boolean;send(message:FarmStatsMsg):void;back():void}
@@ -70,7 +71,8 @@ export class FarmStatsUI {
   private build(){
     const root=h('div.farm-stats-panel'),scope=h('p.farm-stats-scope',null,'我的农田与温室 · 仅查看本账号记录'),notice=h('p.farm-stats-notice',{role:'status','aria-live':'polite','aria-atomic':'true'}),updated=h('span.farm-stats-updated');
     const refresh=btn('刷新',()=>{this.nextRequest=0;this.request();});refresh.classList.add('farm-stats-refresh');
-    const banner=h('div.farm-stats-meta',null,updated,refresh),summary=h('div.farm-stats-summary',{'aria-label':'当前农事摘要'});
+    const back=btn('返回管理',()=>{this.close();this.hooks.back();});back.classList.add('farm-stats-back');
+    const banner=h('div.farm-stats-meta',null,updated,back,refresh),summary=h('div.farm-stats-summary',{'aria-label':'当前农事摘要'});
     const metrics=[['成熟作物','株'],['需要浇水','株'],['机器待领','台']].map(([label,unit])=>{const value=h('b',null,'—'),node=h('div',null,h('span',null,label),h('div',null,value,h('small',null,unit)));summary.append(node);return value;});
     const extras=h('p.farm-stats-extra'),content=h('div.farm-stats-content');root.append(scope,banner,notice,summary,extras,content);
     const field=this.spacePanel('露天农田'),greenhouse=this.spacePanel('温室');
@@ -114,7 +116,7 @@ export class FarmStatsUI {
     for(const type of ['pointerdown','pointerup','click','dblclick'])root.addEventListener(type,event=>event.stopPropagation());
     for(const type of ['keydown','keyup','keypress'])root.addEventListener(type,event=>{if((event as KeyboardEvent).key!=='Escape')event.stopPropagation();});
     const card=document.getElementById('card');card?.classList.remove('farm-card','farm-mill-card');card?.classList.add('farm-stats-card');
-    this.hooks.card.show({title:'我的农事概览',tag:'只读记录',pages:[[root]],actions:[{label:'返回管理',run:()=>{this.close();this.hooks.back();}},{label:'关闭',run:()=>this.close()}]});render();const body=document.getElementById('card-body');if(body)body.scrollTop=0;
+    this.hooks.card.show({title:'我的农事概览',tag:'只读记录',pages:[[root]],actions:[{label:'×',run:()=>this.close()}]});document.querySelector('#card-actions button')?.setAttribute('aria-label','关闭农事概览');render();const body=document.getElementById('card-body');if(body)body.scrollTop=0;
   }
   private line(root:HTMLElement,label:string,value:string){root.append(h('div.farm-stats-line',null,h('span',null,label),h('strong',null,value)));}
   private spacePanel(title:string){

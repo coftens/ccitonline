@@ -1,19 +1,15 @@
-#card.farm-mill-card { width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column; }
-#card.farm-mill-card #card-body { min-height:0;max-height:70vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#976531 #edd099; }
-#card.farm-mill-card #card-body::-webkit-scrollbar { width:10px;background:#edd099; }
-#card.farm-mill-card #card-body::-webkit-scrollbar-thumb { background:#976531;border:2px solid #edd099; }
-#card.farm-mill-card .card-head,#card.farm-mill-card #card-actions { flex:none; }
-.farm-mill-panel { display:grid;gap:10px;font:12px/18px var(--pixel); }
+.farm-mill-panel { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font:12px/18px var(--pixel); }
 .farm-mill-panel [hidden] { display:none !important; }
 #card-body .farm-mill-panel p { margin:0;text-indent:0; }
 .farm-mill-intro,.farm-mill-copy { color:var(--ink-dim); }
-.farm-mill-notice { position:sticky;top:0;z-index:2;padding:7px;border-left:3px solid #9c6a32;background:#f4ce89;overflow-wrap:anywhere; }
-.farm-mill-section { display:grid;gap:7px;padding:10px;border:2px solid #ae7940;background:#f5dba4;box-shadow:inset 0 1px #ffefc8;min-width:0; }
+.farm-mill-notice { grid-column:1/-1;position:sticky;top:0;z-index:2;padding:7px;border-left:3px solid #9c6a32;background:#f4ce89;overflow-wrap:anywhere; }
+.farm-mill-section { display:grid;align-content:start;gap:7px;padding:10px;border:1px solid #ae7940;background:#f5dba4;box-shadow:inset 0 1px #ffefc8;min-width:0; }
+.farm-mill-batch { grid-column:1/-1; }
 .farm-mill-section-title { display:flex;align-items:center;justify-content:space-between;gap:6px; }
 .farm-mill-section-title h3 { margin:0;font:24px/28px var(--pixel); }
 .farm-mill-section-title>span { color:#66733f;white-space:nowrap; }
 .farm-mill-tabs { display:flex;gap:5px; }
-.farm-mill-tabs .btn { min-height:36px;font:12px/18px var(--pixel); }
+.farm-mill-tabs .btn { min-height:44px;font:12px/18px var(--pixel); }
 .farm-mill-tabs .on { background:#ffe6ac;box-shadow:inset 0 -2px #b87b37; }
 .farm-mill-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px; }
 .farm-mill-slot { position:relative;min-width:0;min-height:44px;max-width:70px;aspect-ratio:1;padding:3px;display:grid;place-items:center;border:2px solid #a57a44;background:#e6c792;box-shadow:inset 0 1px #ffebba,inset 0 -2px #c4a06b; }
@@ -21,12 +17,12 @@
 .farm-mill-slot small { position:absolute;right:2px;bottom:1px;font:12px/14px var(--pixel);color:var(--ink);text-shadow:1px 1px #f8e2af; }
 .farm-mill-panel img { image-rendering:pixelated;flex:none; }
 .farm-mill-selection { padding:5px 7px;border-left:3px solid #a77a42;background:#ead09b;overflow-wrap:anywhere; }
-.farm-mill-quantity { display:flex;gap:5px;align-items:center;flex-wrap:wrap; }
-.farm-mill-quantity>span { margin-right:auto; }
-.farm-mill-quantity input { width:56px;min-width:0;height:36px;text-align:center;border:2px solid #946b3e;background:#fff0cd;color:var(--ink);font:12px/18px var(--pixel);appearance:textfield; }
+.farm-mill-quantity { display:grid;grid-template-columns:auto 44px minmax(44px,1fr) 44px auto;gap:5px;align-items:center; }
+.farm-mill-quantity>span { margin-right:0; }
+.farm-mill-quantity input { width:100%;min-width:0;height:44px;text-align:center;border:1px solid #946b3e;background:#fff0cd;color:var(--ink);font:12px/18px var(--pixel);appearance:textfield; }
 .farm-mill-quantity input::-webkit-inner-spin-button { appearance:none; }
-.farm-mill-quantity .btn { min-width:34px;min-height:36px;padding:4px 7px;font:12px/18px var(--pixel); }
-.farm-mill-primary { min-height:40px;font:12px/18px var(--pixel);color:#fff3ce;background:#71874c;border:2px solid #4f5e31;box-shadow:inset 0 2px #b1c17d,inset 0 -3px #526634; }
+.farm-mill-quantity .btn { min-width:44px;min-height:44px;padding:4px 7px;font:12px/18px var(--pixel); }
+.farm-mill-primary { min-height:44px;font:12px/18px var(--pixel);color:#fff3ce;background:#71874c;border:2px solid #4f5e31;box-shadow:inset 0 2px #b1c17d,inset 0 -3px #526634; }
 .farm-mill-primary:disabled { opacity:.55; }
 .farm-mill-preview { display:grid;gap:4px;padding:7px;background:#efcc8d;border:1px solid #ba8d50; }
 .farm-mill-stack-summary { display:flex;gap:5px 12px;flex-wrap:wrap; }
@@ -34,9 +30,7 @@
 .farm-mill-arrow { color:#7d693e; }
 .farm-mill-panel progress { width:100%;height:10px;accent-color:#7c9554; }
 @media(max-width:700px){
-  #card.farm-mill-card { width:calc(100vw - 16px);padding:12px; }
-  #card.farm-mill-card #card-body { max-height:calc(100dvh - 150px); }
-  #card.farm-mill-card .card-foot { display:none; }
+  .farm-mill-panel { grid-template-columns:1fr; }
   .farm-mill-section { padding:8px; }
   .farm-mill-section-title h3 { font:24px/28px var(--pixel); }
   .farm-mill-tabs .btn { flex:1;min-height:44px; }

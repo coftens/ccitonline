@@ -1,1 +1,19 @@
 .farm-enchantment-options{display:grid;gap:6px}.farm-enchantment-option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;padding:8px 10px;font-size:12px}.farm-enchantment-option small{font:inherit;color:#655445;line-height:1.6;margin-top:4px}.farm-enchantment-option.on{background:#e9d3a4;box-shadow:inset 0 0 0 1px #876346}.farm-mastery-points{display:block;font-size:24px;color:#725537;margin:10px 0}.farm-mastery-detail progress{width:100%;height:12px;accent-color:#7b9560}.farm-mastery-milestones{display:grid;gap:8px;margin:12px 0}.farm-mastery-milestone{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #b99b6e}.farm-mastery-milestone>div{display:grid;gap:4px;font-size:12px}.farm-mastery-detail .farm-purchase{flex-wrap:wrap}@media(max-width:400px){.farm-enchantment-option{padding:6px}.farm-mastery-milestone{gap:4px}}
+
+/* Keep the adjustment choices visible above the catalogue's fixed action area. */
+.farm-mastery-milestone .btn,.farm-enchantment-option{min-height:44px}
+.farm-catalogue-detail:has(.farm-mastery-detail) .farm-purchase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.farm-catalogue-detail:has(.farm-mastery-detail) .farm-purchase>.btn{min-height:44px;white-space:normal}
+.farm-catalogue-detail:has(.farm-mastery-detail) .farm-purchase>.farm-action-note{grid-column:1/-1}
+@media(max-width:700px),(max-height:480px){
+ .farm-mastery-detail{gap:6px}
+ .farm-mastery-detail .farm-detail-hero{min-height:44px;gap:8px;padding-bottom:5px;border-bottom-width:1px}
+ .farm-mastery-detail .farm-detail-hero>span{width:32px;height:32px;flex:none}
+ .farm-mastery-detail .farm-detail-hero>span>*{width:32px!important;height:32px!important}
+ .farm-mastery-detail .farm-section-title{font:12px/18px var(--pixel)}
+ .farm-mastery-points{margin:4px 0}
+ .farm-mastery-milestones{gap:4px;margin:6px 0}
+ .farm-mastery-milestone{padding:5px 0}
+ .farm-enchantment-option{padding:5px 7px}
+ .farm-enchantment-option small{margin-top:2px;line-height:18px}
+}
