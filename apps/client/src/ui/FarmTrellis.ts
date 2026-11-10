@@ -1,3 +1,4 @@
+import './FarmDevicePopover.css';
 import { FARM_CROP_BY_ID,farmLiveTrellis,farmStage,type FarmPlot,type FarmMsg } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { btn,h } from './Sheet';

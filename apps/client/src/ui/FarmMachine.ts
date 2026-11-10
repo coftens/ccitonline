@@ -1,3 +1,4 @@
+import './FarmDevicePopover.css';
 import { FARM_FACILITIES,ITEM_BY_ID,farmIsMachine,farmMachineInputPlan,farmMachineInputItems,farmMachineRecipeForItem,
   type FarmFacility,type FarmFacilityKind,type FarmMachineInputPlan,type FarmMsg,type SelfState } from '@cziu/shared';
 import { itemImg } from '../art/items';
@@ -28,7 +29,7 @@ interface MachineHooks {
 /** Direct scene input stays primary; this optional nearby panel explains one exact batch and its feeder. */
 export function farmMachinePopup(initial:FarmFacility,hooks:MachineHooks):{root:HTMLElement;refresh:()=>void}{
   const def=FARM_FACILITIES[initial.kind],status=h('p.farm-machine-status',{'aria-live':'polite'}),stock=h('p.farm-machine-copy'),hint=h('p.farm-machine-copy'),supply=h('p.farm-machine-supply'),recovery=h('p.farm-machine-copy');
-  const root=h('section.farm-device-popup.farm-machine-popup',{'aria-label':def.name},h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name)),status);
+  const root=h('section.farm-device-popup.farm-machine-popup.farm-processing-popup',{'aria-label':def.name},h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name)),status);
   const select=h('select.farm-machine-input',{'aria-label':'选择本批原料和品质'}),preview=h('div.farm-machine-batch'),meter=h('progress',{max:1,value:0,'aria-label':'本批加工进度'});
   let selected=hooks.selectedItem()??'',optionShape='',previewShape='';
   const action=btn('',()=>{
@@ -56,8 +57,8 @@ export function farmMachinePopup(initial:FarmFacility,hooks:MachineHooks):{root:
     preview.hidden=!batchKey;meter.hidden=!mine||!job;if(job)meter.value=Math.min(1,Math.max(0,(now-job.startedAt)/Math.max(1,job.readyAt-job.startedAt)));
     const plannedMs=recipe?recipe.minutes*60_000*(hooks.processingMultiplier?.()??1):0;
     status.textContent=!mine?'主人的加工设备':ready?'加工完成':job?`加工中 · ${time(job.readyAt-now)}`:recipe?`${recipe.label} · 约${time(plannedMs)}`:'空闲 · 可投入一批';
-    stock.hidden=!mine||!!job;stock.textContent=selected?plan?`本次消耗 ${name(plan.input)} × ${plan.inputCount}`:recipe?`${inputCount>1?'同种同品质':'本批'}需${inputCount}份，${name(selected)}只有${bag[selected]??0}份。`:'原料不适用':'暂无可用原料';
-    hint.textContent=!mine?'仅主人可加工、领取':job?`${job.source==='hopper'?'本批来自北侧料斗':'本批来自背包'}${job.blessing?' · 匠心祝福快15%':''} · ${ready?'成品需要手动领取':'离线继续加工'}`:farmMachineInputHint(facility.kind);
+    stock.hidden=!mine||!!job||!!plan;stock.textContent=selected?plan?`本次消耗 ${name(plan.input)} × ${plan.inputCount}`:recipe?`${inputCount>1?'同种同品质':'本批'}需${inputCount}份，${name(selected)}只有${bag[selected]??0}份。`:'原料不适用':'暂无可用原料';
+    hint.textContent=!mine?'仅主人可加工、领取':job?`${job.source==='hopper'?'本批来自北侧料斗':'本批来自背包'}${job.blessing?' · 匠心祝福快15%':''} · ${ready?'成品需要手动领取':'离线继续加工'}`:plan?'':farmMachineInputHint(facility.kind);hint.hidden=!hint.textContent;
     const hopper=hooks.hopper(),next=farmHopperInputPlan(hopper,facility);supply.hidden=!mine||!hopper;
     supply.textContent=next?`料斗下批：${name(next.input)} ×${next.inputCount} · ${time(next.minutes*60_000*(hooks.processingMultiplier?.()??1))}`:hopper?'料斗下批原料不足':'';
     actions.hidden=!mine;action.hidden=!!job&&!ready||!job&&!items.length;action.textContent=ready?'领取成品':`投入 ${inputCount} 份`;action.disabled=locked||(!ready&&!plan);

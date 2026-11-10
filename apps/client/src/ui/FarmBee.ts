@@ -1,3 +1,4 @@
+import './FarmDevicePopover.css';
 import { FARM_CROP_BY_ID, FARM_BEE_RULES, ITEM_BY_ID, type FarmFacility, type FarmMsg } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { btn, h } from './Sheet';

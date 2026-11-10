@@ -1,0 +1,19 @@
+/* Only the older field-device popups; campus and concentrated panels own their styles. */
+.farm-device-popup:is(.farm-equipment-popup,.farm-bee-popup) {
+  gap:4px;padding:9px 11px;background:var(--paper);border:2px solid var(--wood-dk);
+  box-shadow:inset 0 0 0 1px var(--wood-lt),inset 0 0 0 3px var(--wood),0 3px 0 #29160855;
+}
+.farm-equipment-popup .farm-device-heading b,.farm-bee-popup .farm-device-heading b { font:12px/18px var(--pixel); }
+.farm-bee-popup .farm-bee-hint { font:12px/18px var(--pixel); }
+.farm-device-popup.farm-resource-popup { width:280px;gap:4px;padding:9px; }
+.farm-resource-popup .farm-device-heading { flex-wrap:wrap;gap:4px 6px; }
+.farm-resource-popup .farm-device-heading img { width:24px;height:24px; }
+.farm-resource-popup .farm-device-heading .farm-machine-status { margin-left:auto; }
+.farm-resource-popup .farm-resource-sample { padding:4px;gap:4px; }
+.farm-resource-popup .farm-resource-sample img { width:24px;height:24px; }
+.farm-resource-popup .farm-resource-sample:empty { display:none; }
+@media(max-width:600px),(pointer:coarse) {
+  .farm-equipment-popup .farm-device-actions .btn,.farm-bee-popup .farm-device-actions .btn,
+  .farm-processing-popup .farm-machine-actions .btn,.farm-processing-popup .farm-machine-input,
+  .farm-byproduct-popup>.btn,.farm-trellis-popup .farm-trellis-actions .btn { min-height:44px;min-width:44px; }
+}

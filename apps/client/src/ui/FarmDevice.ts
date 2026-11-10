@@ -1,3 +1,4 @@
+import './FarmDevicePopover.css';
 import { FARM_FERTILIZERS, FARM_SPRINKLER_ATTACHMENTS, FARM_HATS, farmDeviceCoverage,farmDeviceName,farmDeviceItem,farmCellSpace,
   type FarmDevice, type FarmMsg,type FarmPlot } from '@cziu/shared';
 import { itemImg } from '../art/items';
@@ -17,7 +18,7 @@ const rid=()=>crypto.randomUUID();
 /** A small, nonmodal label above the device. Installation happens directly in the field. */
 export function farmDevicePopup(initial:FarmDevice,hooks:DeviceHooks):{root:HTMLElement;refresh:()=>void}{
   const range=h('span.farm-device-range'),attachment=h('span.farm-device-attachment'),stock=h('span.farm-device-stock'),feeding=h('span.farm-device-stock'),protection=h('span.farm-device-stock'),scared=h('span.farm-device-stock');
-  const root=h('section.farm-device-popup',{'aria-label':farmDeviceName(initial)},
+  const root=h('section.farm-device-popup.farm-equipment-popup',{'aria-label':farmDeviceName(initial)},
     h('div.farm-device-heading',null,itemImg(farmDeviceItem(initial),true,1.5),h('b',null,farmDeviceName(initial))),range,protection,scared,attachment,stock,feeding);
   if(initial.kind==='scarecrow')root.classList.add('farm-planter-popup','farm-scarecrow-popup');
   const owner=hooks.mine(),actions=h('div.farm-device-actions'),hat=h('span.farm-device-stock');root.append(hat);
