@@ -1,0 +1,76 @@
+/**
+ * S01 自由选址野餐 (C11): a picnic mat a student lays on any free patch of campus lawn. It holds one basket of home-grown
+ * food (the same claim-once rules as the fixed harvest stalls) and a small vase of their own flowers. Everything on it is
+ * escrowed from the owner's bag and comes back when it is folded or after two hours; it grants no coins or experience.
+ */
+import {FARM_AREA} from './farming';
+import {farmCropVariants} from './farmProgression';
+import {CAMPUS_PICNIC_MAT,CAMPUS_PICNIC_MAT_PRICE} from './campusPicnicItems';
+import {FARM_SHARE_RULES,FARM_SHARE_STATIONS,farmShareItemAllowed,type FarmShareAudience} from './farmSharing';
+import {CLASS_BY_KEY,type World} from './world';
+export {CAMPUS_PICNIC_ITEMS} from './campusPicnicItems';
+
+export const CAMPUS_PICNIC_RULES={
+  mat:CAMPUS_PICNIC_MAT,price:CAMPUS_PICNIC_MAT_PRICE,
+  /** The same life as a harvest basket; an unattended mat folds itself. */
+  lifetimeMs:FARM_SHARE_RULES.lifetimeMs,
+  maxPortions:FARM_SHARE_RULES.maxPortions,maxFlowers:3,
+  /** Half the mat's size: 2.6 m × 1.6 m of lawn, laid in front of the player. */
+  half:{x:1.3,y:.8},ahead:1.7,
+  /** Using a mat, taking from it or laying one: this close to its centre. */
+  reach:2.6,
+  /** Kept clear so a mat never sits in a doorway, on a stall's apron, at the field gate or on another mat. */
+  doorClear:4,stallClear:6.5,gateClear:8,spacing:3.4,
+} as const;
+
+const FLOWER_BASES=['crop_bluejazz','crop_poppy','crop_fairyrose','crop_sunflower'];
+let flowers:Set<string>|null=null;
+/** The four flower crops in any quality: what the vase holds. */
+export const campusPicnicFlowerAllowed=(item:unknown):item is string=>typeof item==='string'&&(flowers??=new Set(FLOWER_BASES.flatMap(id=>farmCropVariants(id)))).has(item);
+export const campusPicnicFoodAllowed=farmShareItemAllowed;
+
+/** Where a mat goes for a player at (x,y) facing (dx,dy): just in front, so they stand at its edge. */
+export function campusPicnicPoint(x:number,y:number,dx:number,dy:number){
+  const n=Math.hypot(dx,dy)||1;return{x:x+dx/n*CAMPUS_PICNIC_RULES.ahead,y:y+dy/n*CAMPUS_PICNIC_RULES.ahead};
+}
+/** The lawn under the mat: its corners, edge midpoints and centre. */
+export function campusPicnicFootprint(x:number,y:number):[number,number][]{
+  const {x:hx,y:hy}=CAMPUS_PICNIC_RULES.half,out:[number,number][]=[];
+  for(const fx of [-1,0,1])for(const fy of [-1,0,1])out.push([x+fx*hx,y+fy*hy]);
+  return out;
+}
+/** Why a mat cannot go here, or null. Shared by the server's check and the client's prompt, so they never disagree. */
+export function campusPicnicSpotProblem(world:World,x:number,y:number,context:{doors:readonly {x:number;y:number}[];mats:readonly {x:number;y:number}[]}):string|null{
+  if(!Number.isFinite(x)||!Number.isFinite(y))return '这里不能铺野餐垫';
+  const R=CAMPUS_PICNIC_RULES,grass=CLASS_BY_KEY.grass.id;
+  for(const [sx,sy] of campusPicnicFootprint(x,y)){
+    if(world.classAt(sx,sy)!==grass)return '野餐垫只能铺在草坪上，不压路面';
+    if(world.circleBlocked(sx,sy,.3))return '这里有树、灌木或设施，换一块空草地';
+  }
+  if(context.doors.some(d=>Math.hypot(d.x-x,d.y-y)<R.doorClear))return '离楼门太近，会挡住进出';
+  if(FARM_SHARE_STATIONS.some(s=>Math.hypot(s.x-x,s.y-y)<R.stallClear))return '离丰收摊太近，换个地方';
+  if(Math.hypot(FARM_AREA.gate.x-x,FARM_AREA.gate.y-y)<R.gateClear)return '离实践园入口太近';
+  if(context.mats.some(m=>Math.hypot(m.x-x,m.y-y)<R.spacing))return '旁边已经有一块野餐垫';
+  return null;
+}
+
+export interface CampusPicnicFood {item:string;total:number;remaining:number;audience:FarmShareAudience}
+export interface CampusPicnicMat {
+  id:string;owner:number;ownerName:string;line:number;x:number;y:number;createdAt:number;expiresAt:number;
+  food:CampusPicnicFood|null;flowers:string[];
+  mine:boolean;claimed:boolean;canTake:boolean;
+}
+export interface CampusPicnicEffect {kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold';id:string;item?:string;count?:number;actor:number;x:number;y:number}
+export interface CampusPicnicState {
+  t:'campusPicnic';at:number;line:number;mats:CampusPicnicMat[];mine:CampusPicnicMat|null;
+  rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicEffect;
+}
+export type CampusPicnicMsg=
+  | {t:'campusPicnic';op:'state'}
+  | ({t:'campusPicnic';rid:string}&(
+    | {op:'lay';x:number;y:number}
+    | {op:'food';id:string;item:string;quantity:number;audience:FarmShareAudience}
+    | {op:'flower';id:string;item:string}
+    | {op:'unflower';id:string;index:number}
+    | {op:'unfood'|'take'|'fold';id:string}
+  ));

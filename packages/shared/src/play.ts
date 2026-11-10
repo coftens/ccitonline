@@ -9,6 +9,7 @@ import type { ExploreProgress } from './progress';
 import { FISHING_LOOT, type FishingStats } from './fishing';
 import { FARM_ITEMS } from './farming';
 import type { FarmOrderState } from './farming';
+import { CAMPUS_PICNIC_ITEMS } from './campusPicnicItems';
 
 // ------------------------------------------------------------------------------------------------ identity
 
@@ -104,6 +105,7 @@ export interface ItemDef {
 
 export const ITEMS: ItemDef[] = [
   ...FARM_ITEMS,
+  ...CAMPUS_PICNIC_ITEMS,
   { id: 'fishing_rod', name: '竹制鱼竿', cat: 'tool', desc: '竹竿、棉线与铜线鱼钩做成的耐用鱼竿。断线后鱼竿仍然保留，重新挂饵即可。', how: '随处合成：竹签×3 + 棉线×2 + 电线×1；渔屋旁免费采集材料' },
   { id: 'fishing_bait', name: '蚯蚓鱼饵', cat: 'tool', desc: '每次甩竿消耗一份，逃鱼也会消耗。1 份蚯蚓饵料可合成 8 份鱼饵。', how: '合成：蚯蚓饵料×1 → 鱼饵×8' },
   ...FISHING_LOOT.filter(d => d.kind !== 'material' || d.id === 'bait_feed').map((d): ItemDef => ({ id: d.id, name: d.name, cat: d.kind === 'material' ? 'mat' : 'keep', desc: `${d.desc} 溪畔渔屋收购价 ${d.price} 校园币。`, how: d.id === 'bait_feed' ? '渔屋旁的蚯蚓土堆免费采集 · 钓鱼' : '校园河流钓鱼 · 溪畔渔屋售卖' })),
@@ -212,7 +214,7 @@ export const SHOPS: Record<string, { name: string; place: string[]; items: strin
   // 第九批: the two supermarkets at 11 号公寓
   mart: {
     name: '宿舍区超市', place: ['mart_n', 'mart_s'],
-    items: ['noodles', 'bread', 'chips', 'spicy_strip', 'water', 'apple', 'coffee_can', 'energy_drink', 'chocolate', 'notebook', 'battery', 'tape', 'bulb', 'string', 'bamboo', 'cat_food', 'dog_food'],
+    items: ['noodles', 'bread', 'chips', 'spicy_strip', 'water', 'apple', 'coffee_can', 'energy_drink', 'chocolate', 'notebook', 'battery', 'tape', 'bulb', 'string', 'bamboo', 'cat_food', 'dog_food', 'campus_picnic_mat'],
   },
   shop: { name: '商铺', place: ['aux_west', 'chuangye', 'south_shops'], items: ['bread', 'apple', 'soymilk', 'cat_food', 'dog_food'] },
   rescue: { name: '救助站小卖部', place: ['rescue_station'], items: ['cat_stick', 'cat_can', 'cat_food', 'dog_food', 'dog_chew', 'teaser', 'ball'] },
