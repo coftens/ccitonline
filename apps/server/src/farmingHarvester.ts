@@ -37,7 +37,7 @@ export class FarmingHarvester {
  private bonusAvailable(row: StationRow, now: number) { return row.raisin_days > 0 || row.raisin_day === this.activeDay(row, now); }
  private appearance(row: StationRow, now: number): FarmHarvesterAppearance {
   const runtime = this.runtimes.get(row.id), helpers = runtime?.workers ?? Array.from({ length: R.helpers }, (_, i) => worker(i, row.c, row.r));
-  return { id: row.id, c: row.c, r: row.r, phase: !row.enabled ? 'off' : !row.energy ? 'no-energy' : runtime?.phase ?? 'idle', hasOutput: this.slots(row).some(Boolean), flowers: !!row.flowers, raisinActive: row.raisin_day === this.activeDay(row, now), helpers: helpers.map(({ targetIdentity: _id, remainingHarvestMs: _ms, routeSignature: _signature, ...publicWorker }) => publicWorker) };
+  return { id: row.id, c: row.c, r: row.r, phase: !row.enabled ? 'off' : runtime?.phase === 'blocked' ? 'blocked' : !row.energy ? 'no-energy' : runtime?.phase ?? 'idle', hasOutput: this.slots(row).some(Boolean), flowers: !!row.flowers, raisinActive: row.raisin_day === this.activeDay(row, now), helpers: helpers.map(({ targetIdentity: _id, remainingHarvestMs: _ms, routeSignature: _signature, ...publicWorker }) => publicWorker) };
  }
  appearances(owner: number, now: number): FarmHarvesterAppearance[] { return this.rows(owner).map(row => this.appearance(row, now)); }
  state(owner: number, now: number): FarmHarvesterState {
@@ -93,21 +93,37 @@ export class FarmingHarvester {
    const day = this.activeDay(row, effective); if (day !== row.observed_day) { row.observed_day = day; this.save(row); }
    if (!row.enabled) { runtime.phase = 'off'; runtime.workers = Array.from({ length: R.helpers }, (_, i) => worker(i, row.c, row.r)); continue; }
    const view = this.routeView(owner, effective), block = farmSceneBlocker(view), door = farmHarvesterDoor(row.c, row.r);
-   if (block.circleBlocked(door.x, door.y, PLAYER_RADIUS)) { runtime.phase = 'blocked'; continue; }
+   if (block.circleBlocked(door.x, door.y, PLAYER_RADIUS)) {
+    // A closed entrance invalidates outgoing work too. Never publish the now-obstructed old path.
+    for (const w of runtime.workers) { if (w.targetIdentity) reserved.delete(identity(w.targetIdentity)); this.returnWorker(w, row, view, block); }
+    runtime.phase = 'blocked'; continue;
+   }
    let candidates = row.energy ? this.candidates(row, effective) : []; let full = false, blocked = false;
    for (const w of runtime.workers) {
     if (w.targetIdentity) reserved.add(identity(w.targetIdentity));
-    if (w.phase === 'returning') { if (!this.advanceWorker(w, elapsed, block)) { const route = farmSceneRoute(view, w, door); if (!route) { blocked = true; continue; } w.route = route.slice(1); w.routeSignature = block.signature; } if (!w.route.length) Object.assign(w, worker(w.index, row.c, row.r)); continue; }
-    let candidate = w.targetIdentity ? candidates.find(c => identity(c.target) === identity(w.targetIdentity!)) : undefined;
-    if (w.targetIdentity && (!candidate || !farmHarvesterStore(this.slots(row), candidate.drops))) { if (candidate) full = true; w.targetIdentity = null; w.target = null; w.phase = 'idle'; w.route = []; }
-    if (!candidate || !w.targetIdentity) {
-     const choices: { candidate: Candidate; route: [number, number][]; length: number }[] = [];
-     for (const c of candidates) { if (reserved.has(identity(c.target))) continue; if (!farmHarvesterStore(this.slots(row), c.drops)) { full = true; continue; } const route = farmSceneRoute(view, w, c.point); if (!route) { blocked = true; continue; } choices.push({ candidate: c, route, length: pathLength(route) }); }
-     choices.sort((a, b) => a.length - b.length || a.candidate.matureAt - b.candidate.matureAt || a.candidate.target.r - b.candidate.target.r || a.candidate.target.c - b.candidate.target.c);
-     const selected = choices[0]; if (!selected) continue;
-     candidate = selected.candidate; w.targetIdentity = candidate.target; w.target = { kind: candidate.target.kind, c: candidate.target.c, r: candidate.target.r }; w.route = selected.route.slice(1); w.phase = 'walking'; w.routeSignature = block.signature; w.remainingHarvestMs = R.harvestMs; reserved.add(identity(candidate.target));
+    if (w.phase === 'returning' || w.phase === 'idle' && !this.atPoint(w, door)) {
+     w.phase = 'returning';
+     if (!w.route.length && !this.atPoint(w, door) && !this.routeWorker(w, door, view, block)) { blocked = true; continue; }
+     if (!this.advanceWorker(w, elapsed, block)) { if (!this.routeWorker(w, door, view, block)) blocked = true; continue; }
+     // An empty path can also mean "no path". Only physical arrival may hide/reset a helper.
+     if (this.atPoint(w, door)) Object.assign(w, worker(w.index, row.c, row.r));
+     continue;
     }
-    if (!this.advanceWorker(w, elapsed, block)) { const route = farmSceneRoute(view, w, candidate.point); if (!route) { blocked = true; continue; } w.route = route.slice(1); w.routeSignature = block.signature; }
+    let candidate = row.energy && w.targetIdentity ? candidates.find(c => identity(c.target) === identity(w.targetIdentity!)) : undefined;
+    if (w.targetIdentity && (!candidate || !farmHarvesterStore(this.slots(row), candidate.drops))) {
+     if (candidate) full = true; reserved.delete(identity(w.targetIdentity));
+     if (!this.returnWorker(w, row, view, block)) blocked = true;
+     continue;
+    }
+    if (!candidate || !w.targetIdentity) {
+     const choices: { candidate: Candidate; route: [number, number][]; length: number }[] = []; let unreachable = false;
+     for (const c of row.energy ? candidates : []) { if (reserved.has(identity(c.target))) continue; if (!farmHarvesterStore(this.slots(row), c.drops)) { full = true; continue; } const route = farmSceneRoute(view, w, c.point); if (!route) { unreachable = true; continue; } choices.push({ candidate: c, route, length: pathLength(route) }); }
+     choices.sort((a, b) => a.length - b.length || a.candidate.matureAt - b.candidate.matureAt || a.candidate.target.r - b.candidate.target.r || a.candidate.target.c - b.candidate.target.c);
+     const selected = choices[0]; if (!selected) { blocked ||= unreachable; continue; }
+     candidate = selected.candidate; w.targetIdentity = candidate.target; w.target = { kind: candidate.target.kind, c: candidate.target.c, r: candidate.target.r }; this.setRoute(w, selected.route.slice(1), block.signature); w.phase = 'walking'; w.remainingHarvestMs = R.harvestMs; reserved.add(identity(candidate.target));
+    }
+    if (!w.route.length && !this.atPoint(w, candidate.point) && !this.routeWorker(w, candidate.point, view, block)) { blocked = true; continue; }
+    if (!this.advanceWorker(w, elapsed, block)) { if (!this.routeWorker(w, candidate.point, view, block)) blocked = true; continue; }
     if (w.route.length) continue;
     if(w.phase==='walking'){w.phase='harvesting';continue;}
     w.remainingHarvestMs -= elapsed;
@@ -115,22 +131,36 @@ export class FarmingHarvester {
     // Reload the complete plan at commit time: another station, owner or friend may have won the race.
     const live = this.candidates(row, effective).find(c => identity(c.target) === identity(w.targetIdentity!));
     const next = live && farmHarvesterStore(this.slots(row), live.drops);
-    if (!live || !next || !farmSceneRoute(this.routeView(owner, effective), door, live.point)) { w.targetIdentity = null; w.target = null; w.phase = 'idle'; if (live && !next) full = true; continue; }
+    if (!live || !next || !farmSceneRoute(this.routeView(owner, effective), door, live.point)) { reserved.delete(identity(w.targetIdentity!)); if (live && !next) full = true; if (!this.returnWorker(w, row, view, block)) blocked = true; continue; }
     if (live.plot) this.harvestPlot(live.plot, effective, live.drops);
     else { const t = this.tea.row(owner, live.teaId!)!; const result = this.tea.harvestInto(t, effective, () => {}); if (!result.changed) continue; }
     row.slots = JSON.stringify(next); row.energy--; row.sequence++; row.revision++; row.last_at = effective; row.collected_at = effective;
     if (live.plot && live.bonus && row.raisin_day !== day) { if (!row.raisin_days) throw Error('Harvester bonus day changed'); row.raisin_days--; row.raisin_day = day; } this.save(row);
     effects.push({ id: `${row.id}:${row.sequence}`, stationId: row.id, helper: w.index, owner, c: live.target.c, r: live.target.r, kind: live.target.kind, at: effective, drops: live.drops }); changed = true;
-    candidates = candidates.filter(c => identity(c.target) !== identity(live.target)); w.phase = 'returning'; w.targetIdentity = null; w.target = null; w.route = farmSceneRoute(view, w, door)?.slice(1) ?? []; w.routeSignature = block.signature;
+    candidates = candidates.filter(c => identity(c.target) !== identity(live.target)); if (!this.returnWorker(w, row, view, block)) blocked = true;
    }
-   runtime.phase = !row.energy ? 'no-energy' : runtime.workers.some(w => w.phase !== 'idle') ? 'working' : full ? 'full' : blocked ? 'blocked' : 'idle';
+   runtime.phase = blocked ? 'blocked' : !row.energy ? 'no-energy' : runtime.workers.some(w => w.phase !== 'idle') ? 'working' : full ? 'full' : 'idle';
   }
   return { changed, effects };
  }
+ private atPoint(w: Worker, point: { x: number; y: number }) { return Math.hypot(w.x - point.x, w.y - point.y) < .0001; }
+ private setRoute(w: Worker, route: [number, number][], signature: string) {
+  w.route = route; w.routeSignature = signature;
+  w.routeRemainingMs = pathLength([[w.x, w.y], ...route]) / R.walkSpeed * 1000;
+ }
+ private routeWorker(w: Worker, point: { x: number; y: number }, view: FarmView, block: ReturnType<typeof farmSceneBlocker>) {
+  const route = farmSceneRoute(view, w, point); this.setRoute(w, route?.slice(1) ?? [], block.signature); return !!route;
+ }
+ private returnWorker(w: Worker, row: StationRow, view: FarmView, block: ReturnType<typeof farmSceneBlocker>) {
+  w.targetIdentity = null; w.target = null; w.phase = 'returning';
+  const door = farmHarvesterDoor(row.c, row.r);
+  if (this.atPoint(w, door)) { Object.assign(w, worker(w.index, row.c, row.r)); return true; }
+  return this.routeWorker(w, door, view, block);
+ }
  private advanceWorker(w: Worker, elapsed: number, block: ReturnType<typeof farmSceneBlocker>): boolean {
-  if (w.routeSignature !== block.signature && w.route.some((p, i) => !block.segmentFree(i ? { x: w.route[i - 1][0], y: w.route[i - 1][1] } : w, { x: p[0], y: p[1] }))) return false;
+  if (block.circleBlocked(w.x, w.y, PLAYER_RADIUS) || w.routeSignature !== block.signature && w.route.some((p, i) => !block.segmentFree(i ? { x: w.route[i - 1][0], y: w.route[i - 1][1] } : w, { x: p[0], y: p[1] }))) { this.setRoute(w, [], block.signature); return false; }
   let distance = elapsed / 1000 * R.walkSpeed;
-  while (distance > 0 && w.route.length) { const [x, y] = w.route[0], length = Math.hypot(x - w.x, y - w.y); if (!block.segmentFree(w, { x, y })) return false; if (length <= distance) { w.x = x; w.y = y; w.route.shift(); distance -= length; } else { w.x += (x - w.x) / length * distance; w.y += (y - w.y) / length * distance; distance = 0; } }
-  w.routeRemainingMs = pathLength([[w.x, w.y], ...w.route]) / R.walkSpeed * 1000; return true;
+  while (distance > 0 && w.route.length) { const [x, y] = w.route[0], length = Math.hypot(x - w.x, y - w.y); if (!block.segmentFree(w, { x, y })) { this.setRoute(w, [], block.signature); return false; } if (length <= distance) { w.x = x; w.y = y; w.route.shift(); distance -= length; } else { w.x += (x - w.x) / length * distance; w.y += (y - w.y) / length * distance; distance = 0; } }
+  this.setRoute(w, w.route, block.signature); return true;
  }
 }
