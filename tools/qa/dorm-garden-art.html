@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>宿舍桌沿盆栽生产图</title><style>body{margin:0;background:#e2d5b8}canvas{image-rendering:pixelated;display:block}</style><canvas id="sheet" width="1240" height="1050"></canvas><script type="module">
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {dormGardenPotArt,DORM_GARDEN_ART} from '/src/art/dormGardenArt.ts';
+import {itemSprite} from '/src/art/interior.ts';
+await loadFarmAssets();for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+const cv=document.getElementById('sheet'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#e2d5b8';c.fillRect(0,0,cv.width,cv.height);c.fillStyle='#382a1e';c.font='24px sans-serif';c.fillText('宿舍固定桌沿 · 10px盆体 / 整数画布 / 原书与电脑保留',20,38);c.font='15px sans-serif';c.fillText('生产图函数与原桌精灵的组合预览；这里没有私人库存、操作或授权。',20,68);
+const states=[{}, {wet:true}, {wet:true,plant:{kind:'crop',crop:'cabbage',stage:1}}, {wet:true,plant:{kind:'crop',crop:'strawberry',stage:4}}, {wet:false,plant:{kind:'crop',crop:'greenbean',stage:4}}, {wet:true,plant:{kind:'crop',crop:'cactus',stage:4}}, {wet:false,plant:{kind:'tea',stage:4,hasLeaves:true}}, {wet:false,plant:{kind:'crop',crop:'strawberry',stage:4,withered:true}}];
+const names=['空盆·干','空盆·湿','小白菜幼苗','草莓成熟','四季豆棚架','仙人掌','茶丛·有叶','枯株保留'];
+for(let row=0;row<4;row++)for(let i=0;i<states.length;i++){
+ const x=24+i*152,y=104+row*230,zoom=4;c.fillStyle=row===3?'#586372':'#c7bfae';c.fillRect(x,y,142,218);
+ const desk=itemSprite({t:'dorm_desk',v:row}),pot=dormGardenPotArt({...states[i],lean:row%2?'left':'right'}),footX=x+71,footY=y+166;
+ c.drawImage(desk.cv,footX-desk.ax*zoom,footY-desk.ay*zoom,desk.cv.width*zoom,desk.cv.height*zoom);
+ c.drawImage(pot,footX-DORM_GARDEN_ART.footX*zoom,footY-(8+DORM_GARDEN_ART.footY)*zoom,pot.width*zoom,pot.height*zoom);
+ if(row===3){c.fillStyle='#14213955';c.fillRect(x,y,142,218);}c.fillStyle=row===3?'#fff2db':'#382a1e';c.fillText(names[i],x+8,y+204);
+}
+const checks=[],check=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+for(const state of states)for(const lean of ['left','right']){const input={...state,lean},before=JSON.stringify(input),art=dormGardenPotArt(input),bytes=art.getContext('2d').getImageData(0,0,art.width,art.height).data;check(before+' integer bounded art',art.width===20&&art.height===26&&bytes.filter((_,i)=>i%4===3&&bytes[i]>0).length>20);check('pure '+before,JSON.stringify(input)===before);}
+const pixelData=state=>dormGardenPotArt(state).getContext('2d').getImageData(0,0,20,26).data;
+const dry=pixelData({}),wet=pixelData({wet:true});check('dry and wet soil remain visually distinct at desk scale',dry.some((v,i)=>v!==wet[i]));
+const left=pixelData({plant:states[6].plant,lean:'left'}),right=pixelData({plant:states[6].plant,lean:'right'});check('left and right crowns differ without moving the lower pot body',left.some((v,i)=>v!==right[i])&&left.slice(22*20*4).every((v,i)=>v===right[i+22*20*4]));
+check('metadata keeps the 32px source pot at 10px',DORM_GARDEN_ART.potWidth===32*.3125&&Number.isInteger(DORM_GARDEN_ART.footX)&&Number.isInteger(DORM_GARDEN_ART.footY));
+window.dormGardenArt={ready:true,passed:true,checks,limitations:['Production integer art with original desktop sprite; synthetic tint, not full day/night scene lighting.']};
+</script></html>
