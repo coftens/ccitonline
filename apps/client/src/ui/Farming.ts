@@ -1150,7 +1150,7 @@ export class FarmingUI {
     this.refreshCurrent=()=>{if(!current()||this.hooks.self()?.acct!==acct){this.hooks.card.hide();return;}panel.refresh();};this.show(panel.root,FARM_FACILITIES[facility.kind].name,facility.kind==='hopper'?'投料储藏':'个人储物');panel.refresh();return true;
   }
   private renderGate(){
-    const root=h('div.farm-card-body'),inside=this.view?.space==='greenhouse';
+    const root=h('div.farm-card-body.farm-gate-panel'),inside=this.view?.space==='greenhouse';
     root.append(this.tabs([{id:'garden',name:inside?'温室':'我的菜园'},{id:'devices',name:'设备'},{id:'growth',name:'成长'},{id:'friends',name:'好友'}],this.gateTab,id=>{this.gateTab=id;this.renderGate();}));
     const pane=h('div.farm-menu-pane');root.append(pane);
     const auth=this.authDetail();
@@ -1410,10 +1410,10 @@ export class FarmingUI {
       caption('露天春、夏、秋的第6、7农事日各产1叶；温室四季均可产叶，最多积3叶。'),
       caption('1份茶叶可在加工坊泡1杯绿茶，恢复24饱腹，也可放入丰收分享篮。'),
       caption('选茶苗点未开垦空地或空花盆；茶丛会挡路，请留出采叶通道。'));
-    else root.append(caption('无需锄地，可种现有作物和茶苗；暂不种果树。可放在个人农田或温室。'),
+    else root.append(caption('可种适合盆栽的作物和茶苗，不种果树。可摆在农田、温室或本人宿舍盆位。'),
       caption('普通盆栽需要浇水，纤维植株免浇。喷灌器与生态沟不浇花盆；盆稻120分钟、盆芋头140分钟，露天下雨可湿盆。'),
       caption('盆土独立施肥：普通品质肥须在首次萌发前，生长肥、保水土可种后使用；无效肥不会扣除。合法活株跨季保肥，温室保留。'));
-    root.append(caption(tea?'同空间移动茶丛会保留成长与茶叶；移除整株不返还茶苗。':'同空间移动整株会保留成长；跨空间需先收回空盆。'),stock,
+    root.append(caption(tea?'茶丛可在农田与温室间移植，保留成长和茶叶；盆茶可连盆搬进宿舍。移除整株不返茶苗。':'带株搬运保留成长和盆土，可往返农田、温室与本人宿舍盆位。'),stock,
       h('div.farm-stepper',null,h('span',null,'数量'),minus,input,plus),needs,price,action.node);
     let quantity=-1,requirements:ReturnType<FarmingUI['requirementList']>|null=null;
     const refresh=()=>{
@@ -1469,7 +1469,7 @@ export class FarmingUI {
       const cal=this.calendar,inside=this.view?.space==='greenhouse',fit=inside||!crop.indoorOnly&&!!cal&&crop.seasons.includes(cal.season);
       season.textContent=crop.indoorOnly?'仅限温室 · 全年可种':inside?'温室全年可种':`露天适种 ${crop.seasons.map(s=>FARM_SEASON_NAMES[s]).join(' / ')}季${cal?` · ${fit?'当季可种':'本季不可播种'}`:''}`;
       season.classList.toggle('in-season',fit);
-      const left=cal?cal.nextSeasonAt-Date.now():Infinity,nextSeason=cal?FARM_SEASONS[(FARM_SEASONS.indexOf(cal.season)+1)%FARM_SEASONS.length]:null,continues=!!nextSeason&&crop.seasons.includes(nextSeason);
+      const left=cal?cal.nextSeasonAt-this.serverNow:Infinity,nextSeason=cal?FARM_SEASONS[(FARM_SEASONS.indexOf(cal.season)+1)%FARM_SEASONS.length]:null,continues=!!nextSeason&&crop.seasons.includes(nextSeason);
       const growth= crop.minutes*60_000*farmGrowthMultiplier(this.personal.profession,this.personal.level??0,null);
       warning.textContent=inside?'':crop.indoorOnly?'需要温室':cal&&!fit?'露天不适季，温室可种':!continues&&left<growth?'本季剩余时间不足以成熟':!continues&&left<86_400_000?`距换季 ${timeLeft(left)}`:'';
       warning.hidden=!warning.textContent;

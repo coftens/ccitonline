@@ -8,8 +8,12 @@ const duration=(minutes:number)=>minutes>=60?`${Math.floor(minutes/60)}小时${m
 export function farmSpecialWoodSeedDetail(kind:FarmSpecialWoodKind,hooks:Hooks){
  const seed=FARM_SPECIAL_WOOD_SEEDS.find(s=>s.kind===kind)!,tree=FARM_WOOD_TREES[kind];
  const descriptions:Record<FarmSpecialWoodKind,string>={mushroom:'每批60分钟 · 重型采集器不加速',mystic:'产神秘糖浆与硬木 · 不摇种、不散种',green_rain:'成熟后长苔 · 不可挂采集器',fern:'无桶60分钟×2 · 普通桶40分钟×1 · 重型桶20分钟×1'};
- const trade=farmMaterialTrade({...seed,maxQuantity:5,description:`${duration(tree.growthMs/60000)}长成 · ${descriptions[kind]} · 免浇水`},{...hooks,problem:()=>seed.requiresTrial&&!farmMysticTrialComplete((hooks.state()??farmSpecialWoodlandInitial()).trial)?'先完成下方的特殊育林试验':null,submit:(quantity,expectedInputs)=>hooks.send({t:'farm',op:'wood-special-buy',kind,quantity,expectedInputs,rid:crypto.randomUUID()})});
- if(kind!=='mystic')return trade;const trial=farmMysticTrialPanel(hooks);trade.root.append(trial.root);return{root:trade.root,refresh:()=>{trade.refresh();trial.refresh();}};
+ const trade=farmMaterialTrade({...seed,maxQuantity:5,description:`${duration(tree.growthMs/60000)}长成 · ${descriptions[kind]} · 免浇水`},{...hooks,problem:()=>seed.requiresTrial&&!farmMysticTrialComplete((hooks.state()??farmSpecialWoodlandInitial()).trial)?'先完成特殊育林试验':null,submit:(quantity,expectedInputs)=>hooks.send({t:'farm',op:'wood-special-buy',kind,quantity,expectedInputs,rid:crypto.randomUUID()})});
+ if(kind!=='mystic')return trade;
+ const trial=farmMysticTrialPanel(hooks),recipe=[...trade.root.children].filter(node=>!node.matches('.farm-detail-hero,.farm-copy')) as HTMLElement[];
+ trade.root.append(trial.root);
+ const refresh=()=>{trade.refresh();trial.refresh();const unlocked=farmMysticTrialComplete((hooks.state()??farmSpecialWoodlandInitial()).trial);for(const node of recipe)node.hidden=!unlocked;};
+ refresh();return{root:trade.root,refresh};
 }
 export function farmSpecialWoodRecipeDetail(id:string,hooks:Hooks){
  const recipe=FARM_SPECIAL_WOOD_RECIPES.find(r=>r.id===id)!;

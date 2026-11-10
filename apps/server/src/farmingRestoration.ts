@@ -85,7 +85,7 @@ export class FarmingRestoration {
       return {changed:true,ownerChanged:owner,effect:this.effect('bench','contribute','seed',wood?'farm_wood':'farm_stone',done),toast:`已投入${[wood?`木材${wood}`:'',stone?`石料${stone}`:''].filter(Boolean).join('、')}${done?'，骨架已固定，下一步安装配件':''}`};
     }
     if(state.phase!=='fixtures')return {toast:`先补齐木材${FARM_RESTORATION_RULES.wood}份和石料${FARM_RESTORATION_RULES.stone}份`};
-    if(!state.deliveryDone)return {toast:'完成任意一次食堂采购供货，即可获得修复配件资格'};
+    if(!state.deliveryDone)return {toast:'完成首次补菜或一张食堂采购单，即可获得修复配件资格'};
     if(this.obstructionCount(owner))return {toast:'温室旧址仍有物品，请先收获或移开后再安装'};
     this.db.prepare('update farm_accounts set greenhouse_owned=1,greenhouse_version=1 where acct=?').run(owner);
     this.db.prepare('update farm_restoration set completed_at=? where owner=?').run(now,owner);

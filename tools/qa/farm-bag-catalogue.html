@@ -5,9 +5,9 @@
 import '/src/style.css';import '/src/farming.css';import '/src/inventory.css';
 import '@fontsource/fusion-pixel-12px-proportional-sc';
 import {Play} from '/src/ui/Play.ts';import {Card} from '/src/ui/Card.ts';import {FarmingUI} from '/src/ui/Farming.ts';import {SeasonHud} from '/src/ui/SeasonHud.ts';import {FarmVisitsUI} from '/src/ui/FarmVisits.ts';
-import {loadFarmAssets} from '/src/art/farmAssets.ts';import {FARM_WORK_BY_ID,ITEMS,FARM_SEED_GROUPS,FARM_SEED_TRADE_BY_ID,FARM_RESOURCE_RECIPES,FARM_SPECIAL_WOOD_RECIPES} from '@cziu/shared';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';import {FARM_WORK_BY_ID,ITEMS,FARM_SEED_GROUPS,FARM_SEED_TRADE_BY_ID,FARM_RESOURCE_RECIPES,FARM_SPECIAL_WOOD_RECIPES,farmSpecialWoodlandInitial,FARM_MYSTIC_TRIAL_ITEMS,FARM_EPOCH,FARM_DAY_MS,farmCalendar} from '@cziu/shared';
 await loadFarmAssets();await document.fonts.ready;
-const sent=[],now=Date.now(),tools=['hoe','water','harvest','axe','pickaxe','scythe'].map(t=>'farm_tool_'+t);
+const sent=[],now=Date.now(),tools=['hoe','water','harvest','axe','pickaxe','scythe'].map(t=>'farm_tool_'+t);let clockNow=now;
 const ids=[...tools,'crop_cabbage','crop_tomato','crop_wheat','farm_copper_ore','farm_gold_bar','seed_cabbage','farm_sap','farm_wood','farm_stone','farm_quartz','farm_coal'];
 const slots=Array.from({length:64},(_,i)=>i<ids.length?{stackId:'bag-'+i,item:ids[i],count:i<6?1:i+3}:null);
 let self={acct:1,role:'user',coins:8000,rep:20,credit:100,hunger:82,bag:Object.fromEntries(ITEMS.map(i=>[i.id,200])),inventory:{revision:1,slots},inventoryOrder:slots.map(s=>s?.item??null),found:{},quests:[],questTotal:0,farmOrders:{offers:[],active:[],completedToday:2,limit:3}};
@@ -19,13 +19,14 @@ let farm=null,visits=null;
 function clear(){play.bag.close();farm?.destroy();farm=null;visits?.destroy();visits=null;document.getElementById('hud')?.remove();card.hide();document.getElementById('card').className='panel';}
 function show(kind){clear();if(kind==='bag'||kind==='quests'){play.bag.open(kind==='bag'?'物品':'跑腿');return;}
  farm=new FarmingUI({card,self:()=>self,send:m=>sent.push(m),login(){},aim:()=>({c:51,r:47,dir:3}),statsOnline:()=>true,sound(){}});
- farm.receive({t:'farm',farm:{owner:1,ownerName:'目录验证',mine:true,now,revision:1,space:'field',open:true,visitorRemaining:0,plots:[],devices:[],facilities:[],pots:[],tools:personal},personal,at:now});
- farm.openShop(FARM_WORK_BY_ID[kind]);
+ farm.receive({t:'farm',farm:{owner:1,ownerName:'目录验证',mine:true,now:clockNow,revision:1,space:'field',open:true,visitorRemaining:0,plots:[],devices:[],facilities:[],pots:[],tools:personal},personal,at:clockNow,calendar:farmCalendar(clockNow)});
+ if(kind==='gate')farm.openGate();else farm.openShop(FARM_WORK_BY_ID[kind]);
 }
 window.bagCatalogueQA={ready:true,sent,show,clear,hudShow(kind){clear();const hud=document.createElement('div');hud.id='hud';document.body.append(hud);const clock=new SeasonHud(hud,document.createElement('div'));clock.update(now,{sec:36000,weekday:2},80,'clear',true);const anchor=()=>({x:innerWidth<701?innerWidth/2:180,y:innerHeight*.60,bounds:{left:(innerWidth<701?innerWidth/2:180)-25,right:(innerWidth<701?innerWidth/2:180)+25,top:innerHeight*.60-45,bottom:innerHeight*.60+8}});
  farm=new FarmingUI({card,self:()=>self,send:m=>sent.push(m),login(){},aim:()=>({c:51,r:47,dir:3}),deviceScreen:anchor,statsOnline:()=>true,sound(){}});farm.receive({t:'farm',farm:{owner:1,ownerName:'定位验证',mine:true,now,revision:1,space:'field',open:true,visitorRemaining:0,plots:[],devices:[{id:'sprinkler',kind:'sprinkler_plus',c:51,r:47,attachment:'enricher',fertilizer:'quality',fertilizerCount:3}],facilities:[],pots:[],tools:personal},personal,at:now});
  if(kind==='device')farm.openDevice(51,47);else{visits=new FarmVisitsUI({account:()=>1,context:()=> '1:1:field',online:()=>true,allowed:()=>true,anchor,position:()=>({x:0,y:0}),send:m=>{sent.push(m);queueMicrotask(()=>visits?.receive({t:'farmVisits',op:'list',rid:m.rid,acct:1,accepted:true,records:Array.from({length:9},(_,i)=>({id:'r'+i,actor:2,actorName:'园艺同学',item:'crop_cabbage',count:2,at:now-i*60000,space:'field',source:'plot',c:51,r:47,cycle:'cycle'+i})),next:null}));}});visits.show();}return anchor();},groups:FARM_SEED_GROUPS.map(g=>g.name),trades:Object.values(FARM_SEED_TRADE_BY_ID).map(t=>t.name),alternatives:FARM_RESOURCE_RECIPES.map(r=>r.name),special:FARM_SPECIAL_WOOD_RECIPES.map(r=>r.name),
  refresh(){self={...self,coins:self.coins+1};play.setSelf(self);},clearPending(){if(farm){farm.pendingUntil=0;farm.refreshCurrent?.();}},
+ woodland(mode){const state=farmSpecialWoodlandInitial();if(mode!=='locked')state.trial.startedAt=now;if(mode==='complete'){state.trial.unlockedAt=now;for(const item of FARM_MYSTIC_TRIAL_ITEMS)state.trial.delivered[item]=3;}personal.specialWoodland=state;},summerEnd(){clockNow=FARM_EPOCH+14*FARM_DAY_MS-15*60000;},
  replySwap(){const m=sent.filter(m=>m.t==='inventory'&&m.op==='swap').at(-1);if(!m)throw Error('missing swap');const next=[...self.inventory.slots];[next[m.source.index],next[m.target.index]]=[next[m.target.index],next[m.source.index]];self={...self,inventory:{revision:self.inventory.revision+1,slots:next}};play.receiveInventory({t:'inventory',rid:m.rid,accepted:true,bag:self.inventory,containers:[]});},
  emptySelection(){play.pickedStack=null;play.bag.refresh();}
 };
