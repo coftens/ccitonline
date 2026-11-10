@@ -33,8 +33,8 @@ const hit=(a:number,g:GiantRow,delta=620)=>{now+=delta;return farm.handle(a,req(
 const check=(name:string,run:()=>void)=>{run();cases.push(name);console.log('PASS',name);};
 const quiet=<T>(run:()=>T)=>{const old=console.warn;console.warn=()=>{};try{return run();}finally{console.warn=old;}};
 try{
- check('forty-six crops and forty-four recipes retain old IDs while two giant-capable sources have useful processing types',()=>{
-  assert.equal(FARM_CROPS.length,46);assert.equal(FARM_RECIPES.length,44);for(const id of ['cauliflower','melon']){const d=FARM_CROP_BY_ID[id];assert.equal(d.minutes,180);assert.equal(d.yield,5);assert.equal(d.price,4);assert.equal(d.xp,18);}assert.equal(FARM_CROP_BY_ID.cauliflower.produceType,'vegetable');assert.equal(FARM_CROP_BY_ID.melon.produceType,'fruit');assert.equal(FARM_SCYTHE_UPGRADES[0].level,5);
+ check('forty-six crops retain giant source definitions and both giant-capable additions keep their actual processing recipes',()=>{
+  assert.equal(FARM_CROPS.length,46);assert.deepEqual(FARM_RECIPES.find(r=>r.id==='cauliflower_salad')?.input,{crop_cauliflower:2});assert.deepEqual(FARM_RECIPES.find(r=>r.id==='melon_bowl')?.input,{crop_melon:2});for(const id of ['cauliflower','melon']){const d=FARM_CROP_BY_ID[id];assert.equal(d.minutes,180);assert.equal(d.yield,5);assert.equal(d.price,4);assert.equal(d.xp,18);}assert.equal(FARM_CROP_BY_ID.cauliflower.produceType,'vegetable');assert.equal(FARM_CROP_BY_ID.melon.produceType,'fruit');assert.equal(FARM_SCYTHE_UPGRADES[0].level,5);
  });
  check('each supported field crop forms exactly one giant at its eligible day with nine plants replaced but soil preserved',()=>{
   for(const[kind,day]of [['cauliflower',1],['melon',8],['pumpkin',15]] as const){const{a,g}=create(kind,day);assert.equal(g.kind,kind);assert.equal(g.hits,0);assert.equal(farm.view(a,a).giants!.length,1);assert.equal(farm.view(a,a,'field').plots.filter(p=>p.crop).length,0);for(const[c,r]of farmGiantCells(g)){assert.equal(row(a,c,r).crop,null);assert.equal(row(a,c,r).fertilizer,'quality');assert(row(a,c,r).moist_until>now);}assert.deepEqual(xp(a),{xp:0,harvests:0});}

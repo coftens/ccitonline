@@ -11,8 +11,8 @@ export function campusTree(p:CampusPlant):CampusTree|null{
   return {...p,id:campusTreeId(p),name:FORESTRY_TREE_NAMES[p.t]};
 }
 export interface ForestryTreeState {id:string;progress:number;readyAt:number}
-export type ForestryMsg={t:'forestry';op:'inspect'|'chop';tree:string;rid:string};
-export interface ForestryMessage {t:'forestry';rid:string;tree:ForestryTreeState|null;at:number;accepted:boolean;reason?:string;effect?:{id:string;x:number;y:number;grade:number;drops:{item:string;count:number}[]}}
+export type ForestryMsg={t:'forestry';op:'inspect'|'chop';toolRevision?:number;tree:string;rid:string};
+export interface ForestryMessage {t:'forestry';rid:string;tree:ForestryTreeState|null;at:number;accepted:boolean;reason?:string;effect?:{id:string;x:number;y:number;grade:number;durationScale?:number;drops:{item:string;count:number}[]}}
 /** Public presentation only. Personal progress, recovery times and inventory remain in the private reply. */
-export interface ForestryAnimation {t:'forestry-anim';event:string;by:number;tree:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;drops:{item:string;count:number}[];at:number}
+export interface ForestryAnimation {t:'forestry-anim';event:string;by:number;tree:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;durationScale?:number;drops:{item:string;count:number}[];at:number}
 export const FORESTRY_VIEW_RANGE=30;

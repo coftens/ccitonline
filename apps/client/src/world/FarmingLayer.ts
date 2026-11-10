@@ -1,3 +1,4 @@
+import {farmEnchantedFootprint,type FarmEnchantment} from '@cziu/shared';
 import Phaser from 'phaser';
 import { FARM_AREA, FARM_PLANTS, FARM_PLANT_BY_ID, FARM_DEBRIS, FARM_TRACTOR, FARM_TOOL_REACH, farmGreenhouseCell, farmCellAt, farmCellCenter, farmCellValid, farmDeviceCellValid, farmDeviceCoverage, farmFootprint, farmMachineFootprint, farmScytheFootprint, farmStage,
   type FarmDebris, type FarmDevice, type FarmDeviceKind, type FarmSprinklerAttachment, type FarmEffect, type FarmPlot, type FarmTool, type FarmVehicle, type FarmView } from '@cziu/shared';
@@ -15,7 +16,7 @@ import {farmObjectBounds} from './farmObjectBounds';
 
 const TILE=FARM_AREA.cell*S,CHUNK=16,CHUNK_PX=CHUNK*TILE;
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
-type Aim={c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;bareHands?:boolean;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
+type Aim={effect?:FarmEnchantment|null;c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;bareHands?:boolean;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
 interface Chunk { image:Phaser.GameObjects.Image;key:string }
 interface Crop { image:Phaser.GameObjects.Image;stage:number;kind:string;regrowing:boolean }
 interface DeviceImage {image:Phaser.GameObjects.Image;device:FarmDevice}
@@ -181,7 +182,7 @@ export class FarmingLayer {
     }
     for(const image of [...this.debrisImages.values(),...this.fences])image.setVisible(this.view.space!=='greenhouse'&&image.x>view.x-48&&image.x<view.right+48&&image.y>view.y-48&&image.y<view.bottom+64);
     // Keep the existing field boundary, but lower its foreground rails at the greenhouse work apron.
-    const targetCells=aim?.tool&&Math.hypot(farmCellCenter(aim.c,aim.r).x-pos.x,farmCellCenter(aim.c,aim.r).y-pos.y)<=FARM_TOOL_REACH?(aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade):aim.tool==='hoe'||aim.tool==='water'?farmFootprint(aim.c,aim.r,aim.dir,aim.grade):[[aim.c,aim.r]]):[];
+    const targetCells=aim?.tool&&Math.hypot(farmCellCenter(aim.c,aim.r).x-pos.x,farmCellCenter(aim.c,aim.r).y-pos.y)<=FARM_TOOL_REACH?(aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade):aim.tool==='hoe'||aim.tool==='water'?farmEnchantedFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.effect):[[aim.c,aim.r]]):[];
     for(const fence of this.fences){const apron=fence.y===(FARM_AREA.y+FARM_AREA.rows*2)*S&&fence.x>=296*S&&fence.x<=310*S&&(this.view.restoration?.reserved||this.view.tools.greenhouseOwned);if(apron)fence.setCrop(0,35,fence.width,13);else fence.setCrop();
       const obscures=pos.y*S<=fence.y+2&&pos.y*S>=fence.y-44&&Math.abs(pos.x*S-fence.x)<27;
       const target=targetCells.some(([c,r])=>{const at=farmCellCenter(c,r);return at.y*S<=fence.y+2&&at.y*S>=fence.y-58&&Math.abs(at.x*S-fence.x)<27;});
@@ -233,7 +234,7 @@ export class FarmingLayer {
       const valid=this.drawToolPreview(cells,vehicle.tool,serverNow,true);
       this.previewInfo={kind:'machine',valid,cells:cells.length};
     }else if(aim?.tool&&!aim.refilling&&!aim.bareHands&&!(aim.tool==='seed'&&aim.heldItem)){
-      const cells=aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade).filter(([c,r])=>{const p=farmCellCenter(c,r);return Math.hypot(p.x-pos.x,p.y-pos.y)<=FARM_TOOL_REACH;}):aim.tool==='hoe'||aim.tool==='water'?farmFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.tool==='water'):farmFootprint(aim.c,aim.r,aim.dir,0,true);
+      const cells=aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade).filter(([c,r])=>{const p=farmCellCenter(c,r);return Math.hypot(p.x-pos.x,p.y-pos.y)<=FARM_TOOL_REACH;}):aim.tool==='hoe'||aim.tool==='water'?farmEnchantedFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.effect,aim.tool==='water'):farmFootprint(aim.c,aim.r,aim.dir,0,true);
       const valid=this.drawToolPreview(cells,aim.tool,serverNow,false);
       this.previewInfo={kind:aim.tool,valid,cells:cells.length};
     }
@@ -385,7 +386,7 @@ export class FarmingLayer {
   effect(effect:FarmEffect){
     if(!this.view||this.destroyed)return;
     const cells=effect.cells.filter(([c,r])=>farmCellSpace(c,r)===(this.view?.space??'field')&&(this.view?.pots?.some(p=>p.c===c&&p.r===r)||this.view?.tea?.some(p=>p.c===c&&p.r===r)||(effect.item?farmDeviceCellValid(c,r)||farmTreeCellValid(c,r):farmCellValid(c,r)))).slice(0,48);if(!cells.length)return;
-    const now=performance.now(),duration=farmActionDuration(effect.tool),contacts=farmImpactPoints(effect.tool);
+    const now=performance.now(),duration=farmActionDuration(effect.tool,effect.durationScale),contacts=farmImpactPoints(effect.tool);
     const progress=this.lastAim?.tool===effect.tool&&!this.lastAim.charging&&this.lastAim.progress!==undefined?this.lastAim.progress+(now-this.lastAimAt)/duration:0;
     const delays=this.currentVehicle()?.mounted?[0]:contacts.map(contact=>Math.max(0,(contact-progress)*duration));
     const delay=delays[0];

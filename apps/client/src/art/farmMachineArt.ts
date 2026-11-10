@@ -1,3 +1,4 @@
+import {farmBlessingArt} from './farmBlessingArt';
 import { farmAtlas, farmAtlasCrop } from './farmAssets';
 import type { FarmFacilityKind } from '@cziu/shared';
 import {farmMushroomLogArt} from './farmMushroomLogArt';
@@ -7,6 +8,7 @@ import {farmMagmaBedArt} from './farmMagmaBedArt';
 
 /** The supplied sheet predates these machines. Reuse its timber, trays and metalwork. */
 export function farmMachineArt(kind:FarmFacilityKind|'mushroom_log'):HTMLCanvasElement|null{
+  if(kind==='blessing_statue')return farmBlessingArt();
   if(kind==='harvester_hut')return farmHarvesterHutArt();
   if(kind==='magma_bed')return farmMagmaBedArt();
   if(kind==='mushroom_log')return farmMushroomLogArt();

@@ -71,8 +71,10 @@ export * from './farmFacilityFootprint';
 export * from './farmTrufflePlacement';
 export * from './dormGardenAnchors';
 export * from './garden';
-
-export * from './farmHarvester';
 export * from './farmMagmaBed';
 
+export * from './farmMastery';
+export * from './farmEnchantments';
+export * from './farmBlessings';
+export * from './farmHarvester';
 export * from './farmHarvesterPlacement';

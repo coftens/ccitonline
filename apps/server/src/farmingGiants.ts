@@ -13,8 +13,10 @@ type Context={occupied:ReadonlySet<string>;validate:(plots:PlotRow[],candidate:F
 const key=(c:number,r:number)=>`${c},${r}`;
 const seed=(owner:number,day:number,kind:FarmGiantKind,c:number,r:number,plots:readonly Pick<PlotRow,'c'|'r'|'cycle'>[])=>`${owner}:${day}:${kind}:${c}:${r}:${plots.map(p=>`${p.c},${p.r},${p.cycle}`).join('|')}`;
 export const giantFormationRoll=(owner:number,day:number,kind:FarmGiantKind,c:number,r:number,plots:readonly Pick<PlotRow,'c'|'r'|'cycle'>[])=>createHash('sha256').update(seed(owner,day,kind,c,r,plots)).digest().readUInt32BE(0)/0x100000000;
+export const giantShavingRoll=(owner:number,id:string,hit:number)=>createHash('sha256').update(`giant-shaving-v1:${owner}:${id}:${hit}`).digest().readUInt32BE(0)/0x100000000;
 const merge=(stacks:FarmStack[])=>{const n=new Map<string,number>();for(const s of stacks)n.set(s.item,(n.get(s.item)??0)+s.count);return [...n].map(([item,count])=>({item,count}));};
 export class FarmingGiants {
+ awardXp:(owner:number,xp:number,harvests?:number)=>void=(owner,xp,harvests=0)=>{this.db.prepare('update farm_accounts set xp=xp+?,harvests=harvests+? where acct=?').run(xp,harvests,owner);};
  constructor(private readonly db:DatabaseSync,private readonly game:Game){
   db.exec(`create table if not exists farm_giants(owner integer not null,id text primary key,kind text not null,c integer not null,r integer not null,formed_at integer not null,formed_day integer not null,source_cycles text not null,base_loot text not null,bonus_loot text not null,reward_xp integer not null,source_harvests integer not null,hits integer not null default 0 check(hits between 0 and 2),last_hit_at integer not null default 0,unique(owner,c,r));
    create table if not exists farm_giant_cells(owner integer not null,c integer not null,r integer not null,giant_id text not null,primary key(owner,c,r));
@@ -54,13 +56,14 @@ export class FarmingGiants {
   }
   return changed;
  }
- hit(row:GiantRow,now:number):FarmResult{
-  if(now-row.last_hit_at<FARM_GIANT_RULES.hitMs)return {toast:'等这次挥斧落稳，再砍下一下'};
+ hit(row:GiantRow,now:number,hitMs:number=FARM_GIANT_RULES.hitMs,shaving=false):FarmResult{
+  if(now-row.last_hit_at<hitMs)return {toast:'等这次挥斧落稳，再砍下一下'};
   const hits=row.hits+1,c=row.c+1,r=row.r+1,giant={id:row.id,kind:row.kind,c:row.c,r:row.r,hits,broken:hits>=3};
-  if(hits<3){this.db.prepare('update farm_giants set hits=?,last_hit_at=? where owner=? and id=?').run(hits,now,row.owner,row.id);return {changed:true,ownerChanged:row.owner,effect:{tool:'axe',cells:[[c,r]],giant},toast:`巨型${FARM_PLANT_BY_ID[row.kind].name} · ${hits}/3`};}
-  const stacks=merge([...JSON.parse(row.base_loot) as FarmStack[],...JSON.parse(row.bonus_loot) as FarmStack[]]),drops:NonNullable<FarmEffect['drops']>=stacks.map(s=>({...s,c,r}));
+  const bonus:FarmStack[]=shaving&&giantShavingRoll(row.owner,row.id,hits)<.5?[{item:FARM_PLANT_BY_ID[row.kind].item,count:1}]:[];
+  if(hits<3){for(const drop of bonus)this.game.give(row.owner,drop.item,drop.count);this.db.prepare('update farm_giants set hits=?,last_hit_at=? where owner=? and id=?').run(hits,now,row.owner,row.id);return {changed:true,ownerChanged:row.owner,effect:{tool:'axe',cells:[[c,r]],giant,...(bonus.length?{drops:bonus.map(s=>({...s,c,r}))}:{})},toast:`巨型${FARM_PLANT_BY_ID[row.kind].name} · ${hits}/3`};}
+  const stacks=merge([...JSON.parse(row.base_loot) as FarmStack[],...JSON.parse(row.bonus_loot) as FarmStack[],...bonus]),drops:NonNullable<FarmEffect['drops']>=stacks.map(s=>({...s,c,r}));
   for(const s of stacks)this.game.give(row.owner,s.item,s.count);
-  this.db.prepare('update farm_accounts set xp=xp+?,harvests=harvests+? where acct=?').run(row.reward_xp,row.source_harvests,row.owner);
+  this.awardXp(row.owner,row.reward_xp,row.source_harvests);
   for(const[x,y]of farmGiantCells(row))this.db.prepare('update farm_plots set harvest_count=harvest_count+1 where owner=? and c=? and r=?').run(row.owner,x,y);
   this.db.prepare('delete from farm_giant_cells where owner=? and giant_id=?').run(row.owner,row.id);this.db.prepare('delete from farm_giants where owner=? and id=?').run(row.owner,row.id);
   return {changed:true,ownerChanged:row.owner,effect:{tool:'axe',cells:[[c,r]],drops,giant},toast:`收得${FARM_PLANT_BY_ID[row.kind].name}×${stacks.reduce((n,s)=>n+s.count,0)}，农耕经验 +${row.reward_xp}`};

@@ -1,3 +1,5 @@
+import {FARM_BLESSINGS} from '@cziu/shared';
+import {farmBlessingArt} from '../art/farmBlessingArt';
 import Phaser from 'phaser';
 import { farmDecorationOccupied,farmRestorationCell,farmIsMachine,farmIsResourceFacility,farmResourcePlacementProblem,farmStorageCapacity,farmPotFlowerSources,farmGiantContains,type FarmFlowerSource } from '@cziu/shared';
 import { FARM_FACILITIES,FARM_CROP_BY_ID,ITEM_BY_ID,farmBeeCoverage,farmBeeFlower,farmHoneyItem,farmCalendar,farmCellCenter,farmDeviceCellValid,type FarmView,type FarmFacility,type FarmFacilityKind,type FarmPlot,type FarmBeeFlower } from '@cziu/shared';
@@ -24,7 +26,7 @@ import {farmObjectBounds} from './farmObjectBounds';
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 const FACILITY_SCALE=1.5;
 /** Transparent source rows above each original 16×32 craftable sprite. */
-const FACILITY_TOP:Record<FarmFacilityKind,number>={chest:7,big_chest:7,seed_maker:7,preserves_jar:5,juicer:3,bee_house:0,dehydrator:0,oil_maker:3,hopper:4,harvester_hut:FARM_HARVESTER_HUT_ART.top,magma_bed:FARM_MAGMA_BED_ART.top,mushroom_log:FARM_MUSHROOM_LOG_ART.top,truffle_shelter:FARM_TRUFFLE_SHELTER_ART.top,...FARM_RESOURCE_ART.top};
+const FACILITY_TOP:Record<FarmFacilityKind,number>={blessing_statue:4,chest:7,big_chest:7,seed_maker:7,preserves_jar:5,juicer:3,bee_house:0,dehydrator:0,oil_maker:3,hopper:4,harvester_hut:FARM_HARVESTER_HUT_ART.top,magma_bed:FARM_MAGMA_BED_ART.top,mushroom_log:FARM_MUSHROOM_LOG_ART.top,truffle_shelter:FARM_TRUFFLE_SHELTER_ART.top,...FARM_RESOURCE_ART.top};
 const facilityScale=(kind:FarmFacilityKind)=>kind==='harvester_hut'?FARM_HARVESTER_HUT_ART.scale:kind==='magma_bed'?FARM_MAGMA_BED_ART.scale:kind==='mushroom_log'?FARM_MUSHROOM_LOG_ART.scale:kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.scale:FACILITY_SCALE;
 const facilityHeight=(kind:FarmFacilityKind)=>((kind==='harvester_hut'?FARM_HARVESTER_HUT_ART.height:kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.height:kind==='magma_bed'?FARM_MAGMA_BED_ART.height:32)-FACILITY_TOP[kind])*facilityScale(kind);
 const facilityPosition=(f:{kind:FarmFacilityKind;c:number;r:number})=>{const p=farmCellCenter(f.c,f.r);return{x:p.x*S+(f.kind==='harvester_hut'?32:f.kind==='truffle_shelter'?16:0),y:p.y*S+(f.kind==='truffle_shelter'||f.kind==='harvester_hut'?48:8)};};
@@ -60,6 +62,7 @@ export class FarmFacilitiesLayer {
         const texture=`farm_resource_${kind}_${status}_${frame}`;staticTexture(scene,texture,farmResourceArt(kind,status,frame));this.keys.push(texture);
       }
     }
+    staticTexture(scene,'farm_blessing_statue_active',farmBlessingArt(true));this.keys.push('farm_blessing_statue_active');
     staticTexture(scene,'farm_facility_bee_house_ready',farmAtlasCrop('craftables',3*16,32,16,32));this.keys.push('farm_facility_bee_house_ready');
     this.itemTexture('farm_honey');
     this.preview=scene.add.graphics().setDepth(-417).setVisible(false);
@@ -118,6 +121,7 @@ export class FarmFacilitiesLayer {
     this.flowerCache.set(key,{at:now,flower});return flower;
   }
   at(c:number,r:number){return this.view?.facilities?.find(f=>farmFacilityContains(f,c,r));}
+  pickBlessing(x:number,y:number){for(const o of this.objects.values()){if(o.facility.kind!=='blessing_statue'||!o.image.visible)continue;const b=farmObjectBounds(o.image);if(b&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return o.facility;}return null;}
   pickHarvester(x:number,y:number){for(const o of this.objects.values()){if(o.facility.kind!=='harvester_hut'||!o.image.visible)continue;const b=farmObjectBounds(o.image);if(b&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return o.facility;}return null;}
   bounds(c:number,r:number){const f=this.at(c,r),o=f?this.objects.get(f.id):null;return o?farmObjectBounds(o.image,o.readyIcon):null;}
   nearest(x:number,y:number,radius=3){return this.view?.facilities?.filter(f=>{const p=f.kind==='harvester_hut'?farmHarvesterDoor(f.c,f.r):farmCellCenter(f.c,f.r);return Math.hypot(p.x-x,p.y-y)<radius;}).sort((a,b)=>{const p=a.kind==='harvester_hut'?farmHarvesterDoor(a.c,a.r):farmCellCenter(a.c,a.r),q=b.kind==='harvester_hut'?farmHarvesterDoor(b.c,b.r):farmCellCenter(b.c,b.r);return Math.hypot(p.x-x,p.y-y)-Math.hypot(q.x-x,q.y-y);})[0];}
@@ -138,6 +142,7 @@ export class FarmFacilitiesLayer {
         done=f.mushroomLog?.status==='ready'||f.mushroomLogAppearance?.status==='ready';status=farmMushroomLogStatus(f,now);o.image.setTexture(this.mushroomTexture(f,now));
         const product=f.mushroomLog?.product;if(done&&product&&this.view.mine){const key=this.itemTexture(product.item);if(key)o.readyIcon?.setTexture(key).setVisible(on).setScale(.7).setPosition(p.x*S+22,p.y*S+8-height*.6+Math.sin(now/290)*1.2);}
       }
+      if(f.kind==='blessing_statue'){const blessing=this.view.mine?this.view.tools.blessing:undefined,active=!!blessing?.claimed&&blessing.remaining>0;o.image.setTexture(active?'farm_blessing_statue_active':'farm_facility_blessing_statue');status=blessing?.claimed?`${FARM_BLESSINGS[blessing.kind].name} · ${blessing.remaining}/${blessing.capacity}`:this.view.mine?'轻触领取今日祝福':'园主的祝福雕像';}
       if(f.kind==='magma_bed'){
         const phase=f.magmaBed?.status??f.magmaBedAppearance?.status??'empty',frame=phase==='working'?Math.floor(now/650)%FARM_MAGMA_BED_ART.frames:0,key=`farm_magma_${phase}_${frame}`;
         if(!this.scene.textures.exists(key)){staticTexture(this.scene,key,farmMagmaBedArt(phase,frame));this.keys.push(key);}o.image.setTexture(key);done=phase==='ready';status=farmMagmaBedStatus(f,now);

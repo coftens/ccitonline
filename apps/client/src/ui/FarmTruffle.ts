@@ -1,4 +1,4 @@
-import {FARM_TRUFFLE_RULES,FARM_TRUFFLE_FEED_RECIPES,farmCellCenter,type FarmTruffleState,type FarmTrufflePoint,type FarmView,type FarmFacility,type FarmMsg,type SelfState} from '@cziu/shared';
+import {farmToolDuration,FARM_TRUFFLE_RULES,FARM_TRUFFLE_FEED_RECIPES,farmCellCenter,type FarmTruffleState,type FarmTrufflePoint,type FarmView,type FarmFacility,type FarmMsg,type SelfState} from '@cziu/shared';
 import {farmMaterialTrade,farmActionSnapshot} from './FarmMaterialTrade';
 import {itemImg} from '../art/items';
 import {btn,h} from './Sheet';
@@ -8,23 +8,23 @@ export const farmTruffleCurrent=(state:FarmTruffleState|undefined)=>state?.outin
 interface DigHooks {view():FarmView|null;state():FarmTruffleState|undefined;account():number|null;now():number;online():boolean;blocked():boolean;tool():string|null;position():{x:number;y:number};send(m:FarmMsg):void;pose(dir:number):void;clearPose():void}
 /** One short released click starts a signed dig; only its accepted deadline can submit the finish. */
 export class FarmTruffleDigController {
- private active:{owner:number;acct:number;key:string;outingId:string;index:number;pointRevision:number;c:number;r:number;dir:number;startedAt:number;previousReadyAt:number;sent:boolean}|null=null;
+ private active:{toolRevision:number;duration:number;owner:number;acct:number;key:string;outingId:string;index:number;pointRevision:number;c:number;r:number;dir:number;startedAt:number;previousReadyAt:number;sent:boolean}|null=null;
  constructor(private readonly hooks:DigHooks){}
  get working(){return !!this.active;}
  get target(){return this.active?{c:this.active.c,r:this.active.r}:null;}
  begin(c:number,r:number,key:string,dir:number){
   if(this.active)return false;const view=this.hooks.view(),state=this.hooks.state(),point=farmTruffleCurrent(state),acct=this.hooks.account();
   if(!view?.mine||view.space==='greenhouse'||acct!==view.owner||!state?.active||!state.outing||point?.status!=='ready'||point.c!==c||point.r!==r||farmTrufflePointKey(state,point)!==key||!this.allowed(c,r))return false;
-  this.active={owner:view.owner,acct,key,outingId:state.outing.id,index:point.index,pointRevision:point.revision,c,r,dir,startedAt:this.hooks.now(),previousReadyAt:state.dig?.readyAt??0,sent:false};
-  this.hooks.send({t:'farm',op:'truffle-dig-start',outingId:state.outing.id,index:point.index,pointRevision:point.revision,c,r,dir,rid:crypto.randomUUID()});this.hooks.pose(dir);return true;
+  const adjustment=view.tools.enchantments?.hoe;this.active={toolRevision:adjustment?.revision??0,duration:farmToolDuration(FARM_TRUFFLE_RULES.digMs,adjustment?.effect),owner:view.owner,acct,key,outingId:state.outing.id,index:point.index,pointRevision:point.revision,c,r,dir,startedAt:this.hooks.now(),previousReadyAt:state.dig?.readyAt??0,sent:false};
+  this.hooks.send({t:'farm',op:'truffle-dig-start',toolRevision:this.active.toolRevision,outingId:state.outing.id,index:point.index,pointRevision:point.revision,c,r,dir,rid:crypto.randomUUID()});this.hooks.pose(dir);return true;
  }
  private allowed(c:number,r:number){const p=farmCellCenter(c,r),pos=this.hooks.position();return this.hooks.online()&&!this.hooks.blocked()&&this.hooks.tool()==='farm_tool_hoe'&&Math.hypot(p.x-pos.x,p.y-pos.y)<=5;}
  update(){
   const a=this.active;if(!a)return;const view=this.hooks.view(),state=this.hooks.state(),point=farmTruffleCurrent(state);
   if(!view?.mine||view.owner!==a.owner||view.space==='greenhouse'||this.hooks.account()!==a.acct||farmTrufflePointKey(state,point)!==a.key){this.active=null;this.hooks.clearPose();return;}
-  if(!state?.active||!this.allowed(a.c,a.r)||this.hooks.now()-a.startedAt>4000){this.cancel();return;}
-  const dig=state.dig;if(a.sent||!dig||dig.outingId!==a.outingId||dig.index!==a.index||dig.pointRevision!==a.pointRevision||dig.readyAt<=a.previousReadyAt||dig.readyAt<a.startedAt+FARM_TRUFFLE_RULES.digMs)return;
-  if(this.hooks.now()<dig.readyAt)return;a.sent=true;this.hooks.send({t:'farm',op:'truffle-dig',outingId:a.outingId,index:a.index,pointRevision:a.pointRevision,c:a.c,r:a.r,dir:a.dir,rid:crypto.randomUUID()});
+  if((view.tools.enchantments?.hoe.revision??0)!==a.toolRevision||!state?.active||!this.allowed(a.c,a.r)||this.hooks.now()-a.startedAt>4000){this.cancel();return;}
+  const dig=state.dig;if(a.sent||!dig||dig.outingId!==a.outingId||dig.index!==a.index||dig.pointRevision!==a.pointRevision||dig.readyAt<=a.previousReadyAt||dig.readyAt<a.startedAt+a.duration)return;
+  if(this.hooks.now()<dig.readyAt)return;a.sent=true;this.hooks.send({t:'farm',op:'truffle-dig',toolRevision:a.toolRevision,outingId:a.outingId,index:a.index,pointRevision:a.pointRevision,c:a.c,r:a.r,dir:a.dir,rid:crypto.randomUUID()});
  }
  cancel(){const a=this.active;this.active=null;if(!a)return;this.hooks.clearPose();const view=this.hooks.view();if(this.hooks.online()&&this.hooks.account()===a.acct&&view?.owner===a.owner&&view.space!=='greenhouse')this.hooks.send({t:'farm',op:'cancel'});}
  inspect(){return this.active?{...this.active}:null;}

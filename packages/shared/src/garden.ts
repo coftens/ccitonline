@@ -1,3 +1,4 @@
+import type {FarmEnchantmentState} from './farmEnchantments';
 import type { FarmPlot } from './farming';
 import type { FarmFertilizerKind, FarmSpace } from './farmProgression';
 import type { FarmSeedGroupId } from './farmSeedGroups';
@@ -26,7 +27,7 @@ export interface GardenMoveIntent {
   plantId: string | null; cycle: string | null; teaId: string | null; teaRevision: number | null;
   contents: GardenPotContents; recovery: boolean;
 }
-export interface GardenTools { claimed: boolean; water: number; waterLeft: number; waterMax: number; scythe: number }
+export interface GardenTools { enchantments?:FarmEnchantmentState; claimed: boolean; water: number; waterLeft: number; waterMax: number; scythe: number }
 export interface GardenState {
   owner: number; at: number; binding: DormGardenBinding | null;
   /** The bound room's currently valid two anchors; private to this account. */
@@ -42,7 +43,7 @@ export interface GardenEffect {
   drops?: { item: string; count: number }[]; from?: GardenPotLocation;
 }
 interface GardenPotRequest {
-  t: 'garden'; id: string; location: GardenDormLocation;
+  t: 'garden'; id: string; toolRevision?: number; location: GardenDormLocation;
   expectedRevision: number; plantId: string | null; rid: string;
 }
 export type GardenMsg =

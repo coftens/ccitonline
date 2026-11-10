@@ -1,3 +1,4 @@
+import type {FarmBlessingJob} from '@cziu/shared';
 import {FarmingMagmaBeds} from './farmingMagmaBeds';
 /** Placed storage and one-batch processing. Farming wraps every mutation in its request transaction. */
 import { randomUUID } from 'node:crypto';
@@ -14,6 +15,8 @@ import {FarmingMushrooms} from './farmingMushrooms';
 
 interface FacilityRow extends BeeRow {kind:FarmFacilityKind;slots:string;job:string|null;name:string}
 export class FarmingProduction {
+  blessingEligible:(owner:number)=>boolean=()=>false;
+  machineBlessing:(owner:number,at:number)=>FarmBlessingJob|undefined=()=>undefined;
   harvesterInitialize:(owner:number,id:string,now:number)=>void=()=>{throw Error('Harvester initialization not connected');};
   potFlowers:(owner:number,now:number)=>FarmFlowerSource[]=()=>[];
   private readonly bees:FarmingBees;
@@ -49,8 +52,8 @@ export class FarmingProduction {
   private stock(slots:(FarmStack|null)[]){const stock:Record<string,number>={};for(const s of slots)if(s)stock[s.item]=(stock[s.item]??0)+s.count;return stock;}
   private takeSlots(slots:(FarmStack|null)[],item:string,count:number){let left=count;for(let i=0;left&&i<slots.length;i++){const s=slots[i];if(s?.item===item){const n=Math.min(left,s.count);s.count-=n;left-=n;if(!s.count)slots[i]=null;}}if(left)throw Error('Hopper stock changed');}
   private begin(row:FacilityRow,plan:FarmMachineInputPlan,personal:Pick<FarmRow,'profession'|'xp'>,now:number,source:'bag'|'hopper'){
-    const duration=plan.minutes*60_000*farmProcessingMultiplier(personal.profession,farmLevel(personal.xp));
-    const job:FarmProductionJob={recipeId:plan.recipeId,input:plan.input,inputCount:plan.inputCount,source,output:plan.output,count:plan.count,startedAt:now,readyAt:now+duration};
+    const blessing=this.machineBlessing(row.owner,now),duration=Math.ceil(plan.minutes*60_000*farmProcessingMultiplier(personal.profession,farmLevel(personal.xp))*(blessing?.durationScale??1));
+    const job:FarmProductionJob={...(blessing?{blessing}:{}),recipeId:plan.recipeId,input:plan.input,inputCount:plan.inputCount,source,output:plan.output,count:plan.count,startedAt:now,readyAt:now+duration};
     const result=this.db.prepare('update farm_facilities set job=? where owner=? and id=? and job is null').run(JSON.stringify(job),row.owner,row.id);
     if(result.changes!==1)throw Error('Machine already has a batch');
   }
@@ -74,6 +77,7 @@ export class FarmingProduction {
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
     if(kind==='truffle_shelter'&&(this.truffleHasQualification(acct)||this.atShelter(acct)||this.game.count(acct,'farm_truffle_shelter')>0))return {toast:'每位同学只有一位采菌伙伴，已制作的小棚可从背包或箱子取出'};
     if(kind==='magma_bed'&&!this.db.prepare('select 1 from farm_accounts where acct=? and greenhouse_owned=1').get(acct))return {toast:'先修复自己的温室，再装配温育菌床'};
+    if(kind==='blessing_statue'&&!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后解锁祝福雕像'};
     if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验解锁收获小站'};
     const d=FARM_FACILITIES[kind];if(level<d.level)return {toast:`农耕${d.level}级解锁${d.name}`};
     const plan=this.inputPlan(acct,d.materials);if(!plan)return {toast:'装配设施的材料不足'};
@@ -82,6 +86,7 @@ export class FarmingProduction {
   }
   place(acct:number,kind:FarmFacilityKind,c:number,r:number,now=this.clock()):FarmResult{
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
+    if(kind==='blessing_statue'){if(!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后可摆放祝福雕像'};if(this.db.prepare("select 1 from farm_facilities where owner=? and kind='blessing_statue'").get(acct))return {toast:'每个菜园只摆放一座祝福雕像'};}
     if(kind==='truffle_shelter'&&this.atShelter(acct))return {toast:'每个菜园只放一座采菌小棚'};
     if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验后才能使用收获小站'};
     if(kind==='harvester_hut'&&(farmCellSpace(c,r)!=='field'||Number(this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='harvester_hut'").get(acct)?.n??0)>=2))return {toast:'收获小站仅限露天，每园最多两座'};

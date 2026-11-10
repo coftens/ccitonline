@@ -57,7 +57,7 @@ export function farmMachinePopup(initial:FarmFacility,hooks:MachineHooks):{root:
     const plannedMs=recipe?recipe.minutes*60_000*(hooks.processingMultiplier?.()??1):0;
     status.textContent=!mine?'主人的加工设备':ready?'加工完成 · 点机器领取':job?`加工中 · ${time(job.readyAt-now)}`:recipe?`${recipe.label} · 约${time(plannedMs)}`:'空闲 · 可投入一批';
     stock.hidden=!mine||!!job;stock.textContent=selected?plan?`本次只消耗 ${name(plan.input)} × ${plan.inputCount}`:recipe?`${inputCount>1?'同种同品质':'本批'}需${inputCount}份，${name(selected)}只有${bag[selected]??0}份。`:'这台设备不支持所选原料。':'背包里没有可用原料。';
-    hint.textContent=!mine?'原料与成品由主人管理。':job?`${job.source==='hopper'?'本批来自北侧料斗':'本批来自背包'} · ${ready?'成品需要手动领取':'离线继续加工'}`:`${farmMachineInputHint(facility.kind)}。也可选快捷栏原料后，直接点机器。`;
+    hint.textContent=!mine?'原料与成品由主人管理。':job?`${job.source==='hopper'?'本批来自北侧料斗':'本批来自背包'}${job.blessing?' · 匠心祝福快15%':''} · ${ready?'成品需要手动领取':'离线继续加工'}`:`${farmMachineInputHint(facility.kind)}。也可选快捷栏原料后，直接点机器。`;
     const hopper=hooks.hopper(),next=farmHopperInputPlan(hopper,facility);supply.hidden=!mine||!hopper;
     supply.textContent=next?`${job?'领走成品后':'下次存入原料或摆放设备时'}，北侧料斗可补 ${name(next.input)} × ${next.inputCount}，本批约${time(next.minutes*60_000*(hooks.processingMultiplier?.()??1))}。`:hopper?'北侧料斗暂无足量兼容原料；成品未领时不会继续扣料。':'';
     actions.hidden=!mine;action.hidden=!!job&&!ready||!job&&!items.length;action.textContent=ready?'领取成品':`投入 ${inputCount} 份`;action.disabled=locked||(!ready&&!plan);

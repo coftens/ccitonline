@@ -15,6 +15,6 @@ export interface FarmTruffleAppearance {pig:FarmTrufflePig;active:boolean}
 export type FarmTruffleMsg=
  | {t:'farm';op:'truffle-feed-craft';recipe:'potato'|'corn';quantity:number;expectedInputs:Record<string,number>;rid:string}
  | {t:'farm';op:'truffle-start'|'truffle-shelter-pick';id:string;c:number;r:number;expectedRevision:number;rid:string}
- | {t:'farm';op:'truffle-dig-start'|'truffle-dig';outingId:string;index:number;pointRevision:number;c:number;r:number;dir:number;rid:string};
+ | {t:'farm';op:'truffle-dig-start'|'truffle-dig';toolRevision?:number;outingId:string;index:number;pointRevision:number;c:number;r:number;dir:number;rid:string};
 export interface FarmTruffleMessage {t:'farmTruffle';owner:number;at:number;state?:FarmTruffleState;appearance:FarmTruffleAppearance|null}
-export interface FarmTruffleAnimation {t:'farm-truffle-anim';event:string;by:number;owner:number;outingId:string;index:number;c:number;r:number;actorX:number;actorY:number;dir:number;grade:number;item:string;count:1;at:number}
+export interface FarmTruffleAnimation {t:'farm-truffle-anim';event:string;by:number;owner:number;outingId:string;index:number;c:number;r:number;actorX:number;actorY:number;dir:number;grade:number;durationScale?:number;item:string;count:1;at:number}

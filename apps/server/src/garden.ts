@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  FARM_AREA, FARM_TOOL_REACH, FARM_PLANT_BY_ID, FARM_FERTILIZERS, GARDEN_MOVE_INTENT_MS, PLAYER_RADIUS,
+  farmToolWaterCost,farmToolEnchantment,FARM_AREA, FARM_TOOL_REACH, FARM_PLANT_BY_ID, FARM_FERTILIZERS, GARDEN_MOVE_INTENT_MS, PLAYER_RADIUS,
   farmWaterCapacity, farmScytheCanHarvest, farmCellSpace, farmCellCenter, farmInSpace, farmPotCellValid,
   farmGreenhouseExteriorCell, farmRestorationCell, farmDecorationOccupied, farmGiantContains, farmFacilityCells,
   farmPlacementProblem, farmSceneBlocker, gardenLocationEqual, listDormGardenAnchors, dormGardenActorProblem,
@@ -68,7 +68,7 @@ export class Garden {
  }
  state(actor: GardenActor, now=this.clock()): GardenState {
   const binding=this.binding(actor.owner),personal=this.personal(actor.owner);
-  return {owner:actor.owner,at:now,binding,anchors:binding&&this.interiors?listDormGardenAnchors(this.interiors,binding):[],pots:this.dormPots(actor.owner,now),intent:this.intent(actor.owner,actor.controller,now),candidate:this.candidate(actor),tools:{claimed:personal.claimed,water:personal.water,waterLeft:personal.waterLeft,waterMax:farmWaterCapacity(personal.water),scythe:personal.scythe??0}};
+  return {owner:actor.owner,at:now,binding,anchors:binding&&this.interiors?listDormGardenAnchors(this.interiors,binding):[],pots:this.dormPots(actor.owner,now),intent:this.intent(actor.owner,actor.controller,now),candidate:this.candidate(actor),tools:{claimed:personal.claimed,water:personal.water,waterLeft:personal.waterLeft,waterMax:farmWaterCapacity(personal.water),scythe:personal.scythe??0,enchantments:personal.enchantments}};
  }
  private actorProblem(actor: GardenActor, location: GardenPotLocation, ignorePot?: string): string | null {
   if(actor.mounted)return '请先下车再照料或搬运盆栽';
@@ -151,9 +151,9 @@ export class Garden {
   this.pots.settle(p,now);this.tea.advance(actor.owner,now);
   let result:Mutation,tool:GardenEffect['tool']='seed',drops:GardenEffect['drops'];
   if(m.op==='pot-water'){
-   tool='water';if(this.personal(actor.owner).waterLeft<1)return {toast:'水壶已空，请回实践园补水'};
+   tool='water';const tools=this.personal(actor.owner),water=tools.enchantments?.water,waterRevision=water?.revision??0;if(!(waterRevision===0&&m.toolRevision===undefined||m.toolRevision===waterRevision))return {toast:'水壶调校已变化，请重新选择工具'};const cost=farmToolWaterCost(0,1,farmToolEnchantment(tools.enchantments,'water'));if(tools.waterLeft<cost)return {toast:'水壶已空，请回实践园补水'};
    if(!this.pots.water(p,now))return {toast:p.crop&&FARM_PLANT_BY_ID[p.crop]?.waterRequirement==='none'||this.tea.inPot(actor.owner,p.id)?'这株不用浇水':p.withered_at?'先清理枯株':soilWet(p,now)?'盆土已经湿润':'暂时不能浇水'};
-   this.db.prepare('update farm_accounts set water_left=water_left-1 where acct=? and water_left>=1').run(actor.owner);result={changed:true};
+   this.db.prepare('update farm_accounts set water_left=water_left-? where acct=? and water_left>=?').run(cost,actor.owner,cost);result={changed:true};
   }else if(m.op==='pot-seed'){
    if(typeof m.item!=='string')return {toast:'请从背包选择真实种子'};result=this.pots.seedCore(p,{item:m.item,crop:m.crop,seedSource:m.seedSource},now,this.seeds);
   }else if(m.op==='pot-fertilize'){
