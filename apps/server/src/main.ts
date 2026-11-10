@@ -495,8 +495,7 @@ function gardenChanged(p:Player,m:import('@cziu/shared').GardenMsg){
  if(rate.tokens<1||m.op==='state'&&now-rate.stateAt<500)return;rate.tokens--;if(m.op==='state')rate.stateAt=now;
  const controller=gardenControllers.get(p.account.id),farmController=farmControllers.get(p.account.id);
  if(m.op!=='state'&&((controller&&controller!==p.id&&players.has(controller))||(farmController&&farmController!==p.id&&players.has(farmController))))return send(p,{t:'garden',state:farming.garden.state(gardenActor(p)),rid:m.rid,ok:false,toast:'另一窗口正在照料或搬运盆栽，请在那个窗口操作'});
- if(m.op!=='state')gardenControllers.set(p.account.id,p.id);
- const result=farming.garden.handle(gardenActor(p),m);send(p,result);
+ const result=farming.garden.handle(gardenActor(p),m);if(result.ok&&m.op!=='state')gardenControllers.set(p.account.id,p.id);send(p,result);
  if(result.ok&&m.op!=='state'){
   for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
   for(const q of players.values())if(q.farmOwner===p.account.id&&q.account)sendFarm(q);

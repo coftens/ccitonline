@@ -20,6 +20,7 @@ export interface GardenActor { owner: number; controller: string; playerId: numb
 interface IntentRow { owner: number; controller: string; epoch: string; id: string; expires_at: number; json: string }
 interface Mutation { changed?: boolean; ownerChanged?: number; toast?: string; effect?: GardenEffect }
 const epoch = randomUUID();
+const gardenOperations = new Set(['state','bind','move-begin','recovery-begin','move-commit','move-cancel','pot-water','pot-seed','pot-fertilize','pot-harvest','pot-clear','pot-pick','tea-plant','tea-harvest','tea-remove']);
 const validRid = (rid: unknown): rid is string => typeof rid === 'string' && /^[A-Za-z0-9_.:-]{1,96}$/.test(rid);
 const validLocation = (p: unknown): p is GardenPotLocation => {
  if (!p || typeof p !== 'object') return false;
@@ -170,11 +171,11 @@ export class Garden {
    if(m.discardFertilizer!==undefined&&typeof m.discardFertilizer!=='boolean')return {toast:'请确认是否放弃盆肥'};tool='pick';result=this.pots.pick(p,m.discardFertilizer);
   }else if(m.op==='tea-plant'){
    if(m.item!=='farm_tea_sapling'||p.crop||this.tea.inPot(actor.owner,p.id))return {toast:'请在空盆中种下背包里的茶苗'};const planted=this.tea.plant(actor.owner,null,null,p.id,now);result={changed:planted.changed,ownerChanged:planted.ownerChanged,toast:planted.toast};
-  }else {
+  }else if(m.op==='tea-harvest'||m.op==='tea-remove'){
    const tea=this.tea.inPot(actor.owner,p.id);if(!tea||tea.id!==m.teaId||tea.revision!==m.expectedTeaRevision)return {toast:'盆中茶状态已变化，请重新点击'};
    if(m.op==='tea-remove'){if(m.confirm!==true)return {toast:'请确认移除整株茶丛，不返茶苗'};tool='axe';result=this.tea.uprootCore(tea,now);}
    else {tool='harvest';const harvested=this.tea.harvestCore(tea,now);result=harvested;drops=harvested.drops;}
-  }
+  }else return {toast:'园艺操作无效，请重新选择'};
   return result.changed?{...result,ownerChanged:actor.owner,effect:this.effect(actor,p.id,m.location,tool,now,drops)}:result;
  }
  handle(actor:GardenActor,m:GardenMsg):GardenMessage {
@@ -182,6 +183,7 @@ export class Garden {
   const account=this.db.prepare('select id from accounts where id=? and banned_until<=?').get(actor.owner,now);
   if(!account)return {t:'garden',state:null,rid,ok:false,toast:'登录后才能照料私人盆栽'};
   const reply=(result:Mutation={},ok=false):GardenMessage=>({t:'garden',state:this.state(actor,now),rid,ok,...(result.toast?{toast:result.toast}:{}),...(result.effect?{effect:result.effect}:{})});
+  if(!gardenOperations.has(m.op))return reply({toast:'园艺操作无效，请重新选择'},false);
   if(m.op!=='state'&&!rid)return reply({toast:'操作编号无效'},false);
   if(actor.mounted||actor.farmOwner!==null&&actor.farmOwner!==actor.owner){this.clear(actor.owner,actor.controller);return reply({toast:actor.mounted?'请先下车再照料盆栽':'请离开他人的菜园再操作私人盆栽'});}
   const active=this.intentRow(actor.owner);if(m.op!=='state'&&active&&active.expires_at>now&&active.controller!==actor.controller)return reply({toast:'另一窗口正在搬运盆栽，请在那里完成或取消'});
