@@ -10,7 +10,7 @@ export interface ScenePopoverHooks {
 type Prop = { ax: number; ay: number; width?: number; height?: number };
 type Box = Prop & { root: HTMLElement; acct: number; line: number; x: number; y: number };
 const MOVE_CLOSE = .12, DISMISS_TAP_MS = 700;
-const HUD_CONTROLS = '#stick,#toolbar,#zoom-btns,#minimap,#map-btn,#nav-banner,#task-tracker,.hud-where,.farm-hud,.farm-top-controls';
+const HUD_CONTROLS = '#stick,#toolbar,#zoom-btns,#minimap,#map-btn,#nav-banner,#task-tracker,#season-hud,.hud-where,.farm-hud,.farm-top-controls';
 
 /**
  * The small panel beside a prop in the scene. It never freezes the player and goes away on a step, an outside tap,
