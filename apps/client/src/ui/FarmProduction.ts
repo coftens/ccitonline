@@ -44,10 +44,10 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
   nameInput.addEventListener('input',()=>{nameTouched=true;refresh();});
   const sort=btn('整理箱内物品',()=>hooks.send({t:'farm',op:'chest-sort',c:initial.c,r:initial.r,rid:rid()}));
   const upgrade=btn('用大箱扩至70格',()=>{if((hooks.self()?.bag.farm_big_chest??0)>0&&hooks.facility()?.kind==='chest'&&!hooks.pending())hooks.send({t:'farm',op:'chest-upgrade',c:initial.c,r:initial.r,rid:rid()});});
-  const upgradeHint=text('用背包中的1个大储物箱替换，内容和箱名保留，普通箱放回背包。');
+  const upgradeHint=text('消耗大储物箱 ×1 · 保留物品与箱名 · 返还普通箱');
   const pick=btn(hopper?'收回料斗':'收回空箱',()=>{if(hooks.facility()&&!hooks.pending()&&!slotsFor(hooks.facility()).some(Boolean))hooks.send({t:'farm',op:'facility-pick',c:initial.c,r:initial.r,rid:rid()});});
   if(!hopper)tools.append(h('div.farm-storage-name',null,nameInput,nameCount,saveName),nameNote,h('div.farm-storage-manage-actions',null,sort,upgrade),upgradeHint);
-  tools.append(pick,text(hopper?'料斗内还有物品时不能回收。':'箱内还有物品时不能回收。'));root.append(management);
+  tools.append(pick,text(hopper?'空料斗可收回':'空箱可收回'));root.append(management);
   const refresh=()=>{
     const facility=hooks.facility(),kind=facility?.kind??initial.kind,capacity=farmStorageCapacity(kind),slots=slotsFor(facility),self=hooks.self(),bag=self?.bag??{},pending=hooks.pending();
     title.textContent=facility?.name||FARM_FACILITIES[kind].name;capacityText.textContent=`${slots.filter(Boolean).length} / ${capacity} 格已用 · 每格最多 ${FARM_STACK_MAX} 份`;
@@ -55,8 +55,8 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
     const below=hopper?hooks.below():undefined,machine=below&&farmIsMachine(below.kind)?below:undefined;
     if(hopper){
       const plan=farmHopperInputPlan(facility,machine);
-      feedTarget.textContent=machine?`南侧：${FARM_FACILITIES[machine.kind].name}`:'南侧一格还没有加工机';
-      feedState.textContent=!machine?'把加工机放在料斗正南一格，存入原料后可补一批。':machine.job?machine.job.readyAt<=hooks.now()?`成品待手领${plan?'，领走后自动补下一批':'，料斗暂无下一批原料'}。`:'机器正在加工；本批未领完，不会继续扣料。':plan?`可供 ${name(plan.input)} × ${plan.inputCount} → ${name(plan.output)} × ${plan.count}，基准${plan.minutes}分钟；存入原料或摆放设备时启动。`:'暂无足量兼容原料；不合适的物品会保留在料斗。';
+      feedTarget.textContent=machine?`南侧：${FARM_FACILITIES[machine.kind].name}`:'南侧一格未连接加工机';
+      feedState.textContent=!machine?'':machine.job?machine.job.readyAt<=hooks.now()?`成品待领 · ${plan?'领取后续批':'下批原料不足'}`:'加工中 · 领取后续批':plan?`${name(plan.input)} ×${plan.inputCount} → ${name(plan.output)} ×${plan.count} · ${plan.minutes}分钟`:'原料不足或不兼容';
     }
     const items=bagItems(self),selectionPresent=mode==='deposit'?items.includes(selected):slots.some(s=>s?.item===selected);
     if(!selectionPresent){
@@ -74,23 +74,23 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
     }
     for(const cell of grid.children){const on=(cell as HTMLElement).dataset.item===selected;cell.classList.toggle('on',on);cell.setAttribute('aria-pressed',String(on));}
     deposit.classList.toggle('on',mode==='deposit');withdraw.classList.toggle('on',mode==='withdraw');deposit.setAttribute('aria-pressed',String(mode==='deposit'));withdraw.setAttribute('aria-pressed',String(mode==='withdraw'));
-    grid.setAttribute('aria-label',mode==='deposit'?'背包物品':`${hopper?'料斗':'储物箱'}${capacity}格`);empty.hidden=mode!=='deposit'||items.length>0;empty.textContent='背包里还没有可存入的物品。';
+    grid.setAttribute('aria-label',mode==='deposit'?'背包物品':`${hopper?'料斗':'储物箱'}${capacity}格`);empty.hidden=mode!=='deposit'||items.length>0;empty.textContent='暂无可存入物品';
     const count=available(),max=maxTransfer();
     if(document.activeElement!==quantity&&Number.isSafeInteger(Number(quantity.value)))quantity.value=String(Math.max(1,Math.min(Number(quantity.value),max)));
     const n=Number(quantity.value),valid=Number.isSafeInteger(n)&&n>0&&n<=max,newDetail=JSON.stringify([selected,mode,count]);
-    if(newDetail!==detailKey){detailKey=newDetail;detail.replaceChildren(...(selected?[itemImg(selected,true,2),h('div',null,h('b',null,name(selected)),text(`${mode==='deposit'?'背包':hopper?'料斗':'箱内'}可用 ${count} 份`))]:[text(mode==='deposit'?'选择背包物品后存入。':hopper?'料斗还没有原料。':'储物箱还是空的。')]));}
+    if(newDetail!==detailKey){detailKey=newDetail;detail.replaceChildren(...(selected?[itemImg(selected,true,2),h('div',null,h('b',null,name(selected)),text(`${mode==='deposit'?'背包':hopper?'料斗':'箱内'}可用 ${count} 份`))]:[text(mode==='deposit'?'未选物品':hopper?'料斗为空':'箱子为空')]));}
     quantity.max=String(Math.max(1,max));quantity.disabled=pending||!selected||max<1;minus.disabled=pending||!selected||n<=1;plus.disabled=pending||!selected||n>=max;all.disabled=pending||max<1;all.textContent=count>FARM_STACK_MAX?'最多999':'全部';
     action.textContent=`${mode==='deposit'?'存入':'取回'}${valid?` ${n} 份`:''}`;action.disabled=!facility||pending||!valid;
-    const feedHint=!machine?'可暂存；南侧放好加工机后才能供料。':!farmMachineAcceptsItem(machine.kind,selected)?`可暂存，但不能投入南侧${FARM_FACILITIES[machine.kind].name}。`:machine.job?'本批成品仍需手领，领走后料斗再补下一批。':'存够一批后会投入南侧机器，成品需要手动领取。';
-    status.textContent=!facility?'设施已收回。':pending?'正在处理…':!selected?'':mode==='deposit'&&max<1?'空间不足，先取出一些物品。':!valid?`数量应为1–${max}的整数。`:hopper&&mode==='deposit'?feedHint:'';
+    const feedHint=machine&&!farmMachineAcceptsItem(machine.kind,selected)?`此物品不适用于${FARM_FACILITIES[machine.kind].name}`:'';
+    status.textContent=!facility?'设施已收回。':pending?'正在处理…':!selected?'':mode==='deposit'&&max<1?'储物空间不足':!valid?`数量应为1–${max}的整数。`:hopper&&mode==='deposit'?feedHint:'';
     status.hidden=!status.textContent;
     pick.disabled=!facility||pending||slots.some(Boolean);
     if(!hopper){
       const saved=facility?.name??'';if(!nameTouched||nameInput.value.trim()===saved){nameInput.value=saved;nameTouched=false;}
       const value=nameInput.value.trim(),validName=[...value].length<=12&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value);
-      nameCount.textContent=`${[...value].length}/12`;nameInput.disabled=pending;saveName.disabled=!facility||pending||!validName||value===saved;nameNote.textContent=validName?'留空保存可恢复默认箱名。':'箱名最多12个字，不含控制字符。';
+      nameCount.textContent=`${[...value].length}/12`;nameInput.disabled=pending;saveName.disabled=!facility||pending||!validName||value===saved;nameNote.textContent=validName?'留空恢复默认箱名':'箱名限12字，不含控制字符';
       sort.disabled=!facility||pending||!slots.some(Boolean);upgrade.hidden=upgradeHint.hidden=kind!=='chest';upgrade.disabled=!facility||pending||(bag.farm_big_chest??0)<1;
-      upgrade.title=(bag.farm_big_chest??0)>0?'保留物品与名称，普通箱返还':'先到农机灌溉店装配大储物箱';
+      upgrade.title=(bag.farm_big_chest??0)>0?'保留物品与名称，普通箱返还':'需要大储物箱 ×1';
     }
   };
   return {root,refresh};

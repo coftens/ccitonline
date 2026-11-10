@@ -17,7 +17,7 @@ export function farmDecorationRecipe(id:string,hooks:RecipeHooks){
   const next=JSON.stringify([p,shown,bag]);if(next!==shape){shape=next;materials.replaceChildren(...Object.entries(shown??p?.input??{}).map(([item,count])=>h('div.farm-ingredient',null,itemImg(item,true,1.5),h('span',null,ITEM_BY_ID[item]?.name??item),h('b',null,`${bag[item]??0} / ${count}`))));}
   output.replaceChildren(itemImg(id,true,2),h('strong',null,`获得${recipe.name} × ${p?p.n*recipe.count:'—'}`));stock.textContent=`背包已有 ${bag[id]??0} 件`;
   const error=hooks.self()?.acct!==account?'账号已变化，请重新打开':hooks.pending()?'正在制作…':hooks.level()<recipe.level?`农耕 ${recipe.level} 级解锁`:!p?'请输入1–20的整数':!plan?'材料还没备齐':'';
-  action.disabled=!!error;reason.textContent=error||'制作后从背包选取，直接点场景使用。';
+  action.disabled=!!error;reason.textContent=error;reason.hidden=!reason.textContent;
  };quantity.addEventListener('input',refresh);refresh();return{root,refresh};
 }
 
@@ -31,5 +31,5 @@ export function farmDecorationPopup(initial:FarmDecoration,hooks:DecorationHooks
  const rotate=btn('转向',()=>{const expected=pressed??shown;pressed=null;const d=available(expected);if(d?.kind==='gate')hooks.send({t:'farm',op:'decoration-rotate',id:d.id,c:d.c,r:d.r,expectedRevision:expected,axis:d.axis==='h'?'v':'h',rid:crypto.randomUUID()});});
  const pick=btn('收回',()=>{const expected=pressed??shown;pressed=null;const d=available(expected);if(d)hooks.send({t:'farm',op:'decoration-pick',id:d.id,c:d.c,r:d.r,expectedRevision:expected,rid:crypto.randomUUID()});});bind(rotate);bind(pick);
  root.append(h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name)),status,copy,h('div.farm-device-actions',null,rotate,pick));
- const refresh=()=>{const d=hooks.current();if(!d){root.hidden=true;return;}shown=d.revision;const mine=hooks.mine();status.textContent=d.kind==='gate'?`${d.axis==='h'?'横向':'纵向'} · ${d.open?'已打开':'已关闭'}`:d.kind.startsWith('lamp_')?'黄昏自动亮灯': '可连接相邻栅栏';copy.textContent=mine?d.kind==='gate'?'直接点门开关；访客也能打开。':d.kind.startsWith('lamp_')?'夜间局部照明，可完整收回。':'不腐朽；用镐点栅栏也可收回。':'这是主人的布置。';rotate.hidden=!mine||d.kind!=='gate';pick.hidden=!mine;rotate.disabled=pick.disabled=hooks.pending();};refresh();return{root,refresh};
+ const refresh=()=>{const d=hooks.current();if(!d){root.hidden=true;return;}shown=d.revision;const mine=hooks.mine();status.textContent=d.kind==='gate'?`${d.axis==='h'?'横向':'纵向'} · ${d.open?'已打开':'已关闭'}`:d.kind.startsWith('lamp_')?'黄昏自动亮灯': '可连接相邻栅栏';copy.textContent=mine?d.kind==='gate'?'访客也可开关':d.kind.startsWith('lamp_')?'夜间照明 · 可收回':'不腐朽 · 可收回':'园主的布置';rotate.hidden=!mine||d.kind!=='gate';pick.hidden=!mine;rotate.disabled=pick.disabled=hooks.pending();};refresh();return{root,refresh};
 }

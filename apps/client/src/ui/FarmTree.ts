@@ -47,23 +47,23 @@ export function farmTreePopup(initial:FarmFruitTree,hooks:TreeHooks):{root:HTMLE
     if(!mature){
       const left=farmTreeGrowthRemaining(tree,now,hooks.sampledAt());
       status.textContent=tree.blocked?'成长暂停 · 周围有遮挡':left>0?`幼树成长中 · 约${remaining(left)}`:'即将长成';
-      fruit.textContent='初熟果为普通品质 · 无需浇水或施肥';
-      hint.textContent=tree.blocked?'清开周围8格，移走作物、杂物和设备后继续。':'幼树周围8格留空；成熟后邻地可继续使用。';
+      fruit.textContent='初熟普通品质 · 免浇水';
+      hint.textContent=tree.blocked?'周围8格有遮挡':'幼树周围8格需留空';
     }else{
-      status.textContent=ready?'已有果实 · 点树采摘':tree.status==='out_of_season'?`休果期 · ${season}`:tree.nextFruitAt!==null?`下一颗约${remaining(tree.nextFruitAt-now)}`:'等待下一次结果';
+      status.textContent=ready?'果实可采':tree.status==='out_of_season'?`休果期 · ${season}`:tree.nextFruitAt!==null?`下一颗约${remaining(tree.nextFruitAt-now)}`:'等待下一次结果';
       fruit.textContent=`挂果 ${tree.fruitCount} / ${FARM_ORCHARD_RULES.maxFruit} · ${FARM_QUALITY_NAMES[tree.quality]}品质`;
-      hint.textContent=tree.fruitCount>=FARM_ORCHARD_RULES.maxFruit?'果实已满，采摘后继续结果。':`${season} · 每${remaining(FARM_ORCHARD_RULES.fruitMs)}结1颗`;
+      hint.textContent=tree.fruitCount>=FARM_ORCHARD_RULES.maxFruit?'挂果已满 · 采后继续结果':`${season} · 每${remaining(FARM_ORCHARD_RULES.fruitMs)}结1颗`;
     }
     const saplingQuality=tree.saplingQuality??'normal',returnQuality=tree.returnQuality??saplingQuality,returned=tree.returnSapling??farmSaplingItem(tree.kind,returnQuality);
     lineage.textContent=`${FARM_QUALITY_NAMES[saplingQuality]}苗 · 成长与有效果龄 ×${tree.growthRate??1}`;
-    quality.hidden=!mature||!!confirming;quality.textContent=tree.nextQualityAt!==null&&tree.nextQualityAt!==undefined?`下一阶果实品质约${remaining(tree.nextQualityAt-now)}`:tree.quality==='iridium'?'果实已达铱品质':'果实品质按成熟后的有效果龄提升';
-    lineage.hidden=fruit.hidden=hint.hidden=!!confirming;uproot.textContent=`收回${FARM_QUALITY_NAMES[returnQuality]}苗`;
+    quality.hidden=!mature||!!confirming;quality.textContent=tree.nextQualityAt!==null&&tree.nextQualityAt!==undefined?`下一阶果实品质约${remaining(tree.nextQualityAt-now)}`:tree.quality==='iridium'?'果实已达铱品质':'随果龄提高品质';
+    lineage.hidden=!!confirming||saplingQuality==='normal'&&(tree.growthRate??1)===1;fruit.hidden=hint.hidden=!!confirming;uproot.textContent=`收回${FARM_QUALITY_NAMES[returnQuality]}苗`;
     actions.hidden=!mine;
     move.hidden=!hooks.move||!!confirming;move.disabled=isLocked;
     uproot.hidden=!!confirming;confirm.hidden=!confirming;cancel.hidden=!confirming;
     uproot.disabled=isLocked||ready;confirm.disabled=isLocked||ready;cancel.disabled=hooks.pending();
     warning.hidden=!mine;
-    warning.textContent=confirming?`返还${ITEM_BY_ID[returned]?.name??def.treeName+'苗'} ×1，成长与有效果龄清零；不返木材。`:ready?'先摘走果实，再收回树苗。':hooks.move?'整树移植保留果龄和挂果；收回树苗重种则清零。':'收回树苗会重置成长与有效果龄。';
+    warning.textContent=confirming?`返还${ITEM_BY_ID[returned]?.name??def.treeName+'苗'} ×1 · 成长和果龄清零 · 不返木材`:ready?'先采果，再收回树苗':hooks.move?'移植保留果龄 · 收回树苗重置成长和果龄':'收回树苗重置成长和果龄';
     warning.classList.toggle('confirming',!!confirming);
   };
   return {root,refresh};

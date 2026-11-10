@@ -21,7 +21,7 @@ export function farmTeaStatus(tea:FarmTeaView,now:number):string{
   if(tea.nextLeafAt!==null)return tea.nextLeafAt>now?`下一片茶叶约${remaining(tea.nextLeafAt-now)}`:'等待茶叶长成';
   return '已长成 · 等待产叶日';
 }
-export const farmTeaSeason=(indoors:boolean)=>`${indoors?'温室四季':'露天春、夏、秋'}的第6、7农事日各产1叶，最多积3叶。`;
+export const farmTeaSeason=(indoors:boolean)=>`${indoors?'温室四季':'露天春夏秋'} · 第6、7农事日各1叶 · 最多3叶`;
 
 /** Management stays beside the plant; direct tapping handles the actual leaf harvest. */
 export function farmTeaPopup(initial:FarmTeaView,hooks:TeaHooks):{root:HTMLElement;refresh:()=>void}{
@@ -46,8 +46,8 @@ export function farmTeaPopup(initial:FarmTeaView,hooks:TeaHooks):{root:HTMLEleme
     if(confirmation!==fingerprint(tea)||tea.leafCount>0)confirmation=null;
     const mine=hooks.mine(),ready=tea.leafCount>0,confirming=confirmation!==null;
     status.textContent=farmTeaStatus(tea,hooks.now());
-    detail.textContent=`无需浇水、肥料。${farmTeaSeason(hooks.indoors())}`;
-    warning.textContent=!mine?'这是主人的茶丛，可查看生长。':ready?'可带叶搬到自己的农田或温室；直接点茶丛采叶，采完才能移除。':confirming?'确定移除整株？不返还茶苗或木材。':'可搬到自己的农田或温室，保留成长和茶叶；移除整株不返苗。';
+    detail.textContent=`免浇水 · ${farmTeaSeason(hooks.indoors())}`;
+    warning.textContent=!mine?'仅主人可采叶':ready?'先采叶再移除 · 移植保留茶叶':confirming?'移除不返茶苗、木材':'移植保留成长 · 移除不返苗';
     warning.classList.toggle('confirming',confirming);actions.hidden=!mine;
     move.hidden=remove.hidden=confirming;confirm.hidden=cancel.hidden=!confirming;
     move.disabled=locked();remove.disabled=confirm.disabled=locked()||ready;cancel.disabled=hooks.pending();

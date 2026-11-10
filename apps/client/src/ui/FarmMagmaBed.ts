@@ -8,7 +8,7 @@ export const farmMagmaBedKey=(f:FarmFacility)=>JSON.stringify([f.id,f.c,f.r,f.ma
 export function farmMagmaBedStatus(f:FarmFacility,now:number){
  const state=f.magmaBed,status=state?.status??f.magmaBedAppearance?.status??'empty';
  if(status==='empty')return '空床 · 配一批菌料';
- if(status==='ready')return state?'菌菇长好了 · 点击采收':'菌菇长好了 · 主人采收';
+ if(status==='ready')return state?'菌菇已长好':'菌菇长好了 · 主人采收';
  if(!state?.batch)return '温育中';const minutes=Math.ceil((state.batch.readyAt-Math.max(now,state.at))/60_000);
  return minutes<=0?'菌菇即将长好':`温育中 · 还需${minutes>=60?`${Math.floor(minutes/60)}小时${minutes%60?minutes%60+'分':''}`:minutes+'分钟'}`;
 }
@@ -54,8 +54,8 @@ export function farmMagmaBedPopup(initial:FarmFacility,hooks:Hooks){
   const next=mine&&!confirming?JSON.stringify([empty,inputs,empty&&Object.entries(inputs??{}).map(([id])=>bag[id]??0)]):'';
   stock.hidden=!next;if(next!==shape){shape=next;stock.replaceChildren(...Object.entries(inputs??{}).map(([id,n])=>h('div',null,itemImg(id,true,1.5),h('span',null,ITEM_BY_ID[id]?.name??id),h('small',null,empty?`${bag[id]??0} / ${n}`:`已投 ×${n}`))));}
   meter.hidden=!mine||!s?.batch||ready||!!confirming;if(s?.batch)meter.value=Math.max(0,Math.min(1,(Math.max(hooks.now(),s.at)-s.batch.startedAt)/FARM_MAGMA_BED_RULES.durationMs));
-  hint.textContent=!mine?'这是主人的温育菌床。':ready?'直接点菌簇收取两份熔岩菇。':empty?'120分 → 普通熔岩菇×2 · 不升品':'离线继续温育；采收后空床，不自动续扣材料。';hint.hidden=!!confirming;
-  warning.hidden=!confirming;warning.textContent='收回会放弃已投入材料和本批进度。';
+  hint.textContent=!mine?'仅主人可采收':ready?'熔岩菇 ×2':empty?'120分 → 普通熔岩菇×2 · 不升品':'离线继续 · 不自动续批';hint.hidden=!!confirming;
+  warning.hidden=!confirming;warning.textContent='收回丢失已投材料与本批进度';
   start.hidden=!mine||!empty||!!confirming;start.disabled=!startKey();pick.hidden=!mine||!!confirming;pick.disabled=!available()||ready;
   confirm.hidden=cancel.hidden=!confirming;confirm.disabled=!available();
  };

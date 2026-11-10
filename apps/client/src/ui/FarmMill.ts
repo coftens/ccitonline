@@ -35,7 +35,7 @@ export class FarmMillUI {
   open():boolean{
     if(this.destroyed)return false;
     const acct=this.hooks.self()?.acct??null;if(acct===null){this.hooks.login();return true;}
-    if(!this.hooks.nearby()){note('走近丰收加工坊的磨坊工作台再操作');return true;}
+    if(!this.hooks.nearby()){note('请走近磨坊工作台');return true;}
     if(acct!==this.account){this.reset();this.account=acct;}
     this.close();this.syncing=true;this.syncFloor=this.state?.at??0;this.recovering=false;this.notice='';this.noticeUntil=0;this.build();this.requestSnapshot();return true;
   }
@@ -45,8 +45,8 @@ export class FarmMillUI {
     if(acct!==this.account){this.reset();this.account=acct;}
     if(!Number.isFinite(state.at)||this.state&&state.at<this.state.at)return;
     this.state=state;this.offset=state.at-Date.now();
-    if(this.syncing&&state.rid&&this.syncRequests.has(state.rid)&&state.at>=this.syncFloor&&state.accepted!==false){this.syncing=false;this.syncRequests.clear();if(this.recovering){this.notice='库存已重新核对，请确认数量后再操作。';this.noticeUntil=performance.now()+4000;}this.recovering=false;}
-    if(this.pending&&this.pending.rid===state.rid){this.pending=null;if(state.reason){this.notice=state.reason;this.noticeUntil=performance.now()+6000;}else if(state.accepted&&state.effect){const e=state.effect;this.notice=e.kind==='start'?'本批已开始，15分钟后成品入仓。':`${e.kind==='deposit'?'已存入':e.kind==='collect'?'已领取':'已取回'}${e.item?name(e.item):''}${e.count?` × ${e.count}`:''}`;this.noticeUntil=performance.now()+4000;}}
+    if(this.syncing&&state.rid&&this.syncRequests.has(state.rid)&&state.at>=this.syncFloor&&state.accepted!==false){this.syncing=false;this.syncRequests.clear();if(this.recovering){this.notice='库存已更新，请核对数量';this.noticeUntil=performance.now()+4000;}this.recovering=false;}
+    if(this.pending&&this.pending.rid===state.rid){this.pending=null;if(state.reason){this.notice=state.reason;this.noticeUntil=performance.now()+6000;}else if(state.accepted&&state.effect){const e=state.effect;this.notice=e.kind==='start'?'开始加工 · 15分钟':`${e.kind==='deposit'?'已存入':e.kind==='collect'?'已领取':'已取回'}${e.item?name(e.item):''}${e.count?` × ${e.count}`:''}`;this.noticeUntil=performance.now()+4000;}}
     this.refreshPanel?.();
   }
   update(){
@@ -68,7 +68,7 @@ export class FarmMillUI {
   }
   private build(){
     const root=h('div.farm-mill-panel'),notice=h('p.farm-mill-notice',{role:'status','aria-live':'polite','aria-atomic':'true'});
-    root.append(h('p.farm-mill-intro',null,'个人原料仓与成品仓 · 无需与其他同学排队'),notice);
+    root.append(h('p.farm-mill-intro',null,'个人磨坊'),notice);
     let mode:'deposit'|'withdraw-input'='deposit',selectedInput='',selectedOutput='',inputShape='',outputShape='',planShape='';
     const inputHeading=h('h3',null,'备料'),inputCapacity=h('span'),inputSection=h('section.farm-mill-section');
     const inputTitle=h('div.farm-mill-section-title',null,inputHeading,inputCapacity),tabs=h('div.farm-mill-tabs');
@@ -86,24 +86,24 @@ export class FarmMillUI {
     root.append(inputSection,batchSection,outputSection);
     const refresh=()=>{
       const state=this.state,locked=this.busy||!state,bag=this.hooks.self()?.bag??{},nextInput=state?.input??[],output=state?.output??[],batch=state?.batch,plan=farmMillPlan(nextInput,output);
-      const message=this.syncing&&!this.recovering?'正在同步个人磨坊，请稍候…':performance.now()<this.noticeUntil?this.notice:'';notice.hidden=!message;notice.textContent=message;
+      const message=this.syncing&&!this.recovering?'正在同步磨坊…':performance.now()<this.noticeUntil?this.notice:'';notice.hidden=!message;notice.textContent=message;
       inputHeading.textContent=batch?'下一批备料':'备料';inputCapacity.textContent=`${stockSize(nextInput)} / ${FARM_MILL.inputSlots} 格`;outputCapacity.textContent=`${stockSize(output)} / ${FARM_MILL.outputSlots} 格`;
       const bagOrder=[...new Set([...(this.hooks.self()?.inventoryOrder??[]).filter((id):id is string=>!!id),...Object.keys(bag)])];
       const inputItems=mode==='deposit'?bagOrder.filter(id=>farmMillInputAllowed(id)&&bag[id]>0).map(item=>({item,count:bag[item]})):entries(nextInput);
       if(!inputItems.some(s=>s.item===selectedInput)){selectedInput=inputItems[0]?.item??'';inputQty.value='1';}
       const shape=JSON.stringify([mode,inputItems]);if(shape!==inputShape){inputShape=shape;this.drawItems(inputGrid,inputItems,item=>{selectedInput=item;inputQty.value='1';refresh();});}
       this.markSelected(inputGrid,selectedInput);deposit.classList.toggle('on',mode==='deposit');withdraw.classList.toggle('on',mode==='withdraw-input');deposit.setAttribute('aria-pressed',String(mode==='deposit'));withdraw.setAttribute('aria-pressed',String(mode==='withdraw-input'));
-      inputEmpty.hidden=inputItems.length>0;inputEmpty.textContent=!state?'正在同步个人磨坊…':mode==='deposit'?'背包没有小麦、稻谷或甜菜。':'待加工仓为空，可先从背包存入原料。';inputName.hidden=!selectedInput;inputName.textContent=selectedInput?`${name(selectedInput)} · ${mode==='deposit'?'背包':'待加工仓'} ${inputItems.find(s=>s.item===selectedInput)?.count??0} 份`:'';
+      inputEmpty.hidden=inputItems.length>0;inputEmpty.textContent=!state?'正在同步个人磨坊…':mode==='deposit'?'背包没有小麦、稻谷或甜菜。':'待加工仓为空';inputName.hidden=!selectedInput;inputName.textContent=selectedInput?`${name(selectedInput)} · ${mode==='deposit'?'背包':'待加工仓'} ${inputItems.find(s=>s.item===selectedInput)?.count??0} 份`:'';
       inputControls.hidden=!selectedInput;this.refreshControls(inputControls,inputQty,inputMaximum(),locked);inputAction.hidden=!selectedInput;inputAction.textContent=`${mode==='deposit'?'存入':'取回'} ${Number(inputQty.value)||1} 份`;inputAction.disabled=locked||!selectedInput||!this.quantityValid(inputQty,inputMaximum());
       const shownInputs=batch?.inputs??plan.inputs,shownOutputs=batch?.outputs??plan.outputs,newPlan=JSON.stringify([shownInputs,shownOutputs]);
       if(newPlan!==planShape){planShape=newPlan;batchPreview.replaceChildren();if(shownInputs.length){batchPreview.append(this.stackSummary(shownInputs),h('span.farm-mill-arrow',{'aria-hidden':'true'},'↓'),this.stackSummary(shownOutputs));}}
       batchPreview.hidden=!shownInputs.length;progress.hidden=!batch;
-      if(batch){const left=Math.max(0,batch.readyAt-this.now),seconds=Math.ceil(left/1000);batchStatus.textContent=left?`${Math.floor(seconds/60)}分${String(seconds%60).padStart(2,'0')}秒`:'正在确认成品';progress.value=Math.min(1,Math.max(0,(this.now-batch.startedAt)/(batch.readyAt-batch.startedAt)));batchHint.textContent='本批原料已锁定，不能撤回。可暂存下一批，完成后不会自动开新批。';}
-      else{batchStatus.textContent=shownInputs.length?`${shownInputs.reduce((n,s)=>n+s.count,0)} 份原料`:'待备料';batchHint.textContent=!state?'等待个人仓库状态。':plan.fits?'点击开始后，将本仓全部原料加工15分钟。成品按普通品质入仓。':plan.reason??'请先备料。';}
+      if(batch){const left=Math.max(0,batch.readyAt-this.now),seconds=Math.ceil(left/1000);batchStatus.textContent=left?`${Math.floor(seconds/60)}分${String(seconds%60).padStart(2,'0')}秒`:'正在确认成品';progress.value=Math.min(1,Math.max(0,(this.now-batch.startedAt)/(batch.readyAt-batch.startedAt)));batchHint.textContent='本批原料不可撤回 · 不自动续批';}
+      else{batchStatus.textContent=shownInputs.length?`${shownInputs.reduce((n,s)=>n+s.count,0)} 份原料`:'待备料';batchHint.textContent=!state?'等待个人仓库状态。':plan.fits?'加工仓内全部原料 · 15分钟 · 成品为普通品质':plan.reason??'请先备料。';}
       start.hidden=!!batch;start.disabled=locked||!plan.fits;
       const outputItems=entries(output);if(!outputItems.some(s=>s.item===selectedOutput)){selectedOutput=outputItems[0]?.item??'';outputQty.value='1';}
       const outputKey=JSON.stringify(outputItems);if(outputKey!==outputShape){outputShape=outputKey;this.drawItems(outputGrid,outputItems,item=>{selectedOutput=item;outputQty.value='1';refresh();});}
-      this.markSelected(outputGrid,selectedOutput);outputEmpty.hidden=outputItems.length>0;outputEmpty.textContent=batch?'本批完成后进入成品仓；已有成品可随时领取。':'成品仓为空。';outputName.hidden=!selectedOutput;outputName.textContent=selectedOutput?`${name(selectedOutput)} · 可领取 ${totals(output)[selectedOutput]} 份`:'';
+      this.markSelected(outputGrid,selectedOutput);outputEmpty.hidden=outputItems.length>0;outputEmpty.textContent=batch?'本批完成后入仓':'成品仓为空。';outputName.hidden=!selectedOutput;outputName.textContent=selectedOutput?`${name(selectedOutput)} · 可领取 ${totals(output)[selectedOutput]} 份`:'';
       outputControls.hidden=collect.hidden=!selectedOutput;this.refreshControls(outputControls,outputQty,outputMaximum(),locked);collect.textContent=`领取 ${Number(outputQty.value)||1} 份`;collect.disabled=locked||!this.quantityValid(outputQty,outputMaximum());
     };
     inputQty.addEventListener('input',refresh);outputQty.addEventListener('input',refresh);
