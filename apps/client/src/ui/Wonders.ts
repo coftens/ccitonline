@@ -1,3 +1,4 @@
+import type {StoryLine} from './StoryDialogue';
 /**
  * 七不思议 on the client: panel (K), objectives, story pages, the private run's look (darkness with a limited view,
  * tint, music, scares), decor and hidden rooms, the things that chase you. The server owns every fact; this only draws
@@ -21,6 +22,7 @@ import { btn, flash, h, keepKeys, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
+  story:(lines:StoryLine[])=>void;
   scene: Phaser.Scene;
   card: Card;
   send: (m: { t: 'w'; op: string; id?: string; code?: string; spot?: number; acct?: number; host?: number; mode?: string }) => void;
@@ -199,7 +201,7 @@ export class WonderUI {
     if (m.v) this.apply(m.v);
     if (m.sting) this.sting(m.sting);
     if (m.say) flash(m.say);
-    if (m.reveal) this.h.card.show({ title: m.title ?? '七不思议', tag: '剧情', pages: m.reveal.map((t) => [para(t)]) });
+    if (m.reveal) this.h.story(m.reveal.map(text=>({speaker:m.title??'七不思议',text})));
   }
 
   move(list: WChaser[]) { this.chasers = list; }
@@ -259,7 +261,7 @@ export class WonderUI {
       case 'pre':
         if (t.prompt) return this.askCode(t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
         return this.h.send({ t: 'w', op: 'pre', id: t.id });
-      case 'say': return this.h.card.show({ title: '你看到', tag: '线索', pages: [t.lines.map((l) => para(l))] });
+      case 'say': return this.h.story(t.lines.map(text=>({speaker:'你看到',text})));
       case 'club': return this.panel.open();
       case 'act':
         if(t.a.id==='n_ch7'&&this.fp.on&&t.a.at){

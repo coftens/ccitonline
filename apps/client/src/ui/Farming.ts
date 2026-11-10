@@ -1,3 +1,5 @@
+import {farmShopStory,greenhouseStory} from './CampusStories';
+import type {StoryLine} from './StoryDialogue';
 import {mountFarmCatalogueDetail} from './FarmCatalogue';
 import {farmFurnaceForItem,farmFurnaceInputs} from '@cziu/shared';
 import {farmFurnacePhase,farmFurnacePopup} from './FarmFurnace';
@@ -145,6 +147,7 @@ export class FarmingUI {
   orders:FarmOrderState=initialOrders();
   calendar:FarmCalendar|null=null;
   onDemo?:(shop:FarmWork)=>void;
+  onStory?:(lines:StoryLine[])=>void;
 
   private readonly hud:HTMLElement;
   private readonly topControls:HTMLElement;
@@ -902,7 +905,7 @@ export class FarmingUI {
     this.cancel();this.closeCornerMenu();this.closeDevice();
     const owner=view.owner,point=farmRestorationPoint(target),c=(point.x-FARM_AREA.x)/FARM_AREA.cell-.5,r=(point.y-FARM_AREA.y)/FARM_AREA.cell-.5;
     const current=()=>this.view?.owner===owner&&(this.view.space??'field')==='field'?this.view.restoration:undefined;
-    const popup=farmGreenhouseRepairPopup(target,{state:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,self:()=>this.hooks.self(),pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,send:m=>{if(current()&&this.view?.mine)this.send(m);}});
+    const popup=farmGreenhouseRepairPopup(target,{story:()=>{const lines=greenhouseStory(current());this.closeDevice();this.onStory?.(lines);},state:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,self:()=>this.hooks.self(),pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,send:m=>{if(current()&&this.view?.mine)this.send(m);}});
     this.devicePopup={...popup,acct:this.hooks.self()?.acct??0,owner,space:'field',id:target,c,r,kind:'restoration'};
     this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
@@ -1303,6 +1306,7 @@ export class FarmingUI {
     this.selected=entries.some(e=>e.id===this.selected)?this.selected:entries[0].id;
     const content=h('div.farm-catalogue-host');root.append(content);const update=this.catalogue(content,entries,detail,this.shopTab==='seeds'||shop.kind==='seeds'&&this.shopTab==='main');
     const links=h('div.farm-panel-links');
+    if(this.onStory)links.append(btn('聊聊',()=>{this.cancel();this.hooks.card.hide();this.onStory?.(farmShopStory(shop));}));
     if(shop.kind==='forge'&&this.onDemo)links.append(btn('农具试用台',()=>{this.cancel();this.onDemo?.(shop);}));
     if(shop.kind==='kitchen')links.append(btn('查看食堂采购单',()=>this.openOrders()));
     if(shop.kind==='machines'&&this.hooks.openCampusTappers)links.append(btn('领回失效采集器',()=>{this.cancel();this.hooks.card.hide();this.hooks.openCampusTappers?.();}));

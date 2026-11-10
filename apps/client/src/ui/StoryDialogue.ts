@@ -5,6 +5,7 @@ import './StoryDialogue.css';
 export type StoryLine = { speaker: string; text: string };
 
 let dialogueId = 0;
+const TYPEWRITER_MS = 16;
 
 /** Explicit story conversations; ordinary farming actions stay in the scene. */
 export class StoryDialogue {
@@ -23,6 +24,7 @@ export class StoryDialogue {
   private previousFocus: HTMLElement | null = null;
   private press: { id: number; x: number; y: number; moved: boolean } | null = null;
   private tapReady = false;
+  private onComplete: (()=>void)|undefined;
 
   constructor(private readonly onOpen?: () => void) {
     const id = ++dialogueId;
@@ -58,11 +60,12 @@ export class StoryDialogue {
 
   get open(): boolean { return !this.destroyed && !this.root.hidden && this.root.isConnected; }
 
-  show(lines: StoryLine[]): void {
+  show(lines: StoryLine[], onComplete?:()=>void): void {
     if (this.destroyed) return;
     if (!lines.length) { this.close(); return; }
     const wasOpen = this.open;
     this.stopFrame();
+    this.onComplete=onComplete;
     this.lines = lines.map(line => ({ ...line }));
     this.lineIndex = 0;
     this.press = null;
@@ -82,6 +85,7 @@ export class StoryDialogue {
     this.root.hidden = true;
     this.stopFrame();
     this.lines = [];
+    this.onComplete=undefined;
     this.characters = [];
     this.press = null;
     this.tapReady = false;
@@ -126,7 +130,7 @@ export class StoryDialogue {
     if (!this.open) return;
     if (this.visibleCharacters < this.characters.length) { this.reveal(this.characters.length); return; }
     this.lineIndex += 1;
-    if (this.lineIndex >= this.lines.length) this.close();
+    if (this.lineIndex >= this.lines.length) {const done=this.onComplete;this.close();done?.();}
     else this.beginLine();
   }
 
@@ -135,7 +139,7 @@ export class StoryDialogue {
     // Other foreground panels hide this root through Panels.closePanels().
     if (!this.open) { this.close(); return; }
     if (this.visibleCharacters < this.characters.length) {
-      const count = Math.floor((now - this.lineStarted) / 30);
+      const count = Math.floor((now - this.lineStarted) / TYPEWRITER_MS);
       if (count > this.visibleCharacters) this.reveal(count);
     }
     this.frame = requestAnimationFrame(this.tick);
