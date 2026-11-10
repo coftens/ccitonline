@@ -463,4 +463,6 @@ body.farming-active:has(.farm-device-popup) #flash { visibility:hidden; }
 @media (pointer:coarse) {
   #card.farm-card #card-actions .btn { min-width:44px;min-height:44px; }
   .farm-catalogue .farm-stepper .btn,.farm-catalogue .farm-stepper input,.farm-catalogue .farm-primary { min-height:44px; }
+  .farm-shop-controls .farm-tab { min-height:44px;min-width:44px; }
+  .farm-catalogue .farm-stepper .btn { min-width:44px; }
 }
