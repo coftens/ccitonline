@@ -19,6 +19,7 @@ export function farmMushroomLogRoll(owner:number,id:string,batch:string,neighbor
 }
 /** Every tree advance calls this before mutating old topology/ecology; ready snapshots are frozen at completion. */
 export class FarmingMushrooms {
+ awardXp:(owner:number,xp:number,harvests?:number)=>void=(owner,xp,harvests=0)=>{this.db.prepare('update farm_accounts set xp=xp+?,harvests=harvests+? where acct=?').run(xp,harvests,owner);};
  treesAt:(owner:number,at:number)=>FarmWoodTree[]=()=>[];
  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
   db.exec(`create table if not exists farm_mushroom_logs(owner integer not null,id text primary key,started_at integer not null,at integer not null,batch_id text not null,progress_ms real not null default 0,ready_at integer not null default 0,product_json text,neighbors_json text);
@@ -53,7 +54,7 @@ export class FarmingMushrooms {
  collect(carrier:MushroomCarrier,batch:unknown,at=this.clock()):FarmResult{
   const current=this.checked(carrier,batch);if(!current)return {toast:'蘑菇木或批次已变化，请重新点击'};const row=this.project(current,at);if(!row.ready_at)return {toast:'这批菌菇还在生长'};
   const product=JSON.parse(row.product_json!) as FarmMushroomLogProduct;assertProduct(product);const before=this.game.count(row.owner,product.item);this.game.give(row.owner,product.item,product.count);if(this.game.count(row.owner,product.item)!==before+product.count)throw Error('Mushroom yield missing');
-  this.db.prepare('update farm_accounts set xp=xp+? where acct=?').run(FARM_MUSHROOM_LOG_RULES.xp,row.owner);
+  this.awardXp(row.owner,FARM_MUSHROOM_LOG_RULES.xp);
   this.save({...row,started_at:row.at,batch_id:randomUUID(),progress_ms:0,ready_at:0,product_json:null,neighbors_json:null},current.batch_id);
   return {changed:true,ownerChanged:row.owner,effect:{tool:'harvest',cells:[[row.c,row.r]],item:product.item,count:product.count,drops:[{c:row.c,r:row.r,item:product.item,count:product.count}]},toast:`收得${ITEM_BY_ID[product.item].name}×${product.count}，农耕经验+5；下一批从现在开始`};
  }

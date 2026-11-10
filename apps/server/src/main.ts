@@ -117,6 +117,7 @@ const farmSharing = new FarmSharing(store.db,game);
 const farmingMill = new FarmingMill(store.db,game);
 const farmingStats = new FarmingStats(store.db,farming,farmingMill);
 const forestry = new Forestry(store.db,game,(JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]}).plants);
+forestry.axeState=acct=>farming.mastery.tools(acct).axe;
 const forestryTappers=new ForestryTappers(store.db,game,(JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]}).plants);
 watchFile(join(CAMPUS,'plants.json'),{interval:2000},()=>{try{const next=JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]};if(!Array.isArray(next.plants)||!next.plants.length)throw Error('Incomplete plant catalogue');forestry.setCatalog(next.plants);forestryTappers.setCatalog(next.plants);}catch(error){console.warn('plants.json reload failed; keeping last valid tree catalogue',error);}}).unref?.();
 game.fishingOf = a => fishing.state(a);
@@ -647,7 +648,7 @@ function applyFarmResult(p:Player,r:FarmResult,explicitState=false){
   }
   if(r.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
   if(r.changed&&r.effect?.truffle&&r.effect.item&&r.effect.cells[0]&&p.farmOwner===r.ownerChanged){const[c,row]=r.effect.cells[0],animation:import('@cziu/shared').FarmTruffleAnimation={t:'farm-truffle-anim',event:randomBytes(12).toString('hex'),by:p.id,owner:p.farmOwner,outingId:r.effect.truffle.outingId,index:r.effect.truffle.index,c,r:row,actorX:p.x,actorY:p.y,dir:r.effect.truffle.dir,grade:farming.personal(p.account.id).hoe,item:r.effect.item,count:1,at:Date.now()};for(const q of players.values())if(q!==p&&q.account&&q.farmOwner===p.farmOwner&&q.farmSpace==='field')send(q,animation);}
-  if(r.changed&&r.effect?.wood&&['prune','moss','shake'].includes(r.effect.wood.op)&&p.farmOwner===r.ownerChanged&&r.effect.cells[0]){const[c,row]=r.effect.cells[0],x=FARM_AREA.x+(c+.5)*FARM_AREA.cell,y=FARM_AREA.y+(row+.5)*FARM_AREA.cell,dx=x-p.x,dy=y-p.y,dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>=0?0:3,tool=r.effect.tool==='scythe'?'scythe':r.effect.tool==='harvest'?'harvest':'axe',personal=farming.personal(p.account.id);const animation:import('@cziu/shared').FarmWoodAnimation={t:'farm-wood-anim',event:randomBytes(12).toString('hex'),by:p.id,owner:p.farmOwner,woodId:r.effect.wood.id,tool,x,y,actorX:p.x,actorY:p.y,dir,grade:tool==='scythe'?personal.scythe??0:tool==='axe'?personal.axe??0:0,drops:r.effect.drops??[],at:Date.now()};for(const q of players.values())if(q!==p&&q.account&&q.farmOwner===p.farmOwner&&q.farmSpace===p.farmSpace&&Math.hypot(q.x-p.x,q.y-p.y)<=FORESTRY_VIEW_RANGE)send(q,animation);}
+  if(r.changed&&r.effect?.wood&&['prune','moss','shake'].includes(r.effect.wood.op)&&p.farmOwner===r.ownerChanged&&r.effect.cells[0]){const[c,row]=r.effect.cells[0],x=FARM_AREA.x+(c+.5)*FARM_AREA.cell,y=FARM_AREA.y+(row+.5)*FARM_AREA.cell,dx=x-p.x,dy=y-p.y,dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>=0?0:3,tool=r.effect.tool==='scythe'?'scythe':r.effect.tool==='harvest'?'harvest':'axe',personal=farming.personal(p.account.id);const animation:import('@cziu/shared').FarmWoodAnimation={t:'farm-wood-anim',event:randomBytes(12).toString('hex'),by:p.id,owner:p.farmOwner,woodId:r.effect.wood.id,tool,x,y,actorX:p.x,actorY:p.y,dir,grade:tool==='scythe'?personal.scythe??0:tool==='axe'?personal.axe??0:0,durationScale:r.effect.durationScale,drops:r.effect.drops??[],at:Date.now()};for(const q of players.values())if(q!==p&&q.account&&q.farmOwner===p.farmOwner&&q.farmSpace===p.farmSpace&&Math.hypot(q.x-p.x,q.y-p.y)<=FORESTRY_VIEW_RANGE)send(q,animation);}
   if(r.ownerChanged){
     for(const q of [...players.values()])if(q.farmOwner===r.ownerChanged&&q.account){
       if(farming.canVisit(q.account.id,q.farmOwner)){leaveFarm(q);toast(q,'菜园已关闭或访问关系已解除');}
@@ -794,7 +795,7 @@ function onText(p: Player, m: ClientMsg) {
       if(result.accepted&&result.effect){
         const effect=result.effect,dx=effect.x-p.x,dy=effect.y-p.y;
         const dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>=0?0:3;
-        const animation:ForestryAnimation={t:'forestry-anim',event:randomBytes(12).toString('hex'),by:p.id,tree:effect.id,x:effect.x,y:effect.y,actorX:p.x,actorY:p.y,dir,grade:effect.grade,drops:effect.drops,at:result.at};
+        const animation:ForestryAnimation={t:'forestry-anim',event:randomBytes(12).toString('hex'),by:p.id,tree:effect.id,x:effect.x,y:effect.y,actorX:p.x,actorY:p.y,dir,grade:effect.grade,durationScale:effect.durationScale,drops:effect.drops,at:result.at};
         for(const q of near(p,FORESTRY_VIEW_RANGE))if(q!==p&&!q.level&&!q.farmOwner)send(q,animation);
       }
       if(result.effect?.drops.length)for(const q of players.values())if(q.account?.id===p.account?.id)sendSelf(q);

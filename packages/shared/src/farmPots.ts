@@ -12,7 +12,7 @@ export type FarmPotMsg=
  | {t:'farm';op:'pot-buy';quantity:number;rid:string}
  | {t:'farm';op:'pot-place';c:number;r:number;rid:string}
  | {t:'farm';op:'pot-seed';id:string;crop?:string;seedSource?:FarmSeedGroupId;item?:string;rid:string}
- | {t:'farm';op:'pot-act';id:string;plantId:string|null;c:number;r:number;tool:'water'|'harvest'|'scythe';dir:number;rid:string}
+ | {t:'farm';op:'pot-act';toolRevision?:number;id:string;plantId:string|null;c:number;r:number;tool:'water'|'harvest'|'scythe';dir:number;rid:string}
  | {t:'farm';op:'pot-fertilize';id:string;plantId?:string|null;kind:FarmFertilizerKind;rid:string}
  | {t:'farm';op:'pot-uproot';id:string;plantId:string;rid:string}
  | {t:'farm';op:'pot-move';id:string;c:number;r:number;expectedRevision:number;rid:string}

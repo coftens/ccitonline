@@ -1,11 +1,14 @@
+import {farmToolDuration,type FarmToolEnchantment} from '@cziu/shared';
 import {createHash,randomUUID} from 'node:crypto';import type {DatabaseSync} from 'node:sqlite';
 import {FARM_TRUFFLE_RULES,FARM_TRUFFLE_FEED_RECIPES,FARM_TOOL_REACH,farmTruffleDoor,farmTruffleQuality,farmQualityItem,farmLevel,farmInputPlan,farmExactResourceInputs,farmCellCenter,farmCellValid,farmSceneRoute,farmSceneBlocker,farmFacilityCells,farmGiantContains,farmRestorationCell,farmGreenhouseExteriorCell,type FarmView,type FarmTruffleState,type FarmTruffleAppearance,type FarmTruffleOuting,type FarmTruffleMsg} from '@cziu/shared';
 import type {Game,Pos} from './game';import type {FarmResult} from './farming';
 interface Stored {qualified:boolean;revision:number;day:string;used:number;lastStartAt:number;outing:FarmTruffleOuting|null;routeVersion?:number}
 interface Shelter {owner:number;id:string;kind:'truffle_shelter';c:number;r:number}
-interface Dig {controller:string;outingId:string;index:number;pointRevision:number;readyAt:number;expiresAt:number}
+interface Dig {toolRevision:number;controller:string;outingId:string;index:number;pointRevision:number;readyAt:number;expiresAt:number}
 const today=(at:number)=>new Date(at+8*3600000).toISOString().slice(0,10),key=(c:number,r:number)=>`${c},${r}`;
 export class FarmingTruffleForaging {
+ hoeState:(owner:number)=>FarmToolEnchantment=()=>({effect:null,revision:0});
+ awardXp:(owner:number,xp:number,harvests?:number)=>void=(owner,xp,harvests=0)=>{this.db.prepare('update farm_accounts set xp=xp+?,harvests=harvests+? where acct=?').run(xp,harvests,owner);};
  snapshot:(owner:number,at:number)=>FarmView=()=>{throw Error('Truffle snapshot not connected');};
  private readonly online=new Map<number,{controller:string;at:number}>();private readonly digs=new Map<number,Dig>();
  /** Ephemeral action state must follow the outer SQLite transaction, including failures after this service returns. */
@@ -72,11 +75,12 @@ export class FarmingTruffleForaging {
    s.outing={id:randomUUID(),startedAt:now,index:0,points:points.map((p,index)=>({...p,index,revision:1,status:'queued',sniffMs:0,item:null,quality:null})),pig:{...door,phase:'walking',route:[],routeRemainingMs:0,target:null}};s.day=today(now);s.used=used+1;s.lastStartAt=now;s.revision++;this.repair(owner,s,now);this.save(owner,s);const online=this.online.get(owner);if(online)online.at=Math.max(online.at,now);return{changed:true,ownerChanged:owner,toast:'伙伴出发了，跟着它找土里的松露痕迹'};
   }
   if(m.op!=='truffle-dig-start'&&m.op!=='truffle-dig')return {toast:'采菌操作无效'};
+  const adjustment=this.hoeState(owner);if(!(adjustment.revision===0&&m.toolRevision===undefined||m.toolRevision===adjustment.revision))return {toast:'锄头调校已变化，请重新点击痕迹'};
   const out=s.outing,point=out?.points[out.index];if(!out||!point||m.outingId!==out.id||m.index!==out.index||m.pointRevision!==point.revision||m.c!==point.c||m.r!==point.r||!point.item||out.pig.phase!=='ready')return{toast:'请重新点击当前已经发现的松露痕迹'};
   if(!Number.isInteger(m.dir)||m.dir<0||m.dir>3)return{toast:'锄头方向无效'};const target=farmCellCenter(point.c,point.r);if(Math.hypot(pos.x-target.x,pos.y-target.y)>FARM_TOOL_REACH){this.digs.delete(owner);return{toast:'走近痕迹再挖取，松露会留在原处'};}
-  if(m.op==='truffle-dig-start'){this.digs.set(owner,{controller,outingId:out.id,index:out.index,pointRevision:point.revision,readyAt:now+FARM_TRUFFLE_RULES.digMs,expiresAt:now+3000});return{changed:true};}
-  const dig=this.digs.get(owner);if(!dig||dig.controller!==controller||dig.outingId!==out.id||dig.index!==out.index||dig.pointRevision!==point.revision||now<dig.readyAt||now>dig.expiresAt)return{toast:'锄头还未完成这次挖掘，请重新点击痕迹'};
-  const item=point.item;this.game.give(owner,item);this.db.prepare('update farm_accounts set xp=xp+? where acct=?').run(FARM_TRUFFLE_RULES.xp,owner);point.status='collected';out.index++;out.pig.phase='waiting';out.pig.target=null;out.pig.route=[];out.pig.routeRemainingMs=0;s.revision++;this.repair(owner,s,now);this.save(owner,s);this.digs.delete(owner);const online=this.online.get(owner);if(online)online.at=Math.max(online.at,now);
+  if(m.op==='truffle-dig-start'){this.digs.set(owner,{toolRevision:adjustment.revision,controller,outingId:out.id,index:out.index,pointRevision:point.revision,readyAt:now+farmToolDuration(FARM_TRUFFLE_RULES.digMs,adjustment.effect),expiresAt:now+3000});return{changed:true};}
+  const dig=this.digs.get(owner);if(!dig||dig.toolRevision!==adjustment.revision||dig.controller!==controller||dig.outingId!==out.id||dig.index!==out.index||dig.pointRevision!==point.revision||now<dig.readyAt||now>dig.expiresAt)return{toast:'锄头还未完成这次挖掘，请重新点击痕迹'};
+  const item=point.item;this.game.give(owner,item);this.awardXp(owner,FARM_TRUFFLE_RULES.xp);point.status='collected';out.index++;out.pig.phase='waiting';out.pig.target=null;out.pig.route=[];out.pig.routeRemainingMs=0;s.revision++;this.repair(owner,s,now);this.save(owner,s);this.digs.delete(owner);const online=this.online.get(owner);if(online)online.at=Math.max(online.at,now);
   return{changed:true,ownerChanged:owner,effect:{tool:'hoe',cells:[[point.c,point.r]],item,count:1,drops:[{c:point.c,r:point.r,item,count:1}],truffle:{outingId:out.id,index:point.index,dir:m.dir}},toast:'挖到松露，农耕经验+7'};
  }
 }

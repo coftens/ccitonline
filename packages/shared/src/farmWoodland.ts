@@ -20,13 +20,13 @@ export type ForestryTapperMsg=
  | {t:'forestry-tappers';op:'recover';tapperId:string;rid:string};
 export interface ForestryTapperMessage {t:'forestry-tappers';rid:string;acct:number|null;at:number;accepted:boolean;reason?:string;retryAfterMs?:number;tappers:CampusTapperView[];effect?:ForestryTapperEffect}
 export interface ForestryTapperAnimation {t:'forestry-tapper-anim';event:string;by:number;tree:string;x:number;y:number;actorX:number;actorY:number;item:string;count:number;kind:'collect';at:number}
-export interface FarmWoodAnimation {t:'farm-wood-anim';event:string;by:number;owner:number;woodId:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;tool?:'axe'|'scythe'|'harvest';drops:{c:number;r:number;item:string;count:number}[];at:number}
+export interface FarmWoodAnimation {t:'farm-wood-anim';event:string;by:number;owner:number;woodId:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;durationScale?:number;tool?:'axe'|'scythe'|'harvest';drops:{c:number;r:number;item:string;count:number}[];at:number}
 export type FarmWoodlandMsg=
  | {t:'farm';op:'wood-buy';kind:FarmWoodKind;quantity:number;rid:string}
  | {t:'farm';op:'wood-supply-buy';item:'farm_tree_fertilizer';quantity:number;rid:string}
  | {t:'farm';op:'wood-plant';kind:FarmWoodKind;c:number;r:number;rid:string}
  | {t:'farm';op:'wood-fertilize';id:string;rid:string}
- | {t:'farm';op:'wood-prune';id:string;tool?:'axe'|'scythe';expectedCycleId?:string;rid:string}
+ | {t:'farm';op:'wood-prune';toolRevision?:number;id:string;tool?:'axe'|'scythe';expectedCycleId?:string;rid:string}
  | {t:'farm';op:'wood-uproot';id:string;confirm:true;rid:string}
  | {t:'farm';op:'tapper-attach';treeId:string;kind:FarmTapperKind;rid:string}
  | {t:'farm';op:'tapper-collect';treeId:string;tapperId:string;expectedJobId:string;rid:string}
