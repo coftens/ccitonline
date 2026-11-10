@@ -330,6 +330,7 @@ export interface Relation {
 export interface SelfState {
   farmOrders?:FarmOrderState;
   canteenShift?:import('./canteenShifts').CanteenShiftState;
+  farmCook?:import('./farmCooking').FarmCookState;
   fishing?: FishingStats;
   acct: number;
   role: Role;

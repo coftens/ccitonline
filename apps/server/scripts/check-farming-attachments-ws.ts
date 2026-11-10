@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync,mkdirSync,rmSync,writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join,resolve } from 'node:path';
+import { join,resolve,basename,sep } from 'node:path';
 import WebSocket from 'ws';
 import { FARM_SPRINKLER_ATTACHMENTS,FARM_XP_LEVELS,FARM_CROPS,farmCalendar,farmDeviceCoverage,type FarmMessage,type ServerMsg } from '@cziu/shared';
 import { Store } from '../src/store';
@@ -21,7 +21,7 @@ class Client{
  constructor(readonly acct:number,readonly token:string){}
  async connect(){this.ws=new WebSocket(`ws://127.0.0.1:${port}/campus/ws`);this.ws.on('message',(data,binary)=>{if(!binary)this.events.push(JSON.parse(String(data)) as ServerMsg);});await new Promise<void>((yes,no)=>{this.ws.once('open',yes);this.ws.once('error',no);});this.send({t:'hello',token:this.token,x:231,y:212,line:1});await this.wait(m=>m.t==='self'&&m.s?.acct===this.acct,0);await this.wait(m=>m.t==='farm',0);return this;}
  send(value:unknown){this.ws.send(JSON.stringify(value));}
- async wait(test:(message:ServerMsg)=>boolean,from=this.events.length){const end=Date.now()+8000;while(Date.now()<end){const found=this.events.slice(from).find(test);if(found)return found;await pause(15);}throw Error(`WS timeout: ${this.events.slice(-6).map(m=>m.t==='toast'?m.text:m.t).join(', ')}`);}
+ async wait(test:(message:ServerMsg)=>boolean,from=this.events.length){const end=Date.now()+8000;while(Date.now()<end){const found=this.events.slice(from).find(test);if(found)return found;await pause(15);}throw Error(`WS timeout: ${this.events.slice(from).filter(m=>m.t==='toast').slice(-3).map(m=>m.t==='toast'?m.text:'').join(', ')}`);}
  async farm(op:string,fields:Record<string,unknown>={}){await pause(550);const from=this.events.length;this.send({t:'farm',op,rid:rid(),...fields});return await this.wait(m=>m.t==='farm',from) as FarmMessage;}
  async tp(x:number,y:number){this.send({t:'tp',x,y});await pause(350);}
  async close(){if(!this.ws||this.ws.readyState===WebSocket.CLOSED)return;await new Promise<void>(yes=>{this.ws.once('close',()=>yes());this.ws.close();});}
@@ -59,7 +59,34 @@ try{
  await check('live device recovery refunds its attachment and remaining fertilizer exactly once',async()=>{
    const before=raw(a.acct).bag,request=rid();let s=await a.farm('device-pick',{c:50,r:48,rid:request});s=await a.farm('device-pick',{c:50,r:48,rid:request});assert.equal(s.farm!.devices!.length,0);assert.equal(raw(a.acct).bag.farm_sprinkler,(before.farm_sprinkler??0)+1);assert.equal(raw(a.acct).bag.farm_enricher,(before.farm_enricher??0)+1);assert.equal(raw(a.acct).bag.farm_quality_fertilizer,(before.farm_quality_fertilizer??0)+6);
  });
- mkdirSync(out,{recursive:true});writeFileSync(join(out,'attachments-ws-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limitations:['Only newly registered temporary-store accounts received setup XP, money and ingredients.','No production store or existing live server was used.','Calendar backdating, overlap, tractor, greenhouse borders and database restart are covered by the dedicated DB script.']},null,2),'utf8');console.log(`${cases.length} farming attachment WebSocket groups passed`);
+ const sibling=await new Client(a.acct,aa.token).connect();clients.push(sibling);
+ const deniedSibling=async(op:string,fields:Record<string,unknown>)=>{const from=sibling.events.length;sibling.send({t:'farm',op,rid:rid(),...fields});await sibling.wait(m=>m.t==='toast'&&/另一窗口/.test(m.text),from);};
+ await check('a second real connection cannot race the active controller for the last attachment',async()=>{
+   give(a.acct,{farm_sprinkler:2,farm_enricher:1});await a.farm('device-place',{kind:'sprinkler',c:50,r:47});await a.farm('device-place',{kind:'sprinkler',c:52,r:47});
+   const from=a.events.length;a.send({t:'farm',op:'device-attach',kind:'enricher',c:50,r:47,rid:rid()});await deniedSibling('device-attach',{kind:'enricher',c:52,r:47});await a.wait(m=>m.t==='farm'&&m.farm?.devices?.some(d=>d.c===50&&d.r===47&&d.attachment==='enricher')===true,from);
+   const rows=store.db.prepare('select c,r,attachment from farm_devices where owner=?').all(a.acct);assert.equal(rows.filter(d=>d.attachment==='enricher').length,1);assert.equal(raw(a.acct).bag.farm_enricher??0,0);
+ });
+ await check('the final fertilizer and seed remain single-spend across live controller and stale sibling messages',async()=>{
+   give(a.acct,{farm_quality_fertilizer:1});const from=a.events.length;a.send({t:'farm',op:'device-load',c:50,r:47,kind:'quality',quantity:1,rid:rid()});await deniedSibling('device-load',{c:50,r:47,kind:'quality',quantity:1});await a.wait(m=>m.t==='farm'&&m.farm?.devices?.some(d=>d.c===50&&d.r===47&&d.fertilizerCount===1)===true,from);assert.equal(raw(a.acct).bag.farm_quality_fertilizer??0,0);
+   const crop=FARM_CROPS.find(c=>!c.trellis&&!c.seedSourceKind&&!c.indoorOnly&&c.seasons.includes(farmCalendar(Date.now()).season))!;give(a.acct,{[crop.seed]:1});await a.farm('act',{tool:'hoe',c:51,r:47,dir:0});await pause(350);const start=a.events.length;
+   a.send({t:'farm',op:'act',tool:'seed',crop:crop.id,item:crop.seed,c:51,r:47,dir:0,rid:rid()});await deniedSibling('act',{tool:'seed',crop:crop.id,item:crop.seed,c:49,r:47,dir:0});await a.wait(m=>m.t==='farm'&&m.farm?.plots.some(p=>p.c===51&&p.r===47&&p.crop===crop.id)===true,start);
+   assert.equal(raw(a.acct).bag[crop.seed]??0,0);assert.equal(store.db.prepare('select fertilizer_count from farm_devices where owner=? and c=50 and r=47').get(a.acct)!.fertilizer_count,0);assert.equal(store.db.prepare('select fertilizer from farm_plots where owner=? and c=51 and r=47').get(a.acct)!.fertilizer,'quality');
+   const stock=raw(a.acct);await deniedSibling('device-detach',{c:50,r:47});assert.deepEqual(raw(a.acct),stock);
+ });
+ await check('closing the garden invalidates already prepared visitor attachment and sowing messages without spending',async()=>{
+   await b.farm('enter',{owner:a.acct});const ownerBefore=raw(a.acct),visitorBefore=raw(b.acct),from=b.events.length;
+   await a.farm('open',{value:false});await b.wait(m=>m.t==='farm'&&m.farm===null,from);
+   for(const[op,fields]of [['device-detach',{}],['device-load',{kind:'quality',quantity:1}],['act',{tool:'seed',crop:'cabbage',dir:0}]] as const){const result=await b.farm(op,{c:50,r:47,...fields});assert.equal(result.effect,undefined);assert.equal(result.farm,null);}
+   assert.deepEqual(raw(a.acct),ownerBefore);assert.deepEqual(raw(b.acct),visitorBefore);await a.farm('open',{value:true});
+ });
+ await check('real relation revocation invalidates the visitor current farm and delayed unload request',async()=>{
+   await b.farm('enter',{owner:a.acct});const ownerBefore=raw(a.acct),visitorBefore=raw(b.acct),from=b.events.length;a.send({t:'relend',acct:b.acct});await b.wait(m=>m.t==='farm'&&m.farm===null,from);
+   const result=await b.farm('device-unload',{c:50,r:47});assert.equal(result.effect,undefined);assert.equal(result.farm,null);assert.deepEqual(raw(a.acct),ownerBefore);assert.deepEqual(raw(b.acct),visitorBefore);
+ });
+ await check('only after the original window leaves may the second window manage the same stored attachment',async()=>{
+   await a.farm('leave');await sibling.farm('enter');const before=raw(a.acct).bag,request=rid();await sibling.farm('device-detach',{c:50,r:47,rid:request});await sibling.farm('device-detach',{c:50,r:47,rid:request});assert.equal(raw(a.acct).bag.farm_enricher,(before.farm_enricher??0)+1);assert.equal(store.db.prepare('select attachment from farm_devices where owner=? and c=50 and r=47').get(a.acct)!.attachment,null);
+ });
+ mkdirSync(out,{recursive:true});writeFileSync(join(out,'attachments-ws-report.json'),JSON.stringify({passed:true,groups:cases.length,cases,limitations:['Only newly registered temporary-store accounts received setup XP, money and ingredients.','No production store or existing live server was used.','Two live WebSocket connections share one account; the production exclusive farm controller rejects stale sibling mutations before any inventory transaction. This is transport evidence, not a two-browser UI test.','Closing and real relend are completed before the prepared visitor requests are sent, exercising permission invalidation rather than claiming simultaneous physical input.','Calendar backdating, overlap, tractor, greenhouse borders and database restart are covered by the dedicated DB script.']},null,2),'utf8');console.log(`${cases.length} farming attachment WebSocket groups passed`);
 }finally{
- for(const client of clients)await client.close();const stopped=new Promise<void>(yes=>{if(server.exitCode!==null||server.signalCode!==null)yes();else server.once('exit',()=>yes());});server.kill();await stopped;store.db.close();rmSync(dir,{recursive:true,maxRetries:20,retryDelay:100});
+ for(const client of clients)await client.close();const stopped=new Promise<void>(yes=>{if(server.exitCode!==null||server.signalCode!==null)yes();else server.once('exit',()=>yes());});server.kill();await stopped;store.db.close();const target=resolve(dir);assert(target.startsWith(resolve(tmpdir())+sep)&&basename(target).startsWith('cziu-attachments-ws-'));rmSync(target,{recursive:true,maxRetries:20,retryDelay:100});
 }

@@ -35,6 +35,7 @@ export * from './forestry';
 export * from './dormRooms';
 export * from './canteenShifts';
 export * from './farmOrderBox';
+export * from './farmCooking';
 
 export * from "./canteens";
 
@@ -70,5 +71,4 @@ export * from './farmFacilityFootprint';
 export * from './farmTrufflePlacement';
 export * from './dormGardenAnchors';
 export * from './garden';
-
 export * from './farmMagmaBed';
