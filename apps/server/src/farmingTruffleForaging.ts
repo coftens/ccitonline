@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';import type {DatabaseSync} from 'node:sqlite';
 import {FARM_TRUFFLE_RULES,FARM_TRUFFLE_FEED_RECIPES,FARM_TOOL_REACH,farmTruffleDoor,farmTruffleQuality,farmQualityItem,farmLevel,farmInputPlan,farmExactResourceInputs,farmCellCenter,farmCellValid,farmSceneRoute,farmSceneBlocker,farmFacilityCells,farmGiantContains,farmRestorationCell,farmGreenhouseExteriorCell,type FarmView,type FarmTruffleState,type FarmTruffleAppearance,type FarmTruffleOuting,type FarmTruffleMsg} from '@cziu/shared';
 import type {Game,Pos} from './game';import type {FarmResult} from './farming';
-interface Stored {qualified:boolean;revision:number;day:string;used:number;lastStartAt:number;outing:FarmTruffleOuting|null}
+interface Stored {qualified:boolean;revision:number;day:string;used:number;lastStartAt:number;outing:FarmTruffleOuting|null;routeVersion?:number}
 interface Shelter {owner:number;id:string;kind:'truffle_shelter';c:number;r:number}
 interface Dig {controller:string;outingId:string;index:number;pointRevision:number;readyAt:number;expiresAt:number}
 const today=(at:number)=>new Date(at+8*3600000).toISOString().slice(0,10),key=(c:number,r:number)=>`${c},${r}`;
@@ -34,9 +34,9 @@ export class FarmingTruffleForaging {
   const route=farmSceneRoute(view,out.pig,to);if(!route)return false;out.pig.route=route.slice(1);out.pig.routeRemainingMs=route.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-route[i][0],p[1]-route[i][1])/FARM_TRUFFLE_RULES.walkSpeed*1000,0);out.pig.phase='walking';return true;
  }
  private repair(owner:number,s:Stored,now:number):boolean{
-  const shelter=this.shelter(owner),out=s.outing;if(!shelter||!out)return false;const view=this.snapshot(owner,now),block=farmSceneBlocker(view),door=farmTruffleDoor(shelter.c,shelter.r);let changed=false;
+  const shelter=this.shelter(owner),out=s.outing;if(!shelter||!out)return false;const view=this.snapshot(owner,now),block=farmSceneBlocker(view),door=farmTruffleDoor(shelter.c,shelter.r);let changed=s.routeVersion!==2;s.routeVersion=2;
   if(block.circleBlocked(out.pig.x,out.pig.y,.28)){out.pig={...out.pig,...door,phase:'waiting',route:[],routeRemainingMs:0};changed=true;}
-  if(out.index>=FARM_TRUFFLE_RULES.points){if(!out.pig.route.length&&Math.hypot(out.pig.x-door.x,out.pig.y-door.y)<.01){s.outing=null;return true;}if(out.pig.phase!=='walking'||!this.validRoute(out,block))return this.route(out,view,door)||changed;return changed;}
+  if(out.index>=FARM_TRUFFLE_RULES.points){if(!out.pig.route.length&&Math.hypot(out.pig.x-door.x,out.pig.y-door.y)<.01){s.outing=null;return true;}if(changed||out.pig.phase!=='walking'||!this.validRoute(out,block))return this.route(out,view,door)||changed;return changed;}
   const point=out.points[out.index],valid=this.eligible(view,shelter),available=valid.some(p=>p.c===point.c&&p.r===point.r)&&!!farmSceneRoute(view,door,farmCellCenter(point.c,point.r));
   if(!available){const other=new Set(out.points.filter(p=>p.index!==point.index).map(p=>key(p.c,p.r))),replacement=valid.find(p=>!other.has(key(p.c,p.r))&&!!farmSceneRoute(view,out.pig,farmCellCenter(p.c,p.r)));
    if(!replacement){out.pig.target=null;if(Math.hypot(out.pig.x-door.x,out.pig.y-door.y)>.01){if(out.pig.phase!=='waiting'||!this.validRoute(out,block)){if(!this.route(out,view,door)){out.pig.route=[];out.pig.routeRemainingMs=0;}changed=true;}}else if(out.pig.phase!=='waiting'||out.pig.route.length){out.pig.route=[];out.pig.routeRemainingMs=0;changed=true;}out.pig.phase='waiting';return changed;}
