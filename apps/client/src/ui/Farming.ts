@@ -83,6 +83,8 @@ export interface FarmingHooks {
   useItem?(id:string):void;
   deviceScreen?(c:number,r:number):FarmPopupAnchor|null;
   harvesterNearby?(c:number,r:number):boolean;
+  visitsNearby?():boolean;
+  openVisits?():void;
   giantScreen?(id:string):FarmPopupAnchor|null;
   woodScreen?(id:string):FarmPopupAnchor|null;
   openCampusTappers?():void;
@@ -1103,7 +1105,8 @@ export class FarmingUI {
       const returnField=btn('返回农田',()=>{this.cancel(true);this.hooks.card.hide();this.hooks.send({t:'farm',op:'greenhouse-leave',rid:requestId()});},{title:'走到温室南侧出口后返回农田'});returnField.hidden=!inside;
       const leave=btn('返回校园',()=>{this.cancel();this.hooks.card.hide();this.hooks.send({t:'farm',op:'leave',rid:requestId()});});
       const overview=btn('我的农事概览',()=>this.openStats());
-      lower.append(overview,restock,gate,returnField,leave);pane.append(lower,...(this.hooks.gardenRecovery?.()??[]));
+      const visits=btn('访园记录',()=>{this.hooks.card.hide();this.hooks.openVisits?.();});visits.hidden=!this.view?.mine;visits.disabled=!this.hooks.visitsNearby?.();visits.title=visits.disabled?'到本人菜园入口查看':'仅自己可见的采收记录';
+      lower.append(overview,visits,restock,gate,returnField,leave);pane.append(lower,...(this.hooks.gardenRecovery?.()??[]));
       if(inside)pane.append(caption('返回农田前，请先走到温室南侧出口。'));
       refresh=()=>{
         const cal=this.calendar,lv=this.personal.level??0,xp=this.personal.xp??0,next=FARM_XP_LEVELS[lv+1],floor=FARM_XP_LEVELS[lv]??0;

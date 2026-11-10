@@ -639,6 +639,7 @@ function farmChanged(p:Player,m:FarmMsg) {
 }
 function applyFarmResult(p:Player,r:FarmResult,explicitState=false){
   if(!p.account)return;
+  for(const effect of r.visitEffects??[])sendFarmVisitEffect(p,effect);
   if(r.toast)toast(p,r.toast);
   if(!r.changed&&!r.ownerChanged&&!r.effect){
     // Invalid or repeated actions must not request ten full mature fields per second.
@@ -657,6 +658,11 @@ function applyFarmResult(p:Player,r:FarmResult,explicitState=false){
     if(p.farmOwner!==r.ownerChanged)sendFarm(p,r.effect);
   }else sendFarm(p,r.effect);
 }
+function sendFarmVisitEffect(p:Player,effect:import('@cziu/shared').FarmVisitEffect){
+  if(!p.account||p.farmOwner!==effect.owner||p.farmSpace!==effect.space)return;const m={...effect,by:p.id,actorX:p.x,actorY:p.y};
+  for(const q of near(p,30))if(q.account&&q.farmOwner===effect.owner&&q.farmSpace===effect.space)send(q,m);
+}
+setInterval(()=>{try{farming.visits.prune(Date.now());}catch(error){console.warn('[farmVisits] prune failed',error);}},3_600_000).unref();
 setInterval(()=>{
   for(const p of [...players.values()])if(p.farmOwner&&p.account&&farming.canVisit(p.account.id,p.farmOwner)){leaveFarm(p);toast(p,'菜园访问权限已更新，已回到入口');}
   for(const [acct,s] of farmReturns)if(s.until<Date.now())farmReturns.delete(acct);
@@ -729,11 +735,12 @@ const canteenShiftAt=new WeakMap<Player,number>();
 const farmCookAt=new WeakMap<Player,number>();
 const activityBusy=(p:Player,acct:number)=>p.bike>=0?'先从车上下来':p.sitAt?'先站起来':wonders.runOf(p as WPlayer)?'先结束当前校园调查':sports.active(p)?'请先退出球场运动':fishingOwners.has(acct)?'先收起鱼竿':null;
 
+const farmVisitAt=new WeakMap<Player,number>();
 function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
   if(sports.active(p)&&['tp','level','line','auth','w'].includes(m.t))sports.leave(p);
   if(sports.active(p)&&(['bike','bikeBoard','act','fishing'].includes(m.t)||(m.t==='sem'&&m.op==='job')))return toast(p,'请先退出球场运动');
-  if(p.farmOwner && !['garden','farm','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder'].includes(m.t)){
+  if(p.farmOwner && !['garden','farm','farmVisits','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder'].includes(m.t)){
     if(m.t==='tp')return send(p,{t:'fix',x:p.x,y:p.y});
     return toast(p,'先离开菜园，再使用这项校园功能');
   }
@@ -747,6 +754,10 @@ function onText(p: Player, m: ClientMsg) {
     }
     case 'garden': return gardenChanged(p,m);
     case 'farm': return farmChanged(p,m);
+    case 'farmVisits': {
+      const rate=farmVisitAt.get(p)??0;if(now-rate<200)return send(p,{t:'farmVisits',op:m.op,rid:m.rid,acct:p.account?.id??0,at:now,accepted:false,reason:'稍后再试'});farmVisitAt.set(p,now);
+      const result=farming.visitRequest({acct:p.account?.id??null,owner:p.farmOwner,space:p.farmSpace,pos:posOf(p),mounted:p.bike>=0||!!(p.account&&farming.vehicle(p.account.id)?.mounted)},m);send(p,result.message);if(result.effect)sendFarmVisitEffect(p,result.effect);return;
+    }
     case 'canteenShift': {
       if(!p.account)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上班'});
       if(now-(canteenShiftAt.get(p)??0)<100)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});

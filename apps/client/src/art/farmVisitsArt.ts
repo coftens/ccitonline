@@ -1,0 +1,2 @@
+/** Small earth prints, not a map marker or permanently placed decoration. */
+export function farmVisitFootprintArt(mine=false){const cv=document.createElement('canvas');cv.width=20;cv.height=16;const c=cv.getContext('2d')!;c.imageSmoothingEnabled=false;c.fillStyle=mine?'#6f5630':'#7c613e';for(const[x,y]of [[4,7],[12,3]]){c.fillRect(x,y,3,5);c.fillRect(x-1,y+1,1,3);c.fillRect(x,y-3,1,2);c.fillRect(x+2,y-2,1,1);}c.fillStyle=mine?'#debf75':'#be995c';c.fillRect(5,7,1,4);c.fillRect(13,3,1,4);return cv;}

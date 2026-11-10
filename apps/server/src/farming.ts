@@ -1,3 +1,4 @@
+import {FarmingVisits,type VisitActor} from './farmingVisits';
 import {FarmingHarvester} from './farmingHarvester';
 import {farmHarvesterPlacementProblem} from '@cziu/shared';
 import {Garden} from './garden';
@@ -42,7 +43,7 @@ import {FarmingGiants} from './farmingGiants';
 import {activateSoilWater,applySoilFertilizer,soilRetains,soilView,soilWet} from './farmingSoil';
 import {farmPlotHarvestPlan} from './farmingHarvest';
 
-export interface FarmResult { changed?: boolean; ownerChanged?: number; toast?: string; effect?: FarmEffect }
+export interface FarmResult { changed?: boolean; ownerChanged?: number; toast?: string; effect?: FarmEffect; visitEffects?:import('@cziu/shared').FarmVisitEffect[] }
 interface Charge { owner:number;tool:'hoe'|'water';c:number;r:number;dir:number;at:number;potId?:string;plantId?:string|null }
 interface VehicleRun { view:FarmVehicle; lastAt:number; workAt:number; workX:number;workY:number; seen:Set<string> }
 interface OrderRow { acct:number;id:string;tpl:string;json:string;accepted_at:number;status:'active'|'done'|'cancelled';completed_at:number }
@@ -54,6 +55,7 @@ const EMPTY:FarmPersonal={claimed:false,hoe:0,water:0,waterLeft:0,harvests:0};
 const ridOk=(rid:unknown):rid is string=>typeof rid==='string' && /^[A-Za-z0-9_.:-]{1,96}$/.test(rid);
 
 export class Farming {
+  readonly visits:FarmingVisits;
   readonly harvester:FarmingHarvester;
   private readonly charges=new Map<number,Charge>();
   private readonly lastAction=new Map<number,number>();
@@ -120,6 +122,7 @@ export class Farming {
     if(!stealColumns.has('target_kind'))db.exec("alter table farm_steals add column target_kind text not null default 'plot'");
     if(!stealColumns.has('target_id'))db.exec('alter table farm_steals add column target_id text');
     db.exec("create unique index if not exists farm_pot_steal_cycle on farm_steals(acct,owner,target_id,cycle) where target_kind='pot'");
+    this.visits=new FarmingVisits(db);this.visits.canVisit=(acct,owner)=>this.canVisit(acct,owner);
     this.seedGroups=new FarmingSeedGroups(game,random);
     this.seedTrades=new FarmingSeedTrades(db,game);
     this.decorations=new FarmingDecorations(db,game);
@@ -344,13 +347,13 @@ export class Farming {
     if(this.remaining(acct,p.owner,now)<=0)return {error:'今天可摘的份额已用完，下次再来看看'};
     this.db.prepare('insert into farm_steals(acct,owner,c,r,cycle,at) values(?,?,?,?,?,?)').run(acct,p.owner,p.c,p.r,p.cycle,now);
     this.db.prepare('update farm_plots set stolen=stolen+1 where owner=? and c=? and r=?').run(p.owner,p.c,p.r);
-    this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
+    this.game.give(acct,crop.item);this.visits.record(acct,p,crop.item,1,now);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
   }
   private stealPot(acct:number,p:PotRow,now:number):{drop:FarmDrop}|{error:string}{
     const crop=FARM_PLANT_BY_ID[p.crop!];if(crop.visitorHarvest===false)return {error:crop.wild?'野生小收成留给主人，你仍可以帮忙浇水':'珍稀单果留给主人，你仍可以帮忙浇水'};if(p.stolen>=Math.floor(crop.yield*.2))return {error:'这茬可摘份额已经用完，剩下的留给主人'};
     if(this.db.prepare("select 1 from farm_steals where acct=? and owner=? and target_kind='pot' and target_id=? and cycle=?").get(acct,p.owner,p.id,p.cycle))return {error:'这盆本茬已经摘过一份'};
     if(this.remaining(acct,p.owner,now)<=0)return {error:'今天可摘的份额已经用完'};
-    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p,true);this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
+    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p,true);this.game.give(acct,crop.item);this.visits.record(acct,p,crop.item,1,now);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
   }
   private clearPlant(p:PlotRow){
     p.crop=null;p.seed_source=null;p.planted_at=0;p.watered_at=0;p.ready_at=0;p.cycle='';p.stolen=0;p.tutorial=0;p.growth_ms=0;p.growth_target_ms=0;p.withered_at=0;p.harvest_count=0;p.bird_loss=0;p.migration_shield=0;
@@ -616,7 +619,9 @@ export class Farming {
         this.woodland.advance(acct,now);const treesChanged=this.orchard.advance(acct,now);if(treesChanged)this.bump(acct);
         this.pots.advance(acct,now);this.tea.advance(acct,now);
         const placement=this.checkPlacement(acct,m,pos,owner,now,context?.occupants??[pos]);if(placement)return {toast:placement};
+        const visitSequence=owner!==null&&owner!==acct?this.visits.sequence():null;
         const result=this.mutate(acct,m,pos,owner,now,context?.occupants??this.occupantsFor(owner??acct,this.posSpace(pos)).concat(pos),context?.controller??`direct:${acct}`);
+        if(visitSequence!==null&&owner!==null){const effects=this.visits.effectsAfter(visitSequence,acct,owner);if(effects.length)result.visitEffects=effects;}
         if(result.ownerChanged){this.orchard.refreshBlocked(result.ownerChanged);this.woodland.refreshBlocked(result.ownerChanged);}
         return treesChanged&&!result.ownerChanged?{...result,ownerChanged:acct}:result;
       });
@@ -626,6 +631,8 @@ export class Farming {
       return {toast:'操作未完成，物品未扣除，请稍后重试'};
     }
   }
+
+  visitRequest(actor:VisitActor,m:import('@cziu/shared').FarmVisitsMsg){try{return this.transaction(()=>this.visits.handle(actor,m,this.clock()));}catch{return{message:{t:'farmVisits' as const,op:m.op,rid:m.rid,acct:actor.acct??0,at:this.clock(),accepted:false,reason:'记录暂时无法处理，请稍后重试'}};}}
 
   private mutate(acct:number,m:FarmMsg,pos:Pos,owner:number|null,now:number,occupants:{x:number;y:number}[],controller:string):FarmResult {
     if(m.op==='harvester-configure'||m.op==='harvester-charge'||m.op==='harvester-raisins'||m.op==='harvester-take'||m.op==='harvester-pick'){if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='field')return {toast:'请在自己的露天菜园下车操作小站'};const result=this.harvester.handle(acct,m,pos,now);if(result.changed)this.bump(acct);return result;}
