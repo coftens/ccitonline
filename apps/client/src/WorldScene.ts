@@ -20,6 +20,8 @@ import { CanteenShiftUI } from './ui/CanteenShift';
 import { FarmCookLayer } from './world/FarmCookLayer';
 import { FarmCookUI } from './ui/FarmCooking';
 import { FARM_COOK_STATION, type FarmCookEffect } from '@cziu/shared';
+import { FarmCartLayer } from './world/FarmCartLayer';
+import { FarmCartUI, type FarmCartTarget } from './ui/FarmCart';
 import {FarmTreeMoveLayer} from './world/FarmTreeMoveLayer';
 import { FarmDecorationsLayer } from './world/FarmDecorationsLayer';
 import {farmDecorationFromItem,farmFloorFromItem,farmIsHatItem} from '@cziu/shared';
@@ -223,6 +225,7 @@ type Target =
   | { k:'greenhouse-repair';target:FarmRestorationTarget }
   | { k: 'farm-delivery'; place:string }
   | { k:'canteen-shift';kind:CanteenStationKind;index:number }
+  | { k:'farm-cart';kind:FarmCartTarget }
   | { k:'farm-share';station:FarmShareStationId;slot:number }
   | { k: 'fishing-gather'; node: string; name: string }
   | { k: 'enter'; b: string; door: InteriorDoor }
@@ -367,6 +370,8 @@ export class WorldScene extends Phaser.Scene {
   private farmOrderBoxUI!: FarmOrderBoxUI;
   private farmCookLayer!: FarmCookLayer;
   private farmCookUI!: FarmCookUI;
+  private farmCartLayer!: FarmCartLayer;
+  private farmCartUI!: FarmCartUI;
   private farmFacilities!: FarmFacilitiesLayer;
   private farmDecorations!:FarmDecorationsLayer;
   private farmTreeMove!:FarmTreeMoveLayer;
@@ -475,6 +480,7 @@ export class WorldScene extends Phaser.Scene {
     this.farmProcurement = new FarmProcurementLayer(this);
     this.farmOrderBoxLayer = new FarmOrderBoxLayer(this,(kind,at)=>this.orderBoxEffect(kind,at));
     this.farmCookLayer = new FarmCookLayer(this);
+    this.farmCartLayer = new FarmCartLayer(this);
     this.canteenShiftLayer = new CanteenShiftLayer(this, place => this.interiors?.get(place)?.floor(0).items ?? []);
     this.farmFacilities = new FarmFacilitiesLayer(this);
     this.farmDecorations = new FarmDecorationsLayer(this);
@@ -705,6 +711,9 @@ export class WorldScene extends Phaser.Scene {
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       walk:(x,y)=>this.walkTo(x,y),walking:()=>!!this.autoWalk,effect:e=>this.cookEffect(e)});
     this.events.once('shutdown',()=>this.farmCookUI.destroy());
+    this.farmCartUI=new FarmCartUI({view:()=>this.farmingUI.view,personal:()=>this.farmingUI.personal,serverNow:()=>this.farmingUI.serverNow,pos:()=>this.pos,
+      dir:()=>({down:0,left:1,right:2,up:3} as const)[this.facing],mounted:()=>!!this.farmingUI.vehicle?.mounted,online:()=>this.net.online,send:m=>this.net.send(m),
+      sound:cue=>this.audio.play(cue==='take'?'card':cue==='park'?'stamp':'plop')});
     this.tasks = new Tasks({ meta: world.meta, self: () => this.play.self, wonder: () => this.wonder.v, job: () => this.sem.activeJob,
       openWonders: () => this.wonder.open(),
       open: task => {
@@ -939,6 +948,8 @@ export class WorldScene extends Phaser.Scene {
     this.farmOrderBoxLayer.update(this.play.self,!this.level&&!this.wonder.active&&!farmOn,this.pos);
     this.farmCookUI.update(this.net.online&&!this.level&&!this.wonder.active&&!farmOn&&!this.me.sitting&&!this.riding&&!this.frozen(),this.net.line);
     this.farmCookLayer.update(this.farmCookUI.scene(),performance.now());
+    this.farmCartUI.update();
+    this.farmCartLayer.update(this.farmCartUI.scene(),this.farmCartUI.takeUnloads(),performance.now());
     const canteenPlace=!this.wonder.active&&this.level?.f===0?canteenShiftPlace(this.level.b):null;
     this.canteenShiftUI.update(canteenPlace,this.net.online&&!this.me.sitting&&!this.frozen(),this.net.line);
     this.canteenShiftLayer.update({place:canteenPlace,shift:this.canteenShiftUI.shift,at:this.canteenShiftUI.serverNow,pos:this.pos,facing:this.facing,chop:this.canteenShiftUI.chopProgress,ticket:this.canteenShiftUI.ticketLine},performance.now());
@@ -1625,6 +1636,7 @@ export class WorldScene extends Phaser.Scene {
   private findTarget(): Target | null {
     const { x, y } = this.pos;
     if(this.farmingUI?.active){
+      const cart=this.farmCartUI.target();if(cart)return {k:'farm-cart',kind:cart};
       if(this.farmingUI.view?.space==='greenhouse'){
         if(Math.hypot(x-FARM_GREENHOUSE_AREA.exit.x,y-FARM_GREENHOUSE_AREA.exit.y)<3)return {k:'greenhouse-door',enter:false};
         if(this.farmingUI.view.mine&&Math.hypot(x-FARM_GREENHOUSE_AREA.trough.x,y-FARM_GREENHOUSE_AREA.trough.y)<3)return {k:'greenhouse-water'};
@@ -1750,6 +1762,7 @@ export class WorldScene extends Phaser.Scene {
       case 'greenhouse-repair': return `${key}旧温室修复`;
       case 'farm-delivery': return `${key}${this.farmOrderBoxUI.prompt(t.place)}`;
       case 'canteen-shift': return `${key}${this.canteenShiftUI.prompt(t)}`;
+      case 'farm-cart': return `${key}${this.farmCartUI.prompt(t.kind)}`;
       case 'farm-share': return `${key}丰收分享`;
       case 'fishing-gather': return `${key}采集${q(t.name)}`;
       case 'label':
@@ -2255,6 +2268,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if(message.effect&&!message.effect.repair)this.farmingLayer.effect(message.effect.wood&&['prune','moss','shake'].includes(message.effect.wood.op)?{...message.effect,drops:undefined}:message.effect);
     if(gardenEffect&&message.effect?.tool==='harvest')for(const[c,r]of message.effect.cells)this.farmGarden.hit(c,r);
+    this.farmCartUI.observe(message);
     this.farmingUI.receive(message);this.farmingLayer.setView(message.farm);this.farmFacilities.setView(message.farm);this.farmDecorations.setView(message.farm);this.farmPaddy.setView(message.farm);this.farmGarden.setView(message.farm);this.farmGiants.setView(message.farm);this.farmCollision=message.farm?farmSceneBlocker(message.farm):null;this.farmGreenhouse.setView(message.farm);this.farmOrchard.setView(message.farm);this.farmWoodland.setView(message.farm);
     if(message.effect?.treeMove){const moved=message.effect.treeMove;if(moved.kind==='wood')this.farmWoodland.hit(moved.id);else this.farmOrchard.hit(moved.c,moved.r);}
     if(this.farmTap&&!this.validFarmTap(this.farmTap))this.farmTap=null;
@@ -2373,6 +2387,7 @@ export class WorldScene extends Phaser.Scene {
       case 'greenhouse-repair': return this.farmingUI.useRestoration(t.target);
       case 'farm-delivery': this.farmOrderBoxUI.use(t.place); return;
       case 'canteen-shift': this.canteenShiftUI.use(t.kind,t.index); return;
+      case 'farm-cart': this.farmCartUI.use(t.kind); return;
       case 'farm-share': return this.farmSharingUI.use(t.station,t.slot);
       case 'fishing-gather': return this.fishing.gather(t.node);
       case 'vending': return this.showVending();
@@ -3384,6 +3399,7 @@ export class WorldScene extends Phaser.Scene {
       farmSharing:()=>({ui:this.farmSharingUI.inspect(),state:this.farmSharingUI.state,render:this.farmSharingLayer.inspect()}),
       canteenShift:()=>this.canteenShiftUI.inspect(),
       farmCook:()=>({...this.farmCookUI.inspect(),...this.farmCookLayer.inspect()}),
+      farmCart:()=>({...this.farmCartUI.inspect(),layer:this.farmCartLayer.inspect()}),
       orderBox:()=>({...this.farmOrderBoxUI.inspect(),...this.farmOrderBoxLayer.inspect()}),
       farmShareScreen:(station:FarmShareStationId,slot:number)=>{const p=farmShareSlotPoint(station,slot);if(!p)return null;const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(p.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((p.y*PX_PER_M-25)-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       forestry:()=>({target:this.forestryTarget,state:this.forestryState,working:!!this.forestryWork,pending:this.forestryPending?.op??null,pose:this.forestryAction,render:this.forestryLayer.inspect()}),
