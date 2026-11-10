@@ -1,3 +1,4 @@
+import {FARM_BLESSING_RULES,type FarmBlessingJob} from './farmBlessings';
 import {FARM_MAGMA_BED_RULES,type FarmMagmaBedState,type FarmMagmaBedAppearance} from './farmMagmaBed';
 import {FARM_TRUFFLE_ITEMS} from './farmTruffleCatalog';
 import {FARM_RESOURCE_QUALITY_BASES} from './farmMushroomCatalog';
@@ -66,12 +67,13 @@ export function farmRollQuality(level:number,fertilizer:FarmFertilizerKind|null|
 
 export const farmPlantHarvestQuality=(crop:Pick<CropDef,'fixedNormalQuality'|'wild'>,level:number,fertilizer:FarmFertilizerKind|null|undefined,roll:number):FarmQuality=>crop.fixedNormalQuality?'normal':farmRollQuality(level,crop.wild?null:fertilizer,roll);
 
-export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|'mushroom_log'|'truffle_shelter'|'magma_bed'|FarmResourceKind;
+export type FarmFacilityKind='chest'|'big_chest'|'hopper'|'seed_maker'|'preserves_jar'|'juicer'|'dehydrator'|'oil_maker'|'bee_house'|'mushroom_log'|'truffle_shelter'|'magma_bed'|'blessing_statue'|FarmResourceKind;
 export const FARM_CHEST_SLOTS=36,FARM_BIG_CHEST_SLOTS=70,FARM_HOPPER_SLOTS=36,FARM_STACK_MAX=999;
 export const farmIsChest=(kind:FarmFacilityKind)=>kind==='chest'||kind==='big_chest';
 export const farmStorageCapacity=(kind:FarmFacilityKind)=>kind==='big_chest'?FARM_BIG_CHEST_SLOTS:kind==='chest'?FARM_CHEST_SLOTS:kind==='hopper'?FARM_HOPPER_SLOTS:0;
 export const farmIsMachine=(kind:FarmFacilityKind)=>['seed_maker','preserves_jar','juicer','dehydrator','oil_maker'].includes(kind);
 export const FARM_FACILITIES={
+  blessing_statue:{name:'祝福雕像',item:'farm_blessing_statue',level:10,coins:0,materials:FARM_BLESSING_RULES.materials,minutes:0},
   magma_bed:{name:'温育菌床',item:'farm_magma_bed',level:8,coins:0,materials:FARM_MAGMA_BED_RULES.materials,minutes:120},
   truffle_shelter:{name:'采菌小棚',item:'farm_truffle_shelter',level:6,coins:60,materials:{farm_wood:20,farm_hardwood:10,farm_iron_bar:2},minutes:0},
   mushroom_log:{name:'蘑菇木',item:'farm_mushroom_log',level:4,coins:0,materials:{farm_hardwood:10,farm_moss:10},minutes:240},
@@ -89,7 +91,7 @@ export const FARM_FACILITIES={
   crystalarium:{name:'石英晶种机',item:'farm_crystalarium',level:5,coins:50,materials:{farm_stone:20,farm_gold_bar:1,farm_refined_quartz:2,farm_battery_pack:1},minutes:40},
 } as const;
 export interface FarmStack {item:string;count:number}
-export interface FarmProductionJob {recipeId?:string;input:string;inputCount?:number;source?:'bag'|'hopper';output:string;count:number;startedAt:number;readyAt:number}
+export interface FarmProductionJob {blessing?:FarmBlessingJob;recipeId?:string;input:string;inputCount?:number;source?:'bag'|'hopper';output:string;count:number;startedAt:number;readyAt:number}
 export interface FarmFacility {magmaBed?:FarmMagmaBedState;magmaBedAppearance?:FarmMagmaBedAppearance;mushroomLog?:FarmMushroomLogState;mushroomLogAppearance?:FarmMushroomLogAppearance;id:string;kind:FarmFacilityKind;c:number;r:number;name?:string;slots?:(FarmStack|null)[];job?:FarmProductionJob|null;bee?:FarmBeeState;resource?:FarmResourceState;resourceAppearance?:FarmResourceAppearance}
 export type FarmSpace='field'|'greenhouse';
 export const FARM_GREENHOUSE_B='farm_greenhouse';
@@ -118,6 +120,7 @@ export function farmMachineInputPlan(kind:FarmFacilityKind,stock:Record<string,n
   return input?{recipeId:recipe.id,crop:recipe.cropAlias??'',input,inputCount:recipe.inputCount,output:recipe.output,count:recipe.outputCount,minutes:recipe.minutes}:null;
 }
 export function farmFacilityDescription(kind:FarmFacilityKind):string{
+  if(kind==='blessing_statue')return '2500点农耕精通解锁；每日近处触碰激活一种有限祝福，重复触碰不重洗，不累积离线次数。';
   if(kind==='magma_bed')return '本人已修复温室最多两台；红菇1、紫菇1、木材2、煤1培育120分钟，手收普通熔岩菇2份。校园幻想园艺，不接料斗，不自动续批。';
   if(kind==='truffle_shelter')return '仅本人露天，占2×2格，每号一座；喂一份采菌粮包，伙伴依次找三处松露。每日两次、间隔两小时，离园暂停并保留进度。';
   if(kind==='mushroom_log')return '仅本人露天；240有效分钟一批，雨段双速。成熟时7×7邻树与苔藓决定五菌与品质，待领只存一批。';

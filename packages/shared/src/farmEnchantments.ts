@@ -6,7 +6,7 @@ export const FARM_ENCHANTMENT_COST={coins:30,materials:{farm_refined_quartz:2,fa
 export const FARM_ENCHANTMENTS:Record<FarmEnchantment,{name:string;points:1000|2500;tools:readonly FarmUpgradeTool[];desc:string}>={
  swift:{name:'轻快',points:1000,tools:['hoe','axe','pickaxe'],desc:'动作与收势缩短25%；锄头每档蓄力285毫秒。'},
  powerful:{name:'强力',points:1000,tools:['axe','pickaxe'],desc:'斧作业强度+2，镐+1；保留木石最低金属档要求，巨型仍需三斧。'},
- shaving:{name:'精采',points:1000,tools:['axe'],desc:'成功完成一次树木斧采多得1份主材；不影响挂桶、苔藓、摇种、镰采或巨型。'},
+ shaving:{name:'精采',points:1000,tools:['axe'],desc:'完成树木斧采多1份主材；巨型每有效斧击50%多1份普通主产，不影响挂桶、苔藓、摇种或镰采。'},
  reaching:{name:'广域',points:2500,tools:['hoe','water'],desc:'仅铱锄或铱壶，长按第五档增加5×5范围；广域水壶满覆盖最多耗6水。'},
  bottomless:{name:'活水',points:2500,tools:['water'],desc:'手持浇水不消耗原有水量，移除后保留原剩余量；不作用于农机。'},
 };

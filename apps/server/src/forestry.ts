@@ -8,6 +8,7 @@ interface TreeRow {progress:number;ready_at:number}
 const requestId=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,96}$/.test(value);
 
 export class Forestry {
+ woodlandBonus:(owner:number,at:number)=>number=()=>0;
  axeState:(owner:number)=>FarmToolEnchantment=()=>({effect:null,revision:0});
   private readonly trees=new Map<string,CampusTree>();
   constructor(private readonly db:DatabaseSync,private readonly game:Game,plants:CampusPlant[],private readonly clock:()=>number=Date.now){
@@ -55,7 +56,7 @@ export class Forestry {
       state={id:tree.id,progress:complete?0:work,readyAt:complete?now+FORESTRY_RULES.regrowMs:0};
       this.db.prepare('insert into forestry_trees(acct,tree,progress,ready_at) values(?,?,?,?) on conflict(acct,tree) do update set progress=excluded.progress,ready_at=excluded.ready_at').run(acct,tree.id,state.progress,state.readyAt);
       this.db.prepare('insert into forestry_accounts(acct,last_hit_at) values(?,?) on conflict(acct) do update set last_hit_at=excluded.last_hit_at').run(acct,now);
-      const drops=complete?[{item:'farm_wood',count:FORESTRY_RULES.wood+(adjustment.effect==='shaving'?1:0)},{item:'farm_sap',count:FORESTRY_RULES.sap}]:[];
+      const drops=complete?[{item:'farm_wood',count:FORESTRY_RULES.wood+(adjustment.effect==='shaving'?1:0)+this.woodlandBonus(acct,now)},{item:'farm_sap',count:FORESTRY_RULES.sap}]:[];
       for(const drop of drops)this.game.give(acct,drop.item,drop.count);
       this.db.prepare('insert into forestry_requests(acct,rid,tree,at) values(?,?,?,?)').run(acct,rid,tree.id,now);
       return finish(response(true,undefined,{id:tree.id,x:tree.x,y:tree.y,grade,drops,durationScale:farmToolSpeed(adjustment.effect)}));

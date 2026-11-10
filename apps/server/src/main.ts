@@ -118,6 +118,7 @@ const farmingMill = new FarmingMill(store.db,game);
 const farmingStats = new FarmingStats(store.db,farming,farmingMill);
 const forestry = new Forestry(store.db,game,(JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]}).plants);
 forestry.axeState=acct=>farming.mastery.tools(acct).axe;
+forestry.woodlandBonus=(acct,at)=>farming.blessings.woodlandBonus(acct,at);
 const forestryTappers=new ForestryTappers(store.db,game,(JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]}).plants);
 watchFile(join(CAMPUS,'plants.json'),{interval:2000},()=>{try{const next=JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]};if(!Array.isArray(next.plants)||!next.plants.length)throw Error('Incomplete plant catalogue');forestry.setCatalog(next.plants);forestryTappers.setCatalog(next.plants);}catch(error){console.warn('plants.json reload failed; keeping last valid tree catalogue',error);}}).unref?.();
 game.fishingOf = a => fishing.state(a);
@@ -511,7 +512,7 @@ function gardenChanged(p:Player,m:import('@cziu/shared').GardenMsg){
  const result=farming.garden.handle(gardenActor(p),m);if(result.ok&&m.op!=='state')gardenControllers.set(p.account.id,p.id);send(p,result);
  if(result.ok&&m.op!=='state'){
   releaseIdleGardenController(p.account.id);
-  for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
+  for(const q of players.values())if(q.account?.id===p.account.id){sendSelf(q);if(q.farmOwner!==p.account.id)sendFarm(q);}
   for(const q of players.values())if(q.farmOwner===p.account.id&&q.account)sendFarm(q);
  }
 }
@@ -798,7 +799,7 @@ function onText(p: Player, m: ClientMsg) {
         const animation:ForestryAnimation={t:'forestry-anim',event:randomBytes(12).toString('hex'),by:p.id,tree:effect.id,x:effect.x,y:effect.y,actorX:p.x,actorY:p.y,dir,grade:effect.grade,durationScale:effect.durationScale,drops:effect.drops,at:result.at};
         for(const q of near(p,FORESTRY_VIEW_RANGE))if(q!==p&&!q.level&&!q.farmOwner)send(q,animation);
       }
-      if(result.effect?.drops.length)for(const q of players.values())if(q.account?.id===p.account?.id)sendSelf(q);
+      if(result.effect?.drops.length)for(const q of players.values())if(q.account?.id===p.account?.id){sendSelf(q);sendFarm(q);}
       return;
     }
     case 'sports':

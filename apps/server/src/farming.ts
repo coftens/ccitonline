@@ -1,3 +1,4 @@
+import {FarmingBlessings} from './farmingBlessings';
 import {FarmingMastery} from './farmingMastery';
 import {FARM_GIANT_RULES,farmToolDuration,farmToolSpeed,farmToolChargeGrade,farmToolPower,farmToolWaterCost,farmEnchantedFootprint,farmToolEnchantment,type FarmUpgradeTool} from '@cziu/shared';
 import {Garden} from './garden';
@@ -76,6 +77,7 @@ export class Farming {
   readonly truffle:FarmingTruffleForaging;
   readonly garden:Garden;
   readonly mastery:FarmingMastery;
+  readonly blessings:FarmingBlessings;
   occupantsFor:(owner:number,space:FarmSpace)=>{x:number;y:number}[]=()=>[];
   private transactionDepth=0;
   private readonly blockers=new Map<string,{at:number;revision:number;value:Blocker}>();
@@ -142,6 +144,9 @@ export class Farming {
     this.simulation=new FarmSimulation(db);this.simulation.companionCells=owner=>{const outing=this.truffle.state(owner).outing;return outing?[farmCellAt(outing.pig.x,outing.pig.y),...outing.points.filter(p=>p.status!=='collected')]:[];};
     this.simulation.onDayBoundary=(owner,plots,at)=>this.formGiants(owner,plots,at);
     this.mastery=new FarmingMastery(db,game);
+    this.blessings=new FarmingBlessings(db,clock);this.blessings.qualified=owner=>this.mastery.state(owner).points>=2500;
+    this.production.blessingEligible=owner=>this.blessings.qualified(owner);this.production.machineBlessing=(owner,at)=>this.blessings.machineBonus(owner,at);
+    this.pots.harvestBonus=(owner,crop,amount,at)=>this.blessings.harvestBonus(owner,crop,amount,at);this.woodland.woodlandBonus=(owner,at)=>this.blessings.woodlandBonus(owner,at);
     const award=(owner:number,xp:number,harvests=0)=>this.mastery.award(owner,xp,harvests);this.pots.awardXp=this.giants.awardXp=this.production.mushrooms.awardXp=this.truffle.awardXp=award;
     this.woodland.axeState=owner=>this.mastery.tools(owner).axe;this.truffle.hoeState=owner=>this.mastery.tools(owner).hoe;
     this.transaction(()=>{this.simulation.migrate(this.clock());this.restoration.migrate(this.clock());this.giants.initialize(this.clock());});
@@ -153,7 +158,7 @@ export class Farming {
   }
   personal(acct:number,includePrivate=true,controller?:string):FarmPersonal {
     const row=this.row(acct);
-    return row?{...(includePrivate?{mastery:this.mastery.state(acct),enchantments:this.mastery.tools(acct)}:{}),claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{truffle:this.truffle.state(acct),qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null,planterMove:controller?this.planterMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
+    return row?{...(includePrivate?{blessing:this.blessings.state(acct),mastery:this.mastery.state(acct),enchantments:this.mastery.tools(acct)}:{}),claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{truffle:this.truffle.state(acct),qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null,planterMove:controller?this.planterMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
   }
   /** Complete two-space snapshot without recursively advancing during placement/ecology transactions. */
   private layoutView(owner:number,space:FarmSpace,now:number):FarmView{return{truffleAppearance:space==='field'?this.truffle.appearance(owner):null,owner,ownerName:this.account(owner)?.name??'',mine:true,now,revision:this.row(owner)?.revision??0,space,open:true,visitorRemaining:0,tools:this.personal(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),devices:this.devices(owner),facilities:this.production.list(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),debris:this.simulation.debris(owner),giants:this.giants.list(owner),decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),restoration:this.restoration.state(owner)};}
@@ -321,13 +326,14 @@ export class Farming {
   private awardActiveHarvestXp(owner:number,xp:number){this.mastery.award(owner,xp,1);}
   private harvest(p:PlotRow,now:number,automaticDrops?:{item:string;count:number}[]):{amount:number;drops:FarmDrop[]}{
     const crop=FARM_PLANT_BY_ID[p.crop!],row=this.row(p.owner)!,plan=farmPlotHarvestPlan(p,row.xp),yieldCount=plan.amount,drops=automaticDrops?.map(d=>({...d,c:p.c,r:p.r}))??plan.drops;
-    if(!automaticDrops){for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);this.awardActiveHarvestXp(p.owner,crop.xp);}
+    const harvestBonus=automaticDrops?0:this.blessings.harvestBonus(p.owner,crop.id,yieldCount,now);
+    if(!automaticDrops){if(harvestBonus)drops.push({c:p.c,r:p.r,item:crop.item,count:harvestBonus});for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);this.awardActiveHarvestXp(p.owner,crop.xp);}
     p.harvest_count++;p.cycle=randomUUID();p.stolen=0;p.bird_loss=0;p.growth_ms=0;p.growth_at=now;p.ready_at=0;p.migration_shield=0;
     if(crop.regrowMinutes&&!p.tutorial){
       p.planted_at=now;p.watered_at=soilWet(p,now)?now:0;p.growth_target_ms=crop.regrowMinutes*60_000*farmGrowthMultiplier(row.profession,farmLevel(row.xp),p.fertilizer);
       this.simulation.predict(p,now);
     }else{p.crop=null;p.seed_source=null;p.planted_at=0;p.watered_at=0;p.growth_target_ms=0;p.tutorial=0;}
-    this.simulation.save(p);return {amount:yieldCount,drops};
+    this.simulation.save(p);return {amount:yieldCount+harvestBonus,drops};
   }
   /** Shared by basket and scythe collection: visitors take one normal unit without changing the crop cycle or XP. */
   private steal(acct:number,p:PlotRow,now:number):{drop:FarmDrop}|{error:string}{
@@ -631,6 +637,9 @@ export class Farming {
       else if(owner!==acct||pos.b||this.vehicles.has(acct)||!this.validPos(pos)||!farmInSpace(pos.x,pos.y,'field'))return {toast:'请在本人露天菜园下车后操作采菌伙伴'};
       const result=this.truffle.handle(acct,m as FarmTruffleMsg,pos,controller,now);if(result.ownerChanged)this.bump(acct);return result;
     }
+    if(m.op==='blessing-touch'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后触碰祝福雕像'};const problem=this.gardenTarget(acct,m.c,m.r,pos);if(problem)return {toast:problem};const statue=this.production.at(acct,m.c,m.r);if(!statue||statue.id!==m.id||statue.kind!=='blessing_statue')return {toast:'这座祝福雕像已不在原位'};const result=this.blessings.touch(acct,m.expectedDay,now);if(result.changed)this.bump(acct);return result;
+    }
     if(m.op==='mastery-claim'||m.op==='tool-enchant'){
       if(owner!==null||!this.shop(pos,'forge')||!this.personal(acct).claimed)return {toast:'请到农具工坊柜台调校或记录精通'};
       if(m.op==='mastery-claim')return this.mastery.claim(acct,m.milestone);
@@ -675,7 +684,7 @@ export class Farming {
       const giant=this.giants.row(acct,m.id);if(!giant)return {toast:'这颗巨型作物已经不在这里'};
       if(!this.validPos(pos)||!farmInSpace(pos.x,pos.y,'field')||farmGiantDistance(giant,pos)>FARM_TOOL_REACH)return {toast:'走近巨型作物的边缘再挥斧'};
       const adjustment=this.mastery.tools(acct).axe,problem=this.mastery.revisionProblem(acct,'axe',m.toolRevision);if(problem)return {toast:problem};
-      const result=this.giants.hit(giant,now,farmToolDuration(FARM_GIANT_RULES.hitMs,adjustment.effect));if(result.changed)this.bump(acct);return result;
+      const result=this.giants.hit(giant,now,farmToolDuration(FARM_GIANT_RULES.hitMs,adjustment.effect),adjustment.effect==='shaving');if(result.changed)this.bump(acct);return result;
     }
     if(m.op==='scythe-upgrade'){
       if(owner!==null||!this.shop(pos,'forge'))return {toast:'请到农具工坊升级镰刀'};
@@ -1181,9 +1190,9 @@ export class Farming {
       if(plot.withered_at)return {toast:'作物已经枯萎，用镰刀清理后重新播种'};
       if(!this.ready(plot))return {toast:farmPlantRequiresWater(crop,{space:farmCellSpace(plot.c,plot.r)??'field',medium:'ground',c:plot.c,r:plot.r})&&!soilWet(plot,now)?'土地缺水，浇水后继续成长':`还要约${Math.ceil((plot.growth_target_ms-plot.growth_ms)/60_000)}分钟成熟`};
       if(crop.harvestMethod==='scythe')return {toast:'这种作物用镰刀收割'};
-      const amount=mine?crop.yield-plot.stolen-plot.bird_loss:1;let drops:FarmDrop[];
+      let amount=1;let drops:FarmDrop[];
       if(mine){
-        drops=this.harvest(plot,now).drops;
+        const result=this.harvest(plot,now);drops=result.drops;amount=result.amount;
       }else{
         const result=this.steal(acct,plot,now);if('error'in result)return {toast:result.error};drops=[result.drop];
       }
