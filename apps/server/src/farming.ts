@@ -1,3 +1,4 @@
+import {FARM_STARTER_ITEMS} from '@cziu/shared';
 import {farmIsByproductFacility} from '@cziu/shared';
 import {FarmFirstSupply} from './farmFirstSupply';
 import {FarmingBlessings} from './farmingBlessings';
@@ -23,7 +24,7 @@ import {farmIsLampKind,type FarmDecorationMsg} from '@cziu/shared';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  FARM_AREA, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_STARTER_CROP_IDS, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
+  FARM_AREA, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
   FARM_DEVICES, FARM_SPRINKLER_ATTACHMENTS,FARM_ENRICHER_CAPACITY,FARM_TRACTOR, FARM_ORDER_TEMPLATES, FARM_DELIVERY_POINTS, QUESTS_PER_DAY,
   FARM_EPOCH, FARM_SEASONS, FARM_DEBRIS, FARM_SMELTING, FARM_CRAFTING, FARM_MATERIAL_SHOP, FARM_FRUIT_TREES,
   FARM_FERTILIZERS, PLAYER_RADIUS,FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,FARM_GREENHOUSE_B, farmGreenhouseCell,farmGreenhouseExteriorCell, farmGrowthMultiplier, farmCropVariants,farmProductionOutput,farmWaterDurationMs,farmFertilizerUseProblem,FARM_WOOD_TREES,FARM_WOODLAND_RULES,farmWoodPlacementProblem,FARM_SCARECROWS,farmScarecrowVariant,farmDeviceItem,farmDeviceName,type FarmScarecrowStateMsg,farmSeedInputPlan,farmSeedItemsForCrop,farmPlantableItemForCrop,farmSeedShopProblem,FARM_ANCIENT_EXCHANGE,
@@ -745,8 +746,7 @@ export class Farming {
       if(this.row(acct)?.claimed)return {toast:'已经领过农具，菜园随时可以进入'};
       this.db.prepare('insert into farm_accounts(acct,claimed,hoe,water,water_left,harvests,open,revision,last_simulated_at,rules_version) values(?,1,0,0,?,0,1,1,?,3)').run(acct,farmWaterCapacity(0),now);
       this.restoration.create(acct,true);
-      for(const id of FARM_STARTER_CROP_IDS){const crop=FARM_CROP_BY_ID[id];this.game.give(acct,crop.seed,crop.id==='cabbage'?8:4);}
-      this.game.give(acct,'screw',2);this.game.give(acct,'wire',2);
+      for(const [item,count] of Object.entries(FARM_STARTER_ITEMS))this.game.give(acct,item,count);
       this.db.prepare('insert into farm_plots(owner,c,r,crop,planted_at,cycle,tutorial,growth_target_ms) values(?,51,48,?,?,?,1,45000)').run(acct,'cabbage',now,randomUUID());
       this.db.prepare('update farm_accounts set giant_checked_day=? where acct=?').run(farmCalendar(now).dayIndex,acct);this.simulation.seedDebris(acct,0,160);this.autoWater(acct,51,48,now);
       return {changed:true,ownerChanged:acct,toast:'农具和种子已放好！入口旁的样田浇水后45秒可收获'};

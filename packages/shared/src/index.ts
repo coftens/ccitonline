@@ -85,6 +85,7 @@ export * from './farmHarvester';
 export * from './farmHarvesterPlacement';
 
 export * from './farmVisits';
+export * from './farmStarter';
 export * from './inventory';
 export * from './farmContinuous';
 export * from './farmByproducts';

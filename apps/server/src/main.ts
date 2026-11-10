@@ -9,6 +9,7 @@
  *   GUESTS_VISIBLE=1                   guests are seen like everyone else (load tests with bots); otherwise a guest
  *                                      is a 「幽灵」 (第八批): sees everyone, nobody sees or hears them
  */
+import {FARM_STARTER_ITEMS,FARM_STARTER_TOOLS} from '@cziu/shared';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -682,6 +683,7 @@ function farmChanged(p:Player,m:FarmMsg) {
   if(m.op==='start'||m.op==='cancel'){if(r.toast)toast(p,r.toast);return;}
   if(m.op==='act'&&m.tool==='harvest'&&r.changed)farmCartPeers.harvested(cartPeerActor(p),r.effect);
   applyFarmResult(p,r,m.op==='state');
+  if(m.op==='claim'&&r.changed&&typeof m.rid==='string')send(p,{t:'farmClaimed',acct:p.account.id,rid:m.rid,at:Date.now(),items:{...FARM_STARTER_ITEMS},tools:FARM_STARTER_TOOLS});
   if(m.op==='scarecrow-claim'||m.op==='scarecrow-buy'||m.op==='craft'&&m.recipe==='deluxe_scarecrow'){const state=farming.scarecrowState(p.account.id,{t:'farmScarecrows',op:'state',rid:m.rid});send(p,{...state,mutation:{op:m.op==='scarecrow-claim'?'claim':m.op==='scarecrow-buy'?'buy':'craft',accepted:!!r.changed,...(!r.changed&&r.toast?{reason:r.toast}:{})}});}
 }
 function applyFarmResult(p:Player,r:FarmResult,explicitState=false){

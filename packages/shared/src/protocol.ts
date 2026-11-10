@@ -260,7 +260,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
   return w('clear', 0, '晴');
 }
 
-export type ServerMsg =
+export type ServerMsg = import('./farmStarter').FarmClaimedMessage
   | import('./farmCartPeer').FarmCartPeerMessage
   | import('./farmDelivery').FarmDeliveryMessage
   | import('./farmVisits').FarmVisitsReply

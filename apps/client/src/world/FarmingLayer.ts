@@ -2,7 +2,7 @@ import {farmEnchantedFootprint,type FarmEnchantment} from '@cziu/shared';
 import Phaser from 'phaser';
 import { FARM_AREA, FARM_PLANTS, FARM_PLANT_BY_ID, FARM_DEBRIS, FARM_TRACTOR, FARM_TOOL_REACH, farmGreenhouseCell, farmCellAt, farmCellCenter, farmCellValid, farmDeviceCellValid, farmDeviceCoverage, farmFootprint, farmMachineFootprint, farmScytheFootprint, farmStage,
   type FarmDebris, type FarmDevice, type FarmDeviceKind, type FarmSprinklerAttachment, type FarmEffect, type FarmPlot, type FarmTool, type FarmVehicle, type FarmView } from '@cziu/shared';
-import { FARM_CROP_FOOT_Y, farmBasketArt, farmCropArt, farmHarvestArt, farmMeadowArt, farmSprinklerArt, farmToolArt, farmTractorArt, farmTractorShadowArt, farmWaterStationArt, paintFarmSoil, farmWitheredArt, farmScarecrowArt, farmDebrisArt, farmFenceArt } from '../art/farming';
+import { FARM_CROP_FOOT_Y, farmBasketArt, farmCropArt, farmHarvestArt, farmMeadowArt, farmSprinklerArt, farmToolArt, farmTractorArt, farmTractorShadowArt, paintFarmSoil, farmWitheredArt, farmScarecrowArt, farmDebrisArt, farmFenceArt } from '../art/farming';
 import {farmScarecrowArtOrigin} from '../art/farmScarecrowArt';
 import {farmDecorationOccupied,type FarmHatItem} from '@cziu/shared';
 import { farmToolPose, farmActionDuration, farmImpactPoints, type FarmPose } from '../art/farmPose';
@@ -39,9 +39,6 @@ export class FarmingLayer {
   private readonly preview:Phaser.GameObjects.Graphics;
   private readonly particles:Phaser.GameObjects.Graphics;
   private readonly weather:Phaser.GameObjects.Graphics;
-  private readonly station:Phaser.GameObjects.Image;
-  private readonly stationLabel:Phaser.GameObjects.Text;
-  private readonly entryLabel:Phaser.GameObjects.Text;
   private readonly tool:Phaser.GameObjects.Image;
   private readonly basket:Phaser.GameObjects.Image;
   private readonly deviceGhost:Phaser.GameObjects.Image;
@@ -89,10 +86,6 @@ export class FarmingLayer {
     this.preview=scene.add.graphics().setDepth(-418).setVisible(false);
     this.particles=scene.add.graphics().setDepth(1e5-10).setVisible(false);
     this.weather=scene.add.graphics().setDepth(1e5-9).setVisible(false);
-    const station=farmWaterStationArt();add('farm_water_station',station.canvas);
-    this.station=scene.add.image(234*S-station.ax,211*S-station.ay,'farm_water_station').setOrigin(0).setDepth(211*S).setVisible(false);
-    this.stationLabel=scene.add.text(234*S,211*S-62,'取水桶',{fontFamily:FONT,fontSize:'12px',color:'#ecf4d0',stroke:'#3c513a',strokeThickness:3}).setOrigin(.5,1).setDepth(1e6-20).setVisible(false);
-    this.entryLabel=scene.add.text(226*S,211*S,'农田入口',{fontFamily:FONT,fontSize:'12px',color:'#f5e8bf',backgroundColor:'#775c3b',padding:{x:5,y:4}}).setOrigin(1,.5).setDepth(211*S).setVisible(false);
     this.tool=scene.add.image(0,0,'farm_tool_hoe').setOrigin(.55,.9).setVisible(false);
     this.basket=scene.add.image(0,0,'farm_basket').setOrigin(.5,1).setVisible(false);
     this.deviceGhost=scene.add.image(0,0,'farm_device_sprinkler').setOrigin(.5,27/32).setAlpha(.62).setVisible(false);
@@ -119,9 +112,9 @@ export class FarmingLayer {
     this.view=view;this.serverOffset=view?view.now-Date.now():0;
     const visible=!!view;
     const outside=visible&&view?.space!=='greenhouse';
-    for(const object of [this.meadow,this.edge,this.weather,this.station,this.entryLabel,...this.fences])object.setVisible(outside);
+    for(const object of [this.meadow,this.edge,this.weather,...this.fences])object.setVisible(outside);
     this.preview.setVisible(visible);this.particles.setVisible(visible);
-    if(!view){this.stationLabel.setVisible(false);this.hideVehicle();this.deviceGhost.setVisible(false);this.cancelEffects();return;}
+    if(!view){this.hideVehicle();this.deviceGhost.setVisible(false);this.cancelEffects();return;}
     this.season=view.calendar?.season??'spring';this.meadow.setTexture(`farm_meadow_${this.season}`);
     const incoming=new Map(view.plots.filter(p=>farmCellValid(p.c,p.r)).map(p=>[`${p.c},${p.r}`,{...p}]));
     const dirty=new Set<string>();
@@ -189,7 +182,6 @@ export class FarmingLayer {
       fence.setAlpha(obscures?.36:target?.45:1);
     }
     this.updateVehicle(now,pos);
-    this.stationLabel.setVisible(this.view.space!=='greenhouse'&&Math.hypot(pos.x-234,pos.y-211)<14).setScale(1/Math.max(1,camera.zoom));
     this.preview.clear();this.deviceGhost.setVisible(false);this.previewInfo=null;
     const vehicle=this.currentVehicle(),giantTarget=!!aim&&!!this.view.giants?.some(g=>farmGiantContains(g,aim.c,aim.r));
     if(aim?.inspection){
@@ -491,7 +483,7 @@ export class FarmingLayer {
     devices:this.devices.size,deviceImages:this.deviceImages.size,scarecrows:[...this.deviceImages.values()].filter(o=>o.device.kind==='scarecrow').map(o=>({id:o.device.id,c:o.device.c,r:o.device.r,variant:farmScarecrowVariant(o.device),texture:o.image.texture.key,alpha:o.image.alpha,visible:o.image.visible,scaredCount:o.device.scaredCount??0})),deviceGhost:this.deviceGhost.visible?this.deviceGhost.texture.key:null,debris:this.debris.size,debrisImages:this.debrisImages.size,season:this.season,weather:this.view?.calendar?.weather,preview:this.previewInfo,vehicle:this.currentVehicle(),vehicleVisible:this.vehicleImage.visible,vehicleTexture:this.vehicleTexture,handToolVisible:this.tool.visible,handToolTexture:this.tool.texture.key};}
   destroy(){
     if(this.destroyed)return;this.destroyed=true;this.clearPlots();
-    for(const object of [this.meadow,this.edge,this.preview,this.particles,this.weather,this.station,this.stationLabel,this.entryLabel,this.tool,this.basket,this.deviceGhost,this.vehicleImage,this.vehicleShadow,this.vehicleLabel,...this.fences])object.destroy();
+    for(const object of [this.meadow,this.edge,this.preview,this.particles,this.weather,this.tool,this.basket,this.deviceGhost,this.vehicleImage,this.vehicleShadow,this.vehicleLabel,...this.fences])object.destroy();
     for(const key of this.textureKeys)removeStaticTexture(this.scene,key);this.textureKeys.clear();
   }
 }
