@@ -179,7 +179,7 @@ interface Player extends Peer {
   farmOwner: number | null;
   farmSpace:FarmSpace;
   /** name card: role, rank, a heart (accounts only) */
-  card: { role?: Role; rank?: string; love?: 1; clubs?: string[] };
+  card: { role?: Role; rank?: string; love?: 1; clubs?: string[]; marks?: string[] };
   /** last time (ms) of: an animal interaction, an NPC chat, a face-to-face action, a relationship ask */
   petAt: number;
   npcAt: number;
@@ -363,7 +363,7 @@ function bindAccount(p: Player, acct: Account | null) {
   if (p.account && p.account.id !== acct?.id && ![...players.values()].some(q => q !== p && q.account?.id === p.account!.id)){game.offline(p.account.id);farming.harvesterTick(p.account.id,false);}
   const before = p.account?.id;
   p.account = acct;
-  p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)] } : {};
+  p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)], marks: campusPicnic.marks(acct.id) } : {};
   if (acct) {
     p.name = acct.name;
     p.title = acct.title;
@@ -422,7 +422,7 @@ setInterval(() => {
 /** Re-read a player's name card; the others hear about a change. */
 function refreshCard(p: Player) {
   if (!p.account) return;
-  const c = { ...game.card(p.account.id), clubs: [...(stalls.card(p.account.id).clubs ?? []), ...band.label(p.account.id)] };
+  const c = { ...game.card(p.account.id), clubs: [...(stalls.card(p.account.id).clubs ?? []), ...band.label(p.account.id)], marks: campusPicnic.marks(p.account.id) };
   if (JSON.stringify(c) === JSON.stringify(p.card)) return;
   p.card = c;
   if (seen(p)) toPeerSpace(p, { t: 'rename', p: peer(p) });
@@ -836,6 +836,9 @@ function onText(p: Player, m: ClientMsg) {
       const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed,!!p.sitAt);
       const buff=result.effect?.kind==='eat'&&p.account?ITEM_BY_ID[result.effect.item!]?.buff:undefined;if(buff)sem.buff(p.account!.id,buff);
       publishCampusPicnic(result,p,result,rid);
+      // A new look or a group photo changes what the name cards of those involved say.
+      const effect=result.effect;
+      if(effect?.kind==='unlock'||effect?.kind==='photo')for(const q of players.values())if(q.account&&(q===p||effect.people?.some(x=>x.acct===q.account!.id)))refreshCard(q);
       return;
     }
     case 'forestry-tappers': {

@@ -231,6 +231,27 @@ try{
     assert(send(owner,{op:'fold',id},standBy(spot)).accepted);assert.match(sat(b,{op:'toast',id},spot).reason!,/收起/);
   });
 
+  check('外观: the harvest basket takes 6 cabbages, 6 tomatoes and 4 potatoes (lowest quality first), once, for good',()=>{
+    const a=account({crop_cabbage:4,crop_cabbage_silver:3,crop_tomato:6,crop_potato:3});
+    const at={x:LAWNS[0][0],y:LAWNS[0][1],b:null};
+    assert.match(send(a,{op:'unlock',look:'harvest_basket'},at).reason!,/还不够/);assert.equal(bag(a).crop_potato,3,'short: nothing taken');
+    store.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify({crop_cabbage:4,crop_cabbage_silver:3,crop_tomato:6,crop_potato:5}),a);
+    const same=rid(),r=send(a,{op:'unlock',look:'harvest_basket'},at,1,true,same);assert(r.accepted,r.reason);assert.equal(r.effect?.kind,'unlock');
+    assert.deepEqual(Object.fromEntries(Object.entries(bag(a)).filter(([,n])=>n>0)),{crop_cabbage_silver:1,crop_potato:1},'four plain and two silver cabbages, six tomatoes, four potatoes');
+    assert(send(a,{op:'unlock',look:'harvest_basket'},at,1,true,same).accepted,'a replay is acknowledged');
+    assert.equal(bag(a).crop_potato,1,'and takes nothing');
+    store.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify({crop_cabbage:6,crop_tomato:6,crop_potato:4}),a);
+    assert.match(send(a,{op:'unlock',look:'harvest_basket'},at).reason!,/已经有丰收筐/);assert.equal(bag(a).crop_potato,4);
+    assert.match(send(a,{op:'unlock',look:'gold_mat'},at).reason!,/没有这种外观/);
+    assert.deepEqual(picnic.state(a,1).looks,['harvest_basket']);assert.deepEqual(picnic.marks(a),['丰收筐']);
+    // Everyone sees it on the owner's mat; a group photo adds to the card.
+    const b=account();store.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify({[MAT]:1}),a);const {spot,id}=lay(a);
+    assert.equal(picnic.state(b,1).mats.find(m=>m.id===id)?.look,'harvest_basket');
+    sat(a,{op:'toast',id},spot);now+=1000;assert.equal(sat(b,{op:'toast',id},spot).effect?.kind,'photo');
+    assert.deepEqual(picnic.marks(a),['丰收筐','野餐合照 1 张']);assert.deepEqual(picnic.marks(b),['野餐合照 1 张']);
+    assert(send(a,{op:'fold',id},standBy(spot)).accepted);
+  });
+
   check('two hundred random actions by four students never create or lose an item',()=>{
     const owner=account({[MAT]:1,[FOOD]:12,[FLOWER]:4}),others=[account(),account(),account()],{spot}=lay(owner),near=standBy(spot);
     const total=()=>[owner,...others].reduce((n,a)=>{const b=bag(a);return n+(b[FOOD]??0)+(b[FLOWER]??0)+(b[MAT]??0);},0)+

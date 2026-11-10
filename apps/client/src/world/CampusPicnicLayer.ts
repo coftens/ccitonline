@@ -102,7 +102,8 @@ export class CampusPicnicLayer {
       const laid = !s.lay || now >= s.lay.at + LAY_DELAY + LAY_MS;
       // Basket: always there once the cloth is down; empty when nothing is left to take.
       const food = s.shown.food, portions = food ? Math.min(3, food.remaining) : 0;
-      const basketKey = this.texture(`campus_picnic_basket_${food?.item ?? ''}_${portions}`, () => campusPicnicBasketArt(food?.item ?? null, portions));
+      const harvest = m.look === 'harvest_basket';
+      const basketKey = this.texture(`campus_picnic_basket_${harvest ? 'harvest' : 'plain'}_${food?.item ?? ''}_${portions}`, () => campusPicnicBasketArt(food?.item ?? null, portions, harvest));
       if (basketKey !== s.basketKey) { s.basket.setTexture(basketKey); s.basketKey = basketKey; }
       const squash = this.bumpOf(s.bump.basket, now);
       s.basket.setPosition(x + BASKET.x, y + BASKET.y).setScale(1 + squash * .5, 1 - squash).setDepth(y + BASKET.y).setTint(tint).setVisible(laid);

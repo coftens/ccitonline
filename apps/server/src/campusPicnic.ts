@@ -1,8 +1,9 @@
 /** Campus picnic mats: the mat, its food and its flowers are escrowed from the owner's bag; every change is one transaction. */
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
-import {CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,ITEM_BY_ID,campusPicnicFlowerAllowed,campusPicnicFoodAllowed,campusPicnicSpotProblem,
-  type CampusPicnicEffect,type CampusPicnicMat,type CampusPicnicPhoto,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
+import {CAMPUS_PICNIC_LOOKS,CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,ITEM_BY_ID,campusPicnicFlowerAllowed,campusPicnicLookAllowed,campusPicnicLookPlan,campusPicnicFoodAllowed,campusPicnicSpotProblem,
+  type CampusPicnicEffect,type CampusPicnicLook,type CampusPicnicMat,type CampusPicnicPhoto,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
+import {farmCropVariants} from '@cziu/shared';
 import type {Game,Pos} from './game';
 
 interface MatRow {
@@ -43,6 +44,7 @@ export class CampusPicnic {
       create table if not exists campus_picnic_photos(id text primary key,mat text not null,owner integer not null,line integer not null,x real not null,y real not null,at integer not null,people text not null);
       create index if not exists campus_picnic_photos_mat on campus_picnic_photos(mat,at);
       create table if not exists campus_picnic_photo_people(photo text not null,acct integer not null,primary key(photo,acct));
+      create table if not exists campus_picnic_looks(acct integer not null,look text not null,at integer not null,primary key(acct,look));
     `);
     db.prepare('delete from campus_picnic_requests where at<?').run(this.clock()-REQUEST_KEEP_MS);
   }
@@ -60,11 +62,19 @@ export class CampusPicnic {
     const claimed=viewer!==null&&row.food_remaining>0&&this.claimed(viewer,row);
     return {id:row.id,owner:row.owner,ownerName:row.owner_name??'',line:row.line,x:row.x,y:row.y,createdAt:row.created_at,expiresAt:row.expires_at,
       food:row.food_item&&row.food_remaining>0?{item:row.food_item,total:row.food_total,remaining:row.food_remaining,audience:row.food_audience??'everyone'}:null,
-      flowers:flowerList(row),mine:viewer===row.owner,claimed,canTake:viewer!==null&&!claimed&&this.canReceive(viewer,row),photo:this.lastPhoto(row.id)};
+      flowers:flowerList(row),mine:viewer===row.owner,claimed,canTake:viewer!==null&&!claimed&&this.canReceive(viewer,row),photo:this.lastPhoto(row.id),look:this.looks(row.owner)[0]??null};
   }
   private lastPhoto(mat:string):CampusPicnicPhoto|null{
     const photo=this.db.prepare('select at,people from campus_picnic_photos where mat=? order by at desc limit 1').get(mat) as {at:number;people:string}|undefined;
     return photo?{at:photo.at,people:JSON.parse(photo.people)}:null;
+  }
+  looks(acct:number):CampusPicnicLook[]{
+    return (this.db.prepare('select look from campus_picnic_looks where acct=? order by at').all(acct) as {look:string}[]).map(r=>r.look).filter(campusPicnicLookAllowed);
+  }
+  /** What a student's name card shows from picnics: their looks, and how many group photos they are in. */
+  marks(acct:number):string[]{
+    const photos=this.photosOf(acct);
+    return [...this.looks(acct).map(l=>CAMPUS_PICNIC_LOOKS[l].name),...(photos?[`野餐合照 ${photos} 张`]:[])];
   }
   /** How many group photos a student has been in, on any mat. */
   photosOf(acct:number){return (this.db.prepare('select count(*) n from campus_picnic_photo_people where acct=?').get(acct) as {n:number}).n;}
@@ -76,7 +86,7 @@ export class CampusPicnic {
       where m.line=? and m.status='active' and m.expires_at>? order by m.created_at`).all(line,now) as unknown as MatRow[]:[];
     const own=viewer===null?undefined:this.db.prepare(`select m.*,a.name owner_name from campus_picnic_mats m join accounts a on a.id=m.owner
       where m.owner=? and m.status='active' and m.expires_at>?`).get(viewer,now) as MatRow|undefined;
-    return {t:'campusPicnic',at:now,line,mats:rows.map(r=>this.view(r,viewer)),mine:own?this.view(own,viewer):null};
+    return {t:'campusPicnic',at:now,line,mats:rows.map(r=>this.view(r,viewer)),mine:own?this.view(own,viewer):null,looks:viewer===null?[]:this.looks(viewer)};
   }
 
   /** Game.give ignores bad ids silently; escrow must not, or a refund could vanish. */
@@ -136,6 +146,17 @@ export class CampusPicnic {
         return done(row,'lay');
       }
 
+      if(m.op==='unlock'){
+        if(!campusPicnicLookAllowed(m.look))return reply(false,'没有这种外观');
+        if(this.looks(me).includes(m.look))return reply(false,`已经有${CAMPUS_PICNIC_LOOKS[m.look].name}了`);
+        const bag:Record<string,number>={};for(const item of Object.keys(CAMPUS_PICNIC_LOOKS[m.look].cost).flatMap(id=>farmCropVariants(id)))bag[item]=this.game.count(me,item);
+        const plan=campusPicnicLookPlan(bag,m.look);if(!plan)return reply(false,'自种的收成还不够');
+        for(const [item,n] of Object.entries(plan))if(n>0)this.take(me,item,n);
+        this.db.prepare('insert into campus_picnic_looks(acct,look,at) values(?,?,?)').run(me,m.look,now);
+        this.db.prepare('insert into campus_picnic_requests(acct,rid,at) values(?,?,?)').run(me,m.rid,now);
+        const changes:CampusPicnicChanges={changedLines:[...expired.changedLines],changedOwners:[...expired.changedOwners]};touch(changes,line,me);
+        return {...changes,accepted:true,effect:{kind:'unlock',id:m.look,actor:me,x:pos.x,y:pos.y}};
+      }
       if(typeof m.id!=='string'||m.id.length>96)return reply(false,'野餐垫编号无效');
       const row=this.db.prepare('select * from campus_picnic_mats where id=?').get(m.id) as MatRow|undefined;
       if(!row||row.status!=='active'||row.expires_at<=now)return reply(false,'这块野餐垫已经收起了');
