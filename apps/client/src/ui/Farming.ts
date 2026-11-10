@@ -1461,15 +1461,15 @@ export class FarmingUI {
   }
 
   private recipeDetail(id:string):Detail{
-    if(FARM_SPECIAL_WOOD_RECIPES.some(r=>r.id===id&&r.shop==='kitchen'))return farmSpecialWoodRecipeDetail(id,this.specialWoodHooks());
     const recipe=FARM_RECIPES.find(r=>r.id===id)!,out=ITEM_BY_ID[recipe.output],req=this.requirementList(recipe.input),root=h('div.farm-detail');
-    const honeyPlan=caption('');
-    const action=this.footerAction('快速制作',()=>this.send({t:'farm',op:'cook',recipe:id,rid:requestId()}));
+    const inputPreview=caption('');
+    let expectedInputs:Record<string,number>|undefined;
+    const action=this.footerAction('快速制作',()=>this.send({t:'farm',op:'cook',recipe:id,expectedInputs,rid:requestId()}));
     const stove=this.hooks.stove&&farmCookRecipe(id)?btn('上灶',()=>{this.hooks.card.hide();this.hooks.stove!(id);}):null;
     if(stove){stove.classList.add('farm-primary');action.node.prepend(h('div.farm-cook-actions',null,stove,action.button));}
     root.append(h('div.farm-detail-hero',null,itemImg(recipe.output,true,4),h('div',null,sectionTitle(recipe.name),caption(out?.food?`每份恢复饱腹 ${out.food}`:'下一步可以烤成面包'))),sectionTitle('所需食材'),req.node,
-      h('div.farm-output',null,itemImg(recipe.output,true,2),h('strong',null,`获得 ${out?.name??recipe.output} × ${recipe.count}`)),...(recipe.input.farm_honey?[honeyPlan]:[]),action.node);
-    return {root,refresh:()=>{req.refresh();if(recipe.input.farm_honey){const plan=farmInputPlan(this.hooks.self()?.bag??{},recipe.input);honeyPlan.textContent=plan?`将使用：${Object.entries(plan.items).map(([item,n])=>`${ITEM_BY_ID[item]?.name??item} × ${n}`).join('、')}`:'野蜂蜜和花蜜均可；优先使用野蜂蜜。';}const reason=this.availability(0,recipe.input);action.button.disabled=!!reason;if(stove)stove.disabled=!!reason;action.reason.textContent=reason||(stove?'快速制作直接出成品；上灶装盘成功才扣料，零失误多 1 份':'成品直接放入背包');}};
+      h('div.farm-output',null,itemImg(recipe.output,true,2),h('strong',null,`获得 ${out?.name??recipe.output} × ${recipe.count}`)),inputPreview,action.node);
+    return {root,refresh:()=>{req.refresh();const plan=farmInputPlan(this.hooks.self()?.bag??{},recipe.input);expectedInputs=plan?.items;inputPreview.hidden=recipe.level===undefined&&!recipe.input.farm_honey&&!Object.keys(plan?.items??{}).some(item=>!Object.hasOwn(recipe.input,item));inputPreview.textContent=plan?`将使用：${Object.entries(plan.items).map(([item,n])=>`${ITEM_BY_ID[item]?.name??item} × ${n}`).join('、')}`:'普通与星级食材均可；优先使用普通品质。';const reason=(this.personal.level??0)<(recipe.level??0)?`农耕 ${recipe.level} 级解锁这个配方`:this.availability(0,recipe.input);action.button.disabled=!!reason;if(stove)stove.disabled=!!reason;action.reason.textContent=reason||(stove?'快速制作直接出成品；上灶装盘成功才扣料，零失误多 1 份':'成品直接放入背包');}};
   }
 
   private machineDetail(id:string):Detail{
