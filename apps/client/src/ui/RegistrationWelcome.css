@@ -21,4 +21,4 @@
 @media(max-width:560px) { .registration-welcome { padding:12px 14px; } .welcome-items { gap:12px 8px; max-width:232px; margin-inline:auto; } .registration-welcome[data-items="4"] .welcome-items { max-width:152px; } .welcome-item { width:64px; } }
 @media(max-height:500px) and (min-width:561px) { .registration-welcome { width:min(660px,calc(100vw - 24px)); padding:10px 18px; } .welcome-parcel { height:42px; } .welcome-parcel .icon { width:32px; height:32px; } .registration-welcome h2 { margin-bottom:4px; } .welcome-inviter { margin-bottom:10px; } .welcome-footer { padding-top:6px; gap:4px; } }
 @media(prefers-reduced-motion:reduce) { .registration-welcome * { animation-duration:.01ms!important; animation-delay:0ms!important; } }
-body:has(.registration-welcome:not([hidden])) :is(#toolbar,#stick,#zoom-btns,#prompt,#flash,#toast,#note,#chat-log) { visibility:hidden; }
+body:has(.registration-welcome:not([hidden])) :is(#hud,#minimap,#map-btn,#toolbar,#stick,#zoom-btns,#prompt,#flash,#toast,#note,#chat-log,.farm-hud,.farm-top-controls) { visibility:hidden; }
