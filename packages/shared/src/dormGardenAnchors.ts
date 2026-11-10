@@ -14,13 +14,18 @@ export interface DormGardenAnchor {
 }
 export const DORM_GARDEN_GEOMETRY_VERSION = 'dorm-end-desks-v1';
 const key = (b: string, f: number, room: number) => `${b}:${f}:${room}`;
-const catalog = new Map(entries.map(row => [key(row.b, row.f, row.room), row]));
+// Keep this large authoring catalog out of consumers that never resolve a dorm desk (for example the paint worker).
+let catalog: Map<string, (typeof entries)[number]> | undefined;
+const catalogRow = (b: string, f: number, room: number) => {
+  catalog ??= new Map(entries.map(row => [key(row.b, row.f, row.room), row]));
+  return catalog.get(key(b, f, room));
+};
 const exact = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= .00001;
 
 /** Geometry only. Server ownership/binding/controller checks are a separate required authority layer. */
 export function resolveDormGardenAnchor(interiors: Interiors, ref: GardenDormAnchorRef): DormGardenAnchor | null {
   if (!ref || typeof ref.b !== 'string' || !Number.isSafeInteger(ref.f) || !Number.isSafeInteger(ref.room) || ref.f < 0 || ref.room < 0 || !['desk-a', 'desk-b'].includes(ref.anchor)) return null;
-  const row = catalog.get(key(ref.b, ref.f, ref.room)), building = interiors.get(ref.b);
+  const row = catalogRow(ref.b, ref.f, ref.room), building = interiors.get(ref.b);
   if (!row?.enabled || row.geometryVersion !== DORM_GARDEN_GEOMETRY_VERSION || !building || ref.f >= building.floors) return null;
   const layout = building.at(ref.f), room = layout.roomById.get(ref.room), floor = building.floor(ref.f);
   if (!room || !isStudentDorm(ref.b, ref.f, room) || !exact(room.x, row.roomCenter.x) || !exact(room.y, row.roomCenter.y)) return null;
