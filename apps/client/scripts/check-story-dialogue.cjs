@@ -1,16 +1,19 @@
 /** Component checks against an isolated Vite client; no account or server is required.
  * PW_CORE points to playwright-core; CHROME_PATH and STORY_QA_BACKGROUND are optional.
  * Run with the client on STORY_QA_BASE (default http://127.0.0.1:5286).
+ * STORY_QA_PRODUCTION=1 adds actual long pages and shop conversations (run with node --import tsx).
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PW_CORE || 'playwright-core');
 
 const base = process.env.STORY_QA_BASE || 'http://127.0.0.1:5286';
-const out = path.resolve('output/story-dialogue-20261110');
+const out = path.resolve(process.env.STORY_QA_PRODUCTION ? `output/playwright/story-reading-20261110/${process.env.STORY_QA_PHASE || 'current'}` : 'output/story-dialogue-20261110');
 const checks = [];
 const errors = [];
+const productionLayouts = [];
 const fontCss = path.resolve(__dirname, '../../../node_modules/@fontsource/fusion-pixel-12px-proportional-sc/index.css').replaceAll('\\', '/');
 fs.mkdirSync(out, { recursive: true });
 const first = { speaker: '园艺社学姐', text: '这片菜园交给你照顾啦。先挑一小片喜欢的地方，翻松泥土，再把种子埋进去。等第一茬菜成熟，我们一起送去食堂。' };
@@ -35,6 +38,21 @@ window.ready = true;
 </script></body></html>`;
 
 (async () => {
+  let production = [];
+  if (process.env.STORY_QA_PRODUCTION) {
+    const source = p => import(pathToFileURL(path.resolve(__dirname, '../../..', p)).href);
+    const [{ PRE, NODES, DECOR }, { farmShopStory, storyContext }, { FARM_WORKS }, { storyLine }] = await Promise.all([
+      source('apps/server/src/wonders-script.ts'), source('apps/client/src/ui/CampusStories.ts'),
+      source('packages/shared/src/farmWorks.ts'), source('packages/shared/src/story.ts'),
+    ]);
+    const pages = [
+      ...PRE.flatMap(n => n.text.map(text => ({ id: n.id, line: storyLine('第八节课', text) }))),
+      ...NODES.flatMap(n => [...(n.text || []), ...(n.wrongText || []), ...(n.pages || []).flat()].map(text => ({ id: n.id, line: storyLine('第八节课', text) }))),
+      ...DECOR.flatMap(n => (n.say || []).map(text => ({ id: n.id, line: storyLine('第八节课', text) }))),
+    ].sort((a, b) => b.line.text.length - a.line.text.length);
+    production = [...pages.slice(0, 3),
+      ...FARM_WORKS.map(shop => ({ id: shop.id, line: farmShopStory(shop, storyContext(null)).lines[0] }))];
+  }
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true,
   });
@@ -57,6 +75,28 @@ window.ready = true;
         await document.fonts.ready;
         if (bg) Object.assign(document.getElementById('scene').style, { backgroundImage: 'url(/story-background.png)', backgroundPosition: 'center', backgroundSize: 'cover', imageRendering: 'pixelated' });
       }, Boolean(process.env.STORY_QA_BACKGROUND));
+      for (const sample of production) {
+        await page.evaluate(line => window.dialogue.show([line, { speaker: '下一句', text: '读完这一页。' }]), sample.line);
+        await page.keyboard.press('Space');
+        const geometry = await page.locator('.story-dialogue-content').evaluate(el => {
+          const b = el.getBoundingClientRect(), copy = el.querySelector('.story-dialogue-copy'), text = el.querySelector('.story-dialogue-text');
+          const tail = document.createRange(); tail.selectNodeContents(text); tail.setStart(text.firstChild, Math.max(0, text.textContent.length - 1));
+          return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: innerHeight, width: innerWidth,
+            scrollHeight: copy.scrollHeight, clientHeight: copy.clientHeight, scrollTop: copy.scrollTop, textWidth: text.scrollWidth, copyWidth: copy.clientWidth, tailBottom: tail.getBoundingClientRect().bottom, copyBottom: copy.getBoundingClientRect().bottom };
+        });
+        assert.equal(await page.locator('.story-dialogue-text').textContent(), sample.line.text);
+        assert(geometry.top >= 0 && geometry.bottom <= geometry.height && geometry.left >= 0 && geometry.right <= geometry.width, `${layout.name}/${sample.id}: dialogue outside viewport`);
+        assert(geometry.textWidth <= geometry.copyWidth, `${layout.name}/${sample.id}: text clipped horizontally`);
+        if (!process.env.STORY_QA_MEASURE) assert(geometry.tailBottom <= geometry.copyBottom + 1, `${layout.name}/${sample.id}: production text needs scrolling ${JSON.stringify(geometry)}`);
+        assert.equal(geometry.scrollTop, 0);
+        productionLayouts.push({ layout: layout.name, id: sample.id, characters: sample.line.text.length, ...geometry });
+        if (sample.id === production[0].id || sample.id === 'farm_seeds') await page.screenshot({ path: path.join(out, `${layout.name}-${sample.id}.png`) });
+        await page.keyboard.press('Space');
+        assert.equal(await page.locator('.story-dialogue-speaker').textContent(), '下一句');
+        assert.equal(await page.locator('.story-dialogue-copy').evaluate(el => el.scrollTop), 0);
+        await page.keyboard.press('Escape');
+      }
+      if (production.length) checks.push(`${layout.name}: ${production.length} production pages ${process.env.STORY_QA_MEASURE ? 'measured (vertical clipping assertion disabled)' : 'fit without hidden final lines'}; next page starts at the top`);
       await page.evaluate(lines => window.dialogue.show(lines), [first, second, third]);
       await page.waitForFunction(() => document.querySelector('.story-dialogue-text').textContent.length > 1);
       const partial = await page.locator('.story-dialogue-text').textContent();
@@ -130,7 +170,7 @@ window.ready = true;
       await context.close();
     }
     assert.deepEqual(errors, []);
-    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ checks, errors, limits: ['Isolated StoryDialogue DOM component loaded by Vite; no game integration, live server, or physical phone is claimed.', 'Optional background is a previous campus screenshot, not a live gameplay run.'] }, null, 2));
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ measurementOnly: !!process.env.STORY_QA_MEASURE, checks, productionLayouts, errors, limits: ['Isolated StoryDialogue DOM component loaded by Vite; no game integration, live server, or physical phone is claimed.', 'Production samples cover the three longest PRE/NODES/DECOR pages (including the classroom list) and one first-meeting page per shop; they do not cover every story branch.', 'Optional background is a previous campus screenshot, not a live gameplay run.'] }, null, 2));
     console.log(checks.map(s => 'PASS ' + s).join('\n'));
   } catch (error) {
     if (page && !page.isClosed()) await page.screenshot({ path: path.join(out, 'failed.png') });
