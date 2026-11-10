@@ -5,6 +5,9 @@ import { btn, flash, h, keepKeys } from './Sheet';
 import { RegistrationGuide } from './RegistrationGuide';
 import { StudentVerificationForm } from './StudentVerification';
 import type { StudentVerificationResult } from '@cziu/shared';
+import type { RegistrationGift } from '@cziu/shared';
+import { Invitation } from './Invitation';
+import { RegistrationWelcome } from './RegistrationWelcome';
 
 export type AccountInfo = AccountProfile;
 
@@ -21,6 +24,9 @@ function storedToken(): string | null {
  */
 export class Account {
   private readonly guide: RegistrationGuide;
+  private readonly invitation: Invitation;
+  private readonly welcome: RegistrationWelcome;
+  private sessionVersion = 0;
   private submitting = false;
   token: string | null = storedToken();
   me: AccountInfo | null = null;
@@ -36,21 +42,27 @@ export class Account {
   private studentEditor: { acct: number; el: HTMLDetailsElement; form: StudentVerificationForm } | null = null;
 
   constructor(appearance: { current: () => number; wear: (look: number) => void }) {
+    this.invitation = new Invitation({ account: () => this.me?.id ?? null, api: (method, path) => this.api(method, path) });
+    this.welcome = new RegistrationWelcome({ account: () => this.me, api: (method, path) => this.api(method, path), changed: () => this.render() });
     this.guide = new RegistrationGuide({
       account: () => this.me,
       identity: () => ({ student: this.self?.role === 'student', pending: !!this.self?.pending }),
       currentLook: appearance.current,
       register: async (user, pass, name, gender) => {
-        const r = await this.call<{ token: string; account: AccountInfo }>('POST', 'register', { user, pass, name, gender });
+        const invite = await this.invitation.registrationCode();
+        const r = await this.call<{ token: string; account: AccountInfo; welcome: RegistrationGift }>('POST', 'register', { user, pass, name, gender, ...(invite ? { invite } : {}) });
         this.setToken(r.token); this.me = r.account; this.following = []; this.self = null;
+        this.invitation.clearPending(); this.welcome.set(r.welcome);
+        if (invite && !r.welcome.invited) flash('邀请未生效', '已收到普通报到礼');
         byId<HTMLInputElement>('login-pass').value = '';
         this.render(); this.onChange(this);
         void this.load(false);
         return r.account;
       },
       student: (name, sid, school, manualReview) => this.applyStudent(name, sid, school, manualReview),
-      finished: look => { appearance.wear(look); flash(`欢迎来到像素常信，${this.me?.name ?? ''}！`, '按 M 打开地图，开始探索校园'); },
+      finished: look => { appearance.wear(look); void this.welcome.show(); },
       login: () => this.toggle(true),
+      invitation: this.invitation.notice,
     });
     byId('more-login').addEventListener('click', () => this.toggle(true));
     byId('login-close').addEventListener('click', () => this.toggle(false));
@@ -70,6 +82,12 @@ export class Account {
     }
     if (this.token) void this.load();
     keepKeys(byId('login'));
+    window.addEventListener('storage', event => {
+      if (event.key !== KEY || event.newValue === this.token) return;
+      this.setToken(event.newValue, false); this.clearAccount();
+      if (this.token) void this.load();
+      else { this.render(); this.onChange(this); }
+    });
   }
 
   get loggedIn(): boolean {
@@ -82,6 +100,7 @@ export class Account {
     byId('more-panel').hidden = true;
     if (!p.hidden) {
       openPanel(p); this.render();
+      if (this.me) { void this.invitation.refresh(); void this.welcome.restore(false); }
     }
   }
 
@@ -91,34 +110,44 @@ export class Account {
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const version = this.sessionVersion;
     const r = await fetch(API + path, {
       method,
       headers: { 'content-type': 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+    if (version !== this.sessionVersion) throw new Error('账号已切换，请重新操作');
     if (!r.ok) throw Object.assign(new Error(j.error ?? `出错了（${r.status}）`), { status: r.status });
     return j;
   }
 
   private async load(notify = true) {
+    const version = this.sessionVersion;
     try {
       const r = await this.call<{ account: AccountInfo; following: { id: number; name: string }[]; self?: SelfState }>('GET', 'me');
       this.me = r.account;
       this.following = r.following;
       this.self = r.self ?? null;
     } catch (e) {
+      if (version !== this.sessionVersion) return;
       // only a rejected token logs out; a server that is down keeps it for next time
       if ((e as { status?: number }).status === 401) this.setToken(null);
       this.me = null;
     }
     this.render();
     if (notify || !this.me) this.onChange(this);
-    if (this.me) this.guide.resume();
+    if (this.me) {
+      this.invitation.clearPending();
+      this.guide.resume();
+      void this.welcome.restore(!this.guide.unfinished && !this.guide.isOpen);
+    }
   }
 
-  private setToken(t: string | null) {
+  private setToken(t: string | null, persist = true) {
+    if (this.token !== t) { this.sessionVersion++; this.invitation.reset(); this.welcome.reset(); }
     this.token = t;
+    if (!persist) return;
     try {
       if (t) localStorage.setItem(KEY, t);
       else localStorage.removeItem(KEY);
@@ -137,6 +166,7 @@ export class Account {
     try {
       const r = await this.call<{ token: string; account: AccountInfo }>('POST', 'login', { user, pass });
       this.setToken(r.token);
+      this.invitation.clearPending();
       byId<HTMLInputElement>('login-pass').value = '';
       status.textContent = '';
       await this.load();
@@ -148,16 +178,21 @@ export class Account {
   }
 
   async logout() {
-    if (this.token) await this.call('POST', 'logout').catch(() => undefined);
+    const pending = this.token ? this.call('POST', 'logout').catch(() => undefined) : Promise.resolve();
     this.setToken(null);
+    this.clearAccount();
+    this.render();
+    this.onChange(this);
+    await pending;
+  }
+
+  private clearAccount() {
     this.me = null;
     this.editor = null;
     this.studentEditor?.form.clear(); this.studentEditor = null;
     this.following = [];
     this.self = null;
     this.guide.resetSession();
-    this.render();
-    this.onChange(this);
   }
 
   /** Union of these stamps and the account's; returns the merged set (or null when not logged in). */
@@ -206,6 +241,8 @@ export class Account {
     line(`账号 ${me.user} · ${new Date(me.created).toLocaleDateString('zh-CN')} 注册 · 护照 ${Object.keys(me.stamps).length} 枚章`, 'dim');
     line(this.following.length ? `关注：${this.following.map((f) => f.name).join('、')}` : '还没有关注任何人：点一下别的玩家就能关注', 'dim');
     who.append(this.profileEditor(me), btn('查看我的名片', () => this.viewCard()));
+    if (this.welcome.unread) who.append(btn('查看欢迎礼包', () => void this.welcome.show(), { cls: 'account-welcome' }));
+    who.append(this.invitation.render());
     if (this.guide.unfinished) who.append(h('div.me-stats', null,
       h('div', null, '校园报到还没完成，随时可以继续。'), btn('继续报到', () => this.guide.resume())));
     const s = this.self;

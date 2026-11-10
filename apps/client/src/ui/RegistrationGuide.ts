@@ -20,6 +20,7 @@ interface GuideHost {
   student: (name: string, sid: string, school: string, manualReview: boolean) => Promise<StudentVerificationResult>;
   finished: (look: number) => void;
   login: () => void;
+  invitation?: HTMLElement;
 }
 
 /** Registration creates the account once; optional student review and appearance finish the introduction. */
@@ -86,6 +87,7 @@ export class RegistrationGuide {
   }
 
   get unfinished() { return this.progress() !== null; }
+  get isOpen() { return !this.el.hidden; }
 
   private progress(): Progress | null {
     const account = this.host.account();
@@ -165,6 +167,7 @@ export class RegistrationGuide {
       this.field('性别', this.gender, '显示在个人名片上，之后可以自行修改。'),
       this.field('登录账号', this.user, '用于下次登录，不会替代你的校园名字。'), this.field('设置密码', this.pass));
     form.addEventListener('submit', e => { e.preventDefault(); this.next(); });
+    if (this.host.invitation) this.body.append(this.host.invitation);
     this.body.append(this.heading('先给自己起个名字', '名字会出现在人物头顶、聊天和社团名片里。'),
       h('div.onboarding-register-grid', null, form,
         h('aside.onboarding-passport', { 'aria-label': '校园通行卡预览' }, h('span', null, '像素常信'), h('div.onboarding-passport-rule'), canvas, previewName,
@@ -223,9 +226,9 @@ export class RegistrationGuide {
     const picker = new AppearancePicker(this.look, look => { this.look = look; this.saveProgress(); });
     this.body.append(picker.el);
     this.next = () => {
-      this.host.finished(picker.look);
       try { localStorage.removeItem(PROGRESS_KEY); } catch { /* Private mode. */ }
       this.el.hidden = true; this.activeAcct = null; this.clearStudentFields();
+      this.host.finished(picker.look);
     };
     this.actions.append(btn('上一步', () => this.advance(2)), btn('完成并进入校园', this.next, { cls: 'onboarding-primary' }));
     const identity = this.host.identity();

@@ -1,0 +1,15 @@
+.account-invitation { display:flex; flex-direction:column; gap:8px; padding:12px 0; margin-top:8px; border-top:1px dashed #b68b56; font:12px/20px var(--pixel); }
+.invitation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.invitation-head b { font-weight:normal; }
+.account-invitation progress { appearance:none; width:100%; height:10px; border:1px solid #8b6036; background:#d8be8b; }
+.account-invitation progress::-webkit-progress-bar { background:#d8be8b; }
+.account-invitation progress::-webkit-progress-value { background:#71854b; }
+.account-invitation progress::-moz-progress-bar { background:#71854b; }
+.invitation-rewards { display:flex; gap:8px 12px; flex-wrap:wrap; color:var(--ink-dim); }
+.invitation-rewards > span { display:flex; align-items:center; gap:4px; }
+.invitation-rewards .icon { width:16px; height:16px; }
+.account-invitation .btn { min-height:44px; align-self:flex-start; }
+.account-invitation .invitation-link { min-height:44px; width:100%; }
+.registration-invitation { padding:9px 12px; margin-bottom:14px; border-left:3px solid #75854d; background:#e9d6a8; font:12px/20px var(--pixel); }
+#login:has(.account-invitation) { max-height:calc(100dvh - 24px); }
+#login:has(.account-invitation) #login-me { min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; }
