@@ -16,14 +16,19 @@
 | 命令 | 结果 |
 | --- | --- |
 | `npm run typecheck -w @cziu/server` | 通过 |
-| `npx tsx apps/server/scripts/check-garden.ts` | 14 组通过 |
+| `npx tsx apps/server/scripts/check-garden.ts` | 16 组通过 |
 | `npx tsx apps/server/scripts/check-garden-ws.ts` | 6 组通过 |
 | `npx tsx apps/server/scripts/check-farming-planter-move.ts` | 21 组通过；不变内容比较排除新增的真实位置列 farm_space |
 | `npx tsx apps/server/scripts/check-farming-tea-processing.ts` | 10 组通过 |
+| `npx tsx apps/server/scripts/check-farming-pots-tea.ts` | 30 组通过 |
+| `npx tsx apps/server/scripts/check-farming-stats.ts` | 20 组通过 |
+| `npx tsx apps/server/scripts/check-farming-bees.ts` | 23 组通过 |
 
 DB 包括完整旧库迁移/重复启动/外部 trigger、异常迁移回滚、位置 CHECK/唯一/绑定/宿主、防复制保活/水肥/种源、准确材料扣除、室内干土/室外拒绝、私层/伪造层/同号、两位/128、冬季茶游标、互斥/过期、晚提交失败回滚与 rid 可重试、失效锚恢复、概览隔离。预期的 `garden expected late failure` 日志来自专门注入的回滚测试。
 
 WS 真实运行临时生产服务：本人农田放盆→begin→离园→受支持的校园地图旅行→宿舍一楼大门→二楼楼梯→实际室内路径→绑定→放盆；种肥浇水采收后通过楼梯/门回到农田。验证另一窗口拒绝、私动作不向同行广播、重复 rid、断线保源。使用独立端口/DB/账号，结束后关闭进程。
+
+独立初审补强：未知 `garden.op` 在动作分发前拒绝，不能落入茶采收分支；失败消息不能抢占 gardenControllers。茶的画面阶段/状态/下一叶时间使用 `max(now,last_at)`，回拨不变幼苗。迁移枚举所有表的外部 FK；发现指向原盆表的未知外键则保留原库并中止，避免 `DROP` 的级联副作用。新增外键级联保全与伪操作/茶回拨反例。
 
 ## 证据与边界
 

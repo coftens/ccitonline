@@ -37,6 +37,10 @@ export function migrateGardenPotLocations(db: DatabaseSync): void {
    create table if not exists garden_schema(name text primary key,version integer not null);`);
   if (!columns.includes('location_kind')) {
    if (columns.some(c => !(preserved as readonly string[]).includes(c)) || preserved.some(c => !columns.includes(c))) throw Error('Unknown legacy pot columns; migration stopped without data loss');
+   const tables=db.prepare("select name from sqlite_master where type='table' and name not like 'sqlite_%'").all() as {name:string}[];
+   for(const table of tables){const quoted=table.name.replaceAll('"','""'),keys=db.prepare(`pragma foreign_key_list("${quoted}")`).all() as {table:string}[];
+    if(keys.some(key=>key.table.toLowerCase()==='farm_pots'))throw Error('External pot foreign key requires an explicit migration; original tables preserved');
+   }
    const rows = db.prepare('select * from farm_pots order by id').all() as Record<string, any>[];
    const dependents = db.prepare("select type,name,sql from sqlite_master where sql is not null and ((tbl_name='farm_pots' and type='index') or (type='trigger' and (tbl_name='farm_pots' or instr(lower(sql),'farm_pots')>0)))").all() as { type: string; name: string; sql: string }[];
    const keys = new Set<string>(), ids = new Set<string>();
