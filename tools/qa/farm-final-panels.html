@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>集中农事面板组件验收</title></head><body class="farming-active">
+<div id="scene" style="position:fixed;inset:0;background:#718b48"></div>
+<div id="card" class="panel" hidden><div class="card-head"><span class="card-title" id="card-title"></span><span class="tag" id="card-cat"></span></div><div id="card-body"></div><div id="card-actions"></div><div class="card-foot">E 翻页</div><div id="card-pager"><button id="card-prev">前页</button><span id="card-page"></span><button id="card-next">后页</button></div></div>
+<div id="note" hidden></div>
+<script type="module">
+import '/src/style.css';import '/src/farming.css';import '/src/inventory.css';import '/src/ui/FarmMastery.css';
+import '@fontsource/fusion-pixel-12px-proportional-sc';
+import {Card} from '/src/ui/Card.ts';import {InventoryController,inventoryTotals} from '/src/ui/InventoryController.ts';import {inventoryChestPanel} from '/src/ui/InventoryChest.ts';
+import {FarmMillUI} from '/src/ui/FarmMill.ts';import {FarmStatsUI} from '/src/ui/FarmStats.ts';import {FarmVisitsUI} from '/src/ui/FarmVisits.ts';import {FarmingUI} from '/src/ui/Farming.ts';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';import {farmStatsSummary,FARM_WORK_BY_ID,inventoryContainerKey} from '@cziu/shared';
+await loadFarmAssets();await document.fonts.ready;
+const now=Date.now(),sent=[],pad=(items,n=36)=>[...items,...Array(Math.max(0,n-items.length)).fill(null)],ids=['crop_cabbage','crop_cabbage','crop_tomato_gold','farm_wood','farm_stone','crop_wheat','crop_rice','crop_beet','farm_flour','farm_sugar','farm_rice','crop_soybean','farm_salad','crop_sunflower_gold','farm_refined_quartz','farm_gold_bar'];
+const slots=(prefix,n)=>Array.from({length:n},(_,i)=>i%7===6?null:{stackId:prefix+i,item:ids[i%ids.length],count:i===0?999:i+2});
+const personal={claimed:true,hoe:4,water:4,waterLeft:80,axe:4,pickaxe:4,harvests:180,xp:25000,level:10,mastery:{points:5000,halfPoints:10000,claimed:[1000],available:[2500,5000]},enchantments:{hoe:{effect:'reaching',revision:2},water:{effect:'bottomless',revision:3},axe:{effect:'swift',revision:1},pickaxe:{effect:null,revision:0}},blessing:{qualified:true,day:1,kind:'harvest',claimed:false,remaining:0,capacity:12}};
+const self={acct:1,coins:200,bag:{crop_wheat_silver:9,crop_rice:6,crop_beet:4,farm_refined_quartz:8,farm_gold_bar:4,farm_big_chest:1},inventoryOrder:['crop_wheat_silver','crop_rice','crop_beet'],inventory:{revision:1,slots:slots('b',64)}};
+const card=new Card(),cardEl=document.getElementById('card');
+const millState={t:'farmMill',acct:1,at:now,input:pad([{item:'crop_wheat_gold',count:8},{item:'crop_rice',count:6},{item:'crop_beet',count:3}]),output:pad([{item:'farm_flour',count:7},{item:'farm_rice',count:3},{item:'farm_sugar',count:12}]),batch:{id:'visible-batch',inputs:[{item:'crop_wheat_silver',count:5},{item:'crop_rice',count:3},{item:'crop_beet',count:4}],outputs:[{item:'farm_flour',count:5},{item:'farm_rice',count:3},{item:'farm_sugar',count:12}],startedAt:now-300000,readyAt:now+600000}};
+const base={revision:1,greenhouseOwned:true,restorationReserved:true,plots:[],devices:[],facilities:[],debris:[],trees:[],pots:[],tea:[],bag:Object.fromEntries(ids.map((s,i)=>[s,i+3])),mill:millState};
+const statsState=farmStatsSummary(base,1,'preview',now);Object.assign(statsState.spaces.field.plots,{growing:24,ready:18,dryGrowing:12,empty:8,sowableEmpty:8,tilled:50});Object.assign(statsState.spaces.field.machines,{total:7,idle:2,working:3,ready:2});Object.assign(statsState.spaces.greenhouse.plots,{growing:8,ready:6,dryGrowing:3,tilled:14});statsState.stock.forEach((r,i)=>{r.chests=i*7;r.millInput=i<3?20:0;});
+let dispose=()=>{},tick=null,position={x:0,y:0};
+function clear(){dispose();dispose=()=>{};if(tick)clearInterval(tick);tick=null;card.hide();cardEl.className='panel';document.querySelectorAll('.farm-hud,.farm-top-controls,.farm-corner-menu').forEach(e=>e.remove());}
+function showCard(root,title){for(const type of ['pointerdown','pointerup','click','dblclick'])root.addEventListener(type,event=>event.stopPropagation());cardEl.classList.add('farm-card');card.show({title,tag:'',pages:[[root]],actions:[{label:'×',run:()=>card.hide()}]});}
+function chest(big){
+ const facilities=[{id:'chest-a',kind:big?'big_chest':'chest',c:12,r:10,name:'秋季收成与社团茶歇备料',storageRevision:1},{id:'chest-b',kind:'big_chest',c:13,r:10,name:'第二只备用大箱',storageRevision:1}];
+ const addresses=facilities.map(f=>({kind:'chest',id:f.id,c:f.c,r:f.r,space:'field'})),states=addresses.map((container,i)=>({container,revision:1,name:facilities[i].name,color:'teal',slots:slots('c'+i+'-',i===0&&!big?36:70)}));
+ const inventory=new InventoryController({self:()=>self,online:()=>true,context:()=> '1:1:field',apply:bag=>{self.inventory=bag;},send:m=>{sent.push(m);if(m.op==='state')queueMicrotask(()=>inventory.receive({t:'inventory',rid:m.rid,accepted:true,bag:self.inventory,containers:states.filter(s=>m.containers.some(c=>inventoryContainerKey(c)===inventoryContainerKey(s.container)))}));}});
+ const panel=inventoryChestPanel(addresses[0],{inventory,self:()=>self,personal:()=>personal,facility:()=>facilities[0],nearby:()=>facilities,allowed:()=>true,context:()=> '1:1:field',close:()=>card.hide(),pending:()=>false,send:m=>sent.push(m)});
+ showCard(panel.root,big?'大储物箱':'储物箱');panel.refresh();dispose=()=>{panel.destroy();inventory.clear();};window.panel=panel;
+}
+function mill(){const ui=new FarmMillUI({self:()=>self,card,nearby:()=>true,login(){},send:m=>{sent.push(m);if(m.op==='state')queueMicrotask(()=>ui.receive({...millState,rid:m.rid,accepted:true}));}});ui.open();tick=setInterval(()=>ui.update(),200);dispose=()=>ui.destroy();}
+function stats(){const ui=new FarmStatsUI({self:()=>self,card,online:()=>true,login(){},back(){},send:m=>{sent.push(m);queueMicrotask(()=>ui.receive({...statsState,at:Date.now(),rid:m.rid}));}});ui.open();tick=setInterval(()=>ui.update(),200);dispose=()=>ui.destroy();}
+function visits(){
+ const anchor=()=>({x:innerWidth/2,y:innerHeight*.62,bounds:{left:innerWidth/2-35,right:innerWidth/2+35,top:innerHeight*.62-65,bottom:innerHeight*.62+8}});
+ const ui=new FarmVisitsUI({account:()=>1,context:()=> '1:1:field',online:()=>true,allowed:()=>true,anchor,position:()=>position,send:m=>{sent.push(m);queueMicrotask(()=>ui.receive({t:'farmVisits',op:'list',rid:m.rid,acct:1,accepted:true,records:Array.from({length:12},(_,i)=>({id:'visit-'+i,actor:2,actorName:i===0?'爱种菜的园艺社同学':'来访同学'+i,item:['crop_cabbage','crop_tomato_gold','crop_sunflower_gold'][i%3],count:2,at:now-i*60000,space:i%2?'greenhouse':'field',source:i%3?'plot':'pot',c:51,r:47,cycle:'harvest-cycle-'+i,mark:i%2?'wave':null})),next:{id:'visit-12',at:now-720000}}));}});
+ ui.show();tick=setInterval(()=>ui.update(),200);dispose=()=>ui.destroy();window.moveVisitor=()=>{position={x:1,y:0};ui.update();};
+}
+function mastery(){
+ const ui=new FarmingUI({card,self:()=>self,send:m=>sent.push(m),login(){},aim:()=>({c:51,r:47,dir:3}),statsOnline:()=>true,sound(){}});
+ const view={owner:1,ownerName:'组件验收',mine:true,now,revision:1,space:'field',open:true,visitorRemaining:0,plots:[],devices:[],facilities:[],pots:[],tools:personal};ui.receive({t:'farm',farm:view,personal,at:now});ui.openShop(FARM_WORK_BY_ID.farm_forge);dispose=()=>ui.destroy();
+}
+window.panelsQA={ready:true,sent,show(kind){clear();position={x:0,y:0};({chest:()=>chest(false),bigChest:()=>chest(true),mill,stats,visits,mastery})[kind]();},close:clear};
+</script></body></html>

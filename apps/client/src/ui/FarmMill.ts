@@ -2,6 +2,7 @@ import { FARM_MILL,ITEM_BY_ID,farmMillInputAllowed,farmMillPlan,type FarmMillMsg
 import { itemImg } from '../art/items';
 import { Card,note } from './Card';
 import { btn,h } from './Sheet';
+import './FarmManagement.css';
 import './FarmMill.css';
 
 interface MillHooks {self():SelfState|null;card:Card;login():void;nearby():boolean;send(message:FarmMillMsg):void}
@@ -68,22 +69,22 @@ export class FarmMillUI {
   }
   private build(){
     const root=h('div.farm-mill-panel'),notice=h('p.farm-mill-notice',{role:'status','aria-live':'polite','aria-atomic':'true'});
-    root.append(h('p.farm-mill-intro',null,'个人磨坊'),notice);
+    root.append(notice);
     let mode:'deposit'|'withdraw-input'='deposit',selectedInput='',selectedOutput='',inputShape='',outputShape='',planShape='';
-    const inputHeading=h('h3',null,'备料'),inputCapacity=h('span'),inputSection=h('section.farm-mill-section');
+    const inputHeading=h('h3',null,'备料'),inputCapacity=h('span'),inputSection=h('section.farm-mill-section.farm-mill-input');
     const inputTitle=h('div.farm-mill-section-title',null,inputHeading,inputCapacity),tabs=h('div.farm-mill-tabs');
     const deposit=btn('背包原料',()=>{mode='deposit';selectedInput='';inputQty.value='1';refresh();}),withdraw=btn('待加工仓',()=>{mode='withdraw-input';selectedInput='';inputQty.value='1';refresh();});tabs.append(deposit,withdraw);
     const inputGrid=h('div.farm-mill-grid',{'aria-label':'原料物品'}),inputEmpty=h('p.farm-mill-copy'),inputName=h('p.farm-mill-selection'),inputQty=h('input',{type:'number',min:1,max:FARM_MILL.stackMax,step:1,value:1,inputMode:'numeric','aria-label':'原料存取数量'});
     const inputAction=btn('',()=>{const n=Number(inputQty.value);if(selectedInput&&Number.isSafeInteger(n)&&n>0&&n<=inputMaximum())this.send({t:'farmMill',op:mode,item:selectedInput,quantity:n,rid:crypto.randomUUID()});});inputAction.classList.add('farm-mill-primary');
     const inputMaximum=()=>{const state=this.state;if(!state)return 0;const available=mode==='deposit'?this.hooks.self()?.bag[selectedInput]??0:totals(state.input)[selectedInput]??0;if(mode!=='deposit')return Math.min(available,FARM_MILL.stackMax);const free=state.input.reduce((sum,s)=>sum+(!s?FARM_MILL.stackMax:s.item===selectedInput?FARM_MILL.stackMax-s.count:0),0);return Math.min(available,FARM_MILL.stackMax,free);};
     const inputControls=this.transferControls(inputQty,inputMaximum,()=>refresh());inputSection.append(inputTitle,tabs,inputGrid,inputEmpty,inputName,inputControls,inputAction);
-    const batchSection=h('section.farm-mill-section'),batchTitle=h('h3',null,'本批加工'),batchStatus=h('span'),batchPreview=h('div.farm-mill-preview'),progress=h('progress',{max:1,value:0,'aria-label':'磨坊本批进度'}),batchHint=h('p.farm-mill-copy');
+    const batchSection=h('section.farm-mill-section.farm-mill-batch'),batchTitle=h('h3',null,'本批加工'),batchStatus=h('span'),batchPreview=h('div.farm-mill-preview'),progress=h('progress',{max:1,value:0,'aria-label':'磨坊本批进度'}),batchHint=h('p.farm-mill-copy');
     const start=btn('开始本批 · 15分钟',()=>{const state=this.state;if(state&&!state.batch&&farmMillPlan(state.input,state.output).fits)this.send({t:'farmMill',op:'start',rid:crypto.randomUUID()});});start.classList.add('farm-mill-primary');
     batchSection.append(h('div.farm-mill-section-title',null,batchTitle,batchStatus),batchPreview,progress,batchHint,start);
-    const outputSection=h('section.farm-mill-section'),outputCapacity=h('span'),outputGrid=h('div.farm-mill-grid',{'aria-label':'成品仓'}),outputEmpty=h('p.farm-mill-copy'),outputName=h('p.farm-mill-selection'),outputQty=h('input',{type:'number',min:1,max:FARM_MILL.stackMax,step:1,value:1,inputMode:'numeric','aria-label':'成品领取数量'});
+    const outputSection=h('section.farm-mill-section.farm-mill-output'),outputCapacity=h('span'),outputGrid=h('div.farm-mill-grid',{'aria-label':'成品仓'}),outputEmpty=h('p.farm-mill-copy'),outputName=h('p.farm-mill-selection'),outputQty=h('input',{type:'number',min:1,max:FARM_MILL.stackMax,step:1,value:1,inputMode:'numeric','aria-label':'成品领取数量'});
     const outputMaximum=()=>Math.min(FARM_MILL.stackMax,totals(this.state?.output??[])[selectedOutput]??0),collect=btn('领取成品',()=>{const n=Number(outputQty.value);if(selectedOutput&&Number.isSafeInteger(n)&&n>0&&n<=outputMaximum())this.send({t:'farmMill',op:'collect',item:selectedOutput,quantity:n,rid:crypto.randomUUID()});});collect.classList.add('farm-mill-primary');
     const outputControls=this.transferControls(outputQty,outputMaximum,()=>refresh());outputSection.append(h('div.farm-mill-section-title',null,h('h3',null,'成品'),outputCapacity),outputGrid,outputEmpty,outputName,outputControls,collect);
-    root.append(inputSection,batchSection,outputSection);
+    root.append(inputSection,outputSection,batchSection);
     const refresh=()=>{
       const state=this.state,locked=this.busy||!state,bag=this.hooks.self()?.bag??{},nextInput=state?.input??[],output=state?.output??[],batch=state?.batch,plan=farmMillPlan(nextInput,output);
       const message=this.syncing&&!this.recovering?'正在同步磨坊…':performance.now()<this.noticeUntil?this.notice:'';notice.hidden=!message;notice.textContent=message;
@@ -110,7 +111,7 @@ export class FarmMillUI {
     for(const type of ['pointerdown','pointerup','click','dblclick'])root.addEventListener(type,event=>event.stopPropagation());
     for(const type of ['keydown','keyup','keypress'])root.addEventListener(type,event=>{if((event as KeyboardEvent).key!=='Escape')event.stopPropagation();});
     this.root=root;this.refreshPanel=refresh;const card=document.getElementById('card');card?.classList.remove('farm-card');card?.classList.add('farm-mill-card');
-    this.hooks.card.show({title:FARM_MILL.name,tag:'个人批次',pages:[[root]],actions:[{label:'关闭',run:()=>this.close()}]});refresh();const body=document.getElementById('card-body');if(body)body.scrollTop=0;
+    this.hooks.card.show({title:FARM_MILL.name,tag:'个人批次',pages:[[root]],actions:[{label:'×',run:()=>this.close()}]});document.querySelector('#card-actions button')?.setAttribute('aria-label','关闭磨坊');refresh();const body=document.getElementById('card-body');if(body)body.scrollTop=0;
   }
   private quantityValid(input:HTMLInputElement,max:number){const n=Number(input.value);return Number.isSafeInteger(n)&&n>0&&n<=max;}
   private transferControls(input:HTMLInputElement,max:()=>number,refresh:()=>void){
