@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { COINS, INVITED_REGISTRATION_BONUS, INVITER_REWARD, ITEM_BY_ID, REGISTRATION_GIFT, INVENTORY_RULES, type CampusMeta } from '@cziu/shared';
+import { COINS, FARM_AREA, FARM_STARTER_ITEMS, INVITED_REGISTRATION_BONUS, INVITER_REWARD, ITEM_BY_ID, REGISTRATION_GIFT, INVENTORY_RULES, type CampusMeta } from '@cziu/shared';
 import { Store } from '../src/store';
 import { Game } from '../src/game';
+import { Farming } from '../src/farming';
 import { inventoryTotals } from '../src/inventoryData';
 
 const out = resolve('output/invitations/module', randomUUID());
@@ -164,6 +165,16 @@ try {
     assert.equal(migrated.playedSeconds(result.account.id), 700.125);
     assert.equal(migrated.invitations.welcome(result.account.id), null);
     legacy.db.close();
+  });
+  check('first farming claim adds its own supplies without replacing or repeating the registration gift', () => {
+    const newcomer = register(), id = newcomer.account.id, before = bag(id), receipt = game.invitations.welcome(id);
+    const farm = new Farming(db, game), pos = { ...FARM_AREA.gate, b: null };
+    assert(farm.handle(id, { t: 'farm', op: 'claim', rid: randomUUID() }, pos, null).changed);
+    const combined = sum(before, FARM_STARTER_ITEMS);
+    assert.deepEqual(bag(id), combined); assert.deepEqual(game.invitations.welcome(id), receipt);
+    assert(!farm.handle(id, { t: 'farm', op: 'claim', rid: randomUUID() }, pos, null).changed);
+    game.invitations.seen(id);
+    assert.deepEqual(bag(id), combined);
   });
   check('reopened database preserves code, gift read state, binding and both inventories', () => {
     const before = { timed: bag(timed), newcomer: bag(invitedId), state: game.invitations.state(timed), gift: game.invitations.welcome(invitedId) };
