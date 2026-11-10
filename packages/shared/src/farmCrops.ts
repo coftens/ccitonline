@@ -15,6 +15,7 @@ export interface CropDef {
 }
 export const FARM_STARTER_CROP_IDS=['cabbage','tomato','wheat','potato','radish'] as const;
 export const FARM_CROPS:CropDef[]=[
+  {id:'soybean',name:'黄豆',seed:'seed_soybean',item:'crop_soybean',minutes:240,yield:8,price:4,color:'#d6bb69',seasons:['summer','autumn'],xp:14,produceType:'grain',processingProfile:'none',shopLevel:2,supplyLevel:2,use:'低矮豆株；豆制机磨豆浆、压豆腐，豆渣可做饼或回田堆肥'},
   {id:'cabbage',name:'小白菜',seed:'seed_cabbage',item:'crop_cabbage',minutes:20,yield:6,price:1,color:'#81ad52',seasons:['spring','autumn','winter'],xp:8,produceType:'vegetable',processingProfile:'vegetable',use:'食堂鲜蔬、清爽拌菜、腌菜'},
   {id:'tomato',name:'番茄',seed:'seed_tomato',item:'crop_tomato',minutes:90,yield:8,price:3,color:'#d96b48',seasons:['summer'],xp:12,regrowMinutes:60,produceType:'vegetable',processingProfile:'vegetable',use:'清爽拌菜、腌菜、番茄饮'},
   {id:'wheat',name:'小麦',seed:'seed_wheat',item:'crop_wheat',minutes:120,yield:8,price:2,color:'#d8b45f',seasons:['summer','autumn'],xp:10,produceType:'grain',processingProfile:'vegetable',harvestMethod:'scythe',use:'镰刀收割后磨面粉、烤面包、供食堂主食'},
