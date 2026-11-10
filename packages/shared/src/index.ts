@@ -64,3 +64,5 @@ export * from './farmSpecialWoodland';
 export * from './farmTreeMove';
 export * from './farmPlanterMove';
 export * from './farmMushrooms';
+
+export * from './dormGardenAnchors';
