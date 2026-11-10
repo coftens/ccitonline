@@ -385,8 +385,8 @@ export class FarmingUI {
       this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool=m.farm?(m.farm.mine?'hoe':'harvest'):null;
       this._selectedItem=m.farm?(m.farm.mine?'farm_tool_hoe':'farm_tool_harvest'):null;this._selectedStackId=null;
     }
-    if(this.vehicle?.mounted&&!wasMounted){this.placement=null;this.tool=this.vehicle.tool;this.crop=this.vehicle.crop;this._selectedItem=this.vehicle.tool==='seed'?this.vehicle.seedItem??(this.vehicle.seedSource?FARM_SEED_GROUP_BY_ID[this.vehicle.seedSource]?.item:FARM_CROP_BY_ID[this.vehicle.crop]?.seed)??null:`farm_tool_${this.vehicle.tool}`;}
-    if(m.farm&&!m.farm.mine&&this._selectedItem&&this.ownerOnly(this._selectedItem)){this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool='harvest';this._selectedItem='farm_tool_harvest';}
+    if(this.vehicle?.mounted&&!wasMounted){this._selectedStackId=null;this.placement=null;this.tool=this.vehicle.tool;this.crop=this.vehicle.crop;this._selectedItem=this.vehicle.tool==='seed'?this.vehicle.seedItem??(this.vehicle.seedSource?FARM_SEED_GROUP_BY_ID[this.vehicle.seedSource]?.item:FARM_CROP_BY_ID[this.vehicle.crop]?.seed)??null:`farm_tool_${this.vehicle.tool}`;}
+    if(m.farm&&!m.farm.mine&&this._selectedItem&&this.ownerOnly(this._selectedItem)){this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool='harvest';this._selectedItem='farm_tool_harvest';this._selectedStackId=null;}
     if(this.personal.treeMove&&oldMove!==this.personal.treeMove.id||this.personal.planterMove&&oldPlanterMove!==this.personal.planterMove.id){this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.closeDevice();}
     this.treeMove.refresh();this.planterMove.refresh();
     this.refreshHUD();this.refreshPanel();this.refreshDevice();
@@ -398,7 +398,7 @@ export class FarmingUI {
     if(this.view.mine){
       const wasMounted=!!this.vehicle?.mounted;
       this.vehicle=vehicle;this.pendingUntil=0;
-      if(vehicle?.mounted&&!wasMounted){this.cancelHold();this.placement=null;this.tool=vehicle.tool;this.crop=vehicle.crop;this._selectedItem=vehicle.tool==='seed'?vehicle.seedItem??(vehicle.seedSource?FARM_SEED_GROUP_BY_ID[vehicle.seedSource]?.item:FARM_CROP_BY_ID[vehicle.crop]?.seed)??null:`farm_tool_${vehicle.tool}`;}
+      if(vehicle?.mounted&&!wasMounted){this._selectedStackId=null;this.cancelHold();this.placement=null;this.tool=vehicle.tool;this.crop=vehicle.crop;this._selectedItem=vehicle.tool==='seed'?vehicle.seedItem??(vehicle.seedSource?FARM_SEED_GROUP_BY_ID[vehicle.seedSource]?.item:FARM_CROP_BY_ID[vehicle.crop]?.seed)??null:`farm_tool_${vehicle.tool}`;}
     }
     this.refreshHUD();this.refreshPanel();
   }

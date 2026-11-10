@@ -16,7 +16,7 @@ export class InventoryController {
   const addressed=message.op==='state'?message.containers??[]:message.op==='swap'||message.op==='transfer'?[message.source.container,message.target.container]:[message.container],keys=addressed.filter(c=>c.kind==='chest').map(inventoryContainerKey);
   const rid=crypto.randomUUID();this.requests.set(rid,{acct:self.acct,context:this.context,at:performance.now(),write:message.op!=='state',keys});this.hooks.send({...message,rid} as InventoryMsg);return true;
  }
- receive(m:InventoryMessage){this.update();const r=this.requests.get(m.rid),self=this.hooks.self();if(!r||!self||r.acct!==self.acct||r.context!==this.hooks.context()||!this.hooks.online())return;this.requests.delete(m.rid);for(const key of r.keys)this.containers.delete(key);for(const c of m.containers)this.containers.set(inventoryContainerKey(c.container),c);
+ receive(m:InventoryMessage){this.update();const r=this.requests.get(m.rid),self=this.hooks.self();if(!r||!self||r.acct!==self.acct||r.context!==this.hooks.context()||!this.hooks.online())return;this.requests.delete(m.rid);const returned=new Set(m.containers.map(c=>inventoryContainerKey(c.container)));for(const key of r.keys)if(!returned.has(key))this.containers.delete(key);for(const c of m.containers){const key=inventoryContainerKey(c.container);if(c.revision>=(this.containers.get(key)?.revision??-1))this.containers.set(key,c);}
   if(m.bag&&m.bag.revision>=(self.inventory?.revision??-1))this.hooks.apply(m.bag,m.containers);else this.hooks.apply(self.inventory??{revision:0,slots:[]},m.containers);
   if(!m.accepted&&m.reason)note(m.reason);window.dispatchEvent(new Event('inventory-confirmed'));
  }
