@@ -2355,7 +2355,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private receiveTruffleAnimation(message:FarmTruffleAnimation){
     const view=this.farmingUI.view,at=farmCellCenter(message.c,message.r);if(!this.net.online||view?.owner!==message.owner||view.space==='greenhouse'||message.by===this.net.me?.id||!this.remotes.peer(message.by)||!Number.isFinite(message.actorX+message.actorY)||Math.hypot(at.x-message.actorX,at.y-message.actorY)>5.1)return;
-    if(this.farmTruffle.harvest(message)){this.remotes.forestAct(message.by,message.dir,message.grade,performance.now(),'hoe',true,message.durationScale);if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)<12)this.audio.farmTools('hoe',message.grade);}
+    if(this.farmTruffle.harvest(message)){this.remotes.forestAct(message.by,message.dir,message.grade,performance.now(),'hoe',true,message.durationScale);this.audio.farm('hoe',message.grade,Math.hypot(at.x-this.pos.x,at.y-this.pos.y));}
   }
   private canForestry():boolean {
     return !!this.play.self&&this.farmingUI.personal.claimed&&this.net.online&&!this.farmingUI.active&&!this.level&&!this.riding&&!this.wonder.active&&!this.fishing.active&&!this.editor.active&&!this.frozen();
@@ -2547,9 +2547,8 @@ export class WorldScene extends Phaser.Scene {
         this.farmSoundLater(effectSound??effect.tool,delay,undefined,action?.grade??0);
       }
       if(effect.tool==='scythe'&&effect.drops?.length){
-        const owner=message.farm?.owner,space=message.farm?.space;
         const pickupDelay=Math.max(0,(action?.at??performance.now())+farmActionDuration('scythe')*farmImpactPoints('scythe')[0]+140-performance.now());
-        this.time.delayedCall(pickupDelay,()=>{if(this.farmingUI.view?.owner===owner&&this.farmingUI.view?.space===space)this.audio.farmTools('harvest');});
+        this.farmSoundLater('harvest',pickupDelay);
       }
     }
   }

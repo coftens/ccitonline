@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Farm audio lifecycle probe</title></head><body><button id="unlock">Unlock audio</button><button id="tb-sound"></button><button id="sound-mute"></button><input id="vol-music" type="range"><input id="vol-sfx" type="range"><input id="vol-amb" type="range"><select id="music-track"></select><button id="music-next"></button><div id="music-now"></div><div id="sound-panel" hidden></div><div id="more-panel" hidden></div>
+<script type="module">
+import {Sound} from '/src/audio/Sound.ts';
+import {WorldScene} from '/src/WorldScene.ts';import {farmCellCenter} from '@cziu/shared';
+localStorage.setItem('cziu.sound',JSON.stringify({music:0,sfx:100,amb:0,mute:false,track:'auto'}));
+const sound=new Sound(),pause=ms=>new Promise(r=>setTimeout(r,ms));let analyser,data;
+function rms(){sound.master.connect(analyser??=sound.ctx.createAnalyser());analyser.fftSize=2048;data??=new Float32Array(2048);analyser.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);}
+window.audioQA={ready:true,sound,rms,fire:(cue,distance=0)=>sound.farm(cue,0,distance),state:()=>sound.farmAudioState(),async measure(){await pause(80);return rms();},hidden(on){Object.defineProperty(document,'hidden',{configurable:true,get:()=>on});document.dispatchEvent(new Event('visibilitychange'));},async sceneChecks(){
+ const checks=[],assert=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);},at=farmCellCenter(51,47),calls=[],s=Object.create(WorldScene.prototype);
+ Object.assign(s,{net:{online:true,line:1,me:{id:1}},farmingUI:{view:{owner:1,space:'field'}},play:{self:{acct:1}},level:null,pos:{x:at.x+11,y:at.y},farmTruffle:{harvest:()=>true},remotes:{peer:()=>({}),forestAct(){}},audio:{farm:(...args)=>calls.push(args)}});
+ s.receiveTruffleAnimation({owner:1,by:2,c:51,r:47,actorX:at.x,actorY:at.y,dir:0,grade:0});assert('remote truffle passes real 11-metre distance',calls.length===1&&calls[0][0]==='hoe'&&Math.abs(calls[0][2]-11)<.0001);
+ for(const [name,change]of [['offline',()=>s.net.online=false],['line',()=>s.net.line++],['account',()=>s.play.self.acct++],['room',()=>s.level={b:'dorm',f:1}],['space',()=>s.farmingUI.view.space='greenhouse']]){let delayed;Object.assign(s,{net:{online:true,line:1},play:{self:{acct:1}},level:null,farmingUI:{view:{owner:1,space:'field'}},time:{delayedCall:(_ms,run)=>delayed=run}});calls.length=0;s.farmSoundLater('harvest',100);change();delayed();assert(name+' drops delayed pickup cue',calls.length===0);}
+ return checks;
+},async sample(){
+ const stream=sound.ctx.createMediaStreamDestination();sound.master.connect(stream);const chunks=[],recorder=new MediaRecorder(stream.stream,{mimeType:'audio/webm;codecs=opus'});recorder.ondataavailable=e=>chunks.push(e.data);const done=new Promise(r=>recorder.onstop=r);recorder.start();const cues=['hoe','water','axe','pickaxe','basket','cart','sizzle','flower'];for(const cue of cues){sound.farm(cue);await pause(1000);}recorder.stop();await done;sound.master.disconnect(stream);const bytes=new Uint8Array(await new Blob(chunks,{type:'audio/webm'}).arrayBuffer());return{cues,base64:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''))};}};
+</script></body></html>
