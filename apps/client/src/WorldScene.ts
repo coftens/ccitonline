@@ -1,4 +1,4 @@
-import {StoryDialogue} from './ui/StoryDialogue';
+import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
 import {FarmEntranceLayer,FARM_ENTRANCE_WELL,type FarmEntranceTarget} from './world/FarmEntranceLayer';
@@ -489,6 +489,9 @@ export class WorldScene extends Phaser.Scene {
   private exteriorStairs: ExteriorStairs | null = null;
   private stalls!: StallUI;
   private storyDialogue!: StoryDialogue;
+  private storyContext='';
+  private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
+  private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
   private guards!: Guards;
   private glints!: Glints;
   /** what Space sits on (E does the rest) */
@@ -685,13 +688,14 @@ export class WorldScene extends Phaser.Scene {
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
       spots: new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall').map((s) => [s.k!, { x: s.x, y: s.y }])),
       flowers: () => this.clubFlowerState, bag: () => this.play.self?.bag ?? {},
-      talk: lines=>this.storyDialogue.show(lines),
+      talk: lines=>this.showStory(lines),
       giveFlower: (stall, item) => { const rid = crypto.randomUUID(); this.clubFlowerRid = rid; this.net.send({ t: 'clubFlowers', op: 'give', rid, stall, item }); },
     });
     this.account.clubBox = () => this.stalls.accountBox();
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
     const lamps = (world.meta.props ?? []).filter((p) => p.t === 'lamp').map((p) => ({ x: p.x, y: p.y }));
     this.wonder = new WonderUI({
+      story:lines=>this.showStory(lines),
       openBag: () => this.play.bag.open('物品'), syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
       login: () => this.account.toggle(true), openClues: () => this.sem.journal.open('七不思议'),
       scene: this, card: this.card, send: (m) => this.net.send(m), pos: () => this.pos, level: () => this.level, myAcct: () => this.play.self?.acct ?? null, interiors: () => this.interiors, appearance: () => this.look, volume: (bus) => this.audio.volume(bus),
@@ -699,6 +703,7 @@ export class WorldScene extends Phaser.Scene {
     this.wonder.lamps = lamps;
     this.wonder.yawHint = () => { const [a, b] = this.facingVec(); return Math.atan2(b, a); };
     this.sem = new Semester({
+      story:lines=>this.showStory(lines),
       world, card: this.card, audio: this.audio, send: (m) => this.net.send(m),
       self: () => this.play.self, clock: () => this.clock.now(),
       investigating: () => this.wonder.investigating,
@@ -780,6 +785,7 @@ export class WorldScene extends Phaser.Scene {
     this.gardenUI=new GardenUI({self:()=>this.play.self,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.pinchStart||document.hidden,mounted:()=>!!this.riding||!!this.farmingUI.vehicle?.mounted,room:()=>this.currentDormRoom(),level:()=>this.level,line:()=>this.net.line,position:()=>this.pos,interiors:()=>this.interiors??null,view:()=>this.farmingUI.view,screen:anchor=>this.farmManagedScreen(anchor,this.dormGarden.bounds(anchor)),send:m=>this.net.send(m),prepareMove:()=>this.farmingUI.prepareGardenMove(),effect:e=>{const location=e.location;if(location.kind==='dorm'?(this.level?.b!==location.b||this.level.f!==location.f):(!this.farmingUI.view?.mine||this.farmingUI.view.space!==location.space))return;this.dormGarden.effect(e,this.gardenContext());this.facing=DIRS[e.dir];this.audio.farmTools(e.tool==='move'||e.tool==='pick'?'harvest':e.tool,e.grade);}});
     this.events.once('shutdown',()=>this.gardenUI.destroy());
     this.play.onItemSelected=id=>this.gardenUI.selectItem(id);
+    this.farmingUI.onStory=lines=>this.showStory(lines);
     this.farmWorksUI.onService=shop=>this.farmingUI.openShop(shop);
     this.play.farmPersonal=()=>this.farmingUI.personal;
     this.farmingUI.onDemo=shop=>this.farmWorksUI.demo(shop);
@@ -794,7 +800,7 @@ export class WorldScene extends Phaser.Scene {
     this.events.once('shutdown',()=>this.canteenShiftUI.destroy());
     this.farmOrderBoxUI=new FarmOrderBoxUI({garden:()=>this.startNav(FARM_AREA.gate.x,FARM_AREA.gate.y,'实践园'),eatFirstMeal:()=>this.net.send({t:'use',item:'farm_salad'}),self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};}});
-    this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
+    this.farmOrderBoxUI.onStory=lines=>this.showStory(lines);this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
     this.farmDeliveryUI=new FarmDeliveryUI({self:()=>this.play.self,line:()=>this.net.line,pos:()=>this.pos,allowed:()=>!this.level&&!this.farmingUI.active&&!this.wonder.active&&!this.sports?.active&&!this.me.sitting&&!this.frozen(),online:()=>this.net.online,riding:()=>!!this.riding,bikes:()=>this.props.bikes,screen:(x,y)=>this.resourceScreen({x,y},Infinity),send:m=>this.net.send(m),mount:b=>this.mount(b),cargoEffect:(kind,state)=>this.farmOrderBoxLayer.cargo(kind,state,this.pos),sound:kind=>this.audio.farm(kind==='load'||kind==='unload'?'basket':'cart')});this.events.once('shutdown',()=>this.farmDeliveryUI.destroy());
     this.farmCookUI=new FarmCookUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
@@ -1110,7 +1116,7 @@ export class WorldScene extends Phaser.Scene {
       if(actor)this.plants.fadeWorkingTree(work.tree,actor.x*PX_PER_M,actor.y*PX_PER_M);
     }
     this.structures.fade(this.player.x, this.player.y);
-    if(this.storyDialogue.open&&(!this.net.online||this.level||this.wonder.active||farmOn))this.storyDialogue.close();
+    if(this.storyDialogue.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.storyDialogue.close();
     this.stalls.promo(this.storyDialogue.open||this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
@@ -2704,7 +2710,7 @@ export class WorldScene extends Phaser.Scene {
     this.exitBuilding(d);
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this.audio.play('card');
-    note('被保安发现了！', '「同学，熄灯了，快回宿舍！」——被请出了楼');
+    this.showStory([{speaker:'保安',text:'同学，已经熄灯了。今天先回宿舍休息，明天再来吧。'}]);
   }
 
   /** a toy from the bag: the paper plane glides off, the kite goes up (at the track) */
@@ -2919,19 +2925,16 @@ export class WorldScene extends Phaser.Scene {
   private showNpcCard({ def, state }: NonNullable<ReturnType<NpcLayer['nearest']>>) {
     const t = this.clock.now();
     this.npcs.face(def, this.pos.x, this.pos.y);
-    const quote = document.createElement('div');
-    quote.className = 'quote';
-    quote.textContent = `「${npcLine(def, state, t)}」`;
     const bars = npcNeeds(def, state, t).map(([k, n]) => {
       const b = document.createElement('span');
       b.className = 'bar';
       b.textContent = '■'.repeat(n) + '□'.repeat(5 - n);
       return row(k, b);
     });
-    this.card.show({
-      title: def.name, tag: def.tag, pages: [[quote, row('正在', state.what || '闲逛'), ...bars]],
+    this.showStory([{speaker:def.name,text:npcLine(def,state,t)}],()=>this.card.show({
+      title: def.name, tag: def.tag, pages: [[row('正在', state.what || '闲逛'), ...bars]],
       actions: [{ label: '有什么要帮忙的吗？', run: () => this.play.questCard(def.name) }],
-    });
+    }));
     stats.meet(def);
     this.net.send({ t: 'npc', id: def.id });
   }
@@ -3496,7 +3499,7 @@ export class WorldScene extends Phaser.Scene {
               if (m.rid && m.rid === this.clubFlowerRid) {
                 this.clubFlowerRid = null;
                 if (m.accepted === false && m.reason) note(m.reason);
-                else if (m.accepted && m.effect && !this.level && !this.farmingUI.active && !this.frozen()) this.storyDialogue.show(this.stalls.flowerThanks(m.effect.stall));
+                else if (m.accepted && m.effect && !this.level && !this.farmingUI.active && !this.frozen()) this.showStory(this.stalls.flowerThanks(m.effect.stall));
               }
               // Nearby, the flower is seen going from the giver's hand into the vase.
               const e = m.effect;

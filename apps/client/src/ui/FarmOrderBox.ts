@@ -1,3 +1,5 @@
+import {firstSupplyStory} from './CampusStories';
+import type {StoryLine} from './StoryDialogue';
 import { FARM_DELIVERY_POINTS, FARM_QUALITY_NAMES, ITEM_BY_ID, farmCropQuality, farmIngredientCount, farmIngredientVariants, farmOrderDepositPlan, farmOrderItemCount, farmOrderMerge, farmOrderMissing, farmOrderQualityBonus, farmProfessionBonus,
   type FarmMsg, type FarmOrder, type FarmOrderItems, type FarmPersonal, type SelfState } from '@cziu/shared';
 import { farmUiIcon } from '../art/farmUiIcons';
@@ -29,6 +31,7 @@ const chipLabel = (id: string) => farmCropQuality(id) === 'normal' && id.startsW
 
 /** The order box at a procurement stall: store now, finish later, without leaving the scene. */
 export class FarmOrderBoxUI {
+  onStory?:(lines:StoryLine[])=>void;
   private readonly popover: ScenePopover;
   private place: string | null = null;
   private line = 0;
@@ -106,7 +109,7 @@ export class FarmOrderBoxUI {
     if(this.firstSupply&&state.firstSupply){
       const signature=JSON.stringify([state.firstSupply,self.bag,this.busy]);if(signature===this.key)return;this.key=signature;
       const send=(op:'first-supply-deliver'|'first-supply-mix')=>{if(this.busy)return;this.pendingUntil=performance.now()+REQUEST_TIMEOUT;this.pendingBoxes=this.boxes();this.hooks.send({t:'farm',op,rid:crypto.randomUUID()});this.render();};
-      root.replaceChildren(...farmFirstSupplyPanel(state.firstSupply,self.bag,this.busy,{deliver:()=>send('first-supply-deliver'),mix:()=>send('first-supply-mix'),garden:()=>{this.close();this.hooks.garden?.();},orders:()=>{this.close();this.hooks.catalogue(place);},eat:()=>this.hooks.eatFirstMeal?.(),close:()=>this.close()}));this.popover.position();return;
+      root.replaceChildren(...farmFirstSupplyPanel(state.firstSupply,self.bag,this.busy,{talk:()=>{const lines=firstSupplyStory(state.firstSupply!);this.close();this.onStory?.(lines);},deliver:()=>send('first-supply-deliver'),mix:()=>send('first-supply-mix'),garden:()=>{this.close();this.hooks.garden?.();},orders:()=>{this.close();this.hooks.catalogue(place);},eat:()=>this.hooks.eatFirstMeal?.(),close:()=>this.close()}));this.popover.position();return;
     }
     const orders = this.here(place), order = orders.find(o => o.id === this.chosen) ?? orders[0];
     if (!order) return;

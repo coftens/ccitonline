@@ -1,3 +1,4 @@
+import type {StoryLine} from './StoryDialogue';
 import {
   CLASS_BUILDINGS, CLASS_ROOMS, CLASS_SIT_S, GACHA, GRADUATE, ITEM_BY_ID, JOBS, JOB_BY_ID, MYSTERIES, PERIOD_TIP, QUIZ, RECIPES,
   SEM_CAP, SPOT_ITEM, SPOT_STRUCT, STATS, STAT_KEYS, STUDY_BUILDINGS, STUDY_TICK_S, BELLS, WEEKDAY_NAMES, bellAt, fmtHM, gradeOf,
@@ -12,6 +13,7 @@ import type { MapMark } from './mapText';
 import { Sheet, btn, h } from './Sheet';
 
 export interface SemHooks {
+  story:(lines:StoryLine[])=>void;
   world: World;
   send(m: ClientMsg): void;
   card: Card;
@@ -101,7 +103,7 @@ export class Semester {
 
   reveal(m: { title: string; tag: string; pages: string[] }) {
     this.h.audio.play('stamp');
-    this.h.card.show({ title: m.title, tag: m.tag, pages: m.pages.map((p) => [para(p)]) });
+    this.h.story(m.pages.map(text=>({speaker:m.title,text})));
   }
 
   onJob(m: { job: string; ok: boolean }) {

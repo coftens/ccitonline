@@ -4,6 +4,7 @@ import { itemImg } from '../art/items';
 import { btn,h } from './Sheet';
 
 interface RepairHooks {
+  story?():void;
   state():FarmRestorationState|undefined;
   mine():boolean;
   self():SelfState|null;
@@ -33,6 +34,7 @@ export function farmGreenhouseRepairPopup(target:FarmRestorationTarget,hooks:Rep
     const op=!state.reserved?'greenhouse-prepare':state.phase==='frame'?'greenhouse-contribute':state.phase==='fixtures'&&state.deliveryDone?'greenhouse-restore':null;
     if(op)hooks.send({t:'farm',op,rid:crypto.randomUUID()});
   });action.classList.add('farm-repair-action');root.append(action);
+  if(hooks.story){const story=btn('旧温室的来历',()=>hooks.story?.());story.classList.add('farm-text-button');root.append(story);}
   const refresh=()=>{
     const state=hooks.state();if(!state){root.hidden=true;return;}
     const mine=hooks.mine(),bag=hooks.self()?.bag??{},woodNeeded=Math.max(0,FARM_RESTORATION_RULES.wood-state.wood),stoneNeeded=Math.max(0,FARM_RESTORATION_RULES.stone-state.stone);
