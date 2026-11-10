@@ -1,0 +1,1 @@
+async page=>{await page.goto('http://127.0.0.1:5241/@fs/C:/www/online-g05-input/tools/qa/harvester-live-components.html');await page.waitForFunction(()=>window.harvesterQA);await page.evaluate(async()=>{await harvesterQA.ready();await harvesterQA.farm('claim');});return await page.evaluate(()=>({account:harvesterQA.account}));}
