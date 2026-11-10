@@ -5,8 +5,9 @@ import {PX_PER_M as S} from '../art/ground';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 
 export const FARM_ENTRANCE_WELL={x:235.5,y:211,stand:{x:234,y:211.4}} as const;
-const SIGN={x:223,y:211},FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
-export type FarmEntranceTarget='gate'|'water';
+export const FARM_ENTRANCE_SIGN={x:223,y:211,stand:{x:223,y:212}} as const;
+const SIGN=FARM_ENTRANCE_SIGN,FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
+export type FarmEntranceTarget='gate'|'water'|'sign';
 /** Public wayfinding, private refill, no new collision or permanent screen buttons. */
 export class FarmEntranceLayer {
  private readonly sign:Phaser.GameObjects.Image;
@@ -35,7 +36,7 @@ export class FarmEntranceLayer {
  pick(X:number,Y:number):FarmEntranceTarget|null{
   if(!this.visible)return null;
   if(this.field&&X>=this.well.x-24&&X<=this.well.x+24&&Y>=this.well.y-76&&Y<=this.well.y)return 'water';
-  if(X>=this.sign.x-52&&X<=this.sign.x+52&&Y>=this.sign.y-82&&Y<=this.sign.y)return 'gate';
+  if(X>=this.sign.x-52&&X<=this.sign.x+52&&Y>=this.sign.y-82&&Y<=this.sign.y)return 'sign';
   return Math.abs(X-FARM_AREA.gate.x*S)<=2.5*S&&Y>=(FARM_AREA.gate.y-1.7)*S&&Y<=(FARM_AREA.gate.y+1.5)*S?'gate':null;
  }
  refill(){this.refillAt=performance.now();}

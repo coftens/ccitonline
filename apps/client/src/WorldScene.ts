@@ -2,7 +2,8 @@ import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
 import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
-import {FarmEntranceLayer,FARM_ENTRANCE_WELL,type FarmEntranceTarget} from './world/FarmEntranceLayer';
+import {showFarmAssetCredits} from './ui/FarmAssetCredits';
+import {FarmEntranceLayer,FARM_ENTRANCE_WELL,FARM_ENTRANCE_SIGN,type FarmEntranceTarget} from './world/FarmEntranceLayer';
 import {farmToolSpeed,farmToolDuration} from '@cziu/shared';
 import Phaser from 'phaser';
 import { SportsExperience } from './world/Sports';
@@ -240,6 +241,7 @@ type Target =
   | { k: 'farm-garden'; kind:'pot'|'tea';c:number;r:number }
   | { k:'farm-giant'; id:string }
   | { k: 'farm-gate' }
+  | { k: 'farm-sign' }
   | { k: 'farm-water' }
   | { k:'farm-decoration';c:number;r:number }
   | { k:'farm-facility';c:number;r:number }
@@ -439,6 +441,8 @@ export class WorldScene extends Phaser.Scene {
   private farmingLayer!: FarmingLayer;
   private farmEntrance!:FarmEntranceLayer;
   private farmStarterGift!:FarmStarterGift;
+  private farmSignWalking:{context:string;until:number}|null=null;
+  private farmCreditsContext:string|null=null;
   private farmEntryTap:{target:FarmEntranceTarget;pointer:number;x:number;y:number;at:number;key:string}|null=null;
   private farmPointer: {c:number;r:number;dir:number} | null = null;
   private farmContinuous!:FarmContinuousInput;
@@ -880,6 +884,7 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     const dt = Math.min(deltaMs, 100) / 1000;
     this.sports?.update(performance.now(),dt);
+    if(this.farmCreditsContext){const credits=document.getElementById('farm-asset-credits');if(!credits||credits.hidden)this.farmCreditsContext=null;else if(this.farmCreditsContext!==this.farmSignContext()){credits.hidden=true;if(credits.contains(document.activeElement))(document.activeElement as HTMLElement).blur();this.farmCreditsContext=null;}}
     if (performance.now() >= this.pageSaveAt && !this.level && !this.wonder.active && !this.farmingUI?.active) {
       this.pageSaveAt = performance.now() + 3000;
       savePosition(this.pos.x, this.pos.y, this.game.renderer.type === Phaser.CANVAS ? 'canvas' : 'webgl');
@@ -902,7 +907,7 @@ export class WorldScene extends Phaser.Scene {
     }
     let input = this.readInput();
     if(input.x||input.y)this.farmingUI.closeDevice();
-    if(this.refillWalkingUntil&&(input.x||input.y||this.frozen()))this.stopAutoWalk();
+    if((this.refillWalkingUntil||this.farmSignWalking)&&(input.x||input.y||this.frozen()))this.stopAutoWalk();
     if(farmDriving){input.run=false;if(this.frozen()&&this.farmingUI.vehicle?.working)this.farmingUI.cancel();}
     if(this.farmingUI.charging&&this.frozen())this.farmingUI.cancel();
     if(!this.farmingUI.charging)this.farmInputSource=null;
@@ -1017,6 +1022,10 @@ export class WorldScene extends Phaser.Scene {
     if(this.refillWalkingUntil){
       if(!farmOn||!this.farmingUI.view?.mine||now>this.refillWalkingUntil)this.stopAutoWalk();
       else if(Math.hypot(this.pos.x-(greenhouseOn?FARM_GREENHOUSE_AREA.trough.x:FARM_ENTRANCE_WELL.x),this.pos.y-(greenhouseOn?FARM_GREENHOUSE_AREA.trough.y:FARM_ENTRANCE_WELL.y))<2.4){this.refillWalkingUntil=0;this.requestFarmRefill();}
+    }
+    if(this.farmSignWalking){
+      if(this.farmSignWalking.context!==this.farmSignContext()||now>this.farmSignWalking.until||!this.farmEntryKey('sign'))this.stopAutoWalk();
+      else if(Math.hypot(this.pos.x-FARM_ENTRANCE_SIGN.x,this.pos.y-FARM_ENTRANCE_SIGN.y)<=3)this.useFarmEntrance('sign');
     }
     if(this.pendingRefill&&now>this.pendingRefill.until)this.pendingRefill=null;
     if(this.greenhouseWalkingUntil){
@@ -1813,6 +1822,7 @@ export class WorldScene extends Phaser.Scene {
   /** Priority: get off the bike / get up, then people, things you use, seats, bikes, signs, places, the water. */
   private findTarget(): Target | null {
     const { x, y } = this.pos;
+    if(!this.level&&!this.wonder.active&&!this.riding&&!this.farmingUI.vehicle?.mounted&&!this.me.sitting&&!this.sports?.active&&!this.fishing?.active&&this.farmingUI.view?.space!=='greenhouse'&&Math.hypot(x-FARM_ENTRANCE_SIGN.x,y-FARM_ENTRANCE_SIGN.y)<=3)return {k:'farm-sign'};
     if(this.farmingUI?.active){
       const cart=this.farmCartUI.target();if(cart)return {k:'farm-cart',kind:cart};
       if(this.farmingUI.view?.space==='greenhouse'){
@@ -1935,6 +1945,7 @@ export class WorldScene extends Phaser.Scene {
       case 'farm-mill': return `${key}丰收磨坊 · 粮食加工`;
       case 'farm-gate': return `${key}${this.farmingUI.active?'返回校园':'进入菜园'}`;
       case 'farm-water':return `${key}补水`;
+      case 'farm-sign':return `${key}查看素材说明`;
       case 'farm-decoration': return `${key}查看布置`;
       case 'farm-facility': return `${key}打开农田设施`;
       case 'farm-garden': return `${key}${t.kind==='tea'?'照料茶丛':'照料盆栽'}`;
@@ -2556,13 +2567,20 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private farmSignContext(){const view=this.farmingUI.view;return JSON.stringify([this.play.self?.acct??null,this.net.line,view?.owner??null,view?.space??null,this.level?.b??null,this.level?.f??null,this.wonder.active]);}
   private farmEntryKey(target:FarmEntranceTarget){
-    const view=this.farmingUI.view;if(this.level||this.wonder.active||this.frozen()||this.editor.active||!this.net.online||view?.space==='greenhouse'||this.riding||this.sports?.active||this.fishing?.active)return null;
+    const view=this.farmingUI.view;if(this.level||this.wonder.active||this.frozen()||this.editor.active||(target!=='sign'&&!this.net.online)||view?.space==='greenhouse'||this.riding||this.sports?.active||this.fishing?.active)return null;
+    if(target==='sign'&&(this.farmingUI.vehicle?.mounted||this.me.sitting))return null;
     if(target==='water'&&(!view?.mine||this.farmingUI.vehicle?.mounted))return null;
     return JSON.stringify([target,this.play.self?.acct??null,this.net.line,view?.owner??null,view?.space??null,this.farmingUI.personal.claimed,target==='water'?this.farmingUI.personal.waterLeft:null]);
   }
   private useFarmEntrance(target:FarmEntranceTarget){
     if(!this.farmEntryKey(target))return;const view=this.farmingUI.view,reach=view?5:7;
+    if(target==='sign'){
+      closePanels();this.farmingUI.cancel();this.stopAutoWalk();this.follow=null;
+      if(Math.hypot(this.pos.x-FARM_ENTRANCE_SIGN.x,this.pos.y-FARM_ENTRANCE_SIGN.y)>3){this.walkTo(FARM_ENTRANCE_SIGN.stand.x,FARM_ENTRANCE_SIGN.stand.y);if(this.autoWalk)this.farmSignWalking={context:this.farmSignContext(),until:performance.now()+30_000};return;}
+      showFarmAssetCredits(this.card);this.farmCreditsContext=this.farmSignContext();return;
+    }
     if(Math.hypot(this.pos.x-FARM_AREA.gate.x,this.pos.y-FARM_AREA.gate.y)>reach){this.walkTo(target==='water'?FARM_ENTRANCE_WELL.stand.x:FARM_AREA.gate.x,target==='water'?FARM_ENTRANCE_WELL.stand.y:FARM_AREA.gate.y);return;}
     if(target==='water'){this.approachFarmWater();return;}
     closePanels();this.farmingUI.cancel();this.stopAutoWalk();this.follow=null;
@@ -2634,6 +2652,7 @@ export class WorldScene extends Phaser.Scene {
       case 'farm-mill': return this.farmingUI.openMill();
       case 'farm-gate': return this.useFarmEntrance('gate');
       case 'farm-water':return this.useFarmEntrance('water');
+      case 'farm-sign':return this.useFarmEntrance('sign');
       case 'farm-decoration': return this.farmingUI.openDecoration(t.c,t.r);
       case 'farm-facility': return this.farmingUI.useFacilityItem(t.c,t.r)||this.farmingUI.openFacility(t.c,t.r);
       case 'farm-garden': return t.kind==='tea'?this.farmingUI.useTea(t.c,t.r):this.farmingUI.usePot(t.c,t.r);
@@ -3186,7 +3205,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private stopAutoWalk() {
-    this.refillWalkingUntil=0;
+    this.farmSignWalking=null;this.refillWalkingUntil=0;
     this.autoWalk?.marker.destroy();
     this.autoWalk = null;
   }
@@ -3245,7 +3264,7 @@ export class WorldScene extends Phaser.Scene {
     this.target = this.findTarget();
     this.dormRooms.update(!this.frozen(), this.target?.k === 'room' && !!this.currentDormRoom());
     const prompt = byId('prompt');
-    prompt.hidden = !this.target || this.card.open || this.farmDeliveryUI.active || this.canteenShiftUI.active || this.farmOrderBoxUI.active || this.farmCookUI.active || this.campusPicnicUI.active || this.target.k==='campus-tree' || this.target.k==='farm-share' || this.target.k==='greenhouse-repair' || (this.farmingUI.active&&(this.target.k==='greenhouse-door'||this.target.k==='greenhouse-water'||this.target.k==='farm-gate'||this.target.k==='farm-water'||this.target.k==='farm-device'||this.target.k==='farm-tree'||this.target.k==='farm-wood'||this.target.k==='farm-garden'||this.target.k==='farm-giant'||this.target.k==='farm-facility'));
+    prompt.hidden = !this.target || this.target.k==='farm-sign'&&this.frozen() || this.card.open || this.farmDeliveryUI.active || this.canteenShiftUI.active || this.farmOrderBoxUI.active || this.farmCookUI.active || this.campusPicnicUI.active || this.target.k==='campus-tree' || this.target.k==='farm-share' || this.target.k==='greenhouse-repair' || (this.farmingUI.active&&(this.target.k==='greenhouse-door'||this.target.k==='greenhouse-water'||this.target.k==='farm-gate'||this.target.k==='farm-water'||this.target.k==='farm-device'||this.target.k==='farm-tree'||this.target.k==='farm-wood'||this.target.k==='farm-garden'||this.target.k==='farm-giant'||this.target.k==='farm-facility'));
     if (this.target) {
       const both = this.seatTarget && this.target.k !== 'seat' && this.target.k !== 'bench' && this.target.k !== 'getup';
       prompt.innerHTML = this.promptHtml(this.target) + (both ? ` · <b>${this.joystick ? '' : '空格'}</b>${this.seatTarget?.k === 'seat' && this.seatTarget.s.lie ? `躺${this.seatTarget.s.what}` : '坐下'}` : '');
