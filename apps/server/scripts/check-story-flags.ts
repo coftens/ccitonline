@@ -1,7 +1,7 @@
 /** Campus story flags and the everyday conversations they select, on an in-memory database (no server, no browser). */
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { CLUB_PRESETS, FARM_WORKS, MYSTERIES, QUESTS, STORY_FLAGS, type FarmPersonal, type SelfState, type StoryFlag } from '@cziu/shared';
+import { CLUB_PRESETS, FARM_WORKS, ITEMS, MYSTERIES, QUESTS, STORY_FLAGS, storyLine, storyPageText, type FarmPersonal, type SelfState, type StoryFlag } from '@cziu/shared';
 import { StoryFlags } from '../src/storyFlags';
 import { canteenDeskStory, farmShopStory, firstSupplyStory, greenhouseStory, rescueStationStory, storyContext, type StoryBeat } from '../../client/src/ui/CampusStories';
 import { clubGardenConversation, clubGardenThanks } from '../../client/src/ui/ClubGardenLines';
@@ -133,6 +133,19 @@ check('社团: all 34 listed clubs speak for themselves; an unlisted one gets th
 
 check('跑腿: every errand has a one-line reason from the person asking', () => {
   for (const q of QUESTS) assert(q.ask.length >= 12 && [...q.ask].length <= 40, q.id);
+});
+
+check('小调查: one timeline (2004 届), every page short, speakers split from narration', () => {
+  assert.deepEqual(storyLine('连廊', '纸条｜「图书馆」'), { speaker: '纸条', text: '「图书馆」' });
+  assert.deepEqual(storyLine('连廊', '你决定数一数。'), { speaker: '连廊', text: '你决定数一数。' });
+  assert.equal(storyPageText('纸条｜「图书馆」'), '纸条：「图书馆」');
+  const pages = MYSTERIES.flatMap(m => [m.rumor, ...m.steps.flatMap(s => [s.hint, ...s.reveal])]);
+  const all = [...pages, ...ITEMS.filter(i => i.cat === 'clue' || i.id === 'time_capsule').map(i => i.desc)].join(' / ');
+  assert.doesNotMatch(all, /2004 ?级/);
+  assert.match(all, /2004 届/);
+  for (const m of MYSTERIES) for (const s of m.steps) for (const page of s.reveal) assert([...storyLine(m.title, page).text].length <= 56, page);
+  const spoken = MYSTERIES.flatMap(m => m.steps.flatMap(s => s.reveal)).filter(p => p.includes('｜')).map(p => storyLine('', p).speaker);
+  assert.deepEqual([...new Set(spoken)].sort(), ['信', '广播', '旧日记', '管理员', '纸条', '铅笔字', '铜牌'].sort());
 });
 
 console.log(`${passed} story checks passed`);
