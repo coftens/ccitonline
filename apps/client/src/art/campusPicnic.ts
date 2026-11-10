@@ -1,53 +1,91 @@
 import { farmItemCanvas } from './farmItemAtlas';
 
-/** The mat as laid: 2.6 m × 1.6 m of lawn at 16 px a metre, plus a pixel of fringe each side. */
-export const CAMPUS_PICNIC_MAT_W = 44, CAMPUS_PICNIC_MAT_H = 28;
+/**
+ * The picnic mat's look, cut from the Stardew Valley sheets the project owner supplied (tools/campus-art/picnic_atlas.py
+ * builds public/assets/campus/picnic-stardew.png and lists every source rectangle): three cloths, the Egg Festival
+ * basket without its eggs, the blue glazed planter as a vase, the dust puff and the glint. The food and flowers are the
+ * players' real item icons, never scaled.
+ */
+export const CAMPUS_PICNIC_MAT_W = 44, CAMPUS_PICNIC_MAT_H = 28, CAMPUS_PICNIC_MAT_VARIANTS = 3;
+const PIECES = {
+  basketBack: [0, 28], basketFront: [16, 28], vaseBack: [32, 28], vaseFront: [48, 28],
+  dust0: [64, 28], dust1: [80, 28], dust2: [96, 28], dust3: [112, 28], dust4: [128, 28],
+  sparkle0: [144, 28], sparkle1: [160, 28], sparkle2: [176, 28], sparkle3: [192, 28],
+} as const;
+export type CampusPicnicPiece = keyof typeof PIECES;
+/** The puff as the cloth settles: small, then breaking up (the largest frame is too big for a picnic cloth). */
+export const CAMPUS_PICNIC_DUST = ['dust0', 'dust1', 'dust2', 'dust4'] as const;
+export const CAMPUS_PICNIC_SPARKLE = ['sparkle0', 'sparkle1', 'sparkle2', 'sparkle3'] as const;
+
+let sheet: HTMLImageElement | null = null;
+let loading: Promise<void> | null = null;
+export function loadCampusPicnicArt(): Promise<void> {
+  return loading ??= new Promise<void>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => { sheet = image; resolve(); };
+    image.onerror = () => { loading = null; reject(new Error('野餐垫素材加载失败')); };
+    image.src = `${import.meta.env.BASE_URL}assets/campus/picnic-stardew.png`;
+  });
+}
+export const campusPicnicArtReady = () => !!sheet;
 
 function canvas(w: number, h: number) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const c = cv.getContext('2d')!;
   c.imageSmoothingEnabled = false;
-  const box = (x: number, y: number, bw: number, bh: number, color: string) => { c.fillStyle = color; c.fillRect(x, y, bw, bh); };
-  return { cv, c, box };
+  return { cv, c };
 }
-
-/** A red-and-cream gingham blanket, laid slightly askew at one corner, with a woven fringe on the short ends. */
-export function campusPicnicMatArt(): HTMLCanvasElement {
-  const { cv, box } = canvas(CAMPUS_PICNIC_MAT_W, CAMPUS_PICNIC_MAT_H);
-  const W = CAMPUS_PICNIC_MAT_W, H = CAMPUS_PICNIC_MAT_H;
-  box(2, 2, W - 4, H - 3, 'rgba(40,52,20,.28)');
-  box(1, 1, W - 4, H - 4, '#f1e3c4');
-  for (let y = 1; y < H - 3; y += 6) box(1, y, W - 4, 3, '#d9826a');
-  for (let x = 1; x < W - 3; x += 6) box(x, 1, 3, H - 4, 'rgba(201,82,70,.62)');
-  for (let y = 1; y < H - 3; y += 6) for (let x = 1; x < W - 3; x += 6) box(x, y, 3, 3, '#b8463c');
-  box(1, 1, W - 4, 1, '#fff4dc'); box(1, H - 4, W - 4, 1, '#9a4a38');
-  for (let y = 2; y < H - 4; y += 2) { box(0, y, 1, 1, '#e7c99a'); box(W - 3, y, 1, 1, '#e7c99a'); }
-  // A folded-back corner: the mat was just shaken out.
-  box(W - 9, H - 9, 5, 5, '#f7ecd2'); box(W - 9, H - 9, 5, 1, '#c99f78');
+function cut(x: number, y: number, w: number, h: number) {
+  const { cv, c } = canvas(w, h);
+  if (sheet) c.drawImage(sheet, x, y, w, h, 0, 0, w, h);
   return cv;
 }
 
-/** A short glass jar on the mat with the owner's flowers standing in it. */
-export function campusPicnicVaseArt(flowers: readonly string[]): HTMLCanvasElement {
-  const { cv, c, box } = canvas(16, 22);
-  flowers.slice(0, 3).forEach((item, i) => {
-    const art = farmItemCanvas(item), x = [1, 6, 3][i], y = [1, 2, 0][i];
-    box(x + 4, y + 7, 1, 7, '#4f7a3a');
-    if (art) c.drawImage(art, 0, 0, art.width, art.height, x, y, 9, 9);
-  });
-  box(3, 13, 10, 8, 'rgba(206,232,236,.75)'); box(3, 13, 10, 1, '#f4fbfb'); box(3, 20, 10, 1, '#7d9aa0');
-  box(2, 13, 1, 8, '#a9c4c8'); box(13, 13, 1, 8, '#a9c4c8'); box(4, 17, 8, 3, 'rgba(120,170,190,.55)');
+/** The same owner always lays the same cloth, so neighbouring mats are told apart at a glance. */
+export const campusPicnicVariant = (owner: number) => ((owner % CAMPUS_PICNIC_MAT_VARIANTS) + CAMPUS_PICNIC_MAT_VARIANTS) % CAMPUS_PICNIC_MAT_VARIANTS;
+/** 0 red gingham, 1 blue gingham, 2 the cream festival cloth. */
+export function campusPicnicMatArt(variant = 0): HTMLCanvasElement {
+  return cut(variant * CAMPUS_PICNIC_MAT_W, 0, CAMPUS_PICNIC_MAT_W, CAMPUS_PICNIC_MAT_H);
+}
+export function campusPicnicPieceArt(piece: CampusPicnicPiece): HTMLCanvasElement {
+  const [x, y] = PIECES[piece];
+  return cut(x, y, 16, 16);
+}
+
+/** The cloth rolled up: a short cylinder of its hem colour, lit on top, as long as the side it rolls along. */
+export function campusPicnicRollArt(variant: number, length: number, vertical: boolean): HTMLCanvasElement {
+  const mat = campusPicnicMatArt(variant), probe = mat.getContext('2d')!;
+  const at = (x: number, y: number) => { const d = probe.getImageData(x, y, 1, 1).data; return `rgba(${d[0]},${d[1]},${d[2]},${d[3] / 255})`; };
+  const binding = at(22, 1), hem = at(22, 2), cloth = at(22, 9), shade = at(22, CAMPUS_PICNIC_MAT_H - 3);
+  const { cv, c } = vertical ? canvas(length, 5) : canvas(5, length);
+  const band = (i: number, color: string) => { c.fillStyle = color; if (vertical) c.fillRect(1, i, length - 2, 1); else c.fillRect(i, 1, 1, length - 2); };
+  [binding, hem, cloth, shade, binding].forEach((color, i) => band(i, color));
+  c.fillStyle = binding;
+  if (vertical) { c.fillRect(0, 1, 1, 3); c.fillRect(length - 1, 1, 1, 3); } else { c.fillRect(1, 0, 3, 1); c.fillRect(1, length - 1, 3, 1); }
   return cv;
 }
 
-/** The food basket on the mat, the food heaped in it. */
-export function campusPicnicBasketArt(item: string | null): HTMLCanvasElement {
-  const { cv, c, box } = canvas(18, 16);
-  const art = item ? farmItemCanvas(item) : null;
-  if (art) c.drawImage(art, 0, 0, art.width, art.height, 3, 0, 12, 12);
-  box(1, 8, 16, 7, '#c99a55'); box(1, 7, 16, 2, '#e3bf7e'); box(2, 15, 14, 1, '#7a5530');
-  for (let i = 2; i < 17; i += 3) box(i, 10, 1, 4, '#9a7038');
-  box(4, 3, 1, 5, '#8a6236'); box(13, 3, 1, 5, '#8a6236'); box(4, 2, 10, 1, '#8a6236');
+/** Up to three portions of the food heaped in the basket: the icons overlap, the weave and handle in front of them. */
+export function campusPicnicBasketArt(item: string | null, portions: number): HTMLCanvasElement {
+  const { cv, c } = canvas(22, 20);
+  c.drawImage(campusPicnicPieceArt('basketBack'), 3, 4);
+  const art = item ? farmItemCanvas(item) : null, n = Math.max(0, Math.min(3, portions));
+  if (art) for (const [x, y] of ([[], [[3, 1]], [[0, 2], [6, 2]], [[0, 2], [6, 2], [3, 0]]] as [number, number][][])[n]) c.drawImage(art, 0, 0, 16, 16, x, y, 16, 16);
+  c.drawImage(campusPicnicPieceArt('basketFront'), 3, 4);
   return cv;
 }
+
+/** The vase without its flowers: the flowers stand in it as their own sprites, so they can sway. */
+export const campusPicnicVaseBack = () => campusPicnicPieceArt('vaseBack');
+export const campusPicnicVaseFront = () => campusPicnicPieceArt('vaseFront');
+/**
+ * Where each flower stands for one, two or three in the vase (offsets of its 16 px icon from the vase's top-left), in
+ * the order they were put in; the middle of three is tallest and drawn behind the other two.
+ */
+export function campusPicnicFlowerSpots(n: number): { x: number; y: number; back: boolean }[] {
+  if (n <= 1) return [{ x: 0, y: -7, back: false }];
+  if (n === 2) return [{ x: -3, y: -6, back: false }, { x: 3, y: -5, back: false }];
+  return [{ x: -4, y: -6, back: false }, { x: 4, y: -5, back: false }, { x: 0, y: -8, back: true }];
+}
+export const campusPicnicFlowerArt = (item: string) => farmItemCanvas(item);
