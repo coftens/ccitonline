@@ -1,6 +1,7 @@
 import {farmShopStory,greenhouseStory} from './CampusStories';
 import type {StoryLine} from './StoryDialogue';
 import {mountFarmCatalogueDetail} from './FarmCatalogue';
+import {farmToolUpgradePreview} from './FarmToolUpgradePreview';
 import {farmFurnaceForItem,farmFurnaceInputs} from '@cziu/shared';
 import {farmFurnacePhase,farmFurnacePopup} from './FarmFurnace';
 import {farmIsByproductFacility,farmByproductRecipeForItem,farmByproductInputPlan} from '@cziu/shared';
@@ -1360,22 +1361,22 @@ export class FarmingUI {
     return '';
   }
   private upgradeDetail(tool:FarmUpgradeTool):Detail{
-    const root=h('div.farm-detail'),hero=h('div.farm-detail-hero'),title=sectionTitle(''),stats=h('div.farm-stat-pair');
+    const root=h('div.farm-detail.farm-tool-upgrade'),hero=h('div.farm-detail-hero'),title=sectionTitle(''),stats=h('div.farm-upgrade-host');
     const icon=h('span.farm-tool-preview');
     hero.append(icon,h('div',null,title,caption(tool==='hoe'?'蓄力开垦，松手翻土':tool==='water'?'浇水范围与储水量提升':tool==='axe'?'更快清理枯枝，钢斧可清理树桩':'更快敲碎石块，铜镐可清理硬石')));
-    const needBox=h('div'),cost=h('b.farm-price');
+    const needBox=h('div.farm-upgrade-materials'),cost=h('b.farm-price');
     const action=this.footerAction('升级',()=>this.send({t:'farm',op:'upgrade',tool,expected:this.personal[tool]??0,rid:requestId()}));
     root.append(hero,stats,sectionTitle('升级所需'),needBox,cost,action.node);
-    let level=-1,requirements:{node:HTMLElement;refresh:()=>void}|null=null;
+    let level=-1,previewKey='',requirements:{node:HTMLElement;refresh:()=>void}|null=null;
     const refresh=()=>{
-      const lv=Math.max(0,Math.min(4,this.personal[tool]??0)),now=FARM_HOE_GRADES[lv],next=FARM_HOE_GRADES[lv+1],price=FARM_UPGRADES[lv],area=tool==='hoe'||tool==='water';
+      const lv=Math.max(0,Math.min(4,this.personal[tool]??0)),price=FARM_UPGRADES[lv],effect=this.toolEffect(tool),key=`${lv}:${effect}`;
       title.textContent=`${FARM_TOOL_GRADE_NAMES[lv]}${UPGRADE_NAMES[tool]}`;
-      stats.replaceChildren(h('div',null,h('small',null,'当前'),h('b',null,area?`${now.w*now.h} 格`:`${lv+1} 点力度`)),h('span',null,'→'),h('div',null,h('small',null,next?'升级后':'完成'),h('b',null,next?area?`${next.w*next.h} 格`:`${lv+2} 点力度`:'最高级')));
+      if(previewKey!==key){previewKey=key;stats.replaceChildren(farmToolUpgradePreview(tool,lv,effect));}
       if(level!==lv){level=lv;icon.replaceChildren(farmUiIcon(tool,64,lv));requirements=price?this.requirementList(cleanMaterials(price.materials)):null;needBox.replaceChildren(...(requirements?[requirements.node]:[caption('这一把已完成全部升级。')]));}
       requirements?.refresh();cost.textContent=price?`${price.coins} 校园币`:'';
       const reason=!price?'已达最高级':this.availability(price.coins,cleanMaterials(price.materials));action.button.disabled=!!reason;
       action.button.textContent=price?`升级为${FARM_TOOL_GRADE_NAMES[lv+1]}${UPGRADE_NAMES[tool]}`:'已满级';
-      action.reason.textContent=reason||(tool==='water'?`容量 ${farmWaterCapacity(lv)} → ${farmWaterCapacity(lv+1)}`:'');
+      action.reason.textContent=reason||'';
     };return {root,refresh};
   }
 

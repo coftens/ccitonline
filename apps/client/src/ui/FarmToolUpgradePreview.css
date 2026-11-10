@@ -1,0 +1,34 @@
+.farm-upgrade-comparison { display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid #bb935c;background:#efdaa7; }
+.farm-upgrade-tier { display:grid;justify-items:center;gap:4px;min-width:0;flex:1; }
+.farm-upgrade-tier small,.farm-upgrade-tier span,.farm-upgrade-effect { font:12px/18px var(--pixel);color:#795b37; }
+.farm-upgrade-tier b { font:24px/28px var(--pixel);color:#614225;white-space:nowrap; }
+.farm-upgrade-shape { height:var(--farm-upgrade-shape-height);display:grid;align-items:end;justify-items:center; }
+.farm-upgrade-grid { display:grid;gap:2px; }
+.farm-upgrade-grid i { width:14px;height:14px;box-sizing:border-box;border:1px solid #795832;background:#b9945e; }
+.farm-upgrade-grid i.on { background:#a87643;box-shadow:inset 0 2px #c99a60,inset 0 -2px #85552e; }
+.farm-upgrade-comparison[data-tool=water] .farm-upgrade-grid i.on { background:#768f99;border-color:#4d6878;box-shadow:inset 0 2px #abc3c5,inset 0 -2px #557481; }
+.farm-upgrade-arrow { color:#8b6837;font:24px/28px var(--pixel); }
+.farm-upgrade-power { display:flex;gap:2px;padding:4px 0; }
+.farm-upgrade-power i { width:8px;height:14px;border:1px solid #ac8750;background:#ddc18a;box-sizing:border-box; }
+.farm-upgrade-power i.on { background:#93723e;border-color:#795832;box-shadow:inset 0 2px #c9a468; }
+.farm-upgrade-effect { flex-basis:100%;text-align:center; }
+.farm-tool-upgrade>.farm-section-title { font:12px/18px var(--pixel); }
+.farm-tool-upgrade>.farm-detail-hero .farm-section-title { font:24px/28px var(--pixel); }
+@media (max-width:700px) and (orientation:portrait) {
+  .farm-catalogue:has(.farm-tool-upgrade) { grid-template-rows:116px minmax(0,1fr); }
+  .farm-upgrade-comparison { padding:6px;gap:4px; }
+  .farm-upgrade-arrow { font:12px/18px var(--pixel); }
+  .farm-upgrade-tier { grid-template-columns:auto minmax(0,1fr);column-gap:6px; }
+  .farm-upgrade-tier>small { grid-column:1/-1; }
+  .farm-upgrade-tier>.farm-upgrade-shape { grid-column:1;grid-row:2/4;align-self:center; }
+  .farm-upgrade-tier>.farm-upgrade-power { grid-column:1/-1; }
+  .farm-upgrade-tier>b,.farm-upgrade-tier>span { grid-column:2; }
+  .farm-upgrade-tier:has(.farm-upgrade-power)>b,.farm-upgrade-tier:has(.farm-upgrade-power)>span { grid-column:1/-1; }
+  .farm-upgrade-tier:has(.farm-upgrade-shape)>b { align-self:end; }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  .farm-tool-upgrade { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:start; }
+  .farm-tool-upgrade>.farm-detail-hero { grid-column:1; }
+  .farm-tool-upgrade>.farm-upgrade-host { grid-column:2;grid-row:1/4; }
+  .farm-tool-upgrade>.farm-section-title,.farm-tool-upgrade>.farm-upgrade-materials { grid-column:1; }
+}
