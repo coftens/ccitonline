@@ -55,6 +55,9 @@ export function buildFarmPoseSheet(look:number):HTMLCanvasElement {
       else if(x>=4&&x<=10&&'sS'.includes(base[y][x]))base[y][x]=torso;
     }
     if(dir===2)base=base.map(row=>row.reverse());
+    // Compress a crouch above this look's actual sole instead of pushing its shoes
+    // into the transparent bottom row. Robes and trousers have different sole rows.
+    const soleY=base.reduce((last,row,y)=>row.some(pixel=>pixel!=='.')?y:last,0);
     const grid=Array.from({length:FARM_POSE_H},()=>Array<string>(FARM_POSE_W).fill('.'));
     const put=(x:number,y:number,c:string)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<32&&y>=0&&y<40)grid[y][x]=c;};
     const line=(x:number,y:number,u:number,v:number,c:string,w=2)=>{
@@ -63,7 +66,7 @@ export function buildFarmPoseSheet(look:number):HTMLCanvasElement {
     };
     const bend=pose===10?6:pose===11?5:pose===3?3:pose===4?2:pose===5||pose===7||pose===9?1:0,lean=(dir===1?-1:dir===2?1:0)*Math.min(4,bend);
     for(let y=0;y<28;y++)for(let x=0;x<16;x++)if(base[y][x]!=='.'){
-      const yy=y<19?y+bend:Math.min(27,y+Math.max(0,bend-Math.floor((y-19)/2)));
+      const yy=y<19?y+bend:Math.min(soleY,y+Math.max(0,bend-Math.floor((y-19)/2)));
       put(x+8+(y<19?lean:0),yy+12,base[y][x]);
     }
     const hand=farmHandAnchor(dir,pose),hx=16+hand.x,hy=40+hand.y;
