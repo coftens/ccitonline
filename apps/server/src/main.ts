@@ -44,6 +44,7 @@ import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
 import { FarmCooking } from './farmCooking';
 import { CampusPicnic, type CampusPicnicChanges, type CampusPicnicResult } from './campusPicnic';
+import { ClubFlowers } from './campusClubFlowers';
 import { FarmingStats } from './farmingStats';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
@@ -129,6 +130,7 @@ const campusPicnic = new CampusPicnic(store.db, game, world, { doors: campusPicn
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
+const clubFlowers = new ClubFlowers(store.db, game, new Map((meta.structures ?? []).filter(s => s.t === 'club_stall' && s.k).map(s => [s.k!, { x: s.x, y: s.y }])), id => stalls.all().some(c => c.id === id && c.status === 'active'));
 const band = new Band(store.db, process.env.BAND_MUSIC_DIR ?? join(DATA_DIR, 'band-music'));
 const dormRooms = new DormRooms(store.db, interiors);
 // 社长久不上线的社团自动解散
@@ -379,6 +381,7 @@ function bindAccount(p: Player, acct: Account | null) {
   }
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
 }
 
 /** The player's own numbers, with who of their relations is online where. */
@@ -394,6 +397,7 @@ function sendSelf(p: Player, toast?: string) {
   send(p, { t: 'club', me: stalls.mine(p.account.id) });
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
   if (toast) send(p, { t: 'toast', text: toast });
 }
 
@@ -475,6 +479,7 @@ function joinLine(p: Player, line: number) {
   p.line = line;
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
   if (seen(p)) toPeerSpace(p, { t: 'join', p: peer(p) }, p);
 }
 
@@ -506,6 +511,14 @@ function publishFarmSharing(changes:FarmSharingChanges,actor?:Player,result?:Far
   }
 }
 setInterval(()=>publishFarmSharing(farmSharing.expire()),5000).unref();
+/** 社团鲜花: one gift changes every booth view, so everyone hears it; the giver also gets their reply. */
+function publishClubFlowers(actor:Player,rid:string|undefined,result:ReturnType<ClubFlowers['handle']>){
+  for(const q of players.values()){
+    if(q!==actor&&!result.changed)continue;
+    send(q,{...clubFlowers.state(q.account?.id??null),...(q===actor&&rid?{rid,accepted:result.accepted,...(result.reason?{reason:result.reason}:{})}:{}),...(result.effect&&!q.level&&!q.farmOwner?{effect:result.effect}:{})});
+  }
+  if(result.changed)sendSelf(actor);
+}
 function sendCampusPicnic(p:Player,reply?:{rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicResult['effect']}){
   const state=campusPicnic.state(p.account?.id??null,p.line);
   send(p,{...state,...reply,mats:p.farmOwner||p.level?[]:state.mats});
@@ -752,6 +765,13 @@ function onText(p: Player, m: ClientMsg) {
       const allowed=!p.level&&!p.farmOwner&&p.bike<0&&!p.sitAt&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
       const result=farmSharing.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed);
       publishFarmSharing(result,p,result,m.op==='state'?undefined:m.rid);
+      return;
+    }
+    case 'clubFlowers': {
+      const rid=m.op==='state'?undefined:String(m.rid??'');
+      if(now-(campusPicnicAt.get(p)??0)<200){if(rid)send(p,{...clubFlowers.state(p.account?.id??null),rid,accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});return;}
+      campusPicnicAt.set(p,now);
+      publishClubFlowers(p,rid,clubFlowers.handle(p.account?.id??null,m,posOf(p)));
       return;
     }
     case 'campusPicnic': {

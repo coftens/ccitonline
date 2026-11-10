@@ -23,8 +23,9 @@ import { FARM_COOK_STATION, type FarmCookEffect } from '@cziu/shared';
 import { FarmCartLayer } from './world/FarmCartLayer';
 import { FarmCartUI, type FarmCartTarget } from './ui/FarmCart';
 import { CampusPicnicLayer, type CampusPicnicActor } from './world/CampusPicnicLayer';
+import { ClubFlowersLayer } from './world/ClubFlowersLayer';
 import { CampusPicnicUI, type CampusPicnicSeat, type CampusPicnicTarget } from './ui/CampusPicnic';
-import { CAMPUS_PICNIC_RULES, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect } from '@cziu/shared';
+import { CAMPUS_PICNIC_RULES, ITEM_BY_ID as PICNIC_ITEM_BY_ID, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect, type ClubFlowerState } from '@cziu/shared';
 import {FarmTreeMoveLayer} from './world/FarmTreeMoveLayer';
 import { FarmDecorationsLayer } from './world/FarmDecorationsLayer';
 import {farmDecorationFromItem,farmFloorFromItem,farmIsHatItem} from '@cziu/shared';
@@ -288,6 +289,10 @@ export class WorldScene extends Phaser.Scene {
   private dormRooms!: DormRoomsUI;
   private bandState: BandState | null = null;
   private clubDisplays!: ClubDisplays;
+  /** 社团鲜花 (S06): the vases at the club booths, the latest state, and this player's gift waiting for its reply. */
+  private clubFlowersLayer!: ClubFlowersLayer;
+  private clubFlowerState: ClubFlowerState | null = null;
+  private clubFlowerRid: string | null = null;
   private water!: WaterFx;
   private npcs!: NpcLayer;
   private dayNight!: DayNight;
@@ -485,6 +490,7 @@ export class WorldScene extends Phaser.Scene {
     this.structures = new StructureLayer(this, world);
     this.guoziBand = new GuoziBand(this, world.meta.structures ?? []);
     this.clubDisplays = new ClubDisplays(this, world.meta.structures ?? []);
+    this.clubFlowersLayer = new ClubFlowersLayer(this, new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall' && s.k).map((s) => [s.k!, { x: s.x, y: s.y }])));
     this.water = new WaterFx(this, world);
     this.fishingLayer = new FishingLayer(this, world);
     this.farmWorksLayer = new FarmWorksLayer(this);
@@ -629,6 +635,8 @@ export class WorldScene extends Phaser.Scene {
       card: this.card, send: (m) => this.net.send(m), acct: () => this.play.self?.acct ?? null, login: () => this.account.toggle(true),
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
       spots: new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall').map((s) => [s.k!, { x: s.x, y: s.y }])),
+      flowers: () => this.clubFlowerState, bag: () => this.play.self?.bag ?? {},
+      giveFlower: (stall, item) => { const rid = crypto.randomUUID(); this.clubFlowerRid = rid; this.net.send({ t: 'clubFlowers', op: 'give', rid, stall, item }); },
     });
     this.account.clubBox = () => this.stalls.accountBox();
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
@@ -1025,6 +1033,7 @@ export class WorldScene extends Phaser.Scene {
     this.structures.fade(this.player.x, this.player.y);
     this.stalls.promo(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
+    this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
     this.ghost.setVisible(this.buildings.occluding&&!farmDriving).setPosition(this.player.x, this.player.y).setTexture(this.player.texture.key, this.player.frame.name);
     if(this.forestryTarget)this.ghost.clearTint().setAlpha(1);else this.ghost.setTintFill(0xfff4d6).setAlpha(.55);
 
@@ -3243,6 +3252,22 @@ export class WorldScene extends Phaser.Scene {
               break;
             }
             case 'wm': this.wonder.move(m.list); break;
+            case 'clubFlowers': {
+              this.clubFlowerState = m; this.clubFlowersLayer.receive(m);
+              if (m.rid && m.rid === this.clubFlowerRid) {
+                this.clubFlowerRid = null;
+                if (m.accepted === false && m.reason) note(m.reason);
+                else if (m.accepted && m.effect) note(`送出一枝${PICNIC_ITEM_BY_ID[m.effect.item]?.name ?? '花'}`, `插在「${this.stalls.list.find((c) => c.id === m.effect!.stall)?.name ?? '社团'}」的招新台上`);
+              }
+              // Nearby, the flower is seen going from the giver's hand into the vase.
+              const e = m.effect;
+              if (e && !this.level) {
+                const from = e.actor === this.play.self?.acct ? this.pos : this.picnicActor(e.actor);
+                const spot = (this.world.meta.structures ?? []).find((s) => s.t === 'club_stall' && s.k === e.stall);
+                if (spot && Math.hypot(spot.x - this.pos.x, spot.y - this.pos.y) < 30) { this.clubFlowersLayer.effect(e, from); this.time.delayedCall(420, () => this.audio.play('plop')); }
+              }
+              break;
+            }
             case 'stalls':
               this.stalls.setList(m.list);
               this.structures.setStalls(m.list);
@@ -3514,6 +3539,7 @@ export class WorldScene extends Phaser.Scene {
       canteenShift:()=>this.canteenShiftUI.inspect(),
       farmCook:()=>({...this.farmCookUI.inspect(),...this.farmCookLayer.inspect()}),
       farmCart:()=>({...this.farmCartUI.inspect(),layer:this.farmCartLayer.inspect()}),
+      clubFlowers:()=>({state:this.clubFlowerState,render:this.clubFlowersLayer.inspect()}),
       campusPicnic:()=>({ui:this.campusPicnicUI.inspect(),render:this.campusPicnicLayer.inspect(),state:this.campusPicnicUI.state,playerDepth:this.player.depth,tint:this.dayNight.tint,
         pose:this.picnicPose?{tool:this.picnicPose.tool,dir:this.picnicPose.dir}:null,playerTexture:this.player.texture.key,sitting:this.me.sitting,facing:this.facing,
         remotePoses:[...this.picnicRemotePoses].map(([id,p])=>({id,tool:p.tool,texture:this.remotes.avatarOf(id)?.img.texture.key??null}))}),
