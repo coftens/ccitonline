@@ -1208,13 +1208,13 @@ export class Farming {
       const def=FARM_DEBRIS[debris.kind],level=own[m.tool]??0;
       if(def.tool!==m.tool)return {toast:`清理${def.name}需要${def.tool==='scythe'?'镰刀':def.tool==='axe'?'斧头':'镐'}`};
       if(level<def.grade)return {toast:`这处${def.name}需要${def.grade}级${m.tool==='axe'?'斧头':'镐'}`};
-      const hp=debris.hp-farmToolPower(m.tool,level+1,this.mastery.effect(acct,m.tool));
+      const hp=debris.hp-farmToolPower(m.tool,level+1,this.mastery.effect(acct,m.tool)),drops:FarmDrop[]=[];
       if(hp>0)this.db.prepare('update farm_debris set hp=? where owner=? and c=? and r=?').run(hp,owner!,m.c,m.r);
       else{
         this.db.prepare('delete from farm_debris where owner=? and c=? and r=?').run(owner!,m.c,m.r);
-        for(const [item,n]of Object.entries(def.drops))this.game.give(acct,item,n);
+        for(const [item,n]of Object.entries(def.drops)){this.game.give(acct,item,n);drops.push({c:m.c,r:m.r,item,count:n});}
       }
-      this.bump(owner!);return {changed:true,ownerChanged:owner!,effect:{tool:m.tool,cells:[[m.c,m.r]]},toast:hp>0?`${def.name}还剩${hp}点耐久`:`清理了${def.name}，材料已放入背包`};
+      this.bump(owner!);return {changed:true,ownerChanged:owner!,effect:{tool:m.tool,cells:[[m.c,m.r]],...(drops.length?{drops}:{})},toast:hp>0?`${def.name}还剩${hp}点耐久`:`清理了${def.name}，材料已放入背包`};
     }
     const footprint=farmEnchantedFootprint(m.c,m.r,m.dir,grade,farmToolEnchantment(own.enchantments,m.tool)),cells:[number,number][]=[];let seedItem:string|undefined,seedToast='种好了，记得浇水';
     if(m.tool==='hoe'){
