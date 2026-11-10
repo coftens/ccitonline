@@ -24,16 +24,16 @@
 /* 合照: the white flash, and the print of the photo for those in it (bottom right, above the toolbar). */
 .campus-picnic-flash { position:fixed;inset:0;z-index:20;background:#fff;opacity:.85;pointer-events:none;transition:opacity .5s; }
 .campus-picnic-flash.fade { opacity:0; }
-.campus-picnic-print { position:fixed;right:12px;bottom:72px;z-index:8;margin:0;width:208px;box-sizing:border-box;padding:8px 8px 6px;display:grid;gap:4px;
+.campus-picnic-print { position:fixed;left:8px;top:8px;z-index:8;margin:0;width:208px;box-sizing:border-box;padding:8px 8px 6px;display:grid;gap:4px;
   background:#fff8e6;border:2px solid var(--wood-dk);box-shadow:inset 0 0 0 2px #f1dfb4,0 4px 0 #29160866;font:12px/16px var(--pixel);color:var(--ink);
-  transform:rotate(-2deg);transition:transform .5s,opacity .5s; }
-.campus-picnic-print.away { opacity:0;transform:translateY(24px) rotate(-2deg); }
+  transition:transform .5s,opacity .5s; }
+.campus-picnic-print.away { opacity:0;transform:translateY(24px); }
 .campus-picnic-print img { display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:2px solid #d8c29a;image-rendering:pixelated; }
 .campus-picnic-print b { display:block;font-weight:400;color:var(--wood-dk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .campus-picnic-print small { display:block;color:var(--ink-dim); }
 .campus-picnic-print .campus-picnic-btn { justify-self:end;text-decoration:none;color:inherit; }
 @media(max-width:759px) {
-  .campus-picnic-print { width:160px;right:8px;bottom:64px; }
+  .campus-picnic-print { width:160px; }
   /* The title keeps its five characters; the countdown drops below it when the row is too narrow. */
   .campus-picnic-popup .canteen-title { flex-wrap:wrap;row-gap:0; }
   .campus-picnic-popup .canteen-title b { flex:none; }
@@ -42,3 +42,17 @@
   .campus-picnic-chip img { width:24px;height:24px; }
   .campus-picnic-btn { min-height:28px;padding:0 6px; }
 }
+
+.campus-picnic-close{position:absolute;right:3px;top:3px;z-index:1;width:24px;height:24px;border:1px solid #70502e;background:#fff0cc;color:#5b3c25;font:20px/20px var(--pixel)}
+.campus-picnic-print.compact{grid-template-columns:32px minmax(0,1fr);align-items:center;padding:6px;gap:2px 4px}
+.campus-picnic-print.compact img{grid-row:1/3;width:32px}
+.campus-picnic-print.compact figcaption{padding-right:20px}
+.campus-picnic-print.compact .campus-picnic-btn{min-height:24px;padding:0 8px}
+
+.campus-picnic-print.compact figcaption small{display:none}
+
+.campus-photo-kind{display:none;font-weight:400}
+.campus-picnic-print.compact .campus-photo-kind{display:block;grid-column:1/-1;padding-right:20px;font-size:12px;line-height:16px}
+.campus-picnic-print.compact figcaption{display:none}
+.campus-picnic-print.compact img{grid-row:2/4}
+.campus-picnic-print.compact .campus-picnic-btn{grid-row:2/4;align-self:center}

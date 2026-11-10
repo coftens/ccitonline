@@ -100,3 +100,17 @@ export function campusPicnicFlowerSpots(n: number): { x: number; y: number; back
   return [{ x: -4, y: -6, back: false }, { x: 4, y: -5, back: false }, { x: 0, y: -8, back: true }];
 }
 export const campusPicnicFlowerArt = (item: string) => farmItemCanvas(item);
+
+/** Separate ribbon keeps its warm red at night without lighting the whole basket. */
+export function campusPicnicRibbonArt(){
+  const {cv,c}=canvas(22,20);c.fillStyle='#5b2531';c.fillRect(3,4,8,5);c.clearRect(5,4,3,1);c.clearRect(3,8,2,1);
+  c.fillStyle='#ed7268';for(const[x,y]of [[4,5],[4,6],[5,6],[9,5],[9,6],[8,6],[6,7],[6,8],[8,7],[9,8]])c.fillRect(x,y,1,1);
+  c.fillStyle='#ffd293';c.fillRect(5,5,1,1);c.fillRect(8,5,1,1);c.fillRect(6,6,2,1);return cv;
+}
+
+/** A short wooden stand made from the supplied basket's timber; its height lifts the vase clear of the lawn. */
+export function campusClubFlowerStandArt(){
+ const {cv,c}=canvas(22,30),front=campusPicnicPieceArt('basketFront');
+ c.fillStyle='#4e3927';c.fillRect(3,17,3,13);c.fillRect(16,17,3,13);c.fillStyle='#a87545';c.fillRect(4,17,1,12);c.fillRect(17,17,1,12);
+ c.drawImage(front,0,8,16,5,3,14,16,5);c.fillStyle='#d4ad74';c.fillRect(2,14,18,2);c.fillStyle='#745234';c.fillRect(4,24,14,2);return cv;
+}

@@ -5,6 +5,7 @@ import { itemImg } from '../art/items';
 import { note } from './Card';
 import { ScenePopover } from './ScenePopover';
 import { h } from './Sheet';
+import {farmPopupPlacement,type FarmPopupRect} from './FarmPopupPlacement';
 import {farmActionSnapshot} from './FarmMaterialTrade';
 import './CanteenShift.css';
 import './CampusPicnic.css';
@@ -59,6 +60,8 @@ export class CampusPicnicUI {
   private restAt: { x: number; y: number } | null = null;
   private choice: { item: string; quantity: number; audience: FarmShareAudience } = { item: '', quantity: 1, audience: 'everyone' };
   private destroyed = false;
+  private photoPrint:HTMLElement|null=null;
+  private photoMat:string|null=null;
 
   constructor(private readonly hooks: CampusPicnicHooks) {
     this.popover = new ScenePopover(hooks, () => { this.root = null; this.key = ''; this.matId = null; });
@@ -90,11 +93,12 @@ export class CampusPicnicUI {
   update(available: boolean, line: number) {
     if (this.destroyed) return;
     const acct = this.hooks.self()?.acct ?? null;
-    if (acct !== this.acct || line !== this.line) { this.close(); this.pending = null; }
+    if (acct !== this.acct || line !== this.line) { this.close(); this.pending = null; this.photoPrint?.remove();this.photoPrint=null; }
     this.acct = acct; this.line = line; this.available = available;
     if (this.pending && performance.now() >= this.pending.until) this.pending = null;
     const p = this.hooks.pos();
     if (!this.restAt || Math.hypot(p.x - this.restAt.x, p.y - this.restAt.y) > .05) { this.stillSince = performance.now(); this.restAt = { ...p }; }
+    this.positionPhoto();
     if (!this.root) return;
     if (!available || !this.popover.holds(acct, line) || !this.matId || !this.mat(this.matId)?.mine) { this.close(); return; }
     this.refresh();
@@ -184,16 +188,29 @@ export class CampusPicnicUI {
    * The print of a group photo this player is in: the screen at the shutter, who was in it and where, with a link to
    * save it. It slides away by itself; nothing stays on screen.
    */
-  showPhoto(src: string, people: string[], mat: string) {
-    document.querySelector('.campus-picnic-print')?.remove();
+  showPhoto(src: string, people: string[], mat: string,kind='合照') {
+    this.photoPrint?.remove();this.photoMat=mat;
     const m = this.mat(mat), d = new Date(), p2 = (n: number) => String(n).padStart(2, '0');
     const save = h('a.btn.campus-picnic-btn', { href: src, download: `像素常信-野餐合照-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png` }, '保存');
-    const print = h('figure.campus-picnic-print', { 'aria-label': '野餐合照' }, h('img', { src, alt: '野餐合照' }),
-      h('figcaption', null, h('b', null, people.join('、')), h('small', null, `${m ? `「${m.ownerName}」的野餐垫 · ` : ''}${p2(d.getHours())}:${p2(d.getMinutes())}`)), save);
+    const close=h('button.campus-picnic-close',{type:'button','aria-label':'收起野餐照片'},'×');close.addEventListener('click',()=>{print.remove();if(this.photoPrint===print)this.photoPrint=null;});
+    const print = h('figure.campus-picnic-print', { 'aria-label': '野餐'+kind,title:people.join('、') }, close,h('strong.campus-photo-kind',null,'野餐'+kind),h('img', { src, alt: '野餐'+kind }),
+      h('figcaption', null, h('b', null, people.join('、')), h('small', null, `${kind==='纪念卡'?'未完整入镜 · ':''}${m ? `「${m.ownerName}」的野餐垫 · ` : ''}${p2(d.getHours())}:${p2(d.getMinutes())}`)), save);
     for (const event of ['pointerdown', 'click']) print.addEventListener(event, ev => ev.stopPropagation());
-    document.body.append(print);
+    document.body.append(print);this.photoPrint=print;this.positionPhoto();
     setTimeout(() => print.classList.add('away'), 9000);
-    setTimeout(() => print.remove(), 9600);
+    setTimeout(() => {print.remove();if(this.photoPrint===print)this.photoPrint=null;}, 9600);
+  }
+
+  private positionPhoto(){
+    const print=this.photoPrint;if(!print?.isConnected)return;
+    const mat=this.photoMat?this.mat(this.photoMat):null,at=mat?this.hooks.screen(mat.x,mat.y):null,me=this.hooks.screen(this.hooks.pos().x,this.hooks.pos().y);
+    const anchor=at&&at.x>=0&&at.x<=innerWidth&&at.y>=0&&at.y<=innerHeight?at:me??{x:innerWidth/2,y:innerHeight/2};
+    const controls:FarmPopupRect[]=[...document.querySelectorAll<HTMLElement>('#stick,#toolbar,#zoom-btns,#prompt,#mini,#minimap,.hud-where,#note,#map-btn,#mini-toggle')].flatMap(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'?[el.getBoundingClientRect()]:[]);
+    const safe={left:8,right:innerWidth-8,top:8,bottom:innerHeight-8},width=innerWidth<760?160:208,bounds={left:Math.min(anchor.x-88,(me?.x??anchor.x)-32),right:Math.max(anchor.x+88,(me?.x??anchor.x)+32),top:Math.min(anchor.y-96,(me?.y??anchor.y)-100),bottom:Math.max(anchor.y+28,(me?.y??anchor.y)+8)};
+    print.classList.remove('compact');print.style.width=width+'px';
+    let placement=farmPopupPlacement({x:anchor.x,y:anchor.y,bounds},width,print.offsetHeight,safe,controls);
+    if(!placement||placement.maxHeight<print.offsetHeight){print.classList.add('compact');for(const w of innerWidth<760?[120,112,104,96]:[180]){print.style.width=w+'px';placement=farmPopupPlacement({x:anchor.x,y:anchor.y,bounds},print.offsetWidth,print.offsetHeight,safe,controls);if(placement&&placement.maxHeight>=print.offsetHeight)break;}}
+    print.style.visibility=placement?'visible':'hidden';if(placement){print.style.left=placement.left+'px';print.style.top=placement.top+'px';}
   }
 
   /** How many people sit at this mat's spots now, this player included. */
@@ -332,5 +349,5 @@ export class CampusPicnicUI {
     return { open: this.active, mat: this.matId, pending: this.busy, line: this.line, mats: this.mats().length, mine: this.current?.mine?.id ?? null, target: t, problem: this.layProblem(), still: performance.now() - this.stillSince };
   }
 
-  destroy() { if (this.destroyed) return; this.destroyed = true; this.popover.destroy(); }
+  destroy() { if (this.destroyed) return; this.destroyed = true; this.popover.destroy();this.photoPrint?.remove();this.photoPrint=null; }
 }

@@ -17,8 +17,8 @@ export const CLUB_FLOWER_RULES={
 } as const;
 export const clubFlowerAllowed=campusPicnicFlowerAllowed;
 export const clubFlowerDay=(at:number)=>Math.floor((at+CLUB_FLOWER_RULES.dayOffsetMs)/86_400_000);
-/** Where a booth's vase stands: the front right corner of its table (a booth's spot is the front edge of its table). */
-export const clubFlowerSpot=(stall:{x:number;y:number})=>({x:stall.x+2,y:stall.y+.35});
+/** A separate low stand in the open front apron, clear of side props and neighbouring campus trees. */
+export const clubFlowerSpot=(stall:{x:number;y:number})=>({x:stall.x-1,y:stall.y+2.4});
 
 export interface ClubFlower {item:string;from:string;at:number}
 export interface ClubFlowerStall {
