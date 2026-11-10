@@ -47,6 +47,7 @@ export function farmCartArt(dir: number, baskets: number, item: string | null, l
     c.fillStyle = '#5f7a5a'; c.fillRect(side ? 8 : 4, side ? 6 : 4, side ? 23 : 24, side ? 8 : 12);
     box(side ? 8 : 4, side ? 6 : 4, side ? 23 : 24, 1, '#86a07c'); box(side ? 12 : 8, side ? 9 : 9, 2, 2, '#e8dcae');
   }
+  if(dir===1){const mirrored=canvas();mirrored.c.translate(FARM_CART_W,0);mirrored.c.scale(-1,1);mirrored.c.drawImage(cv,0,0);return mirrored.cv;}
   return cv;
 }
 

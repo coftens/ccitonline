@@ -66,7 +66,7 @@ const refusals=(page:Page)=>page.evaluate(()=>(window as unknown as {__toasts:st
 const net=(page:Page)=>hook(page,'window.__cziu.net()') as Promise<{status:string;line:number}>;
 const self=(page:Page)=>hook(page,'window.__cziu.self()?.acct??null') as Promise<number|null>;
 const shot=async(page:Page,name:string)=>{await page.screenshot({path:join(shots,`${name}.png`)});};
-const act=async(page:Page)=>{if(touch)await page.locator('#prompt').tap();else await page.keyboard.press('e');await pause(300);};
+const act=async(page:Page)=>{const c=await cart(page);if(c.here&&c.target&&c.layer.visible){const point=await page.evaluate(({x,y})=>(window as any).__cziu.resourceScreen(x,y),c.cart);if(touch)await page.touchscreen.tap(point.x,point.y);else{await page.mouse.move(point.x,point.y);await page.mouse.down();await pause(80);await page.mouse.up();}}else if(touch)await page.locator('#prompt').tap();else await page.keyboard.press('e');await pause(300);};
 const walkTo=async(page:Page,x:number,y:number,stepPause=40,run=false)=>{
   const end=Date.now()+20_000;
   for(;;){
