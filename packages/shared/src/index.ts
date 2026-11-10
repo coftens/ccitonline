@@ -72,3 +72,6 @@ export * from './farmTrufflePlacement';
 export * from './dormGardenAnchors';
 export * from './garden';
 export * from './farmMagmaBed';
+
+export * from './farmMastery';
+export * from './farmEnchantments';
