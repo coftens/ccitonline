@@ -58,7 +58,7 @@ export class Play {
   readonly inventory:InventoryController;
 
   constructor(private readonly h: PlayHooks) {
-    this.inventory=new InventoryController({self:()=>this.self,online:()=>h.online?.()??false,context:()=>h.inventoryContext?.()??String(this.self?.acct??''),send:m=>h.send(m),apply:(bag)=>{if(this.self)this.setSelf({...this.self,inventory:bag,bag:inventoryTotals(bag)});}});
+    this.inventory=new InventoryController({self:()=>this.self,online:()=>h.online?.()??false,context:()=>h.inventoryContext?.()??String(this.self?.acct??''),send:m=>h.send(m),sound:chest=>h.audio.farm(chest?'store':'inventory'),apply:(bag)=>{if(this.self)this.setSelf({...this.self,inventory:bag,bag:inventoryTotals(bag)});}});
     this.hudEl = h0('div', { id: 'hud-me' });
     document.querySelector('.hud-where')?.append(this.hudEl);
     this.bag = new Sheet('bag', '背包', ['物品', '跑腿', '物品图鉴', '关系'], (tab, body) => this.renderBag(tab, body));

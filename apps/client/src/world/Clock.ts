@@ -24,6 +24,9 @@ export class Clock {
     this.skew = serverNow - Date.now();
   }
 
+  /** Real synchronized time, unaffected by the visual test clock. */
+  serverMs(): number { return Date.now() + this.skew; }
+
   ms(): number {
     const real = Date.now() + this.skew;
     return this.start + (real - this.start) * this.speed + this.offset;

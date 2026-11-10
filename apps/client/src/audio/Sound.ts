@@ -9,6 +9,7 @@ import { byId } from '../hud';
 import { openPanel } from '../ui/Panels';
 import { CampusMusic, MUSIC_TRACKS, musicChoice, type MusicChoice } from './CampusMusic';
 import { BandMusic } from './BandMusic';
+import { playFarmSound, type FarmSound, type FarmToolSound } from './FarmSound';
 
 const KEY = 'cziu.sound';
 type Bus = 'music' | 'sfx' | 'amb';
@@ -203,7 +204,7 @@ export class Sound {
     g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     src.connect(f).connect(g).connect(this.bus[bus]);
-    src.start(at, Math.random() * 1.5, dur + 0.05);
+    src.start(at, Math.random() * Math.max(0, this.noise.duration - dur - 0.05), dur + 0.05);
   }
 
   /** One oscillator note with an attack / exponential decay envelope. */
@@ -225,34 +226,28 @@ export class Sound {
 
   // ------------------------------------------------------------------------------------------ effects
 
-  /** Farm display bench: one impact per use, never one stacked impact per tile. */
-  farmTools(event: 'charge' | 'hoe' | 'water' | 'refill' | 'machine' | 'seed' | 'harvest' | 'axe' | 'pickaxe' | 'scythe', grade = 0) {
-    if (!this.ctx) this.start();
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (event === 'charge') this.tone('sfx', t, 320 + grade * 105, .07, .025, 'triangle');
-    else if (event === 'hoe') {
-      this.tone('sfx', t, 120, .13, .09, 'triangle', .003, 55);
-      this.hiss('sfx', t, .10, .11, 'lowpass', 1250);
-      this.hiss('sfx', t + .035, .13 + grade * .015, .045, 'bandpass', 2300, .7);
-    } else if(event==='pickaxe'){
-      this.tone('sfx',t,1350+grade*90,.10,.055,'triangle',.001,650);
-      this.hiss('sfx',t+.02,.13,.05,'highpass',2300);
-      this.tone('sfx',t+.045,330,.12,.03,'sine');
-    } else if(event==='axe'){
-      this.tone('sfx',t,175,.12,.08,'triangle',.001,70);
-      this.hiss('sfx',t,.08,.08,'bandpass',1450,1.3);
-    } else if(event==='scythe'){
-      this.hiss('sfx',t,.17,.045,'bandpass',2900,.6);
-      this.hiss('sfx',t+.08,.1,.025,'highpass',3800);
-    } else if(event==='refill'){
-      this.hiss('sfx',t,.72,.045,'bandpass',1600,.7);
-      for(const delay of [.06,.22,.38,.54])this.tone('sfx',t+delay,280+delay*300,.07,.025,'sine',.005,190);
-    } else if (event === 'water') this.hiss('sfx', t, .36, .06, 'bandpass', 2200, .5);
-    else if(event==='seed'){this.hiss('sfx',t,.08,.04,'lowpass',1600);this.tone('sfx',t+.03,420,.08,.025,'triangle');}
-    else if(event==='harvest'){this.tone('sfx',t,560,.12,.045,'triangle',.004,760);this.hiss('sfx',t+.08,.09,.035,'lowpass',1100);}
-    else { this.tone('sfx', t, 90, .32, .035, 'triangle'); this.hiss('sfx', t, .23, .025, 'lowpass', 750); }
+  private farmAt = new Map<FarmSound, number>();
+  private farmWindow: number[] = [];
+  private farmHistory: {cue:FarmSound;at:number;played:boolean;reason:string;distance:number;voices:number}[] = [];
+
+  farmAudioState() { return {context:this.ctx?.state??'locked',mute:this.prefs.mute,volume:this.volume('sfx'),recent:this.farmHistory.map(e=>({...e}))}; }
+
+  /** One bounded cue per confirmed action, with a short overlap cap for continuous harvesting and nearby players. */
+  farm(cue: FarmSound, grade = 0, distance = 0) {
+    const now = performance.now(), ctx = this.ctx;
+    let reason = !ctx || ctx.state !== 'running' ? 'locked' : document.hidden ? 'hidden' : !this.volume('sfx') ? 'muted' : distance >= 12 ? 'distant' : '';
+    this.farmWindow = this.farmWindow.filter(at => now-at < 250);
+    if (!reason && (now-(this.farmAt.get(cue)??-Infinity) < 65 || this.farmWindow.length >= 8)) reason = 'overlap';
+    let voices = 0;
+    if (!reason && ctx) {
+      const t = ctx.currentTime, gain = Math.max(0, 1-Math.max(0,distance)/12)**2;
+      this.farmAt.set(cue, now); this.farmWindow.push(now);
+      playFarmSound({tone:(d,f,len,g,w,a,end)=>{voices++;this.tone('sfx',t+d,f,len,g*gain,w,a,end);},noise:(d,len,g,filter,f,q)=>{voices++;this.hiss('sfx',t+d,len,g*gain,filter,f,q);}}, cue, grade);
+    }
+    if (import.meta.env.DEV) { this.farmHistory.push({cue,at:Math.round(now),played:!reason,reason,distance,voices}); if(this.farmHistory.length>64)this.farmHistory.shift(); }
   }
+
+  farmTools(event: FarmToolSound, grade = 0) { this.farm(event,grade); }
 
   /** A footfall on ground class `cls` (running: louder, brighter). */
   step(cls: number, run: boolean) {

@@ -60,6 +60,7 @@ import {CampusTappersUI} from './ui/CampusTappers';
 import {FARM_WOODLAND_RULES,type ForestryTapperEffect,type ForestryTapperAnimation,type FarmWoodAnimation} from '@cziu/shared';
 import { farmLiveTrellis, farmSceneRoute, farmSceneBlocker, farmIsMachine, farmIsResourceFacility, farmPotCellValid, farmTeaCellValid } from '@cziu/shared';
 import { FarmSharingLayer } from './world/FarmSharingLayer';
+import { farmEffectSound, type FarmSound } from './audio/FarmSound';
 import { FarmSharingUI } from './ui/FarmSharing';
 import { FARM_SHARE_RULES, FARM_SHARE_STATIONS, installFarmSharing, farmShareSlotPoint, type FarmShareStationId } from '@cziu/shared';
 import { farmTreeCellValid } from '@cziu/shared';
@@ -768,7 +769,7 @@ export class WorldScene extends Phaser.Scene {
         this.net.send(m);
       }});
     this.farmContinuous=new FarmContinuousInput({key:()=>this.farmContinuousKey(),now:()=>performance.now(),within:p=>this.farmContinuousWithin(p),allowed:p=>this.farmContinuousAllowed(p),perform:p=>{this.facing=DIRS[p.dir];this.farmPointer=p;return this.farmingUI.continuousAct(p.c,p.r,p.dir);}});
-    this.farmStarterGift=new FarmStarterGift({account:()=>this.play.self?.acct??null,line:()=>this.net.line,personal:()=>this.farmingUI.personal,canEnter:()=>!!this.play.self&&!this.farmingUI.active&&!this.level&&this.net.online&&Math.hypot(this.pos.x-FARM_AREA.gate.x,this.pos.y-FARM_AREA.gate.y)<=7,enter:()=>this.useFarmEntrance('gate'),revealSound:()=>this.audio.play('card'),storeSound:()=>this.audio.farmTools('harvest')});this.events.once('shutdown',()=>this.farmStarterGift.destroy());
+    this.farmStarterGift=new FarmStarterGift({account:()=>this.play.self?.acct??null,line:()=>this.net.line,personal:()=>this.farmingUI.personal,canEnter:()=>!!this.play.self&&!this.farmingUI.active&&!this.level&&this.net.online&&Math.hypot(this.pos.x-FARM_AREA.gate.x,this.pos.y-FARM_AREA.gate.y)<=7,enter:()=>this.useFarmEntrance('gate'),revealSound:()=>this.audio.farm('cloth'),storeSound:()=>this.audio.farm('basket')});this.events.once('shutdown',()=>this.farmStarterGift.destroy());
     this.farmVisitsUI=new FarmVisitsUI({account:()=>this.play.self?.acct??null,context:()=>this.gardenContext(),online:()=>this.net.online,allowed:()=>this.canReadFarmVisits(),position:()=>this.pos,anchor:()=>this.farmManagedScreen(FARM_AREA.gate,null),send:m=>this.net.send(m)});this.events.once('shutdown',()=>this.farmVisitsUI.destroy());
     this.truffleDig=new FarmTruffleDigController({view:()=>this.farmingUI.view,state:()=>this.farmingUI.personal.truffle,account:()=>this.play.self?.acct??null,now:()=>this.farmingUI.serverNow,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.farmingUI.vehicle?.mounted||!!this.pinchStart||document.hidden,tool:()=>this.farmingUI.selectedItem,position:()=>this.pos,send:m=>this.net.send(m),pose:dir=>{this.trufflePose={duration:farmToolDuration(FARM_TRUFFLE_RULES.digMs,this.farmingUI.toolEffect('hoe')),dir,at:performance.now()};this.facing=DIRS[dir];},clearPose:()=>{this.trufflePose=null;}});
     this.gardenUI=new GardenUI({self:()=>this.play.self,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.pinchStart||document.hidden,mounted:()=>!!this.riding||!!this.farmingUI.vehicle?.mounted,room:()=>this.currentDormRoom(),level:()=>this.level,line:()=>this.net.line,position:()=>this.pos,interiors:()=>this.interiors??null,view:()=>this.farmingUI.view,screen:anchor=>this.farmManagedScreen(anchor,this.dormGarden.bounds(anchor)),send:m=>this.net.send(m),prepareMove:()=>this.farmingUI.prepareGardenMove(),effect:e=>{const location=e.location;if(location.kind==='dorm'?(this.level?.b!==location.b||this.level.f!==location.f):(!this.farmingUI.view?.mine||this.farmingUI.view.space!==location.space))return;this.dormGarden.effect(e,this.gardenContext());this.facing=DIRS[e.dir];this.audio.farmTools(e.tool==='move'||e.tool==='pick'?'harvest':e.tool,e.grade);}});
@@ -783,20 +784,20 @@ export class WorldScene extends Phaser.Scene {
     this.events.once('shutdown',()=>this.farmSharingUI.destroy());
     this.canteenShiftUI=new CanteenShiftUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),job:()=>this.net.send({t:'sem',op:'job',job:'kitchen'}),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
-      effect:e=>this.audio.play(e.coins||e.kind==='finish'?'coin':e.kind==='plate'?'plop':e.kind==='accept'||e.kind==='refund'?'card':'stamp'),
-      chop:(dx,dy)=>{this.audio.play('stamp');this.facing=Math.abs(dy)>=Math.abs(dx)?(dy>0?'down':'up'):(dx>0?'right':'left');const a=ACTIONS.indexOf('wave');this.me.doAction(a,performance.now());this.net.send({t:'act',a});}});
+      effect:e=>{if(e.coins)this.audio.play('coin');else this.audio.farm(({accept:'paper',prep:'basket',unpack:'cloth',start:'paper',cut:'basket',plate:'plate',serve:'plate',wrong:'miss',finish:'plate',refund:'basket'} as const)[e.kind]);},
+      chop:(dx,dy)=>{this.audio.farm('chop');this.facing=Math.abs(dy)>=Math.abs(dx)?(dy>0?'down':'up'):(dx>0?'right':'left');const a=ACTIONS.indexOf('wave');this.me.doAction(a,performance.now());this.net.send({t:'act',a});}});
     this.events.once('shutdown',()=>this.canteenShiftUI.destroy());
     this.farmOrderBoxUI=new FarmOrderBoxUI({garden:()=>this.startNav(FARM_AREA.gate.x,FARM_AREA.gate.y,'实践园'),eatFirstMeal:()=>this.net.send({t:'use',item:'farm_salad'}),self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};}});
     this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
-    this.farmDeliveryUI=new FarmDeliveryUI({self:()=>this.play.self,line:()=>this.net.line,pos:()=>this.pos,allowed:()=>!this.level&&!this.farmingUI.active&&!this.wonder.active&&!this.sports?.active&&!this.me.sitting&&!this.frozen(),online:()=>this.net.online,riding:()=>!!this.riding,bikes:()=>this.props.bikes,screen:(x,y)=>this.resourceScreen({x,y},Infinity),send:m=>this.net.send(m),mount:b=>this.mount(b),cargoEffect:(kind,state)=>this.farmOrderBoxLayer.cargo(kind,state,this.pos),sound:kind=>this.audio.play(kind==='load'?'card':kind==='unload'?'plop':'stamp')});this.events.once('shutdown',()=>this.farmDeliveryUI.destroy());
+    this.farmDeliveryUI=new FarmDeliveryUI({self:()=>this.play.self,line:()=>this.net.line,pos:()=>this.pos,allowed:()=>!this.level&&!this.farmingUI.active&&!this.wonder.active&&!this.sports?.active&&!this.me.sitting&&!this.frozen(),online:()=>this.net.online,riding:()=>!!this.riding,bikes:()=>this.props.bikes,screen:(x,y)=>this.resourceScreen({x,y},Infinity),send:m=>this.net.send(m),mount:b=>this.mount(b),cargoEffect:(kind,state)=>this.farmOrderBoxLayer.cargo(kind,state,this.pos),sound:kind=>this.audio.farm(kind==='load'||kind==='unload'?'basket':'cart')});this.events.once('shutdown',()=>this.farmDeliveryUI.destroy());
     this.farmCookUI=new FarmCookUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       walk:(x,y)=>this.walkTo(x,y),walking:()=>!!this.autoWalk,effect:e=>this.cookEffect(e)});
     this.events.once('shutdown',()=>this.farmCookUI.destroy());
     this.farmCartUI=new FarmCartUI({view:()=>this.farmingUI.view,personal:()=>this.farmingUI.personal,serverNow:()=>this.farmingUI.serverNow,pos:()=>this.pos,
       dir:()=>({down:0,left:1,right:2,up:3} as const)[this.facing],mounted:()=>!!this.farmingUI.vehicle?.mounted,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.pinchStart||document.hidden||this.farmingUI.charging||!!this.farmInputSource,send:m=>this.net.send(m),
-      sound:cue=>this.audio.play(cue==='take'?'card':cue==='park'?'stamp':'plop')});
+      sound:cue=>this.audio.farm(cue==='unload'?'basket':'cart')});
     this.campusPicnicUI=new CampusPicnicUI({self:()=>this.play.self,send:m=>this.net.send(m),pos:()=>this.pos,login:()=>this.account.toggle(true),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       facing:()=>{const [dx,dy]=this.facingVec();return {dx,dy};},world:()=>this.world,
@@ -1142,6 +1143,7 @@ export class WorldScene extends Phaser.Scene {
     this.hudTimer -= deltaMs;
     if (this.hudTimer <= 0) {
       this.hudTimer = 200;
+      this.hud.setCalendar(this.clock.serverMs(), t, this.play.self?.coins??null, w.kind, farmOn);
       this.updateHud();
     }
   }
@@ -2324,12 +2326,13 @@ export class WorldScene extends Phaser.Scene {
     if(!this.canViewForestry()||effect.kind==='recover'||Math.hypot(effect.x-this.pos.x,effect.y-this.pos.y)>FARM_WOODLAND_RULES.campusReach+.5)return;
     const dx=effect.x-this.pos.x,dy=effect.y-this.pos.y,dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>=0?0:3,tool=effect.kind==='attach'?'seed':'harvest',acct=this.play.self?.acct,line=this.net.line;
     this.facing=DIRS[dir];this.campusTapperAction={tool,dir,at:performance.now(),item:effect.item};
-    this.time.delayedCall(farmActionDuration(tool)*farmImpactPoints(tool)[0],()=>{if(this.play.self?.acct!==acct||this.net.line!==line||!this.canViewForestry())return;this.campusTapperLayer.effect(effect,this.pos);this.audio.farmTools(tool);});
+    this.time.delayedCall(farmActionDuration(tool)*farmImpactPoints(tool)[0],()=>{if(this.play.self?.acct!==acct||this.net.line!==line||!this.canViewForestry())return;this.campusTapperLayer.effect(effect,this.pos);this.audio.farm(effect.kind==='collect'?'pour':'assemble');});
   }
   private receiveCampusTapperAnimation(message:ForestryTapperAnimation){
     if(!this.canViewForestry()||message.by===this.net.me?.id||this.campusTapperEvents.has(message.event)||!Number.isFinite(message.x+message.y)||message.kind!=='collect'||message.item!=='farm_sap'||message.count!==1||!this.remoteForestryPosition(message.by)||Math.hypot(message.x-this.pos.x,message.y-this.pos.y)>FORESTRY_VIEW_RANGE+3)return;
     this.campusTapperEvents.add(message.event);if(this.campusTapperEvents.size>64)this.campusTapperEvents.delete(this.campusTapperEvents.values().next().value!);
     this.campusTapperLayer.effect({id:message.event,tree:message.tree,x:message.x,y:message.y,kind:'collect',item:message.item,count:message.count},{x:message.actorX,y:message.actorY},message.by);
+    this.audio.farm('pour',0,Math.hypot(message.x-this.pos.x,message.y-this.pos.y));
   }
   private receiveWoodAnimation(message:FarmWoodAnimation){
     if(!this.canViewTreeActions()||this.farmingUI.view?.owner!==message.owner||this.farmingUI.view.space!=='field'||message.by===this.net.me?.id||!this.remotes.peer(message.by)||this.remoteForestryEvents.has(message.event))return;
@@ -2405,7 +2408,7 @@ export class WorldScene extends Phaser.Scene {
       if(generation!==this.forestryGeneration||pending.acct!==this.play.self?.acct||!this.canForestry())return;
       if(message.tree?.id===this.forestryTarget?.id)this.forestryState=message.tree;
       this.plants.hitTree(effect.id);this.forestryLayer.hit(pending.tree,effect.drops,this.pos);this.audio.farmTools('axe',effect.grade);
-      if(effect.drops.length){const pickup=this.time.delayedCall(900,()=>{this.forestryTimers.delete(pickup);if(pending.acct===this.play.self?.acct&&this.canForestry())this.audio.farmTools('harvest');});this.forestryTimers.add(pickup);}
+      if(effect.drops.length){const pickup=this.time.delayedCall(900,()=>{this.forestryTimers.delete(pickup);if(pending.acct===this.play.self?.acct&&this.canForestry())this.audio.farm('basket');});this.forestryTimers.add(pickup);}
     });this.forestryTimers.add(timer);
   }
 
@@ -2458,7 +2461,7 @@ export class WorldScene extends Phaser.Scene {
         if(!actor||!this.canViewTreeActions()||!this.remotes.forestActs().some(p=>p.id===id))return this.cancelRemoteForestry(id);
         if(this.forestryLayer.hitRemote(tree,m.drops,id,actor)){
           if(tree.id.startsWith('wood:'))this.farmWoodland.hit(tree.id.slice(5));else this.plants.hitTree(tree.id);
-          if(Math.hypot(actor.x-this.pos.x,actor.y-this.pos.y)<12)this.audio.farmTools(tool,m.grade);
+          this.audio.farm(tool,m.grade,Math.hypot(actor.x-this.pos.x,actor.y-this.pos.y));
         }
       });this.remoteForestryTimers.set(id,timer);
     }
@@ -2472,13 +2475,14 @@ export class WorldScene extends Phaser.Scene {
     this.farmingUI.markStatsDirty();
     const oldOwner=this.farmingUI.view?.owner;
     const oldSpace=this.farmingUI.view?.space;
+    const effectSound=message.effect?farmEffectSound(message.effect,this.farmingUI.view,message.farm):null;
     const wasDriving=!!this.farmingUI.vehicle?.mounted;
     const removedTrellis=message.effect?.tool==='axe'&&message.effect.cells.some(([c,r])=>this.farmingUI.view?.plots.some(p=>p.c===c&&p.r===r&&farmLiveTrellis(p))&&!message.farm?.plots.some(p=>p.c===c&&p.r===r&&p.crop));
     if(removedTrellis&&message.effect&&message.farm?.mine&&oldOwner===message.farm.owner&&oldSpace===message.farm.space){const[c,r]=message.effect.cells[0],p=farmCellCenter(c,r),dx=p.x-this.pos.x,dy=p.y-this.pos.y,dir=Math.abs(dx)>Math.abs(dy)?dx>0?2:1:dy>0?0:3;this.farmAction={tool:'axe',dir,grade:this.farmingUI.personal.axe??0,at:performance.now()};}
     const gardenEffect=message.effect?.cells.some(([c,r])=>this.farmingUI.view?.tea?.some(t=>t.c===c&&t.r===r)||this.farmingUI.view?.pots?.some(t=>t.c===c&&t.r===r)||message.farm?.tea?.some(t=>t.c===c&&t.r===r)||message.farm?.pots?.some(t=>t.c===c&&t.r===r));
     const mushroomHarvest=message.effect?.tool==='harvest'&&message.effect.cells.some(([c,r])=>this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='mushroom_log'));
     const magmaCare=message.effect?.cells.some(([c,r])=>this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='magma_bed'));
-    const machineHarvest=mushroomHarvest||!!magmaCare&&message.effect?.tool==='harvest'||message.effect?.tool==='harvest'&&message.effect.cells.some(([c,r])=>this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&(farmIsMachine(f.kind)||farmIsResourceFacility(f.kind))));
+    const machineHarvest=mushroomHarvest||!!magmaCare&&message.effect?.tool==='harvest'||message.effect?.tool==='harvest'&&message.effect.cells.some(([c,r])=>this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&(farmIsMachine(f.kind)||farmIsResourceFacility(f.kind)||f.kind==='heavy_furnace'||f.kind==='soy_processor'||f.kind==='compost_bin')));
     const decorationEffect=!!message.effect?.item&&(!!farmDecorationFromItem(message.effect.item)||!!farmFloorFromItem(message.effect.item)||farmIsHatItem(message.effect.item));
     const directEffect=!!magmaCare||!!message.effect?.treeMove||!!message.effect?.planterMove||decorationEffect||!!message.effect?.wood||gardenEffect||message.effect?.tool==='harvest'&&(machineHarvest||message.effect.item?.startsWith('farm_honey')||message.effect.item?.startsWith('fruit_'))||message.effect?.tool==='seed'&&(message.effect.item==='farm_quartz'||message.effect.item?.startsWith('farm_sapling_')||Object.values(FARM_FERTILIZERS).some(d=>d.item===message.effect?.item));
     const preservesLocalGardenPose=!!gardenEffect&&message.effect&&!message.effect.planterMove&&this.farmAction?.tool===message.effect.tool&&(!message.effect.item||this.farmAction.item===message.effect.item)&&performance.now()-this.farmAction.at<farmActionDuration(message.effect.tool)+400;
@@ -2528,7 +2532,7 @@ export class WorldScene extends Phaser.Scene {
       const impacts=effect.tool==='water'?[farmImpactPoints(effect.tool)[0]]:farmImpactPoints(effect.tool);
       for(const impact of impacts){
         const delay=action?Math.max(0,action.at+farmActionDuration(effect.tool,effect.durationScale)*impact-performance.now()):0;
-        this.time.delayedCall(delay,()=>this.audio.farmTools(effect.tool,action?.grade??0));
+        this.farmSoundLater(effectSound??effect.tool,delay,undefined,action?.grade??0);
       }
       if(effect.tool==='scythe'&&effect.drops?.length){
         const owner=message.farm?.owner,space=message.farm?.space;
@@ -3006,6 +3010,13 @@ export class WorldScene extends Phaser.Scene {
     return this.buildingPicker.at(mx, my, this.interiors ?? null);
   }
 
+  /** Delayed material cues belong to one scene/account/line and are discarded after leaving it. */
+  private farmSoundLater(cue:FarmSound,delay=0,point?:{x:number;y:number},grade=0){
+    const acct=this.play.self?.acct,line=this.net.line,building=this.level?.b,floor=this.level?.f,owner=this.farmingUI.view?.owner,space=this.farmingUI.view?.space;
+    const play=()=>{if(!this.net.online||this.play.self?.acct!==acct||this.net.line!==line||this.level?.b!==building||this.level?.f!==floor||this.farmingUI.view?.owner!==owner||this.farmingUI.view?.space!==space)return;this.audio.farm(cue,grade,point?Math.hypot(point.x-this.pos.x,point.y-this.pos.y):0);};
+    if(delay>0)this.time.delayedCall(delay,play);else play();
+  }
+
   /** 野餐垫: a confirmed change on this line plays once, with the actor's hand when it is this player. */
   private picnicEffect(e:CampusPicnicEffect){
     const mine=e.actor===this.play.self?.acct,near=Math.hypot(e.x-this.pos.x,e.y-this.pos.y)<12;
@@ -3032,8 +3043,8 @@ export class WorldScene extends Phaser.Scene {
     if(e.kind==='photo'){this.picnicPhoto(e);return;}
     // Sounds land with the action: the cloth as it flaps open, a portion as it drops into the basket or leaves it, the
     // clink of cups, the dish as it is finished.
-    const cue=e.kind==='lay'||e.kind==='fold'?'card':e.kind==='toast'?'coin':'plop',delay=e.kind==='lay'?180:e.kind==='food'||e.kind==='flower'?450:e.kind==='fold'||e.kind==='toast'?0:e.kind==='eat'?1300:260;
-    if(delay)this.time.delayedCall(delay,()=>this.audio.play(cue));else this.audio.play(cue);
+    const cue=e.kind==='lay'||e.kind==='fold'?'cloth':e.kind==='toast'?'clink':e.kind==='eat'?'eat':e.kind==='flower'||e.kind==='unflower'?'flower':'basket',delay=e.kind==='lay'?180:e.kind==='food'||e.kind==='flower'?450:e.kind==='fold'||e.kind==='toast'?0:e.kind==='eat'?1300:260;
+    this.farmSoundLater(cue,delay,e);
   }
 
   /** Where a student is drawn (this player or someone in sight), sitting or standing, for the cups of a group photo. */
@@ -3048,7 +3059,7 @@ export class WorldScene extends Phaser.Scene {
    * picture itself, the screen at that moment, as a small print they can save.
    */
   private picnicPhoto(e:CampusPicnicEffect){
-    this.audio.play('coin');
+    this.audio.farm('clink',0,Math.hypot(e.x-this.pos.x,e.y-this.pos.y));
     const account=this.play.self?.acct,line=this.net.line,inIt=(e.people??[]).some(p=>p.acct===account);
     this.time.delayedCall(450,()=>{
       const flash=()=>{this.audio.play('photo');const white=document.createElement('div');white.className='campus-picnic-flash';document.body.append(white);requestAnimationFrame(()=>white.classList.add('fade'));setTimeout(()=>white.remove(),600);};
@@ -3086,8 +3097,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** 上灶: a sound for every accepted step, the ingredient or dish in flight, and the player turning to the pot to work it. */
   private cookEffect(e:FarmCookEffect){
-    const cue=({begin:'card',pick:'plop',heat:'stamp',miss:'splash',wrong:'card',done:'plop'} as const)[e.kind as 'begin'];
-    if(cue)this.audio.play(cue);
+    const cue=({begin:'paper',pick:'basket',heat:'sizzle',miss:'miss',wrong:'miss',done:'plate'} as const)[e.kind as 'begin'];
+    if(cue)this.audio.farm(cue);
     if(e.kind==='pick'&&e.item)this.farmCookLayer.drop(e.item,this.pos);
     if(e.kind==='miss'||e.kind==='wrong')this.farmCookLayer.smoke();
     if(e.kind==='done'&&e.item)this.farmCookLayer.finish(e.item,e.count??1,this.pos);
@@ -3097,7 +3108,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private orderBoxEffect(kind:FarmOrderBoxEffect,at:{x:number;y:number}){
-    this.audio.play(kind==='settle'?'coin':kind==='store'?'plop':'card');
+    if(kind==='settle')this.audio.play('coin');else this.audio.farm('basket');
     if(this.me.sitting||this.riding)return;
     const dx=at.x-this.pos.x,dy=at.y-1.6-this.pos.y,a=ACTIONS.indexOf('wave');
     this.facing=Math.abs(dy)>=Math.abs(dx)?(dy>0?'down':'up'):(dx>0?'right':'left');this.me.doAction(a,performance.now());this.net.send({t:'act',a});
@@ -3437,14 +3448,14 @@ export class WorldScene extends Phaser.Scene {
             case 'farmCartPeer':this.farmCartPeerState=m;break;
             case 'farmVisits':this.farmVisitsUI.receive(m);break;
             case 'farmVisitEffect':{this.farmVisitsLayer.context(this.farmingUI.view,this.net.online);if(this.net.online&&this.farmVisitsLayer.receive(m,this.farmingUI.view,this.net.me?.id??null,this.farmingUI.serverNow)&&m.mark==='wave'){const a=ACTIONS.indexOf('wave');if(m.by===this.net.me?.id){this.farmAction=null;this.me.doAction(a,performance.now());}else if(this.remotes.peer(m.by))this.remotes.act(m.by,a,performance.now());}break;}
-            case 'farmHarvester':if(this.farmingUI.receiveHarvester(m)){this.farmHarvester.update(this.farmingUI.view,m.appearance,m.at,this.farmingUI.serverNow,this.net.online);for(const effect of m.effects??[]){if(this.farmHarvester.harvest(effect)){const p=farmCellCenter(effect.c,effect.r);if(Math.hypot(p.x-this.pos.x,p.y-this.pos.y)<12)this.audio.farmTools('harvest');}}}break;
+            case 'farmHarvester':if(this.farmingUI.receiveHarvester(m)){this.farmHarvester.update(this.farmingUI.view,m.appearance,m.at,this.farmingUI.serverNow,this.net.online);for(const effect of m.effects??[]){if(this.farmHarvester.harvest(effect)){const p=farmCellCenter(effect.c,effect.r);this.audio.farm('harvest',0,Math.hypot(p.x-this.pos.x,p.y-this.pos.y));}}}break;
             case 'farm-truffle-anim':this.receiveTruffleAnimation(m);break;
-            case 'farmMill': this.farmingUI.receiveMill(m);this.farmingUI.markStatsDirty();if(m.acct===this.play.self?.acct){this.farmWorksLayer.setMillState(m,this.pos);if(m.accepted&&m.effect)this.audio.farmTools(m.effect.kind==='start'?'machine':'harvest');}break;
+            case 'farmMill': this.farmingUI.receiveMill(m);this.farmingUI.markStatsDirty();if(m.acct===this.play.self?.acct){this.farmWorksLayer.setMillState(m,this.pos);if(m.accepted&&m.effect)this.audio.farm(m.effect.kind==='start'?'machine':'basket');}break;
             case 'farmStats': this.farmingUI.receiveStats(m);break;
             case 'farmScarecrows': this.farmingUI.receiveScarecrows(m);break;
             case 'farmShare':
               this.farmSharingUI.receive(m);this.farmSharingLayer.receive(m);
-              if(m.effect&&m.line===this.net.line&&this.sharingPublic())this.farmSharingLayer.effect(m.effect);
+              if(m.effect&&m.line===this.net.line&&this.sharingPublic()){this.farmSharingLayer.effect(m.effect);this.farmSoundLater('basket',180,m.effect);}
               break;
             case 'campusPicnic':
               this.campusPicnicUI.receive(m);this.campusPicnicLayer.receive(m);
@@ -3486,7 +3497,7 @@ export class WorldScene extends Phaser.Scene {
               if (e && !this.level) {
                 const from = e.actor === this.play.self?.acct ? this.pos : this.picnicActor(e.actor);
                 const spot = (this.world.meta.structures ?? []).find((s) => s.t === 'club_stall' && s.k === e.stall);
-                if (spot && Math.hypot(spot.x - this.pos.x, spot.y - this.pos.y) < 30) { this.clubFlowersLayer.effect(e, from); this.time.delayedCall(420, () => this.audio.play('plop')); }
+                if (spot && Math.hypot(spot.x - this.pos.x, spot.y - this.pos.y) < 30) { this.clubFlowersLayer.effect(e, from); this.farmSoundLater('flower',420,spot); }
               }
               break;
             }
@@ -3597,6 +3608,7 @@ export class WorldScene extends Phaser.Scene {
           renderer:this.game.renderer.type,activeTweens:this.tweens.getTweens().length,farm:this.farmingLayer.inspect(),orchard:this.farmOrchard.inspect().trees.length,facilities:this.farmFacilities.inspect().facilities.length};
       },
       bandAudio: () => this.audio.bandAudioState(),
+      farmAudio: () => this.audio.farmAudioState(),
       rendering: () => {
         const textures = (Object.values(this.textures.list) as Phaser.Textures.Texture[]).map(t => ({ key: t.key,
           bytes: t.source.reduce((sum, source) => sum + source.width * source.height * 4, 0),
