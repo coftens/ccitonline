@@ -75,7 +75,7 @@ export class RegistrationWelcome {
     };
     const items = h('div.welcome-items', null, ...Object.entries(gift.items).map(([id, count], index) => h('div.welcome-item', { style: `--gift-index:${index}` },
       h('div.welcome-slot', null, itemImg(id, true, 2), h('b', null, `×${count}`)), h('span', null, ITEM_BY_ID[id]?.name ?? id))));
-    const root = h('section.panel.sheet.registration-welcome', { id: 'registration-welcome', role: 'dialog', 'aria-labelledby': 'registration-welcome-title', tabIndex: -1 },
+    const root = h('section.panel.sheet.registration-welcome', { id: 'registration-welcome', role: 'dialog', 'aria-labelledby': 'registration-welcome-title', 'data-items': Object.keys(gift.items).length, tabIndex: -1 },
       h('div.welcome-head', null, h('span', null, '校园报到 · 欢迎礼包'), close),
       h('div.welcome-body', null, h('div.welcome-parcel', { 'aria-hidden': 'true' }, itemImg('parcel', true, 4)), title,
         h('p.welcome-name', null, `${account.name}，报到成功`),
