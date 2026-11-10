@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {FarmCartPeers,type CartPeerActor} from '../src/farmCartPeer';
+const system=new FarmCartPeers(),actor:CartPeerActor={id:1,acct:7,owner:7,field:true,mounted:false,claimed:true,x:237,y:212.8},motion={x:237,y:213.2,dir:0,pushing:false,moving:false};
+system.receive(actor,motion,1000);assert(system.state(7,[actor],1000));
+system.receive({...actor,id:2,acct:8}, {...motion,pushing:true},1100);assert.equal(system.state(7,[actor],1100)?.actor,1);
+system.receive(actor,{...motion,x:900,pushing:true},1100);assert.equal(system.state(7,[actor],1100)?.x,237);
+system.receive(actor,{...motion,pushing:true},1200);system.harvested(actor,{tool:'harvest',cells:[[54,48]],drops:[{c:54,r:48,item:'crop_cabbage_silver',count:1},{c:54,r:48,item:'crop_cabbage',count:5}]});const publicState=system.state(7,[actor],1201)!;assert.equal(publicState.baskets,1);assert(!('items' in publicState));assert(!('bag' in publicState));
+system.receive(actor,motion,1300);assert.equal(system.state(7,[actor],1300)?.baskets,0);assert.equal(system.state(7,[actor],1300)?.unload,1);
+system.receive(actor,motion,1400);assert.equal(system.state(7,[actor],1400)?.unload,1);assert.equal(system.state(7,[{...actor,owner:null}],1401),null);
+system.receive(actor,motion,2000);assert.equal(system.state(7,[actor],3501),null);
+system.receive(actor,motion,4000);system.receive({...actor,id:3},{...motion,pushing:true},4100);assert.equal(system.state(7,[{...actor,id:3}],4100)?.actor,3);
+console.log('4 cart peer authority, confirmed basket, expiry and controller checks passed');

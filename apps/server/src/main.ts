@@ -45,6 +45,7 @@ import { FarmSharing, type FarmSharingChanges, type FarmSharingResult } from './
 import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
 import { FarmCooking } from './farmCooking';
+import {FarmCartPeers,type CartPeerActor} from './farmCartPeer';
 import { CampusPicnic, type CampusPicnicChanges, type CampusPicnicResult } from './campusPicnic';
 import { ClubFlowers } from './campusClubFlowers';
 import { FarmingStats } from './farmingStats';
@@ -117,6 +118,9 @@ const sem = new Semester(store.db, meta, interiors, game, () => weather.current 
 game.semOf = (a) => sem.state(a);
 const fishing = new Fishing(store.db, game, world);
 const farming = new Farming(store.db, game);
+const farmCartPeers=new FarmCartPeers();
+const cartPeerActor=(p:Player,full=false):CartPeerActor=>({id:p.id,acct:p.account?.id??null,owner:p.farmOwner,field:p.farmSpace==='field'&&!p.level,mounted:p.bike>=0||!!(full&&p.account&&farming.vehicle(p.account.id)?.mounted),claimed:!!full&&!!p.account&&farming.personal(p.account.id).claimed,x:p.x,y:p.y});
+setInterval(()=>{const actors=[...players.values()].map(p=>cartPeerActor(p)),at=Date.now();for(const p of players.values())if(p.farmOwner&&p.farmSpace==='field'&&p.account)send(p,{t:'farmCartPeer',owner:p.farmOwner,at,cart:farmCartPeers.state(p.farmOwner,actors,at)});},250).unref();
 const inventory = new Inventory(store.db, game, farming);
 const farmDelivery = new FarmDelivery(store.db,game,farming);
 farming.garden.setInteriors(interiors);
@@ -676,6 +680,7 @@ function farmChanged(p:Player,m:FarmMsg) {
     return;
   }
   if(m.op==='start'||m.op==='cancel'){if(r.toast)toast(p,r.toast);return;}
+  if(m.op==='act'&&m.tool==='harvest'&&r.changed)farmCartPeers.harvested(cartPeerActor(p),r.effect);
   applyFarmResult(p,r,m.op==='state');
   if(m.op==='scarecrow-claim'||m.op==='scarecrow-buy'||m.op==='craft'&&m.recipe==='deluxe_scarecrow'){const state=farming.scarecrowState(p.account.id,{t:'farmScarecrows',op:'state',rid:m.rid});send(p,{...state,mutation:{op:m.op==='scarecrow-claim'?'claim':m.op==='scarecrow-buy'?'buy':'craft',accepted:!!r.changed,...(!r.changed&&r.toast?{reason:r.toast}:{})}});}
 }
@@ -783,11 +788,12 @@ function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
   if(sports.active(p)&&['tp','level','line','auth','w'].includes(m.t))sports.leave(p);
   if(sports.active(p)&&(['bike','bikeBoard','act','fishing'].includes(m.t)||(m.t==='sem'&&m.op==='job')))return toast(p,'请先退出球场运动');
-  if(p.farmOwner && !['garden','farm','farmVisits','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder','inventory'].includes(m.t)){
+  if(p.farmOwner && !['garden','farm','farmCartPeer','farmVisits','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder','inventory'].includes(m.t)){
     if(m.t==='tp')return send(p,{t:'fix',x:p.x,y:p.y});
     return toast(p,'先离开菜园，再使用这项校园功能');
   }
   switch (m.t) {
+    case 'farmCartPeer':farmCartPeers.receive(cartPeerActor(p,true),m.motion,now);return;
     case 'inventory': {
       if(!p.account)return send(p,{t:'inventory',rid:typeof m.rid==='string'?m.rid:'',accepted:false,reason:'登录后才能整理背包',bag:null,containers:[]});
       const result=inventory.handle({owner:p.account.id,pos:posOf(p),farmOwner:p.farmOwner,farmSpace:p.farmSpace,mounted:p.bike>=0||!!farming.vehicle(p.account.id)?.mounted},m);

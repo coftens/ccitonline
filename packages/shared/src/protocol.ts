@@ -142,6 +142,7 @@ export type PetAct = 'pet' | 'feed' | 'play' | 'photo';
 export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
+  | import('./farmCartPeer').FarmCartPeerMsg
   | import('./farmDelivery').FarmDeliveryMsg
   | import('./farmVisits').FarmVisitsMsg
   | import('./inventory').InventoryMsg
@@ -260,6 +261,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./farmCartPeer').FarmCartPeerMessage
   | import('./farmDelivery').FarmDeliveryMessage
   | import('./farmVisits').FarmVisitsReply
   | import('./farmVisits').FarmVisitEffect
