@@ -2,6 +2,7 @@ import {FARM_RARECROW_VARIANTS,FARM_SCARECROWS,FARM_SCARECROW_RULES,type FarmRar
 import {itemImg} from '../art/items';
 import {note} from './Card';
 import {btn,h} from './Sheet';
+import './FarmScarecrows.css';
 
 interface Hooks {self():SelfState|null;online():boolean;nearby():boolean;sendState(message:FarmScarecrowStateMsg):void;send(message:FarmMsg):void;showDeluxe():void}
 type Mutation='claim'|'buy'|'craft';
@@ -48,19 +49,21 @@ export class FarmScarecrowsUI {
   for(const variant of FARM_RARECROW_VARIANTS){const d=FARM_SCARECROWS[variant],status=h('small'),button=btn('',()=>{this.selected=variant;quantity.value='1';renderDetail();refresh();});button.classList.add('farm-scarecrow-card');button.setAttribute('aria-label',d.name);button.append(itemImg(d.item,true,2),h('span',null,d.name.replace('稻草人','')),status);grid.append(button);cards.set(variant,{button,status});}
   const hero=h('div.farm-detail-hero'),condition=h('p.farm-copy'),progress=h('p.farm-scarecrow-progress'),stock=h('p.farm-stock'),quantity=h('input',{type:'number',min:1,max:FARM_SCARECROW_RULES.maxBuy,step:1,value:1,'aria-label':'复制稻草人数量'}),price=h('b.farm-price');
   const minus=btn('−',()=>{quantity.value=String(Math.max(1,(Number(quantity.value)||1)-1));refresh();}),plus=btn('+',()=>{quantity.value=String(Math.min(FARM_SCARECROW_RULES.maxBuy,(Number(quantity.value)||1)+1));refresh();});
+  minus.setAttribute('aria-label','减少一件');plus.setAttribute('aria-label','增加一件');
   const copies=h('div.farm-stepper',null,h('span',null,'件数'),minus,quantity,plus),reason=h('p.farm-action-note');
   const action=btn('首次免费领取',()=>{const entry=this.state?.entries.find(e=>e.variant===this.selected);if(!entry)return;refresh();if(action.disabled)return;if(entry.owned){const n=Number(quantity.value);if(Number.isInteger(n)&&n>=1&&n<=FARM_SCARECROW_RULES.maxBuy)this.write('buy',{t:'farm',op:'scarecrow-buy',variant:entry.variant,quantity:n,rid:crypto.randomUUID()});}else if(entry.eligible)this.write('claim',{t:'farm',op:'scarecrow-claim',variant:entry.variant,rid:crypto.randomUUID()});});action.classList.add('farm-primary');
-  detail.append(hero,condition,progress,stock,copies,price,action,reason);const deluxe=h('div.farm-scarecrow-deluxe'),deluxeText=h('p.farm-caption'),deluxeAction=btn('查看豪华制作',()=>this.hooks.showDeluxe());deluxe.append(itemImg(FARM_SCARECROWS.deluxe.item,true,2),deluxeText,deluxeAction);root.append(summary,notice,grid,detail,deluxe);
+  const scroll=h('div.farm-scarecrow-detail-scroll',{tabIndex:0,'aria-label':'收藏详情'},hero,condition,progress),dock=h('div.farm-scarecrow-dock',null,stock,copies,price,action,reason);
+  detail.append(scroll,dock);const deluxe=h('div.farm-scarecrow-deluxe'),deluxeText=h('p.farm-caption'),deluxeAction=btn('查看豪华制作',()=>this.hooks.showDeluxe());deluxe.append(itemImg(FARM_SCARECROWS.deluxe.item,true,2),deluxeText,deluxeAction);scroll.append(deluxe,notice);root.append(summary,h('div.farm-scarecrow-workspace',null,grid,detail));
   let heroVariant='';const renderDetail=()=>{if(heroVariant===this.selected)return;heroVariant=this.selected;const d=FARM_SCARECROWS[this.selected];hero.replaceChildren(itemImg(d.item,true,3),h('div',null,h('h3.farm-section-title',null,d.name),h('p.farm-caption',null,'保护周围248格 · 收藏款效果相同')));};
   const refresh=()=>{
    renderDetail();const self=this.hooks.self(),entry=this.state?.entries.find(e=>e.variant===this.selected),owned=!!entry?.owned,n=Number(quantity.value),valid=Number.isInteger(n)&&n>=1&&n<=FARM_SCARECROW_RULES.maxBuy;
-   summary.textContent=`守田收藏 ${this.state?.collected??0} / ${FARM_SCARECROW_RULES.total} · 获得后永久登记，收回或存箱不会失去收藏。`;
+   summary.textContent=`守田收藏 ${this.state?.collected??0} / ${FARM_SCARECROW_RULES.total} · 永久登记`;
    notice.textContent=this.issue||(!this.synced?'正在读取本人收藏…':'');notice.hidden=!notice.textContent;
    for(const[variant,card]of cards){const e=this.state?.entries.find(e=>e.variant===variant);card.button.classList.toggle('on',variant===this.selected);card.button.setAttribute('aria-pressed',String(variant===this.selected));card.status.textContent=e?e.owned?'已获得':e.eligible?'可领取':`${e.progress} / ${e.target}`:'核对中';}
    condition.textContent=entry?.description??FARM_SCARECROWS[this.selected].description;progress.textContent=entry?.progressText??'收藏资格以本人实际农事记录为准。';stock.textContent=`背包 ${self?.bag[FARM_SCARECROWS[this.selected].item]??0} 件${owned?' · 收藏已登记':''}`;
    copies.hidden=price.hidden=!owned;price.textContent=valid?`共 ${n*FARM_SCARECROW_RULES.copyPrice} 校园币`:'件数应为1–5';action.textContent=owned?'购买复制品':'首次免费领取';
    const why=this.busy?'正在核对，请稍候':!this.hooks.online()?'连接恢复后再操作':!this.hooks.nearby()?'请到农机灌溉店领取':!entry?'正在核对本人收藏':owned?!valid?'请输入1–5的整数':(self?.coins??0)<n*FARM_SCARECROW_RULES.copyPrice?'校园币不足':'':!entry.eligible?'条件尚未满足，之后随时可来领取':'';
-   action.disabled=!!why;reason.textContent=why||(owned?`每件 ${FARM_SCARECROW_RULES.copyPrice} 币；不会重复免费赠送`:'首次获得免费，之后需要更多可付费复制。');
+   action.disabled=!!why;reason.textContent=why||(owned?`每件 ${FARM_SCARECROW_RULES.copyPrice} 币`:'每款首次免费，之后可付费复制。');
    deluxeText.textContent=this.deluxeUnlocked?'八款已集齐，豪华图样已解锁；制作不会消耗收藏物。':'集齐八款后可制作豪华稻草人，不要求把八款同时摆出来。';deluxeAction.disabled=!this.deluxeUnlocked||this.busy;
   };
   quantity.addEventListener('input',refresh);this.root=root;this.paint=refresh;this.ensureState();refresh();return {root,refresh};

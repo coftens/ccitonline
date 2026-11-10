@@ -1,0 +1,42 @@
+/* Production storage is mounted through FarmingUI; only this panel changes the card's height chain. */
+#card.farm-card:has(.farm-production) { height:min(600px,calc(100dvh - 24px));max-height:calc(100dvh - 24px); }
+#card.farm-card:has(.farm-production) #card-body { flex:1;display:flex;min-height:0;max-height:none;overflow:hidden; }
+#card.farm-card:has(.farm-production) .card-head { min-height:44px;padding-right:48px; }
+#card.farm-card:has(.farm-production) #card-actions .btn { min-width:44px;min-height:44px; }
+#card-body .farm-production { flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;width:100%; }
+.farm-production > .farm-detail-hero { flex:none;min-height:44px;padding-bottom:6px;gap:8px; }
+.farm-production .farm-storage-hero-icon { padding:3px; }
+.farm-production .farm-storage-hero-icon img { width:32px;height:32px; }
+.farm-production .farm-section-title { font:24px/28px var(--pixel); }
+.farm-production-workspace { flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(252px,.8fr);gap:10px; }
+.farm-production-items,.farm-production-inspector { min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px; }
+.farm-production-items > .farm-tabs { flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px; }
+.farm-production-grid-scroll,.farm-production-detail-scroll { min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9a6a39 #e6c791; }
+.farm-production-detail-scroll { display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;padding:2px 4px 4px; }
+.farm-production .farm-storage-grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr));align-content:start;gap:4px; }
+.farm-production .farm-storage-slot { min-width:44px;min-height:44px;max-height:60px; }
+.farm-production .farm-storage-controls { position:static;flex:none;gap:5px;padding:7px 4px 3px;border-top:2px solid #b58b50; }
+.farm-production .farm-storage-controls > .farm-primary { min-height:44px; }
+.farm-production .farm-storage-transfer { flex-wrap:nowrap;gap:4px; }
+.farm-production .farm-storage-transfer input { flex:1;width:52px;min-height:44px; }
+.farm-production .farm-storage-transfer > span { display:none; }
+.farm-production .farm-storage-transfer .btn,.farm-production .farm-tab,.farm-production .farm-storage-tools .btn { min-width:44px;min-height:44px; }
+.farm-production .farm-storage-management { padding-top:2px; }
+.farm-production .farm-storage-management summary { display:flex;align-items:center;min-height:44px; }
+.farm-production .farm-storage-management summary::before { content:'▸';padding-right:6px; }
+.farm-production .farm-storage-management[open] summary::before { content:'▾'; }
+.farm-production .farm-storage-detail { padding:6px; }
+.farm-production .farm-storage-detail img { flex:none; }
+.farm-production .farm-hopper-flow { margin:0;padding:6px;font:12px/18px var(--pixel); }
+.farm-production-detail-scroll:focus-visible { outline:2px solid #96703f;outline-offset:-2px; }
+@media(max-width:700px) {
+  #card.farm-card:has(.farm-production) { height:calc(100dvh - 16px);max-height:calc(100dvh - 16px); }
+  .farm-production-workspace { grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,40%) minmax(0,1fr);gap:6px; }
+  .farm-production .farm-section-title { font:12px/18px var(--pixel); }
+  .farm-production .farm-storage-grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); }
+  .farm-production .farm-storage-controls { display:grid;grid-template-columns:minmax(0,1fr); }
+}
+@media(min-width:701px) and (max-height:500px) {
+  #card.farm-card:has(.farm-production) { height:calc(100dvh - 16px);max-height:calc(100dvh - 16px); }
+  .farm-production > .farm-detail-hero { display:none; }
+}
