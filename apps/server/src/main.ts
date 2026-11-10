@@ -20,7 +20,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import {
   MYST_BY_ID, ACTIONS, DUO_ACTS, EMOTES, FISHING_LOOT_BY_ID, ITEM_BY_ID, Interiors, NET, RELATIONS, REL_ASK_S, REL_NAME, REP, RIDE_SPRINT, RUN_SPEED, RouteBook, STATS, World, WONDER_TICKET,
   PLAYER_RADIUS, blockFishingHut, decodeMove, encodeSnap, levelKey, makePopulation, moveWithCollision, randomNick, randomTitle, unpackState,
-  type BikeState, type Blocker, type CampusMeta, type ChatScope, type ClientMsg, type DuoAct, type InteriorsData, type Level, type NpcData,
+  campusPicnicDoors, type BikeState, type Blocker, type CampusMeta, type ChatScope, type ClientMsg, type DuoAct, type InteriorsData, type Level, type NpcData,
   type Peer, type PetAct, type RelKind, type Role, type ServerMsg, type SnapEntry,
 } from '@cziu/shared';
 import { Game, type Pos } from './game';
@@ -43,6 +43,7 @@ import { FarmSharing, type FarmSharingChanges, type FarmSharingResult } from './
 import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
 import { FarmCooking } from './farmCooking';
+import { CampusPicnic, type CampusPicnicChanges, type CampusPicnicResult } from './campusPicnic';
 import { FarmingStats } from './farmingStats';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
@@ -127,6 +128,7 @@ const canteenShifts = new CanteenShifts(store.db, game, sem, semClock());
 game.canteenShiftOf = a => canteenShifts.state(a);
 const farmCooking = new FarmCooking(store.db, game, semClock());
 game.farmCookOf = a => farmCooking.state(a);
+const campusPicnic = new CampusPicnic(store.db, game, world, { doors: campusPicnicDoors(interiors), plants: (JSON.parse(readFileSync(join(CAMPUS, 'plants.json'), 'utf8')) as { plants: CampusPlant[] }).plants });
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
@@ -380,6 +382,7 @@ function bindAccount(p: Player, acct: Account | null) {
     sendFarm(p);
   }
   sendFarmSharing(p);
+  sendCampusPicnic(p);
 }
 
 /** The player's own numbers, with who of their relations is online where. */
@@ -394,6 +397,7 @@ function sendSelf(p: Player, toast?: string) {
   sendRelations(p);
   send(p, { t: 'club', me: stalls.mine(p.account.id) });
   sendFarmSharing(p);
+  sendCampusPicnic(p);
   if (toast) send(p, { t: 'toast', text: toast });
 }
 
@@ -474,6 +478,7 @@ function joinLine(p: Player, line: number) {
   lines.get(line)!.add(p);
   p.line = line;
   sendFarmSharing(p);
+  sendCampusPicnic(p);
   if (seen(p)) toPeerSpace(p, { t: 'join', p: peer(p) }, p);
 }
 
@@ -532,6 +537,21 @@ function publishFarmSharing(changes:FarmSharingChanges,actor?:Player,result?:Far
   }
 }
 setInterval(()=>publishFarmSharing(farmSharing.expire()),5000).unref();
+function sendCampusPicnic(p:Player,reply?:{rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicResult['effect']}){
+  const state=campusPicnic.state(p.account?.id??null,p.line);
+  send(p,{...state,...reply,mats:p.farmOwner||p.level?[]:state.mats});
+}
+function publishCampusPicnic(changes:CampusPicnicChanges,actor?:Player,result?:CampusPicnicResult,rid?:string){
+  const owners=new Set(changes.changedOwners),changedLines=new Set(changes.changedLines);
+  for(const q of players.values()){
+    if(q.account&&owners.has(q.account.id))sendSelf(q);
+    if(q===actor||changedLines.has(q.line)||(q.account&&owners.has(q.account.id)))sendCampusPicnic(q,{
+      ...(q===actor&&result?{rid,accepted:result.accepted,reason:result.reason}:{}),
+      ...(result?.effect&&actor&&q.line===actor.line&&!q.level&&!q.farmOwner?{effect:result.effect}:{}),
+    });
+  }
+}
+setInterval(()=>publishCampusPicnic(campusPicnic.expire()),5000).unref();
 const farmReturns = new Map<number, {owner:number;x:number;y:number;until:number;space:FarmSpace}>();
 const farmRates = new WeakMap<Player,{tokens:number;at:number;stateAt:number}>();
 const farmDriveBudgets = new WeakMap<Player,{metres:number;at:number}>();
@@ -735,6 +755,7 @@ const farmStatsAt = new WeakMap<Player,number>();
 const farmScarecrowsAt=new WeakMap<Player,number>();
 const canteenShiftAt=new WeakMap<Player,number>();
 const farmCookAt=new WeakMap<Player,number>();
+const campusPicnicAt=new WeakMap<Player,number>();
 const activityBusy=(p:Player,acct:number)=>p.bike>=0?'先从车上下来':p.sitAt?'先站起来':wonders.runOf(p as WPlayer)?'先结束当前校园调查':sports.active(p)?'请先退出球场运动':fishingOwners.has(acct)?'先收起鱼竿':null;
 
 const farmVisitAt=new WeakMap<Player,number>();
@@ -804,6 +825,15 @@ function onText(p: Player, m: ClientMsg) {
       const allowed=!p.level&&!p.farmOwner&&p.bike<0&&!p.sitAt&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
       const result=farmSharing.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed);
       publishFarmSharing(result,p,result,m.op==='state'?undefined:m.rid);
+      return;
+    }
+    case 'campusPicnic': {
+      const rid=m.op==='state'?undefined:String(m.rid??'');
+      if(now-(campusPicnicAt.get(p)??0)<200){if(rid)sendCampusPicnic(p,{rid,accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});return;}
+      campusPicnicAt.set(p,now);
+      const allowed=!p.level&&!p.farmOwner&&p.bike<0&&!p.sitAt&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
+      const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed);
+      publishCampusPicnic(result,p,result,rid);
       return;
     }
     case 'forestry-tappers': {

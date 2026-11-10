@@ -1,0 +1,28 @@
+/* The owner's picnic popover: the canteen popover frame with food chips, a portion stepper and the flower vase row. */
+.campus-picnic-popup { width:320px;grid-template-columns:minmax(0,1fr); }
+.campus-picnic-icon { width:44px!important;height:28px!important;image-rendering:pixelated; }
+.campus-picnic-food { display:flex;align-items:center;gap:8px;padding:4px 6px;background:#f2cf8d;border-left:3px solid #b8874c; }
+.campus-picnic-basket { width:44px;height:40px;flex:none;image-rendering:pixelated; }
+.campus-picnic-food b { display:block;font-weight:400;color:var(--wood-dk); }
+.campus-picnic-food small { display:block;font:12px/16px var(--pixel);color:var(--ink-dim); }
+.campus-picnic-chips { display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px; }
+.campus-picnic-chip { display:grid;justify-items:center;min-height:52px;padding:2px;border:2px solid #9d713e;background:#f4dfae;box-shadow:inset 0 -3px 0 #d5ae75; }
+.campus-picnic-chip img { width:32px;height:32px;image-rendering:pixelated; }
+.campus-picnic-chip small { font:12px/14px var(--pixel);color:var(--ink-dim); }
+.campus-picnic-chip.on { border-color:#b75420;background:#ffd17b; }
+.campus-picnic-chip.in { border-color:#6d8547;background:#cfdc9f; }
+.campus-picnic-row { display:flex;align-items:center;gap:4px;flex-wrap:wrap; }
+.campus-picnic-qty { min-width:28px;text-align:center;font-weight:400; }
+.campus-picnic-btn { min-height:32px;padding:2px 8px; }
+.campus-picnic-btn.on { border-color:#b75420;background:#ffd17b; }
+.campus-picnic-btn.primary { background:#71874c;border-color:#4f5e31;color:#fff2ce; }
+.campus-picnic-label { margin-top:2px; }
+@media(max-width:759px) {
+  /* The title keeps its five characters; the countdown drops below it when the row is too narrow. */
+  .campus-picnic-popup .canteen-title { flex-wrap:wrap;row-gap:0; }
+  .campus-picnic-popup .canteen-title b { flex:none; }
+  .campus-picnic-chips { grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px; }
+  .campus-picnic-chip { min-height:44px; }
+  .campus-picnic-chip img { width:24px;height:24px; }
+  .campus-picnic-btn { min-height:28px;padding:0 6px; }
+}

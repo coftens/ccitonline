@@ -416,6 +416,18 @@ export class RemotePlayers {
     return this.all.get(id)?.peer.name;
   }
 
+  /** A drawn remote player's avatar, for a short pose the scene times itself (the picnic mat's bend). */
+  avatarOf(id: number): Avatar | null {
+    const r = this.all.get(id);
+    return r?.avatar.img.visible ? r.avatar : null;
+  }
+
+  /** The drawn player on this line signed in as `acct`, if any. */
+  idOfAccount(acct: number): number | null {
+    for (const r of this.all.values()) if (r.peer.acct === acct && r.avatar.img.visible) return r.peer.id;
+    return null;
+  }
+
   update(now: number, zoom: number) {
     const at = this.clock.renderAt(now);
     for (const r of [...this.all.values()].sort((a,b) => Number(!!this.driverOf(a.peer.id)) - Number(!!this.driverOf(b.peer.id)))) {

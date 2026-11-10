@@ -1,5 +1,5 @@
 # 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
-version: 30
+version: 31
 site:
   id: campus_farm
   name: 校园实践园
@@ -30,10 +30,10 @@ site:
   new_forage_item_base_count: 14
   total_recipes_including_hand_flour: 57
   exact_machine_recipe_count: 201
-  facility_kind_count: 16
+  facility_kind_count: 17
   exact_smelting_recipe_count: 5
   alternative_equipment_route_count: 4
-  unique_item_count: 749
+  unique_item_count: 750
   upper_decoration_kind_count: 7
   flooring_kind_count: 3
   scarecrow_hat_kind_count: 2
@@ -875,8 +875,17 @@ site:
     build: index-CcOJimDr.js与index-B4ehnvot.css；paintWorker-CzGofk8B.js
     full_ui_passed: false
     limits: 原料经验成熟为隔离夹具；CDP不是实体手机；全部42ID/G09与自然经济学生留存目标负载外部证据保留，未部署
+  batch31:
+    status: locally_validated_partial_scope_not_deployed
+    integration: docs/validation/第31版精通访园与推车整合-20261110.md
+    production: 926d5a5
+    scope: G09校园精通五附魔三日益、S07私访园记录与脚印挥手、S03手推车子项
+    catalogue: 17设施57配方56上灶料理201机器750唯一物品；其余第30版目录保持
+    verified: 独立工作包关键DB与WS和真实主流程；根组合两端类型及336模块构建，不重跑全旧矩阵
+    build: index-DZ5m9WG9.js与index-CYkReRwb.css；paintWorker-CLnOR5mG.js
+    full_ui_passed: false
+    limits: 原其他技能精通依赖与S03三轮旁观未完成；全部42ID、最终UI和外部证据保留，未部署
   next_batch:
-    id: G09_P06_S07_and_campus_integration
+    id: P06_S05_S10_and_picnic_integration
     state: implementing_in_separate_git_worktrees
-    source: docs/农耕全量收口与复刻差异-20261107.md
-    scope: 用户最新保留G09精通附魔；P06独立栈箱整理与S07访园日志并行；ClaudeS03S01待独立整合，S05S06S09S10及全量UI继续
+    scope: P06前后端并行整合、S05豆制品堆肥链、S10连续操作；ClaudeS01待整合，S06S09及三轮继续
