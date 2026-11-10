@@ -89,9 +89,9 @@ export const FARM_FACILITIES={
   lightning_rod:{name:'避雷针',item:'farm_lightning_rod',level:4,coins:20,materials:{farm_refined_quartz:1,farm_iron_bar:1,wire:2},minutes:60},
   crystalarium:{name:'石英晶种机',item:'farm_crystalarium',level:5,coins:50,materials:{farm_stone:20,farm_gold_bar:1,farm_refined_quartz:2,farm_battery_pack:1},minutes:40},
 } as const;
-export interface FarmStack {item:string;count:number}
+export interface FarmStack {item:string;count:number;stackId?:string}
 export interface FarmProductionJob {recipeId?:string;input:string;inputCount?:number;source?:'bag'|'hopper';output:string;count:number;startedAt:number;readyAt:number}
-export interface FarmFacility {magmaBed?:FarmMagmaBedState;magmaBedAppearance?:FarmMagmaBedAppearance;mushroomLog?:FarmMushroomLogState;mushroomLogAppearance?:FarmMushroomLogAppearance;id:string;kind:FarmFacilityKind;c:number;r:number;name?:string;slots?:(FarmStack|null)[];job?:FarmProductionJob|null;bee?:FarmBeeState;resource?:FarmResourceState;resourceAppearance?:FarmResourceAppearance}
+export interface FarmFacility {storageRevision?:number;chestColor?:import('./inventory').ChestColor;magmaBed?:FarmMagmaBedState;magmaBedAppearance?:FarmMagmaBedAppearance;mushroomLog?:FarmMushroomLogState;mushroomLogAppearance?:FarmMushroomLogAppearance;id:string;kind:FarmFacilityKind;c:number;r:number;name?:string;slots?:(FarmStack|null)[];job?:FarmProductionJob|null;bee?:FarmBeeState;resource?:FarmResourceState;resourceAppearance?:FarmResourceAppearance}
 export type FarmSpace='field'|'greenhouse';
 export const FARM_GREENHOUSE_B='farm_greenhouse';
 /** The field contains a closed building; its interior uses a disjoint cell namespace. */

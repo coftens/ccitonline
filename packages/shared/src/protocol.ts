@@ -140,6 +140,7 @@ export type PetAct = 'pet' | 'feed' | 'play' | 'photo';
 export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
+  | import('./inventory').InventoryMsg
   | import('./garden').GardenMsg
   | import('./canteenShifts').CanteenShiftMsg
   | import('./farmCooking').FarmCookMsg
@@ -253,6 +254,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./inventory').InventoryMessage
   | import('./farmHarvester').FarmHarvesterMessage
   | import('./garden').GardenMessage
   | import('./canteenShifts').CanteenShiftReply
