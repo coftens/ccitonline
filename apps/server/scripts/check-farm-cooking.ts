@@ -41,7 +41,7 @@ const RICE=recipe('pineapple_rice'),SALAD=recipe('salad');
 
 try{
   check('every food recipe except the G05 special-wood dishes can go on the stove, and each has a valid plan',()=>{
-    const ok=farmCookRecipes();assert.equal(ok.length,43);
+    const ok=farmCookRecipes();assert.equal(ok.length,FARM_RECIPES.filter(r=>!FARM_SPECIAL_WOOD_COOKING.some(s=>s.id===r.id)&&ITEM_BY_ID[r.output]?.cat==='food').length);assert.equal(new Set(ok.map(r=>r.id)).size,ok.length);
     for(const r of FARM_SPECIAL_WOOD_COOKING)assert(!farmCookRecipe(r.id),r.id);
     assert(!farmCookRecipe('flour'),'hand-milled flour stays on the quick path');
     for(const r of FARM_RECIPES.filter(r=>!ok.includes(r)))assert(FARM_SPECIAL_WOOD_COOKING.some(s=>s.id===r.id)||ITEM_BY_ID[r.output]?.cat!=='food',r.id);

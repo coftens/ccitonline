@@ -15,13 +15,15 @@ import {FARM_COOK_STATION as STATION,ITEM_BY_ID,farmCookInput,farmCookRecipe} fr
 
 const env=(k:string)=>{const v=process.env[k];if(!v)throw Error(`${k} is required`);return v;};
 const {chromium}=createRequire(import.meta.url)(env('PW_CORE')) as typeof import('playwright-core');
-const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',shots=join(OUT,'shots',mode);
+const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',evidenceTag=process.env.EVIDENCE_TAG??mode;
+if(!/^[a-z0-9-]+$/.test(evidenceTag))throw Error('EVIDENCE_TAG must be a simple file label');
+const shots=join(OUT,'shots',evidenceTag);
 mkdirSync(shots,{recursive:true});
 type Account={acct:number;token:string;user:string;pass:string;bag:Record<string,number>};
 const accounts=JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')) as Record<string,Account>;
 const file=join(OUT,'test.db'),db=new DatabaseSync(file,{readOnly:true});
-const touch=mode==='390'||mode==='320',viewport=mode==='390'?{width:390,height:844}:mode==='320'?{width:320,height:568}:{width:1280,height:800};
-const who=mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
+const touch=mode.includes('390')||mode.includes('320'),viewport=mode.includes('390')?{width:390,height:844}:mode.includes('320')?{width:320,height:568}:{width:1280,height:800};
+const who=mode.startsWith('joystick')?accounts[mode]:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
 const RICE=farmCookRecipe('pineapple_rice')!,SALAD=farmCookRecipe('salad')!,STATION_REACH=2.0;
 const results:{name:string;detail?:string}[]=[],errors:string[]=[];
 const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
@@ -128,16 +130,17 @@ const needleTime=async(page:Page,at:number,lead=150)=>{
 // A string, not a function: tsx names inner functions with a helper the page does not have.
 const waitUntilLocal=(page:Page,t:number)=>page.evaluate(`new Promise(yes=>{const tick=()=>Date.now()>=${Math.round(t)}?yes(0):requestAnimationFrame(tick);tick();})`);
 const barCentre=async(page:Page,sel:string)=>{const b=(await popup(page).locator(sel).boundingBox())!;return{x:b.x+b.width/2,y:b.y+b.height/2};};
+const vesselCentre=async(page:Page)=>{const at=(await cook(page)).potAt!,zoom=await hook(page,'__cziu.state().zoom') as number;return{x:at.x,y:at.y-11*zoom};};
 /** Heat: E on a keyboard, a tap on the bar on a touch screen, at needle position `at`. */
 const heatAt=async(page:Page,at:number)=>{
-  const bar=touch?await barCentre(page,'.farm-cook-bar.heat'):null,t=await needleTime(page,at);
+  const bar=touch?await vesselCentre(page):null,t=await needleTime(page,at);
   await waitUntilLocal(page,t);
   if(bar)await page.touchscreen.tap(bar.x,bar.y);else await page.keyboard.press('e');
 };
 const heatHit=async(page:Page)=>{const z=(await cook(page)).zone!;await heatAt(page,(z.from+z.to)/2);};
 /** Plate: a mouse hold, E held, or a touch held on the button, for `ms`. */
 const holdPlate=async(page:Page,ms:number,how:'mouse'|'key'|'touch'=touch?'touch':'mouse')=>{
-  const b=await barCentre(page,'.farm-cook-go.hold');
+  const b=how==='touch'?await vesselCentre(page):await barCentre(page,'.farm-cook-go.hold');
   if(how==='key'){await page.keyboard.down('e');await pause(ms);await page.keyboard.up('e');return;}
   if(how==='mouse'){await page.mouse.move(b.x,b.y);await page.mouse.down();await pause(ms);await page.mouse.up();return;}
   const cdp=await page.context().newCDPSession(page);
@@ -179,6 +182,9 @@ const flow=async()=>{
 
   await press(chip(page,'farm_oil'));await until('the oil flies into the pot',async()=>(await cook(page)).flying>0,1500);await until('oil in',async()=>(await cook(page)).pot?.picked.length===1);
   await pick(page,'farm_rice');await pick(page,'crop_pineapple');await waitStep(page,'heat');
+  if(touch){const before=await cook(page),p=await vesselCentre(page),cdp=await page.context().newCDPSession(page),sent=(await frames(page,'"op":"heat"')).length;
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,id:1}]});await pause(40);await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await cdp.detach();
+    const after=await cook(page);assert(after.open&&after.pot?.id===before.pot?.id&&after.pot?.step==='heat');assert.equal((await frames(page,'"op":"heat"')).length,sent);pass('cancelled actual scene-pot touch preserves the cooking step and sends no heat action');}
   assert((await frames(page,'"t":"act"')).length>acted,'the character works the pot');assert.deepEqual(bag(who.acct),start);
   await pause(300);await crop(page,'04-heat');await shot(page,'04-heat-full');
   pass('oil, rice, pineapple go in; the heat bar comes up and the bag is still untouched');
@@ -313,9 +319,16 @@ const edges=async()=>{
   pass('at 20:30 the pot, flame and popover are readable without glow, and a round plays the same');
 };
 
+const joystick=async()=>{
+ const{page}=await open(who.token);await toCounter(page);const card=await openRecipe(page,'菠萝菜饭');await stove(page,card);await waitStep(page,'order');const before=bag(who.acct),from=await pos(page);
+ const stick=page.locator('#stick'),box=(await stick.boundingBox())!,panel=(await popup(page).boundingBox())!;assert(panel.x+panel.width<=box.x||panel.x>=box.x+box.width||panel.y+panel.height<=box.y||panel.y>=box.y+box.height);pass('cooking panel leaves actual joystick unobstructed');await shot(page,'j-01-open');
+ const cdp=await page.context().newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+35,id:1}]});await pause(450);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+ await until('movement closes cooking',async()=>!(await cook(page)).open&&!potRow(who.acct));const after=await pos(page);assert(Math.hypot(after.x-from.x,after.y-from.y)>.2);assert.deepEqual(bag(who.acct),before);pass('real CDP joystick drag moves actor and cancels cooking without spending');
+ assert.equal(await page.locator('.farm-cook-scene-target').count(),0);assert(await page.evaluate(()=>getComputedStyle(document.getElementById('hud-left')!).visibility!=='hidden'));await shot(page,'j-02-moved');pass('scene target is removed and prior HUD visibility is restored');
+};
 try{
-  await (mode==='edges'?edges():flow());
-  writeFileSync(join(OUT,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
+  await (mode.startsWith('joystick')?joystick():mode==='edges'?edges():flow());
+  writeFileSync(join(OUT,`flow-${evidenceTag}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);
 }catch(error){

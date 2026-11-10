@@ -28,10 +28,13 @@ const plans:Record<string,{bag:Record<string,number>;salad:number}>={
   edge:{bag:stock([RICE,2],[SALAD,6]),salad:0},
   night:{bag:stock([SALAD,1]),salad:0},
   other:{bag:{},salad:0},
+  joystick390:{bag:stock([RICE,1]),salad:0},
+  joystick320:{bag:stock([RICE,1]),salad:0},
 };
-const out:Record<string,unknown>={};
-for(const [tag,plan] of Object.entries(plans)){
-  const user=`c3_${tag}_${randomUUID().slice(0,6)}`,pass=randomUUID();
+const out:Record<string,unknown>=process.argv[2]?JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')):{};
+if(process.argv[2]&&!Object.hasOwn(plans,process.argv[2]))throw Error('Unknown fixture tag');
+let created=0;for(const [tag,plan] of Object.entries(plans).filter(([tag])=>!process.argv[2]||tag===process.argv[2])){
+  const user=`c3_${tag.slice(0,8)}_${randomUUID().slice(0,6)}`,pass=randomUUID();
   const r=store.register(user,pass,`上灶${tag}${randomUUID().slice(0,3)}`,'');
   if(typeof r==='string')throw Error(r);
   const acct=r.account.id,done=farm.handle(acct,{t:'farm',op:'claim',rid:randomUUID()} as FarmMsg,gate,null);
@@ -39,7 +42,8 @@ for(const [tag,plan] of Object.entries(plans)){
   store.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify(plan.bag),acct);
   if(plan.salad)store.db.prepare('insert into farm_cook_mastery(acct,recipe,rounds) values(?,?,?)').run(acct,SALAD.id,plan.salad);
   out[tag]={acct,token:r.token,user,pass,bag:plan.bag};
+  created++;
 }
 writeFileSync(join(OUT,'accounts.json'),JSON.stringify(out));
 store.db.close();
-console.log(`${Object.keys(out).length} accounts written`);
+console.log(`${created} accounts prepared; existing fixture entries retained`);
