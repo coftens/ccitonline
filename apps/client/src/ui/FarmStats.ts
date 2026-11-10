@@ -5,8 +5,8 @@ import {btn,h} from './Sheet';
 import './FarmStats.css';
 
 interface StatsHooks {self():SelfState|null;card:Card;login():void;online():boolean;send(message:FarmStatsMsg):void;back():void}
-const storedLocations=['bag','chests','hoppers','enrichers','deviceSamples','decorations','treeReady','machineReady','millInput','millOutput'] as const;
-const locationNames:Record<FarmStockLocation,string>={bag:'背包',chests:'储物箱',hoppers:'料斗',enrichers:'施肥器',deviceSamples:'设备样本',decorations:'园内布置',treeReady:'树上待采',machineReady:'机器待领',millInput:'磨坊待料',millOutput:'磨坊成品',processingInput:'本批已投入',plannedOutput:'预计产物'};
+const storedLocations=['bag','chests','hoppers','enrichers','deviceSamples','decorations','treeReady','machineReady','harvesterOutput','millInput','millOutput'] as const;
+const locationNames:Record<FarmStockLocation,string>={bag:'背包',chests:'储物箱',hoppers:'料斗',enrichers:'施肥器',deviceSamples:'设备样本',decorations:'园内布置',treeReady:'树上待采',machineReady:'机器待领',harvesterOutput:'小站收成',millInput:'磨坊待料',millOutput:'磨坊成品',processingInput:'本批已投入',plannedOutput:'预计产物'};
 const itemName=(id:string)=>ITEM_BY_ID[id]?.name??id;
 const sumStored=(row:FarmStockRow)=>storedLocations.reduce((n,key)=>n+(row[key]??0),0);
 const time=(at:number)=>new Date(at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -79,7 +79,8 @@ export class FarmStatsUI {
     const stockRows=new Map<string,{root:HTMLDetailsElement;summary:HTMLElement;counts:HTMLElement;body:HTMLElement;row:FarmStockRow}>();
     const processing=h('details.farm-stats-section'),processingSummary=h('summary',null,h('span',null,'正在加工的物料'),h('small')),processingBody=h('div.farm-stats-processing'),processingHint=h('p.farm-stats-copy',null,'已投入的原料不能直接使用，预计产物尚未入库。');processing.append(processingSummary,processingHint,processingBody);
     const dorm=h('section.farm-stats-section'),dormBody=h('div.farm-stats-lines');dorm.append(h('h3',null,'宿舍私人盆栽'),dormBody);
-    stockSection.append(stockTitle,search,stockHint,stockList,stockEmpty);content.append(places,dorm,mill,stockSection,processing);
+    const harvesters=h('section.farm-stats-section'),harvesterBody=h('div.farm-stats-lines');harvesters.append(h('h3',null,'连续收获小站'),harvesterBody);
+    stockSection.append(stockTitle,search,stockHint,stockList,stockEmpty);content.append(places,dorm,harvesters,mill,stockSection,processing);
     let spacesShape='',millShape='',stockShape='',processingShape='';
     const filter=()=>{const query=search.value.trim().toLocaleLowerCase();let shown=0;for(const [id,row]of stockRows){const visible=!query||itemName(id).toLocaleLowerCase().includes(query)||id.toLowerCase().includes(query);row.root.hidden=!visible;if(visible)shown++;}stockEmpty.hidden=shown>0;stockEmpty.textContent=query?'没有找到这个物品。':'还没有可查看的农耕物品或储藏物品。';};
     search.addEventListener('input',filter);
@@ -101,6 +102,7 @@ export class FarmStatsUI {
         else millBody.append(h('p.farm-stats-copy',null,'尚未取得磨坊记录。'));
       }
       const d=state.dorm;dorm.hidden=!d?.pots;dormBody.replaceChildren();if(d?.pots){this.line(dormBody,'桌沿盆栽',`${d.pots} 盆 · 空盆 ${d.empty} / 生长 ${d.growing} / 成熟 ${d.ready}`);this.line(dormBody,'照料',`干盆 ${d.dryGrowing} / 枯株 ${d.withered} · 茶叶 ${d.leafUnits} 片`);if(d.unavailable)this.line(dormBody,'待恢复',`${d.unavailable} 盆桌位暂不可用，可到本人实践园入口搬回`);for(const source of d.readySources)this.line(dormBody,'宿舍待采',`${itemName(source.item)}${source.count?` × ${source.count}`:''}`);}
+      const hs=state.harvesters;harvesters.hidden=!hs?.stations;harvesterBody.replaceChildren();if(hs?.stations){this.line(harvesterBody,'小站',`${hs.stations} 座 · 开启 ${hs.enabled} 座`);this.line(harvesterBody,'剩余电量',`${hs.energy} 次采收`);this.line(harvesterBody,'站内收成',`${hs.outputSlots} 格 · ${hs.outputUnits} 份`);}
       const next=state.nextChangeAt;scope.textContent=`我的露天农田${state.greenhouseOwned?'与温室':''}${d?.pots?' · 宿舍盆栽':''}${next&&next>Date.now()+this.offset?` · 下次变化约 ${time(next)}`:''}`;
       const stored=state.stock.filter(row=>sumStored(row)>0),newStockShape=JSON.stringify(stored);if(stockShape!==newStockShape){stockShape=newStockShape;const incoming=new Set(stored.map(r=>r.item));for(const[id,row]of stockRows)if(!incoming.has(id)){row.root.remove();stockRows.delete(id);}
         for(const row of stored){let entry=stockRows.get(row.item);if(!entry){const counts=h('span.farm-stats-item-counts'),label=h('span.farm-stats-item-name',null,itemName(row.item)),heading=h('summary',null,itemImg(row.item,true,2),label,counts),body=h('div.farm-stats-locations'),node=h('details.farm-stats-item',{'data-item':row.item},heading,body);entry={root:node,summary:heading,counts,body,row};stockRows.set(row.item,entry);stockList.append(node);}entry.row=row;const elsewhere=sumStored(row)-row.bag;entry.counts.textContent=[row.bag?`背包 ${row.bag}`:'',elsewhere?`另存 ${elsewhere}`:''].filter(Boolean).join(' · ');entry.body.replaceChildren(...storedLocations.filter(key=>row[key]>0).map(key=>h('div',null,h('span',null,locationNames[key]),h('b',null,`${row[key]} 份`))));}
