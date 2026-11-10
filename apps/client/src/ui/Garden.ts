@@ -1,4 +1,4 @@
-import {FARM_AREA,FARM_PLANT_BY_ID,FARM_FERTILIZERS,farmCropForSeedItem,farmSeedGroupForItem,farmStage,farmSoilWet,farmCellCenter,gardenLocationEqual,floorRoute,type GardenState,type GardenMessage,type GardenMsg,type GardenPotLocation,type FarmFertilizerKind,type GardenPotContents,type DormGardenAnchor,type DormGardenPotView,type FarmView,type FarmPotView,type SelfState,type Interiors,type GardenEffect} from '@cziu/shared';
+import {FARM_AREA,FARM_PRIVATE_LINE,FARM_PLANT_BY_ID,FARM_FERTILIZERS,farmCropForSeedItem,farmSeedGroupForItem,farmStage,farmSoilWet,farmCellCenter,gardenLocationEqual,floorRoute,type GardenState,type GardenMessage,type GardenMsg,type GardenPotLocation,type FarmFertilizerKind,type GardenPotContents,type DormGardenAnchor,type DormGardenPotView,type FarmView,type FarmPotView,type SelfState,type Interiors,type GardenEffect} from '@cziu/shared';
 import {h,btn} from './Sheet';
 import {note} from './Card';
 import {itemImg} from '../art/items';
@@ -39,7 +39,10 @@ export class GardenUI{
   if(message.toast&&request.mutation)note(message.toast);if(message.ok&&message.effect&&request.context===this.context)this.hooks.effect(message.effect);if(!this.intent&&this.state?.intent)this.state.intent=null;this.refreshPopup();
  }
  update(){const owner=this.hooks.self()?.acct??null,line=this.hooks.line(),level=this.hooks.level(),view=this.hooks.view(),context=`${owner}:${line}:${level?.b??''}:${level?.f??''}:${roomKey(this.hooks.room())}:${view?.owner??''}:${view?.space??''}`;
-  if(owner!==this.owner||line!==this.line||!this.hooks.online()){if(this.state||this.owner!==owner||this.line!==line){this.generation++;this.state=null;this.selected=null;this.pending=null;this.hold=null;this.requests.clear();this.cancelledStarts.clear();this.dismissed.clear();this.close();}this.owner=owner;this.line=line;}
+  // Entering/leaving one's own farm changes its transport line, while preserving a server-approved living-pot move.
+  const farmTransit=owner!==null&&owner===this.owner&&(line===FARM_PRIVATE_LINE+owner&&view?.mine||this.line===FARM_PRIVATE_LINE+owner&&!view&&line<FARM_PRIVATE_LINE);
+  if(owner!==this.owner||line!==this.line&&!farmTransit||!this.hooks.online()){if(this.state||this.owner!==owner||this.line!==line){this.generation++;this.state=null;this.selected=null;this.pending=null;this.hold=null;this.requests.clear();this.cancelledStarts.clear();this.dismissed.clear();this.close();}}
+  this.owner=owner;this.line=line;
   if(context!==this.context){this.context=context;this.cancelHold();this.selected=null;this.close();this.nextPoll=0;}
   if(this.hooks.mounted()||view&&!view.mine){this.selected=null;this.cancelMove();}
   if(this.selected&&(this.hooks.self()?.bag[this.selected]??0)<1)this.selected=null;
