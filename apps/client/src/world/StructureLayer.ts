@@ -124,6 +124,7 @@ export class StructureLayer {
       staticTexture(this.scene, key, p.canvas);
       keys.push(key);
       const im = this.scene.add.image(p.x, p.y, key).setOrigin(0, 0).setDepth(p.depth).setVisible(this.visible);
+      if (p.nightLift !== undefined) im.setData('nightLift', p.nightLift);
       images.push(im);
       if (p.fade) this.faders.add(im);
     });

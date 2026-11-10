@@ -129,7 +129,9 @@ export class DayNight {
       if (o.type !== 'Image') continue;
       const img = o as Phaser.GameObjects.Image;
       if (img.depth >= UI_DEPTH || img.name === 'light') continue;
-      const want = img.name === 'in' ? indoor : img.name.startsWith('bld:') && img.name !== 'bld:day' ? 0xffffff : tint;
+      const lift = Number(img.getData('nightLift') ?? 0) * this.dark;
+      const lit = lift > 0 ? [tint >> 16, (tint >> 8) & 255, tint & 255].map(c => Math.round(c + (255 - c) * Math.min(1, lift))) : null;
+      const want = img.name === 'in' ? indoor : img.name.startsWith('bld:') && img.name !== 'bld:day' ? 0xffffff : lit ? (lit[0] << 16) | (lit[1] << 8) | lit[2] : tint;
       if (img.tintTopLeft !== want) img.setTint(want);
     }
   }

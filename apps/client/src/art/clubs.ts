@@ -57,7 +57,8 @@ const C = {
 interface BoothClub { id: string; star: number; sign: string; pal: Record<string, string>; custom?: boolean }
 interface Kit {
   club: BoothClub; t: number; pal: Pal;
-  main: BPix; floor: BPix; front: BPix;
+  main: BPix; floor: BPix; front: BPix; sign: BPix;
+  signBounds?: { x: number; y: number; w: number; h: number };
   W: number; PH: number; cx: number; x0: number; x1: number; G: number;
   gy: (m: number) => number; z: (m: number) => number;
   /** 背板底边 / 顶边 */
@@ -70,7 +71,7 @@ function kit(club: BoothClub, t: number): Kit {
   const Bb = gy(-2.0);
   return {
     club, t, pal: Object.fromEntries(Object.entries(club.pal).map(([n, v]) => [n, hex(v)])),
-    main: new BPix(CW, CH), floor: new BPix(CW, CH), front: new BPix(CW, CH),
+    main: new BPix(CW, CH), floor: new BPix(CW, CH), front: new BPix(CW, CH), sign: new BPix(CW, CH),
     W: T.W, PH: T.PH, cx: CW / 2, x0: CW / 2 - T.W / 2, x1: CW / 2 + T.W / 2, G,
     gy, z: (m: number) => Math.round(m * Z), Bb, PT: Bb - T.PH,
   };
@@ -120,6 +121,7 @@ function header(k: Kit, o: HeaderOpts = {}) {
     p.rect(x, y + h - 1, w, 1, sh(bg, 0.7));
   }
   drawText(p, name, k.cx + (o.dx ?? 0), y + h / 2 + 1, fg, o.shadow === false ? undefined : (o.shadowC ?? sh(bg, 0.55)));
+  k.signBounds = { x, y, w, h };
   return { x, y, w, h };
 }
 
@@ -284,6 +286,7 @@ P.reader = (k: Kit) => {
     p.set(bx + x, by + 19 - Math.round(u * 2), pal.c);
   }
   drawText(p, name, k.cx, by + 10, pal.a);
+  k.signBounds = { x: bx, y: by, w: bw, h: 20 };
   stars(k, R - 25, bot - 9);
   // 前：登记小桌、豆袋 + 摊开的书、漂流书车
   const tb = table(k, { cx: k.cx, w: 22, y: -0.5, cloth: pal.a, top: C.paper });
@@ -1598,6 +1601,11 @@ function boothClub(s: StallStructure): BoothClub {
 function layers(club: BoothClub, t: number): Kit {
   const k = kit(club, t);
   (P[club.id] ?? P.generic)(k);
+  // Reuse the painted sign exactly, including its outline. Only this shallow layer receives
+  // the booth's sign lighting; the table, props and ground keep the normal night shading.
+  const b = k.signBounds;
+  if (b) for (let y = Math.max(0, b.y - 1); y < Math.min(CH, b.y + b.h + 1); y++)
+    for (let x = Math.max(0, b.x - 1); x < Math.min(CW, b.x + b.w + 1); x++) k.sign.buf[y * CW + x] = k.main.buf[y * CW + x];
   return k;
 }
 
@@ -1611,6 +1619,7 @@ export function clubBooth(s: StallStructure): StructureArt {
     part(k.floor, CW / 2, G, s.x, s.y, s.y - FLOOR_DEPTH),
     part(k.main, CW / 2, G, s.x, s.y, s.y),
     part(k.front, CW / 2, G, s.x, s.y, s.y + FRONT_DEPTH),
+    { ...part(k.sign, CW / 2, G, s.x, s.y, s.y), depth: s.y * S + .01, nightLift: .72 },
   ];
   return {
     parts: parts(layers(club, 0)),
