@@ -16,10 +16,11 @@ const meta=JSON.parse(readFileSync(new URL('campus.json',C),'utf8')) as CampusMe
 const world=new World(meta,new Uint8Array(inflateSync(readFileSync(new URL('campus.bin',C)))));
 blockFishingHut(world);installFarmWorks(world);installFarmProcurement(world);installFarmSharing(world);
 const doors=campusPicnicDoors(new Interiors(JSON.parse(readFileSync(new URL('interiors.json',C),'utf8')) as InteriorsData));
+const plants=(JSON.parse(readFileSync(new URL('plants.json',C),'utf8')) as {plants:{t:string;x:number;y:number}[]}).plants;
 
 const dir=mkdtempSync(join(tmpdir(),'cziu-picnic-')),file=join(dir,'test.db');
 let now=Date.parse('2026-11-09T10:00:00+08:00'),sequence=0,groups=0;
-let store=new Store(file),game=new Game(store.db,meta,join(dir,'photos')),picnic=new CampusPicnic(store.db,game,world,doors,()=>now);
+let store=new Store(file),game=new Game(store.db,meta,join(dir,'photos')),picnic=new CampusPicnic(store.db,game,world,{doors,plants},()=>now);
 const rid=()=>`picnic_check_${++sequence}`;
 const bag=(acct:number)=>JSON.parse((store.db.prepare('select bag from accounts where id=?').get(acct) as {bag:string}).bag) as Record<string,number>;
 const clean=(b:Record<string,number>)=>Object.fromEntries(Object.entries(b).filter(([,n])=>n>0));
@@ -30,7 +31,7 @@ const account=(items:Record<string,number>={})=>{
 /** Legal lawn spots on the real map, each far enough from the others to take its own mat. */
 const LAWNS:[number,number][]=[];
 for(let y=180;y<700&&LAWNS.length<10;y+=7)for(let x=150;x<900&&LAWNS.length<10;x+=11)
-  if(!campusPicnicSpotProblem(world,x,y,{doors,mats:LAWNS.map(([a,b])=>({x:a,y:b}))}))LAWNS.push([x,y]);
+  if(!campusPicnicSpotProblem(world,x,y,{doors,plants,mats:LAWNS.map(([a,b])=>({x:a,y:b}))}))LAWNS.push([x,y]);
 assert(LAWNS.length>=10,'ten legal lawns on the campus map');
 let lawnAt=0;const lawn=()=>{const [x,y]=LAWNS[lawnAt++%LAWNS.length];return{x,y};};
 const standBy=(spot:{x:number;y:number}):Pos=>({x:spot.x-RULES.ahead,y:spot.y,b:null});
@@ -46,14 +47,39 @@ try{
   });
 
   check('a legal lawn passes; roads, doorways, stalls, the field gate, the field and a neighbour’s mat do not',()=>{
-    const ok=LAWNS[0];assert.equal(campusPicnicSpotProblem(world,ok[0],ok[1],{doors,mats:[]}),null);
+    const ok=LAWNS[0];assert.equal(campusPicnicSpotProblem(world,ok[0],ok[1],{doors,plants,mats:[]}),null);
     let road:[number,number]|null=null;for(let y=100;y<700&&!road;y+=5)for(let x=100;x<900&&!road;x+=5)if(world.classAt(x,y)===2&&!world.circleBlocked(x,y,.5))road=[x,y];
-    assert.match(campusPicnicSpotProblem(world,road![0],road![1],{doors,mats:[]})!,/草坪/);
-    const door=doors.flatMap(d=>[[d.x,d.y+3],[d.x,d.y-3],[d.x+3,d.y],[d.x-3,d.y]] as [number,number][]).map(([x,y])=>campusPicnicSpotProblem(world,x,y,{doors,mats:[]})).find(p=>p?.includes('楼门'));
+    assert.match(campusPicnicSpotProblem(world,road![0],road![1],{doors,plants,mats:[]})!,/草坪/);
+    // The whole mat must be on lawn, not just the spot under its middle: a corner over a road edge is refused.
+    const edges:[number,number][]=[],PAVED=[2,3,4,6,7];// asphalt, sidewalk, plaza, path, concrete
+    for(let y=150;y<720&&edges.length<30;y+=4)for(let x=120;x<920&&edges.length<30;x+=4)
+      if(world.classAt(x,y)===1&&PAVED.includes(world.classAt(x+RULES.half.x,y+RULES.half.y)))edges.push([x,y]);
+    assert(edges.length>=30,'lawn edges along paths and roads');
+    const atEdges=edges.map(([x,y])=>campusPicnicSpotProblem(world,x,y,{doors,plants,mats:[]}));
+    assert(atEdges.every(p=>p!==null),'no mat hangs over a road');assert(atEdges.some(p=>/草坪/.test(p!)));
+    const door=doors.flatMap(d=>[[d.x,d.y+3],[d.x,d.y-3],[d.x+3,d.y],[d.x-3,d.y]] as [number,number][]).map(([x,y])=>campusPicnicSpotProblem(world,x,y,{doors,plants,mats:[]})).find(p=>p?.includes('楼门'));
     assert(door,'some lawn right beside a door is refused for the doorway');
-    const stall=FARM_SHARE_STATIONS[0];assert.notEqual(campusPicnicSpotProblem(world,stall.x+2,stall.y+2,{doors,mats:[]}),null);
-    assert.match(campusPicnicSpotProblem(world,FARM_AREA.x+40,FARM_AREA.y+20,{doors,mats:[]})!,/实践园/);
-    assert.match(campusPicnicSpotProblem(world,ok[0]+1,ok[1],{doors,mats:[{x:ok[0],y:ok[1]}]})!,/旁边已经有/);
+    const stall=FARM_SHARE_STATIONS[0];assert.notEqual(campusPicnicSpotProblem(world,stall.x+2,stall.y+2,{doors,plants,mats:[]}),null);
+    assert.match(campusPicnicSpotProblem(world,FARM_AREA.x+40,FARM_AREA.y+20,{doors,plants,mats:[]})!,/实践园/);
+    assert.match(campusPicnicSpotProblem(world,ok[0]+1,ok[1],{doors,plants,mats:[{x:ok[0],y:ok[1]}]})!,/旁边已经有/);
+  });
+
+  check('shrubs, flower beds, tree trunks and benches keep a mat off, though the server’s world has no plantings',()=>{
+    // Lawn spots the bare ground would allow, refused only because of what is planted or placed there.
+    const bare=new World({...meta,props:[]},world.grid),hits={plant:new Set<string>(),prop:new Set<string>()},refused:{x:number;y:number}[]=[];
+    for(let y=150;y<720;y+=3)for(let x=120;x<920;x+=3){
+      if(campusPicnicSpotProblem(bare,x,y,{doors,mats:[]})!==null)continue;
+      const withPlants=campusPicnicSpotProblem(bare,x,y,{doors,plants,mats:[]}),withProps=campusPicnicSpotProblem(world,x,y,{doors,mats:[]});
+      if(withPlants){assert.match(withPlants,/树、灌木/);refused.push({x,y});
+        for(const p of plants)if(Math.abs(p.x-x)<3&&p.y>y-1.5&&p.y<y+3)hits.plant.add(p.t);}
+      if(withProps){assert.match(withProps,/树、灌木/);for(const p of meta.props??[])if(Math.abs(p.x-x)<3&&Math.abs(p.y-y)<3)hits.prop.add(p.t);}
+    }
+    assert(refused.length>20,'many otherwise-legal lawn spots sit on plantings');
+    assert(['rose','photinia','boxwood','hedge','flowerbed','tulips','border'].some(t=>hits.plant.has(t)),`shrubs or beds among ${[...hits.plant]}`);
+    assert(hits.prop.has('bench')||hits.prop.has('lamp'),`benches or lamps among ${[...hits.prop]}`);
+    // The server refuses such a spot outright: the mat stays in the bag.
+    const a=account({[MAT]:1}),spot=refused[0],r=send(a,{op:'lay',x:spot.x,y:spot.y},standBy(spot));
+    assert(!r.accepted);assert.match(r.reason!,/树、灌木/);assert.equal(bag(a)[MAT],1);assert.equal(picnic.state(a,1).mine,null);
   });
 
   check('laying takes the mat out of the bag; a second mat, no mat, too far or an illegal spot change nothing',()=>{
@@ -160,7 +186,7 @@ try{
   check('a reopened database keeps the mats, the food and the claims',()=>{
     const owner=account({[MAT]:1,[FOOD]:2}),{spot,id}=lay(owner),near=standBy(spot),x=account();
     assert(send(owner,{op:'food',id,item:FOOD,quantity:2,audience:'everyone'},near).accepted);assert(send(x,{op:'take',id},near).accepted);
-    store.db.close();store=new Store(file);game=new Game(store.db,meta,join(dir,'photos'));picnic=new CampusPicnic(store.db,game,world,doors,()=>now);
+    store.db.close();store=new Store(file);game=new Game(store.db,meta,join(dir,'photos'));picnic=new CampusPicnic(store.db,game,world,{doors,plants},()=>now);
     assert.equal(picnic.state(owner,1).mine?.food?.remaining,1);assert.match(send(x,{op:'take',id},near).reason!,/领过一份/);
   });
 

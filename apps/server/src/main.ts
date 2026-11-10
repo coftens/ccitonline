@@ -125,7 +125,7 @@ const canteenShifts = new CanteenShifts(store.db, game, sem, semClock());
 game.canteenShiftOf = a => canteenShifts.state(a);
 const farmCooking = new FarmCooking(store.db, game, semClock());
 game.farmCookOf = a => farmCooking.state(a);
-const campusPicnic = new CampusPicnic(store.db, game, world, campusPicnicDoors(interiors));
+const campusPicnic = new CampusPicnic(store.db, game, world, { doors: campusPicnicDoors(interiors), plants: (JSON.parse(readFileSync(join(CAMPUS, 'plants.json'), 'utf8')) as { plants: CampusPlant[] }).plants });
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
