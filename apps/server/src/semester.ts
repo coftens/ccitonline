@@ -13,6 +13,7 @@ import {
   type CampusMeta, type Interiors, type SemMsg, type SemState, type StatKey, type Weather,
 } from '@cziu/shared';
 import { day, type Game, type Pos } from './game';
+import { inventoryTransaction } from './inventoryData';
 
 /** where the player is, whether (and for how long) they have been sitting */
 export interface SemPos extends Pos {
@@ -103,13 +104,20 @@ export class Semester {
   }
 
   /** Wage for a shift run outside the old mini-game: same jobPay and stat gain, its own daily cap. */
-  settleWork(acct: number, job: string, score: number): { coins: number; text: string } {
-    const s = this.load(acct), before = { ...s.xp }, pay = jobPay(score);
-    this.game.addCoins(acct, pay.coins);
-    const gains: Partial<Record<StatKey, number>> = {};
-    for (const k of JOB_BY_ID[job]?.stats ?? []) gains[k] = this.gain(s, k, pay.xp);
-    this.save(acct, s);
-    return { coins: pay.coins, text: `校园币 +${pay.coins} · ${this.xpText(s, gains, before)}` };
+  settleWork(acct: number, job: string, score: number, rewardKey:string, now=this.clock()): { coins: number; text: string } {
+    return inventoryTransaction(this.db,()=>{
+      const s = this.load(acct), before = { ...s.xp }, pay = jobPay(score);
+      this.game.addCoins(acct, pay.coins);
+      const gains: Partial<Record<StatKey, number>> = {};
+      for (const k of JOB_BY_ID[job]?.stats ?? []) gains[k] = this.gain(s, k, pay.xp);
+      const supplies=score>0?this.game.grantWorkSupplies(acct,job,rewardKey,now):{};
+      this.save(acct, s);
+      return { coins: pay.coins, text: [`校园币 +${pay.coins}`,this.xpText(s,gains,before),this.suppliesText(supplies)].filter(Boolean).join(' · ') };
+    });
+  }
+
+  private suppliesText(items:Record<string,number>):string {
+    return Object.entries(items).map(([id,n])=>`${ITEM_BY_ID[id]?.name??id} ×${n}`).join('、');
   }
 
   /** Ate / drank something with a buff. */
@@ -344,17 +352,22 @@ export class Semester {
       return { job: { job: j.id, ok: true } };
     }
     const sh = this.shifts.get(acct);
-    this.shifts.delete(acct);
     if (!sh || sh.job !== j.id) return no('这一班没有开始过');
     const sec = (Date.now() - sh.at) / 1000;
     if (sec < JOB_SECONDS - 4) return no('还没到下班时间');
     const score = Math.max(0, Math.min(Math.floor(Number(m.score) || 0), jobMaxScore(sec)));
     const pay = jobPay(score);
-    this.game.addCoins(acct, pay.coins);
-    s.today.jobs[j.id] = (s.today.jobs[j.id] ?? 0) + 1;
-    const gains: Partial<Record<StatKey, number>> = {};
-    for (const k of j.stats) gains[k] = this.gain(s, k, pay.xp);
-    return done({ toast: `${j.name}下班了 · 得分 ${score}`, sub: `校园币 +${pay.coins} · ${this.xpText(s, gains, before)}` });
+    const result=inventoryTransaction(this.db,()=>{
+      this.game.addCoins(acct, pay.coins);
+      s.today.jobs[j.id] = (s.today.jobs[j.id] ?? 0) + 1;
+      const gains: Partial<Record<StatKey, number>> = {};
+      for (const k of j.stats) gains[k] = this.gain(s, k, pay.xp);
+      const key=`work:${s.today.day}:${j.id}:${s.today.jobs[j.id]}`;
+      const supplies=score>0?this.game.grantWorkSupplies(acct,j.id,key,this.clock()):{};
+      return done({toast:`${j.name}下班了 · 得分 ${score}`,sub:[`校园币 +${pay.coins}`,this.xpText(s,gains,before),this.suppliesText(supplies)].filter(Boolean).join(' · ')});
+    });
+    this.shifts.delete(acct);
+    return result;
   }
 
   private myst(acct: number, s: SemState, id: string, step: number, pos: SemPos, sec: number, done: (r: SemResult) => SemResult, no: (t: string, s?: string) => SemResult): SemResult {

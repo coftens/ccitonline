@@ -16,7 +16,7 @@ export function farmResourcePlacementProblem(kind:unknown,space:'field'|'greenho
 export type FarmResourceRecipeId='quartz_sprinkler'|'battery_sprinkler'|'hardwood_tapper'|'hardwood_oil_maker';
 export interface FarmResourceRecipe {id:FarmResourceRecipeId;name:string;target:string;level:number;coins:number;input:Record<string,number>;output:string;count:1}
 export const FARM_RESOURCE_RECIPES:readonly FarmResourceRecipe[]=[
- {id:'quartz_sprinkler',name:'精石英装配',target:'sprinkler_plus',level:6,coins:45,input:{farm_iron_bar:1,farm_gold_bar:1,farm_refined_quartz:1},output:'farm_sprinkler_plus',count:1},
+ {id:'quartz_sprinkler',name:'精石英装配',target:'sprinkler_plus',level:6,coins:25,input:{farm_iron_bar:1,farm_gold_bar:1,farm_refined_quartz:1},output:'farm_sprinkler_plus',count:1},
  {id:'battery_sprinkler',name:'储能装配',target:'sprinkler_iridium',level:9,coins:90,input:{farm_gold_bar:1,farm_iridium_bar:1,farm_battery_pack:1},output:'farm_sprinkler_iridium',count:1},
  {id:'hardwood_tapper',name:'硬木装配',target:'heavy_tapper',level:9,coins:0,input:{farm_tapper:1,farm_hardwood:10,farm_iron_bar:2},output:'farm_heavy_tapper',count:1},
  {id:'hardwood_oil_maker',name:'硬木装配',target:'oil_maker',level:4,coins:50,input:{farm_wood:10,farm_hardwood:5,farm_iron_bar:1},output:'farm_oil_maker',count:1},

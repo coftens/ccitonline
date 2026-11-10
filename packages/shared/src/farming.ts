@@ -52,7 +52,7 @@ export const FARM_SPRINKLER_ATTACHMENTS={
 export const FARM_ENRICHER_CAPACITY=999;
 export const FARM_DEVICES={
   sprinkler:{name:'十字喷灌器',item:'farm_sprinkler',coins:24,materials:{farm_copper_bar:1,farm_iron_bar:1},range:'四邻格',level:2},
-  sprinkler_plus:{name:'环形喷灌器',item:'farm_sprinkler_plus',coins:65,materials:{farm_iron_bar:2,farm_gold_bar:1},range:'周围八格',level:6},
+  sprinkler_plus:{name:'环形喷灌器',item:'farm_sprinkler_plus',coins:35,materials:{farm_iron_bar:2,farm_gold_bar:1},range:'周围八格',level:6},
   sprinkler_iridium:{name:'铱制喷灌器',item:'farm_sprinkler_iridium',coins:120,materials:{farm_gold_bar:2,farm_iridium_bar:1},range:'周围二十四格',level:9},
   scarecrow:{name:'园艺稻草人',item:'farm_scarecrow',coins:8,materials:{farm_wood:10,farm_fiber:6,farm_coal:1},range:'半径八格',level:1},
 } as const;

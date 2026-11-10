@@ -79,7 +79,7 @@ try{
     assert.equal(jobPay(RULES.fullScore).coins,24,'a clean shift earns the old job maximum');
     const state=shifts.state(acct);assert.equal(state.active,null);assert.equal(state.doneToday,1);assert.equal(state.questsLeft,QUESTS_PER_DAY-1);
   });
-  check('backup supply creates no item, keeps quota and still pays the shift wage',()=>{
+  check('backup prep creates no procurement stock; finish pays wages and work supplies without using quest quota',()=>{
     const acct=account(),before=wallet(acct);accept(acct,'backup');
     assert(send(acct,{op:'prep'},at('prep')).message.accepted);
     assert.match(send(acct,{op:'start'},at('bench')).message.reason??'',/拆包/);
@@ -88,7 +88,7 @@ try{
     assert(send(acct,{op:'start'},at('bench')).message.accepted);
     assert.equal(wallet(acct).coins,before.coins,'no procurement on the backup path');
     work(acct);
-    const after=wallet(acct);assert.equal(after.coins,before.coins+jobPay(RULES.fullScore).coins);assert.equal(after.rep,before.rep);assert.deepEqual(after.bag,before.bag);assert.equal(after.questTotal,before.questTotal);assert.equal(game.dailyCompleted(acct,now),0);
+    const after=wallet(acct),supplies=JSON.parse(String(store.db.prepare('select items from campus_work_rewards where acct=?').get(acct)!.items));assert.equal(after.coins,before.coins+jobPay(RULES.fullScore).coins);assert.equal(after.rep,before.rep);assert.deepEqual(after.bag,{...before.bag,...supplies});assert.equal(after.questTotal,before.questTotal);assert.equal(game.dailyCompleted(acct,now),0);
   });
   check('refunds return the exact reserved items including star quality; quality bonus pays only on start',()=>{
     const acct=account(),dish=main(acct),[a,b]=Object.keys(dish.input);

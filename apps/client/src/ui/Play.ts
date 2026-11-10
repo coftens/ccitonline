@@ -198,7 +198,8 @@ export class Play {
       if (q.step === 1) acts.push(btn(`导航到${placeName(meta, q.from)}`, () => go(q.from)));
       if (q.step === 2) acts.push(btn(`导航到${placeName(meta, q.to)}`, () => go(q.to)));
       if (q.step === 1 || q.step === 2) acts.push(btn('放弃', () => this.h.send({ t: 'quest', op: 'drop', slot: q.slot })));
-      const gift = q.gift ? `、${ITEM_BY_ID[q.gift]?.name}` : '';
+      const rewards={...q.rewards};if(q.gift)rewards[q.gift]=(rewards[q.gift]??0)+1;
+      const gift=Object.entries(rewards).map(([id,n])=>`、${ITEM_BY_ID[id]?.name??id} ×${n}`).join('');
       return h0('div.quest' + (q.step === 3 ? '.done' : ''), null,
         itemImg(t.item, true, 2),
         h0('div.q', null,

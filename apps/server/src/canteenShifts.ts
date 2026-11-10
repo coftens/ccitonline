@@ -171,7 +171,7 @@ export class CanteenShifts {
           this.db.prepare("update canteen_shifts set round=round+1,step='cut',cut_at=0 where id=?").run(row.id);
           return ok({kind:'serve',text:`第 ${row.round} 份已出餐`,sub:'回灶台切下一份'});
         }
-        const score=canteenShiftScore(row.mistakes),pay=this.sem.settleWork(acct,'kitchen',score);
+        const score=canteenShiftScore(row.mistakes),pay=this.sem.settleWork(acct,'kitchen',score,`canteen:${row.id}`,now);
         this.db.prepare("update canteen_shifts set status='done',finished_at=?,done_day=?,score=? where id=?").run(now,day(now),score,row.id);
         return ok({kind:'finish',coins:pay.coins,text:`本班结束 · 得分 ${score}`,sub:pay.text});
       }
