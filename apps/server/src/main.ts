@@ -793,7 +793,7 @@ function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
   if(sports.active(p)&&['tp','level','line','auth','w'].includes(m.t))sports.leave(p);
   if(sports.active(p)&&(['bike','bikeBoard','act','fishing'].includes(m.t)||(m.t==='sem'&&m.op==='job')))return toast(p,'请先退出球场运动');
-  if(p.farmOwner && !['garden','farm','farmCartPeer','farmVisits','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder','inventory'].includes(m.t)){
+  if(p.farmOwner && !['story','garden','farm','farmCartPeer','farmVisits','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder','inventory'].includes(m.t)){
     if(m.t==='tp')return send(p,{t:'fix',x:p.x,y:p.y});
     // A passive campus discovery can arrive after the preceding enter request has changed space.
     if(m.t==='explore')return;

@@ -1657,7 +1657,7 @@ export class FarmingUI {
       const owned=!!this.personal.greenhouseOwned,inside=this.view?.space==='greenhouse',repair=this.personal.restoration??(this.view?.mine?this.view.restoration:undefined);
       state.textContent=owned?'温室已启用，从南门进入。':repair?farmRepairSummary(repair):'到旧址查看修复进度。';
       materials.hidden=owned;materials.textContent=`修架材料：木材 ${repair?.wood??0}/${FARM_RESTORATION_RULES.wood} · 石料 ${repair?.stone??0}/${FARM_RESTORATION_RULES.stone}，可分次交入。`;
-      steps.hidden=owned;steps.textContent=repair?.deliveryDone?'食堂采购已完成，后勤配件已备齐。':'先清理藤蔓与废木、修好骨架，再安装后勤配件。交付任意一张食堂采购单即可取得配件，历史完成也算。';
+      steps.hidden=owned;steps.textContent=repair?.deliveryDone?'已向食堂供过菜，后勤配件已备齐。':'清理旧址、修好骨架后安装配件；完成首菜供货或任意食堂采购即可取得配件。';
       const reason=!this.view?.mine?'请先进入自己的菜园':inside?'已在温室内':owned?!this.hooks.goGreenhouse?'请走到菜园东南角温室门口':'':!this.hooks.goRestoration?'请走到菜园东南角温室旧址':'';
       action.button.textContent=owned?'前往温室':'前往旧址';action.button.disabled=!!reason||this.pending;action.reason.textContent=reason;
     }};
