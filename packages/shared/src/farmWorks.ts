@@ -10,16 +10,16 @@ export interface FarmWork {
 }
 export const FARM_WORKS: FarmWork[] = [
   { id: 'farm_forge', kind: 'forge', name: '农具工坊', alias: '铁匠铺', x: 355, y: 128, width: 18, depth: 12, color: '#a85d42',
-    owner:{name:'陈师傅',role:'农具匠人',greeting:'先试试哪一把顺手。锄头好不好，落进土里就知道。'},
+    owner:{name:'陈师傅',role:'农具匠人',greeting:'锄头别挑贵的，挑顺手的。落进土里那一下，你自己就知道。'},
     service: '锄头、水壶与采收工具升级', details: ['砖砌锻炉与烟囱', '铁砧、砂轮与淬水桶', '分级农具挂板', '金属件抽屉与维修工作台'] },
   { id: 'farm_seeds', kind: 'seeds', name: '种子与育苗铺', alias: '种子铺', x: 403, y: 128, width: 16, depth: 12, color: '#658448',
-    owner:{name:'林师姐',role:'育苗店员',greeting:'想种一排番茄，还是留一角种花？我把种子都分好类了。'},
+    owner:{name:'林师姐',role:'育苗店员',greeting:'番茄在左手第二格，花种在窗台那排。标签是我写的，字丑别笑。'},
     service: '种子、育苗与留种展示', details: ['种子袋分格柜', '采光育苗台与花盆', '称量台、纸袋与播种样本', '水壶和种植记录板'] },
   { id: 'farm_machines', kind: 'machines', name: '农机灌溉店', alias: '农机店', x: 451, y: 128, width: 20, depth: 12, color: '#4a7c88',
-    owner:{name:'周技师',role:'农机与灌溉技师',greeting:'先量好田垄，再挑附件。车在这里，喷头样件在右边。'},
+    owner:{name:'周技师',role:'农机与灌溉技师',greeting:'地量清楚了再挑喷头，不花冤枉钱。车放在这儿又不会跑。'},
     service: '小型农机、作业附件与喷灌设备', details: ['电动农机展示位', '轮胎、工具与附件架', '软管卷盘和储水箱', '喷头与管路样件'] },
   { id: 'farm_kitchen', kind: 'kitchen', name: '丰收加工坊', alias: '加工铺', x: 499, y: 128, width: 18, depth: 12, color: '#bc8555',
-    owner:{name:'许阿姨',role:'料理与加工店主',greeting:'收下来的好东西别都堆着。磨点面、烤盘面包，香气就出来了。'},
+    owner:{name:'许阿姨',role:'料理与加工店主',greeting:'菜收下来别堆着。能磨的磨，能腌的腌，放坏了我看着都心疼。'},
     service: '磨粉、烘焙、果酱与食堂供货', details: ['磨粉机、粮袋与量勺', '小烤箱与面包架', '果酱罐、洗手池与料理桌', '空筐、满筐和供货记录板'] },
 ];
 export const FARM_WORK_BY_ID: Record<string, FarmWork> = Object.fromEntries(FARM_WORKS.map(s => [s.id, s]));

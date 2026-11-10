@@ -236,7 +236,7 @@ export class Semester {
         s.objectives = (s.objectives ?? []).filter(id => id !== 'donate');
         const rep = this.game.addRep(acct, 5, 'donate', '捐猫窝', false);
         const g = this.gain(s, 'cha', 5);
-        return done({ toast: '救助站收下了猫窝，猫咪们挤进去打起了呼噜', sub: `声望 +${rep} · ${this.xpText(s, { cha: g }, before)}`, card: true });
+        return done({ toast: '志愿者把猫窝放到窗下。还没放稳，已经有一只钻了进去', sub: `声望 +${rep} · ${this.xpText(s, { cha: g }, before)}`, card: true });
       }
       case 'gacha': {
         if (!GACHA.shops.some((pl) => this.game.at(pos, pl))) return no('扭蛋机在宿舍区的超市里');
@@ -277,7 +277,7 @@ export class Semester {
         if (!PATROLLED.includes(m.b) || pos.b !== m.b || !isNight(t.sec) || this.often(acct, 'caught', 20_000)) return {};
         s.today.caught += 1;
         const lost = s.today.caught === 1 ? this.game.addCredit(acct, -1, 'caught', '熄灯后在楼里被保安发现') : 0;
-        return done({ toast: '被保安请出了楼：「同学，熄灯了，快回宿舍！」', sub: lost ? '信用 −1（今晚第一次）' : '下次躲着点手电筒' });
+        return done({ toast: '被保安请出了楼', sub: lost ? '信用 −1（今晚第一次）' : '下次躲着点手电筒' });
       }
       case 'graduate': {
         if (s.graduated) return no('你已经毕业啦');

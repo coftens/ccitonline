@@ -1,5 +1,4 @@
-import {farmShopStory,greenhouseStory} from './CampusStories';
-import type {StoryLine} from './StoryDialogue';
+import {canteenDeskOwner,canteenDeskStory,farmShopStory,greenhouseStory,storyContext,type StoryBeat} from './CampusStories';
 import {mountFarmCatalogueDetail} from './FarmCatalogue';
 import {farmToolUpgradePreview} from './FarmToolUpgradePreview';
 import {farmFurnaceForItem,farmFurnaceInputs} from '@cziu/shared';
@@ -148,7 +147,7 @@ export class FarmingUI {
   orders:FarmOrderState=initialOrders();
   calendar:FarmCalendar|null=null;
   onDemo?:(shop:FarmWork)=>void;
-  onStory?:(lines:StoryLine[])=>void;
+  onStory?:(beat:StoryBeat)=>void;
 
   private readonly hud:HTMLElement;
   private readonly topControls:HTMLElement;
@@ -906,7 +905,7 @@ export class FarmingUI {
     this.cancel();this.closeCornerMenu();this.closeDevice();
     const owner=view.owner,point=farmRestorationPoint(target),c=(point.x-FARM_AREA.x)/FARM_AREA.cell-.5,r=(point.y-FARM_AREA.y)/FARM_AREA.cell-.5;
     const current=()=>this.view?.owner===owner&&(this.view.space??'field')==='field'?this.view.restoration:undefined;
-    const popup=farmGreenhouseRepairPopup(target,{story:()=>{const lines=greenhouseStory(current());this.closeDevice();this.onStory?.(lines);},state:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,self:()=>this.hooks.self(),pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,send:m=>{if(current()&&this.view?.mine)this.send(m);}});
+    const popup=farmGreenhouseRepairPopup(target,{story:()=>{const beat=greenhouseStory(current());this.closeDevice();this.onStory?.(beat);},state:current,mine:()=>!!this.view?.mine&&this.view.owner===owner,self:()=>this.hooks.self(),pending:()=>this.pending,mounted:()=>!!this.vehicle?.mounted,send:m=>{if(current()&&this.view?.mine)this.send(m);}});
     this.devicePopup={...popup,acct:this.hooks.self()?.acct??0,owner,space:'field',id:target,c,r,kind:'restoration'};
     this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
@@ -1308,7 +1307,7 @@ export class FarmingUI {
     this.selected=entries.some(e=>e.id===this.selected)?this.selected:entries[0].id;
     const content=h('div.farm-catalogue-host');root.append(content);const update=this.catalogue(content,entries,detail,this.shopTab==='seeds'||shop.kind==='seeds'&&this.shopTab==='main');
     const links=h('div.farm-panel-links');
-    if(this.onStory)links.append(btn('聊聊',()=>{this.cancel();this.hooks.card.hide();this.onStory?.(farmShopStory(shop));}));
+    if(this.onStory)links.append(btn('聊聊',()=>{this.cancel();this.hooks.card.hide();this.onStory?.(farmShopStory(shop,storyContext(this.hooks.self(),this.personal)));}));
     if(shop.kind==='forge'&&this.onDemo)links.append(btn('农具试用台',()=>{this.cancel();this.onDemo?.(shop);}));
     if(shop.kind==='kitchen')links.append(btn('查看食堂采购单',()=>this.openOrders()));
     if(shop.kind==='machines'&&this.hooks.openCampusTappers)links.append(btn('领回失效采集器',()=>{this.cancel();this.hooks.card.hide();this.hooks.openCampusTappers?.();}));
@@ -1653,6 +1652,7 @@ export class FarmingUI {
     const root=h('div.farm-detail.farm-growth-section'),state=h('div.farm-stock'),materials=caption(''),steps=caption('');
     const action=this.footerAction('前往旧址',()=>{this.cancel();this.hooks.card.hide();if(this.personal.greenhouseOwned)this.hooks.goGreenhouse?.();else this.hooks.goRestoration?.();});
     root.append(sectionTitle(FARM_GREENHOUSE.name),description('修复菜园东南角的旧温室，启用120格（12×10）全年耕地。木边可放喷灌器，北墙水槽可以补水。'),state,materials,steps,caption('室内没有乌鸦；雨天仍需浇水，作物与肥料不因换季消失。'),action.node);
+    if(this.onStory){const plaque=btn('看看门边的育苗牌',()=>{const beat=greenhouseStory(this.personal.greenhouseOwned?{phase:'complete',deliveryDone:true}:this.personal.restoration??(this.view?.mine?this.view.restoration:undefined));this.cancel();this.hooks.card.hide();this.onStory?.(beat);});plaque.classList.add('farm-text-button');root.append(plaque);}
     return {root,refresh:()=>{
       const owned=!!this.personal.greenhouseOwned,inside=this.view?.space==='greenhouse',repair=this.personal.restoration??(this.view?.mine?this.view.restoration:undefined);
       state.textContent=owned?'温室已启用，从南门进入。':repair?farmRepairSummary(repair):'到旧址查看修复进度。';
@@ -1714,6 +1714,7 @@ export class FarmingUI {
       choose(this.selectedOrder);update=()=>detail.refresh();
     }
     root.append(wallet);this.orderShape=this.orderFingerprint();
+    const desk=this.deliveryPlace;if(desk&&this.onStory){const talk=btn(`和${canteenDeskOwner(desk)}聊聊`,()=>{this.cancel();this.hooks.card.hide();this.onStory?.(canteenDeskStory(desk,storyContext(this.hooks.self(),this.personal)));});talk.classList.add('farm-text-button');root.append(talk);}
     this.refreshCurrent=()=>{
       if(this.orderShape!==this.orderFingerprint()){this.renderOrders();return;}
       quota.textContent=`今日剩 ${Math.max(0,this.orders.limit-this.orders.completedToday)} / ${this.orders.limit} 次 · 跑腿、采购、自备供料共用`;quota.classList.toggle('full',this.orders.completedToday>=this.orders.limit);

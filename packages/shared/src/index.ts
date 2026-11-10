@@ -41,6 +41,7 @@ export * from './farmCart';
 export * from './farmCartPeer';
 export * from './campusPicnic';
 export * from './campusClubFlowers';
+export * from './story';
 
 export * from "./canteens";
 

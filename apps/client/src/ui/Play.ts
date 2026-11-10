@@ -204,6 +204,7 @@ export class Play {
         itemImg(t.item, true, 2),
         h0('div.q', null,
           h0('b', null, `${t.who}：${t.title}`), h0('span.tag.step', null, QUEST_STEP[q.step]),
+          para(`「${t.ask}」`),
           para(`从「${placeName(meta, q.from)}」取${item.name}，送到「${placeName(meta, q.to)}」。到了地方按 E。`, 'dim'),
           para(`奖励：校园币 ${q.coins}${gift}、声望 +2`, 'dim'),
           h0('div.acts', null, ...acts)));

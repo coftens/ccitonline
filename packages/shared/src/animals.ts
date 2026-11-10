@@ -117,7 +117,7 @@ export const RESIDENTS: Omit<AnimalRec, 'by' | 'at' | 'pets' | 'cover' | 'move' 
   { id: 2, species: 'cat', coat: 'tabby', collar: 'blue', name: '图图', persona: 'aloof', intro: '图书馆门口的狸花，喜欢趴在台阶上看人来人往，摸它要看心情。', zone: 'library' },
   { id: 3, species: 'cat', coat: 'tuxedo', collar: 'bell', name: '奶盖', persona: 'friendly', intro: '宿舍区的奶牛猫，听到铃铛声就知道它来了，见人就蹭。', zone: 'dorm_e' },
   { id: 4, species: 'cat', coat: 'calico', collar: 'red', name: '三花姐', persona: 'sleepy', intro: '樱花园的三花，春天在花下睡，秋天在落叶里睡。', zone: 'sakura' },
-  { id: 5, species: 'cat', coat: 'black', collar: 'yellow', name: '煤球', persona: 'active', intro: '实训楼的黑猫，晚上眼睛发光，跑得比谁都快。', zone: 'lab' },
+  { id: 5, species: 'cat', coat: 'black', collar: 'yellow', name: '煤球', persona: 'active', intro: '实训楼的黑猫，跑得比谁都快。听说学校里的黑猫都叫煤球，它是现在这一只。', zone: 'lab' },
   { id: 6, species: 'dog', coat: 'yellow', collar: 'red', name: '大黄', persona: 'friendly', intro: '南大门的「编外门卫」，每天迎来送往，摇尾巴从不停。', zone: 'south_gate' },
   { id: 7, species: 'dog', coat: 'blackdog', collar: 'none', name: '小黑', persona: 'active', intro: '操场上的黑狗，夜跑的同学都认识它，会陪你跑一圈。', zone: 'stadium' },
   { id: 8, species: 'dog', coat: 'whitedog', collar: 'blue', name: '豆豆', persona: 'sleepy', intro: '救助站的白狗，被救回来以后就住下了，最爱晒太阳。', zone: 'station' },
