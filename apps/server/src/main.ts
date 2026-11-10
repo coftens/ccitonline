@@ -1130,7 +1130,7 @@ function onPlay(p: Player, m: ClientMsg, now: number) {
       if (!acct) return toast(p, '登录账号后才能接跑腿任务');
       if (m.op !== 'take' && m.op !== 'act' && m.op !== 'drop') return;
       const r = game.quest(acct, m.op, Math.floor(Number(m.slot)), posOf(p));
-      const sub = r.done ? [`校园币 +${r.done.coins}`, r.done.gift ? `${ITEM_BY_ID[r.done.gift]?.name} ×1` : '', r.done.rep ? `声望 +${r.done.rep}` : ''].filter(Boolean).join(' · ') : undefined;
+      const sub = r.done ? [`校园币 +${r.done.coins}`, r.done.gift ? `${ITEM_BY_ID[r.done.gift]?.name} ×1` : '', ...Object.entries(r.done.rewards??{}).map(([id,n])=>`${ITEM_BY_ID[id]?.name??id} ×${n}`), r.done.rep ? `声望 +${r.done.rep}` : ''].filter(Boolean).join(' · ') : undefined;
       refreshCard(p);
       sendSelf(p);
       sendFarm(p);

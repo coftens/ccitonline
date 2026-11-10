@@ -16,6 +16,7 @@ import {
   ADOPT, COAT_BY_ID, COINS, COLLARS, CREDIT, HUNGER, ITEM_BY_ID, PERSONAS, PLACE_NEAR, QUESTS, QUESTS_PER_DAY, QUEST_BY_ID,
   PERSONA_NAME, REL_MAX, REL_NAME, REP, RESIDENTS, ROLE_NAME, SHOPS, ZONE_BY_ID, animalRange, gateShort, nextMoveBlock, placeDist, rankOf,
   emptyToday, emptyFishingStats, type FishingStats,
+  CAMPUS_WORK_SUPPLIES_PER_DAY, campusQuestReward, campusWorkReward, questRewardItems, farmLevel, farmCalendar, type CampusRewardContext,
   achievements, ARCHIVE_CATEGORIES, EMPTY_EXPLORATION, PASSPORT_STAMPS, WONDER_TICKET, WONDER_TICKET_REQUIREMENTS,
   type ExploreProgress, type ExploreStat, type WonderAccess,
   type AnimalRec, type CampusMeta, type GateId, type Move, type PetAct, type Persona, type Quest, type RelKind, type Role,
@@ -151,6 +152,9 @@ export class Game {
       create table if not exists wonder_tickets (acct integer primary key, issued integer not null, used integer);
       create table if not exists daily_completions (acct integer not null, day text not null, key text not null, title text not null,
         at integer not null, primary key(acct,day,key));
+      create table if not exists campus_work_rewards (acct integer not null, key text not null, day text not null,
+        source text not null, items text not null, at integer not null, primary key(acct,key));
+      create index if not exists campus_work_rewards_day on campus_work_rewards(acct,day);
     `);
     // Preserve already completed errands when the shared errands/procurement budget is introduced.
     for(const r of this.db.prepare('select id,quest_day,quests from accounts where quest_day<>?').all('') as {id:number;quest_day:string;quests:string}[]){
@@ -394,6 +398,26 @@ export class Game {
       select ?,?,?,?,? where (select count(*) from daily_completions where acct=? and day=?) < ?`)
       .run(acct,d,key,title,now,acct,d,QUESTS_PER_DAY).changes)>0;
   }
+  private campusRewardContext(acct:number,now=Date.now()):CampusRewardContext {
+    const exists=this.db.prepare("select 1 from sqlite_master where type='table' and name='farm_accounts'").get();
+    const xp=exists?Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0):0;
+    return {account:acct,day:day(now),level:farmLevel(xp),season:farmCalendar(now).season};
+  }
+
+  /** Shared by every work entrance; receipt and inventory follow the caller's wage transaction. */
+  grantWorkSupplies(acct:number,source:string,key:string,now=Date.now()):Record<string,number> {
+    if(!['sf','lib','lab','kitchen'].includes(source)||!key||!this.row(acct))return {};
+    return inventoryTransaction(this.db,()=>{
+      if(this.db.prepare('select 1 from campus_work_rewards where acct=? and key=?').get(acct,key))return {};
+      const context=this.campusRewardContext(acct,now);
+      const used=Number(this.db.prepare("select count(*) n from campus_work_rewards where acct=? and day=? and items<>'{}'").get(acct,context.day)!.n);
+      const items=used<CAMPUS_WORK_SUPPLIES_PER_DAY?campusWorkReward(context,source,key).items:{};
+      this.db.prepare('insert into campus_work_rewards(acct,key,day,source,items,at) values(?,?,?,?,?,?)').run(acct,key,context.day,source,JSON.stringify(items),now);
+      for(const[item,n]of Object.entries(items))this.give(acct,item,n);
+      return items;
+    });
+  }
+
   recordQuestTotal(acct:number){this.db.prepare('update accounts set quest_total=quest_total+1 where id=?').run(acct);}
 
   /** Eat something: fills hunger. */
@@ -436,11 +460,12 @@ export class Game {
     for (const q of JSON.parse(r.quests || '[]') as Quest[]) if (q.step === 2) this.take(acct, QUEST_BY_ID[q.tpl]?.item ?? '', 1);
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     const tpls = [...QUESTS].sort(() => Math.random() - 0.5).slice(0, QUESTS_PER_DAY);
+    const rewardContext=this.campusRewardContext(acct);
     const list: Quest[] = tpls.map((t, slot) => {
       const from = pick(t.from);
       let to = pick(t.to);
       for (let k = 0; k < 5 && to === from; k++) to = pick(t.to);
-      return { slot, tpl: t.id, from, to, step: 0, coins: t.coins[0] + Math.floor(Math.random() * (t.coins[1] - t.coins[0] + 1)), gift: Math.random() < 0.8 ? pick(t.gifts) : null };
+      return { slot, tpl: t.id, from, to, step: 0, coins: t.coins[0] + Math.floor(Math.random() * (t.coins[1] - t.coins[0] + 1)), gift: null, rewards: campusQuestReward(rewardContext,slot).items };
     });
     this.db.prepare('update accounts set quest_day = ?, quests = ? where id = ?').run(d, JSON.stringify(list), acct);
     return list;
@@ -451,7 +476,7 @@ export class Game {
   }
 
   /** take / act (pick up or hand in where you stand) / drop. Returns a message; `done` with the rewards. */
-  quest(acct: number, op: 'take' | 'act' | 'drop', slot: number, pos: Pos): { text: string; done?: { coins: number; gift: string | null; rep: number } } {
+  quest(acct: number, op: 'take' | 'act' | 'drop', slot: number, pos: Pos): { text: string; done?: { coins: number; gift: string | null; rewards?: Record<string,number>; rep: number } } {
     const list = this.quests(acct);
     const q = list.find((x) => x.slot === slot);
     if (!q) return { text: '没有这个委托' };
@@ -486,9 +511,9 @@ export class Game {
         if(!this.claimDailyCompletion(acct,`errand:${day()}:${q.slot}`,t.title)){this.db.exec('rollback');return {text:'今天的委托与食堂采购已完成3份，明天再来；本次没有扣物品'};}
         if(!this.take(acct,t.item,1))throw new Error('Errand item changed');
         q.step=3;this.saveQuests(acct,list);this.recordQuestTotal(acct);this.addCoins(acct,q.coins);
-        if(q.gift)this.give(acct,q.gift,1);
+        for(const[id,n]of Object.entries(questRewardItems(q)))this.give(acct,id,n);
         const rep=this.addRep(acct,REP.quest,'quest',t.title);this.db.exec('commit');
-        return {text:`「${t.title}」完成！`,done:{coins:q.coins,gift:q.gift,rep}};
+        return {text:`「${t.title}」完成！`,done:{coins:q.coins,gift:q.gift,rewards:q.rewards,rep}};
       }catch(error){this.db.exec('rollback');throw error;}
     }
     return { text: q.step === 3 ? '这个已经完成了' : '先接下这个委托' };

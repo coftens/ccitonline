@@ -263,6 +263,7 @@ export interface Quest {
   step: 0 | 1 | 2 | 3;
   coins: number;
   gift: string | null;
+  rewards?: Record<string, number>;
 }
 
 /** metres from a place you count as being there (or inside its building) */
