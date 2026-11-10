@@ -9,6 +9,9 @@ import {farmResourceDisplayStatus,farmResourceStatusText} from '../ui/FarmResour
 import {farmMushroomLogProgress,farmMushroomLogStatus,farmMushroomLogYield} from '../ui/FarmMushroomLog';
 import {farmMushroomLogArt,farmMushroomLogCropArt,FARM_MUSHROOM_LOG_ART} from '../art/farmMushroomLogArt';
 import {farmTruffleShelterArt,FARM_TRUFFLE_SHELTER_ART} from '../art/farmTruffleArt';
+import {farmMagmaBedArt,farmMagmaBedCropArt,FARM_MAGMA_BED_ART} from '../art/farmMagmaBedArt';
+import {farmMagmaBedStatus} from '../ui/FarmMagmaBed';
+import {farmMagmaBedCapacityProblem} from '@cziu/shared';
 import {farmFacilityCells,farmFacilityContains,farmTruffleShelterPlacementProblem} from '@cziu/shared';
 import {farmMushroomLogNeighbors,farmMushroomLogInRange,farmMushroomLogCapacityProblem} from '@cziu/shared';
 import { PX_PER_M as S } from '../art/ground';
@@ -18,9 +21,9 @@ import {farmObjectBounds} from './farmObjectBounds';
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 const FACILITY_SCALE=1.5;
 /** Transparent source rows above each original 16×32 craftable sprite. */
-const FACILITY_TOP:Record<FarmFacilityKind,number>={chest:7,big_chest:7,seed_maker:7,preserves_jar:5,juicer:3,bee_house:0,dehydrator:0,oil_maker:3,hopper:4,mushroom_log:FARM_MUSHROOM_LOG_ART.top,truffle_shelter:FARM_TRUFFLE_SHELTER_ART.top,...FARM_RESOURCE_ART.top};
-const facilityScale=(kind:FarmFacilityKind)=>kind==='mushroom_log'?FARM_MUSHROOM_LOG_ART.scale:kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.scale:FACILITY_SCALE;
-const facilityHeight=(kind:FarmFacilityKind)=>((kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.height:32)-FACILITY_TOP[kind])*facilityScale(kind);
+const FACILITY_TOP:Record<FarmFacilityKind,number>={chest:7,big_chest:7,seed_maker:7,preserves_jar:5,juicer:3,bee_house:0,dehydrator:0,oil_maker:3,hopper:4,magma_bed:FARM_MAGMA_BED_ART.top,mushroom_log:FARM_MUSHROOM_LOG_ART.top,truffle_shelter:FARM_TRUFFLE_SHELTER_ART.top,...FARM_RESOURCE_ART.top};
+const facilityScale=(kind:FarmFacilityKind)=>kind==='magma_bed'?FARM_MAGMA_BED_ART.scale:kind==='mushroom_log'?FARM_MUSHROOM_LOG_ART.scale:kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.scale:FACILITY_SCALE;
+const facilityHeight=(kind:FarmFacilityKind)=>((kind==='truffle_shelter'?FARM_TRUFFLE_SHELTER_ART.height:kind==='magma_bed'?FARM_MAGMA_BED_ART.height:32)-FACILITY_TOP[kind])*facilityScale(kind);
 const facilityPosition=(f:{kind:FarmFacilityKind;c:number;r:number})=>{const p=farmCellCenter(f.c,f.r);return{x:p.x*S+(f.kind==='truffle_shelter'?16:0),y:p.y*S+(f.kind==='truffle_shelter'?48:8)};};
 export class FarmFacilitiesLayer {
   private view:FarmView|null=null;
@@ -84,6 +87,12 @@ export class FarmFacilitiesLayer {
     const p=farmCellCenter(c,r),image=this.scene.add.image(p.x*S,p.y*S+8,key).setOrigin(.5,1).setScale(FARM_MUSHROOM_LOG_ART.scale).setDepth(p.y*S+9);this.mushroomHarvests.add(image);
     this.scene.tweens.add({targets:image,scaleX:.45,scaleY:.2,alpha:0,duration:260,ease:'Quad.easeIn',onComplete:()=>{this.mushroomHarvests.delete(image);image.destroy();}});
   }
+  harvestMagma(c:number,r:number){
+    const f=this.at(c,r);if(!this.view?.mine||f?.kind!=='magma_bed'||f.magmaBed?.status!=='ready')return;
+    const key='farm_magma_harvest';if(!this.scene.textures.exists(key)){staticTexture(this.scene,key,farmMagmaBedCropArt());this.keys.push(key);}
+    const p=facilityPosition(f),image=this.scene.add.image(p.x,p.y,key).setOrigin(.5,1).setScale(1).setDepth(p.y+1);this.mushroomHarvests.add(image);
+    this.scene.tweens.add({targets:image,scaleX:.45,scaleY:.35,alpha:0,duration:260,ease:'Quad.easeIn',onComplete:()=>{this.mushroomHarvests.delete(image);image.destroy();}});
+  }
   private itemTexture(item:string){
     const key=`farm_facility_${item}`;if(this.scene.textures.exists(key))return key;
     const source=farmItemCanvas(item);if(!source)return null;
@@ -120,6 +129,10 @@ export class FarmFacilitiesLayer {
       if(f.kind==='mushroom_log'){
         done=f.mushroomLog?.status==='ready'||f.mushroomLogAppearance?.status==='ready';status=farmMushroomLogStatus(f,now);o.image.setTexture(this.mushroomTexture(f,now));
         const product=f.mushroomLog?.product;if(done&&product&&this.view.mine){const key=this.itemTexture(product.item);if(key)o.readyIcon?.setTexture(key).setVisible(on).setScale(.7).setPosition(p.x*S+22,p.y*S+8-height*.6+Math.sin(now/290)*1.2);}
+      }
+      if(f.kind==='magma_bed'){
+        const phase=f.magmaBed?.status??f.magmaBedAppearance?.status??'empty',frame=phase==='working'?Math.floor(now/650)%FARM_MAGMA_BED_ART.frames:0,key=`farm_magma_${phase}_${frame}`;
+        if(!this.scene.textures.exists(key)){staticTexture(this.scene,key,farmMagmaBedArt(phase,frame));this.keys.push(key);}o.image.setTexture(key);done=phase==='ready';status=farmMagmaBedStatus(f,now);
       }
       if(farmIsResourceFacility(f.kind)){
         const resource=f.resource,phase=farmResourceDisplayStatus(f,now),frame=phase==='working'?Math.floor(now/600)%FARM_RESOURCE_ART.workingFrames:0;
@@ -180,7 +193,7 @@ export class FarmFacilitiesLayer {
       const key=`${this.view.owner}:${this.view.revision}:${aim.c}:${aim.r}:${Math.round(pos.x*4)}:${Math.round(pos.y*4)}`;if(!this.shelterPreview||this.shelterPreview.key!==key||performance.now()-this.shelterPreview.at>200)this.shelterPreview={key,at:performance.now(),problem:farmTruffleShelterPlacementProblem(this.view,aim.c,aim.r,[pos])};
       const valid=this.view.mine&&!this.shelterPreview.problem;for(const[c,r]of farmFacilityCells(aim)){const p=farmCellCenter(c,r);this.preview.setVisible(true).fillStyle(valid?0xe9ce80:0xcf8974,.12).fillRect(p.x*S-15,p.y*S-15,30,30).lineStyle(1,valid?0xf6d889:0xcb6d60).strokeRect(p.x*S-15,p.y*S-15,30,30);}const p=facilityPosition(aim);this.ghost.setTexture('farm_facility_truffle_shelter').setScale(facilityScale(aim.kind)).setPosition(p.x,p.y).setDepth(p.y).setTint(valid?0xffffff:0xc97768).setVisible(true);return;
     }
-    const p=farmCellCenter(aim.c,aim.r),valid=!(aim.kind==='mushroom_log'&&farmMushroomLogCapacityProblem(this.view.facilities??[]))&&!farmDecorationOccupied(this.view,aim.c,aim.r,false)&&!farmResourcePlacementProblem(aim.kind,this.view.space??'field')&&farmDeviceCellValid(aim.c,aim.r)&&!this.view.giants?.some(g=>farmGiantContains(g,aim.c,aim.r))&&this.view.mine&&!this.at(aim.c,aim.r)&&!this.view.devices?.some(d=>d.c===aim.c&&d.r===aim.r)&&!this.view.debris?.some(d=>d.c===aim.c&&d.r===aim.r)&&!this.view.trees?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.woodTrees?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.pots?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.tea?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.plots.some(d=>d.c===aim.c&&d.r===aim.r&&d.crop)&&!(this.view.restoration?.reserved&&farmRestorationCell(aim.c,aim.r));
+    const p=farmCellCenter(aim.c,aim.r),valid=!(aim.kind==='magma_bed'&&(this.view.space!=='greenhouse'||farmMagmaBedCapacityProblem(this.view.facilities??[])))&&!(aim.kind==='mushroom_log'&&farmMushroomLogCapacityProblem(this.view.facilities??[]))&&!farmDecorationOccupied(this.view,aim.c,aim.r,false)&&!farmResourcePlacementProblem(aim.kind,this.view.space??'field')&&farmDeviceCellValid(aim.c,aim.r)&&!this.view.giants?.some(g=>farmGiantContains(g,aim.c,aim.r))&&this.view.mine&&!this.at(aim.c,aim.r)&&!this.view.devices?.some(d=>d.c===aim.c&&d.r===aim.r)&&!this.view.debris?.some(d=>d.c===aim.c&&d.r===aim.r)&&!this.view.trees?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.woodTrees?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.pots?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.tea?.some(t=>t.c===aim.c&&t.r===aim.r)&&!this.view.plots.some(d=>d.c===aim.c&&d.r===aim.r&&d.crop)&&!(this.view.restoration?.reserved&&farmRestorationCell(aim.c,aim.r));
     this.preview.setVisible(true).lineStyle(2,valid?0xf6d889:0xcb6d60).strokeRect(p.x*S-15,p.y*S-15,30,30);
     this.ghost.setTexture(`farm_facility_${aim.kind}`).setScale(facilityScale(aim.kind)).setPosition(p.x*S,p.y*S+8).setDepth(p.y*S+8).setTint(valid?0xffffff:0xc97768).setVisible(true);
   }
