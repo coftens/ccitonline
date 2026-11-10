@@ -1,0 +1,19 @@
+.farm-magma-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.farm-magma-inputs>div{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 4px;align-items:center;border:1px solid #b8955d;background:#e8d09b;padding:3px}
+.farm-magma-inputs img{grid-row:span 2;width:24px;height:24px;image-rendering:pixelated}
+.farm-magma-inputs span{overflow-wrap:anywhere}
+.farm-magma-inputs small{font:12px/14px var(--pixel);color:#735b37}
+.farm-magma-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.farm-magma-selectors select{width:100%;min-width:0;margin:0;font:12px/16px var(--pixel)}
+.farm-magma-popup [hidden]{display:none!important}
+.farm-device-popup.farm-magma-popup{gap:3px;padding:7px}
+.farm-magma-popup .farm-device-heading img{width:16px;height:20px}
+.farm-magma-popup .farm-machine-actions .btn{min-height:44px}
+@media(max-width:600px),(pointer:coarse){
+ .farm-magma-popup.empty>.farm-machine-status{display:none}
+ .farm-magma-popup.empty .farm-magma-inputs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .farm-magma-popup.empty .farm-magma-inputs>div{grid-template-columns:minmax(0,1fr);justify-items:center;padding:2px}
+ .farm-magma-popup.empty .farm-magma-inputs img{grid-row:auto}
+ .farm-magma-popup.empty .farm-magma-inputs span{display:none}
+ .farm-magma-popup .farm-magma-selectors select{min-height:44px;padding:2px}
+}

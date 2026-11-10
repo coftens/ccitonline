@@ -2,9 +2,11 @@ import { farmAtlas, farmAtlasCrop } from './farmAssets';
 import type { FarmFacilityKind } from '@cziu/shared';
 import {farmMushroomLogArt} from './farmMushroomLogArt';
 import {farmTruffleShelterArt} from './farmTruffleArt';
+import {farmMagmaBedArt} from './farmMagmaBedArt';
 
 /** The supplied sheet predates these machines. Reuse its timber, trays and metalwork. */
 export function farmMachineArt(kind:FarmFacilityKind|'mushroom_log'):HTMLCanvasElement|null{
+  if(kind==='magma_bed')return farmMagmaBedArt();
   if(kind==='mushroom_log')return farmMushroomLogArt();
   if(kind==='truffle_shelter')return farmTruffleShelterArt();
   if(kind==='oil_maker')return farmAtlasCrop('craftables',3*16,2*32,16,32);
