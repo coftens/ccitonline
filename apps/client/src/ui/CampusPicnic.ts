@@ -5,6 +5,7 @@ import { itemImg } from '../art/items';
 import { note } from './Card';
 import { ScenePopover } from './ScenePopover';
 import { h } from './Sheet';
+import {farmActionSnapshot} from './FarmMaterialTrade';
 import './CanteenShift.css';
 import './CampusPicnic.css';
 
@@ -184,7 +185,7 @@ export class CampusPicnicUI {
   private open(m: CampusPicnicMat) {
     const self = this.hooks.self();
     if (!self) return;
-    this.root = this.popover.show('section.canteen-shift-popup.campus-picnic-popup', '我的野餐垫', self.acct, this.line, { ax: m.x, ay: m.y });
+    this.root = this.popover.show('section.canteen-shift-popup.campus-picnic-popup', '我的野餐垫', self.acct, this.line, { ax: m.x, ay: m.y, width:44, height:28 });
     this.matId = m.id; this.key = '';
     const foods = this.foods();
     if (!foods.includes(this.choice.item)) this.choice = { ...this.choice, item: foods[0] ?? '', quantity: 1 };
@@ -241,10 +242,10 @@ export class CampusPicnicUI {
   }
 
   private flowerSection(m: CampusPicnicMat): Node[] {
-    const placed = m.flowers.map((id, index) => { const b = h('button.campus-picnic-chip.in', { type: 'button', title: `取回${name(id)}` }, itemImg(id, true, 2), h('small', null, '取回')) as HTMLButtonElement; b.disabled = this.busy; b.addEventListener('click', () => this.send({ op: 'unflower', id: m.id, index })); return b; });
+    const placed = m.flowers.map((id, index) => { const b = h('button.campus-picnic-chip.in', { type: 'button', title: `取回${name(id)}` }, itemImg(id, true, 2), h('small', null, '取回')) as HTMLButtonElement; b.disabled = this.busy; this.bindAction(b, () => this.send({ op: 'unflower', id: m.id, index })); return b; });
     const room = m.flowers.length < RULES.maxFlowers ? this.flowersInBag() : [];
     const bag = this.hooks.self()?.bag ?? {};
-    const add = room.map(id => { const b = h('button.campus-picnic-chip', { type: 'button', title: `插上${name(id)}` }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement; b.disabled = this.busy; b.addEventListener('click', () => this.send({ op: 'flower', id: m.id, item: id })); return b; });
+    const add = room.map(id => { const b = h('button.campus-picnic-chip', { type: 'button', title: `插上${name(id)}` }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement; b.disabled = this.busy; this.bindAction(b, () => this.send({ op: 'flower', id: m.id, item: id })); return b; });
     const caption = `花瓶 ${m.flowers.length}/${RULES.maxFlowers}${!placed.length && !add.length ? ' · 背包里没有自种的花' : ''}`;
     return [h('p.canteen-caption.campus-picnic-label', null, caption), ...(placed.length || add.length ? [h('div.campus-picnic-chips', null, ...placed, ...add)] : [])];
   }
@@ -254,10 +255,16 @@ export class CampusPicnicUI {
     return this.button(left ? `收起野餐垫 · ${left} 件回背包` : '收起野餐垫', () => this.send({ op: 'fold', id: m.id }));
   }
 
+  private bindAction(button:HTMLButtonElement,run:()=>void) {
+    const read=()=>this.root&&this.available&&!this.busy&&this.hooks.self()?.acct===this.acct&&this.popover.holds(this.acct,this.line)?JSON.stringify([this.acct,this.line,this.matId,this.matId?this.mat(this.matId):null,this.choice,this.hooks.self()?.bag]):null;
+    const take=farmActionSnapshot(button,read);
+    button.addEventListener('click',()=>{const held=take();if(held&&held===read())run();});
+  }
+
   private button(label: string, run: () => void, disabled = false) {
     const b = h('button.btn.campus-picnic-btn', { type: 'button' }, label) as HTMLButtonElement;
     b.disabled = disabled || this.busy;
-    b.addEventListener('click', run);
+    this.bindAction(b,run);
     return b;
   }
 
