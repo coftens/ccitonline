@@ -243,8 +243,9 @@ export class Farming {
     const key=`${owner}:${space}`,now=this.clock(),cached=this.blockers.get(key);if(cached&&now-cached.at<1000)return cached.value;
     const revision=this.row(owner)?.revision??0;
     if(cached&&cached.revision===revision){cached.at=now;return cached.value;}
-    const value=farmSceneBlocker({decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),debris:this.simulation.debris(owner),facilities:this.production.list(owner),devices:this.devices(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),giants:this.giants.list(owner),space,tools:this.personal(owner),restoration:this.restoration.state(owner)});this.blockers.set(key,{at:now,revision,value});return value;
+    const value=farmSceneBlocker(this.sceneSnapshot(owner,space));this.blockers.set(key,{at:now,revision,value});return value;
   }
+  private sceneSnapshot(owner:number,space:FarmSpace){const now=this.clock();return {decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),debris:this.simulation.debris(owner),facilities:this.production.list(owner),devices:this.devices(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),giants:this.giants.list(owner),space,tools:this.personal(owner),restoration:this.restoration.state(owner)};}
   /** Resolve server-restored positions against current furniture as well as the private boundary. */
   arrival(owner:number,preferred?:{x:number;y:number},space:FarmSpace='field'):{x:number;y:number}{
     if(this.advance(owner))this.clearBlockers(owner);
@@ -255,6 +256,14 @@ export class Farming {
   }
   private clearBlockers(owner:number){this.blockers.delete(`${owner}:field`);this.blockers.delete(`${owner}:greenhouse`);}
   private bump(owner:number){this.db.prepare('update farm_accounts set revision=revision+1 where acct=?').run(owner);this.clearBlockers(owner);}
+  inventoryChanged(owner:number){this.bump(owner);}
+  /** Exact storage gestures use the live position and a clear path to this one chest. */
+  inventoryAccess(owner:number,pos:Pos,space:FarmSpace,c:number,r:number):string|null{
+    if(!this.personal(owner).claimed||this.vehicle(owner)?.mounted||!this.validPos(pos)||this.posSpace(pos)!==space||farmCellSpace(c,r)!==space||!farmInSpace(pos.x,pos.y,space,.5))return '请在自己的当前菜园空间下车后打开箱子';
+    const target=farmCellCenter(c,r);if(Math.hypot(pos.x-target.x,pos.y-target.y)>FARM_TOOL_REACH)return '走近箱子再操作';
+    const view=this.sceneSnapshot(owner,space),block=farmSceneBlocker({...view,facilities:view.facilities.filter(f=>f.c!==c||f.r!==r)});
+    return this.blocker(owner,space).circleBlocked(pos.x,pos.y,PLAYER_RADIUS)||!block.segmentFree(pos,target,0)?'箱子前的通道不通，请走近后再操作':null;
+  }
   private validPos(pos:Pos):boolean{return (!pos.b||pos.b===FARM_GREENHOUSE_B) && Number.isFinite(pos.x)&&Number.isFinite(pos.y);}
   private posSpace(pos:Pos):FarmSpace{return pos.b===FARM_GREENHOUSE_B?'greenhouse':'field';}
   private atGate(pos:Pos):boolean {
