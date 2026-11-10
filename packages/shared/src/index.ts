@@ -38,6 +38,7 @@ export * from './farmOrderBox';
 export * from './farmFirstSupply';
 export * from './farmCooking';
 export * from './farmCart';
+export * from './farmCartPeer';
 export * from './campusPicnic';
 export * from './campusClubFlowers';
 

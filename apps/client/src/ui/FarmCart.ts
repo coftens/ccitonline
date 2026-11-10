@@ -18,7 +18,7 @@ export interface FarmCartHooks {
   sound(cue: 'take' | 'park' | 'unload'): void;
 }
 export type FarmCartTarget = 'push' | 'park' | 'locked';
-export interface FarmCartScene { x: number; y: number; dir: number; moving: boolean; items: number; crop: string | null; pushing: boolean; locked: boolean }
+export interface FarmCartScene { publicBaskets?:boolean; x: number; y: number; dir: number; moving: boolean; items: number; crop: string | null; pushing: boolean; locked: boolean }
 type Point = { x: number; y: number };
 
 /**
