@@ -82,20 +82,21 @@ export class FarmWoodlandLayer{
  pick(X:number,Y:number){return [...this.objects.values()].sort((a,b)=>b.tree.r-a.tree.r).find(o=>o.image.visible&&Math.abs(X-o.image.x)<=14&&Y<=o.image.y+7&&Y>=o.image.y-Math.min(22,farmWoodTreeHeight(o.stage,o.tree.kind,o.tree.variant)))?.tree??null;}
  nearest(x:number,y:number,radius=3){return [...this.objects.values()].map(o=>o.tree).map(t=>({t,p:farmCellCenter(t.c,t.r)})).filter(o=>Math.hypot(o.p.x-x,o.p.y-y)<radius).sort((a,b)=>Math.hypot(a.p.x-x,a.p.y-y)-Math.hypot(b.p.x-x,b.p.y-y))[0]?.t;}
  hit(id:string){if(this.objects.has(id))this.hits.set(id,performance.now());}
- update(now:number,pos:{x:number;y:number},aim:Aim){
+ update(now:number,pos:{x:number;y:number},aim:Aim,companionFocus?:{x:number;y:number}|null){
   if(this.destroyed)return;
   this.preview.clear().setVisible(false);this.ghost.setVisible(false);this.previewInfo=null;if(!this.view)return;now+=this.offset;
   const camera=this.scene.cameras.main,v=camera.worldView,z=camera.zoom,season=farmCalendar(now).season,near=this.nearest(pos.x,pos.y,7)?.id;
   for(const[id,o]of this.objects){
    const t=o.tree,p=farmCellCenter(t.c,t.r),visual=farmWoodVisual(t,now,this.view.mine),{stage,variant}=visual,rootX=p.x*S,rootY=p.y*S+4,height=farmWoodTreeHeight(stage,t.kind,variant),on=rootX+26>v.x&&rootX-26<v.right&&rootY+8>v.y&&rootY-height<v.bottom;
    const key=this.treeTexture(t.kind,stage,season,t.fertilized&&stage<4,variant),age=performance.now()-(this.hits.get(id)??-Infinity),shake=age>=0&&age<520?Math.sin(age/43)*Math.exp(-age/170)*.028:0;if(age>=520)this.hits.delete(id);
-   const behind=stage>=2&&Math.abs(pos.x*S-rootX)<23&&pos.y*S<rootY&&pos.y*S>rootY-height,alpha=behind?.45:1;
+   const coversCompanion=!!companionFocus&&Math.abs(companionFocus.x*S-rootX)<40&&companionFocus.y*S<rootY+8&&companionFocus.y*S>rootY-height-16;
+   const behind=stage>=2&&(Math.abs(pos.x*S-rootX)<23&&pos.y*S<rootY&&pos.y*S>rootY-height||coversCompanion),alpha=behind?.45:1;
    o.stage=stage;o.image.setTexture(key).setPosition(rootX,rootY).setDepth(rootY).setRotation(shake).setAlpha(alpha).setVisible(on);
    o.moss.setVisible(on&&visual.moss!=='none');if(visual.moss!=='none')o.moss.setTexture(this.mossTexture(t,visual.mossReady)).setPosition(rootX,rootY).setDepth(rootY+.2).setRotation(shake).setAlpha(alpha);
    const mount=farmWoodArtMetrics(t.kind,variant),dx=mount.tapper.centerX-mount.root.x,dy=mount.tapper.bottomY-mount.root.y;
    o.tapper.setVisible(on&&!!visual.tapper);if(visual.tapper)o.tapper.setTexture(this.tapperTexture(visual.tapper.kind)).setPosition(rootX+dx*Math.cos(shake)-dy*Math.sin(shake),rootY+dx*Math.sin(shake)+dy*Math.cos(shake)).setDepth(rootY+1).setRotation(shake).setAlpha(behind?.7:1);
    const showProduct=visual.product&&(visual.product.kind!=='seed'||near===id),productKey=showProduct?this.itemKey(visual.product!.item):null;o.product.setVisible(on&&!!productKey);if(productKey)o.product.setTexture(productKey).setPosition(rootX+14,rootY-33+Math.sin(now/240)*1.4).setScale(.65).setAlpha(alpha).setDepth(rootY+2);
-   o.label.setVisible(on&&near===id&&this.inspection!==id).setScale(1/z).setText([FARM_WOOD_TREES[t.kind].name,visual.status,visual.extra].filter(Boolean).join('\n'));
+   o.label.setVisible(on&&near===id&&this.inspection!==id&&(!companionFocus||Math.hypot(companionFocus.x-pos.x,companionFocus.y-pos.y)>=7)).setScale(1/z).setText([FARM_WOOD_TREES[t.kind].name,visual.status,visual.extra].filter(Boolean).join('\n'));
    const half=o.label.displayWidth/2,margin=8/z;o.label.setPosition(Math.max(v.x+half+margin,Math.min(v.right-half-margin,rootX)),Math.max(v.y+o.label.displayHeight+margin,rootY-height-6/z));
   }
   this.updateSeedFalls(performance.now());this.seedArrivals.markRendered();

@@ -253,7 +253,7 @@ export class Avatar {
   }
 }
 
-type ForestTool=NonNullable<FarmWoodAnimation['tool']>;
+type ForestTool=NonNullable<FarmWoodAnimation['tool']>|'hoe';
 interface Remote {
   peer: Peer;
   avatar: Avatar;
@@ -363,7 +363,7 @@ export class RemotePlayers {
 
   /** Only authoritative nearby gathering messages may start a remote work pose. */
   forestAct(id:number,dir:number,grade:number,now:number,tool:ForestTool='axe',allowMovement=false):boolean {
-    if(tool!=='axe'&&tool!=='scythe'&&tool!=='harvest')return false;
+    if(tool!=='axe'&&tool!=='scythe'&&tool!=='harvest'&&tool!=='hoe')return false;
     const r=this.all.get(id);
     if(!r?.avatar.img.visible||!Number.isFinite(now)||!Number.isInteger(dir)||dir<0||dir>3||!Number.isInteger(grade)||grade<0||grade>4||unpackState(r.state).pose||unpackState(r.state).moving&&!allowMovement||this.farmDriver(r.peer)||this.indoors(r.lx/PX_PER_M,r.ly/PX_PER_M))return false;
     r.forest={at:now,dir,grade,x:r.lx,y:r.ly,tool,allowMovement};
