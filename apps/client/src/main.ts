@@ -81,15 +81,23 @@ if (restart) reportError('Running page restarted without a pagehide event', 'ren
 async function boot() {
   const detail = document.getElementById('loading-detail');
   const base = import.meta.env.BASE_URL;
-  const { meta, grid } = await loadCampus(base, text => { if (detail) detail.textContent = text; });
-  const world = new World(meta, grid);
-  if(detail)detail.textContent='正在载入农田素材……';
-  await loadFarmAssets();
-  // Phaser bakes text into canvases at creation, so the pixel font must be ready first
-  await Promise.race([
-    document.fonts.load(`12px ${PIXEL_FONT}`, '像素常信图书馆0123').catch(() => undefined),
-    new Promise(resolve => setTimeout(resolve, 4000)),
+  let mapReady = false, farmReady = false, mapProgress = '正在下载校园地图……';
+  const showProgress = () => {
+    if (detail) detail.textContent = mapReady
+      ? farmReady ? '正在准备校园画面……' : '正在载入农田素材……'
+      : mapProgress;
+  };
+  // Independent downloads start together; no scene can bake textures before all atlases are ready.
+  const [{ meta, grid }] = await Promise.all([
+    loadCampus(base, text => { mapProgress = text; showProgress(); }).then(campus => { mapReady = true; showProgress(); return campus; }),
+    loadFarmAssets().then(() => { farmReady = true; showProgress(); }),
+    // Phaser bakes text into canvases at creation, so keep the existing bounded font wait.
+    Promise.race([
+      document.fonts.load(`12px ${PIXEL_FONT}`, '像素常信图书馆0123').catch(() => undefined),
+      new Promise(resolve => setTimeout(resolve, 4000)),
+    ]),
   ]);
+  const world = new World(meta, grid);
 
   // Render at device resolution and scale the canvas back down with CSS, so pixels and text stay sharp.
   const support = renderSupport(compatibilityMode()), { dpr, canvas, context } = support;
