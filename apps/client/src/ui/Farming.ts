@@ -957,7 +957,7 @@ export class FarmingUI {
     if(!at||!Number.isFinite(at.x)||!Number.isFinite(at.y)||at.x<0||at.x>innerWidth||at.y<0||at.y>innerHeight){this.closeDevice();return;}
     popup.refresh();
     const scrollTop=popup.root.scrollTop,top=Math.max(8,this.topControls.getBoundingClientRect().bottom+8),bottom=Math.min(innerHeight-8,this.hud.getBoundingClientRect().top-8);
-    const stick=document.getElementById('stick'),controls=stick&&!stick.hidden&&stick.getClientRects().length?[stick.getBoundingClientRect()]:[];
+    const controls=[...document.querySelectorAll<HTMLElement>('#stick,#season-hud')].filter(el=>!el.hidden&&!!el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden').map(el=>el.getBoundingClientRect());
     const width=popup.root.offsetWidth,height=popup.root.scrollHeight+popup.root.offsetHeight-popup.root.clientHeight,placement=farmPopupPlacement(at,width,height,{left:8,right:innerWidth-8,top,bottom},controls);
     if(!placement){this.closeDevice();this.showTransientName('缩小画面后再管理');return;}
     popup.root.style.maxHeight=`${placement.maxHeight}px`;
