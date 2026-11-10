@@ -42,6 +42,12 @@ export const CAMPUS_PICNIC_RULES={
   seatReach:1.8,toastGapMs:2500,toastWindowMs:4000,photoGapMs:60_000,photoPeople:3,
 } as const;
 
+/** Three seats clear of the basket and flowers, relative to a mat centre in metres. */
+export type CampusPicnicSeat = { x:number; y:number; facing:'down'|'left'|'right' };
+export const CAMPUS_PICNIC_SEATS:readonly CampusPicnicSeat[]=[
+  {x:0,y:-.45,facing:'down'}, {x:-1.45,y:.1,facing:'right'}, {x:1.45,y:.1,facing:'left'},
+];
+
 const FLOWER_BASES=['crop_bluejazz','crop_poppy','crop_fairyrose','crop_sunflower'];
 let flowers:Set<string>|null=null;
 /** Four original flower crops in any quality, plus the crafted S05 arrangement. */
