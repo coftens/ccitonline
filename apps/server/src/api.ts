@@ -175,6 +175,7 @@ export async function handleHttp(req: IncomingMessage, res: ServerResponse, ctx:
     ];
     return send(res, 200, lines.join('\n') + '\n', 'text/plain; version=0.0.4');
   }
+  if (m === 'GET' && route === 'invitation') return send(res, 200, ctx.game.invitations.preview(url.searchParams.get('code')));
   if (m === 'GET' && route === 'notices') return send(res, 200, store.notices().map(({ id, title, body, date }) => ({ id, title, body, date })));
   if (m === 'GET' && route === 'intros') return send(res, 200, store.intros());
 
@@ -212,10 +213,11 @@ export async function handleHttp(req: IncomingMessage, res: ServerResponse, ctx:
       if (!name) return send(res, 400, { error: '这个名字用不了，换一个吧' });
       const gender = b?.gender ?? 'undisclosed';
       if (!isGender(gender)) return send(res, 400, { error: '请选择有效的性别' });
-      const r = store.register(user, pass, name, ctx.randomTitle(), gender);
+      const r = ctx.game.invitations.register(store, user, pass, name, ctx.randomTitle(), gender, b?.invite);
       if (typeof r === 'string') return send(res, 400, { error: r });
       counters.registers++;
-      return send(res, 200, { token: r.token, account: pub(r.account) });
+      if (r.inviterId !== null) ctx.selfChanged(r.inviterId, '邀请同学报到，谢礼已放入背包');
+      return send(res, 200, { token: r.token, account: pub(r.account), welcome: r.welcome });
     }
     const r = store.login(user, pass);
     if (!r) return send(res, 401, { error: '账号或密码不对' });
@@ -230,6 +232,12 @@ export async function handleHttp(req: IncomingMessage, res: ServerResponse, ctx:
   if (route.startsWith('me')) {
     const acct = store.session(bearer(req));
     if (!acct) return send(res, 401, { error: '没有登录' });
+    if (route === 'me/invitation' && (m === 'GET' || m === 'POST')) {
+      const state = m === 'POST' ? ctx.game.invitations.generate(acct.id) : ctx.game.invitations.state(acct.id);
+      return send(res, m === 'POST' && !state.eligible ? 403 : 200, state);
+    }
+    if (route === 'me/welcome' && m === 'GET') return send(res, 200, { welcome: ctx.game.invitations.welcome(acct.id) });
+    if (route === 'me/welcome/seen' && m === 'POST') { ctx.game.invitations.seen(acct.id); return send(res, 200, { ok: true }); }
     if (m === 'GET' && route === 'me') return send(res, 200, { account: pub(acct), following: store.following(acct.id), self: ctx.game.state(acct.id) });
     if (m === 'PUT' && route === 'me/stamps') {
       const b = await readJson(req);
