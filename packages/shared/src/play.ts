@@ -345,6 +345,8 @@ export interface SelfState {
   bag: Record<string, number>;
   /** User-selected display order; zero-stock entries retain their positions for later restocks. */
   inventoryOrder?: (string|null)[];
+  /** Exact independent bag stacks; bag remains the compatible aggregate quantity view. */
+  inventory?: import('./inventory').InventoryState;
   /** item id → first time it was in the bag (物品图鉴) */
   found: Record<string, number>;
   quests: Quest[];
