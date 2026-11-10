@@ -128,10 +128,18 @@ const CSS = `
   .club-manager-footer { padding-top: 8px; }
   .club-manager-footer .btn { padding: 5px 12px; }
 }
-#club-promo { position: fixed; left: 50%; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)); transform: translateX(-50%); padding: 8px 14px;
-  max-width: min(420px, calc(100vw - 24px)); z-index: 4; cursor: pointer; text-align: center; font-size: 12px; line-height: 18px; }
-#club-promo b { font-size: 14px; }
-#club-promo .club-chip { vertical-align: -1px; margin-right: 6px; }
+#club-promo { position: fixed; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); min-height: 44px; padding: 4px 10px;
+  z-index: 4; cursor: pointer; text-align: left; font: 12px/16px var(--pixel); color: var(--ink); background: var(--paper); border: 2px solid var(--wood-dk);
+  border-radius: 0; box-shadow: inset 0 1px 0 #fff3cc, inset 0 -2px 0 var(--paper-dk), 0 2px 0 #291b1660; }
+#club-promo:hover { background: #ffe7b4; }
+#club-promo:focus-visible { outline: 2px solid #fff3cc; outline-offset: 2px; }
+#club-promo:active { box-shadow: inset 0 2px 0 var(--paper-dk); }
+.club-promo-head { display: flex; align-items: center; gap: 6px; }
+#club-promo .club-chip { width: 8px; height: 8px; border-width: 1px; }
+.club-promo-name { flex: 1; min-width: 0; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.club-promo-status { flex: none; color: #476236; }
+.club-promo-status.closed { color: var(--ink-dim); }
+.club-promo-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-dim); }
 `;
 
 export class StallUI {
@@ -150,8 +158,9 @@ export class StallUI {
   onMine: () => void = () => {};
   /** what the card shows now: a stall's id, or the 社长's management pages */
   private view: { k: 'stall'; id: string } | { k: 'manage' } | null = null;
-  private readonly promoEl: HTMLElement;
+  private readonly promoEl: HTMLButtonElement;
   private promoId: string | null = null;
+  private promoLayoutAt = 0;
   private flowerView?: {root:HTMLElement;refresh():void};
   flowersChanged(){if(this.host.card.open&&this.flowerView?.root.isConnected)this.flowerView.refresh();}
   flowerThanks(id:string){return clubGardenThanks(this.list.find(s=>s.id===id)?.preset??'');}
@@ -170,8 +179,17 @@ export class StallUI {
     this.saveButton = btn('保存设置', () => this.saveSettings(), { cls: 'club-save' });
     this.manager.el.append(h('div.club-manager-footer', null, this.saveStatus,
       btn('查看展位', () => { const slot = this.me?.lead?.slot; if (slot) this.show(slot); }), this.saveButton));
-    this.promoEl = h('div.panel', { id: 'club-promo', hidden: true });
-    this.promoEl.addEventListener('click', () => this.promoId && this.show(this.promoId));
+    this.promoEl = h('button', { id: 'club-promo', type: 'button', hidden: true, 'aria-controls': 'card' });
+    this.promoEl.addEventListener('click', (e) => { e.stopPropagation(); if (this.promoId) this.show(this.promoId); });
+    // Activate on release, before the hidden button loses focus; neither key reaches game shortcuts.
+    let pressed: string | null = null;
+    for (const type of ['keydown', 'keyup', 'keypress'] as const) this.promoEl.addEventListener(type, (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); e.stopPropagation();
+      if (type === 'keydown' && !e.repeat) pressed = e.key;
+      if (type === 'keyup') { const activate = pressed === e.key; pressed = null; if (activate) this.promoEl.click(); }
+    });
+    this.promoEl.addEventListener('blur', () => { pressed = null; });
     document.body.append(this.promoEl);
   }
 
@@ -220,17 +238,38 @@ export class StallUI {
       }
     }
     const id = best?.id ?? null;
-    if (id === this.promoId && !!id !== this.promoEl.hidden) return;
+    if (id === this.promoId && !!id !== this.promoEl.hidden) { if (best) this.placePromo(); return; }
     this.promoId = id;
     this.promoEl.hidden = !best;
     if (!best) return;
-    const tags = [best.recruit ? '招新中' : '暂停招新', `${best.members.length + 1} 人`];
-    this.promoEl.replaceChildren(h('div', null,
-      h('div', null, h('span.club-chip', { style: `background:${clubColor(best.preset, best.color)}` }), h('b', null, best.name), h('span.dim', null, ` · ${tags.join(' · ')}`)),
-      best.motto ? h('div', null, best.motto) : null,
-      best.activity ? h('div.dim', null, `近期活动：${best.activity}`) : null,
-      h('div.dim', null, '走到展位前按 E（或点这里）看介绍'),
-    ));
+    const status = best.recruit ? '招新中' : '暂停招新', detail = best.activity || best.motto;
+    this.promoEl.setAttribute('aria-label', `${best.name}，${status}，查看社团介绍`);
+    this.promoEl.replaceChildren(
+      h('span.club-promo-head', null,
+        h('span.club-chip', { style: `background:${clubColor(best.preset, best.color)}`, 'aria-hidden': 'true' }),
+        h('span.club-promo-name', null, best.name),
+        h(`span.club-promo-status${best.recruit ? '' : '.closed'}`, null, status), h('span', { 'aria-hidden': 'true' }, '›')),
+      ...(detail ? [h('span.club-promo-detail', null, detail)] : []),
+    );
+    this.placePromo(true);
+  }
+
+  /** The real HUD determines the free band; hidden promos never read layout. */
+  private placePromo(force = false) {
+    const now = performance.now();
+    if (!force && now < this.promoLayoutAt) return;
+    this.promoLayoutAt = now + 200;
+    const rect = this.promoEl.getBoundingClientRect(), gap = 8;
+    let top = document.documentElement.clientHeight - rect.height - 12;
+    const controls = ['toolbar', 'stick', 'zoom-btns'].flatMap(id => {
+      const el = document.getElementById(id);
+      return el && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' ? [el.getBoundingClientRect()] : [];
+    }).sort((a, b) => b.top - a.top);
+    for (const control of controls) {
+      if (rect.left < control.right + gap && rect.right > control.left - gap && top < control.bottom + gap && top + rect.height > control.top - gap) top = control.top - rect.height - gap;
+    }
+    const value = `${Math.max(8, Math.floor(top))}px`;
+    if (this.promoEl.style.top !== value) this.promoEl.style.top = value;
   }
 
   // ---------------------------------------------------------------------------------------------- 展位卡片
