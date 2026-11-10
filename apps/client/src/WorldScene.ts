@@ -671,7 +671,7 @@ export class WorldScene extends Phaser.Scene {
       },
     });
     this.farmingUI = new FarmingUI({card:this.card,self:()=>this.play.self,login:()=>this.account.toggle(true),aim:()=>this.farmAim(),
-      deviceScreen:(c,r)=>this.farmManagedScreen(this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')?farmHarvesterDoor(c,r):this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='truffle_shelter')?farmTruffleDoor(c,r):farmCellCenter(c,r),this.farmTargetBounds(c,r)),
+      deviceScreen:(c,r)=>this.farmManagedScreen(this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')?farmHarvesterDoor(c,r):this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='truffle_shelter')?farmTruffleDoor(c,r):farmCellCenter(c,r),this.farmTargetBounds(c,r),this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')),
       harvesterNearby:(c,r)=>{const p=farmHarvesterDoor(c,r);return this.net.online&&!this.level&&!this.editor.active&&Math.hypot(this.pos.x-p.x,this.pos.y-p.y)<=FARM_TOOL_REACH;},
       giantScreen:id=>{const g=this.farmGiants.byId(id);return g&&this.farmingUI.active&&farmGiantDistance(g,this.pos)<=5?this.farmManagedScreen(this.farmGiants.edge(g,this.pos),this.farmGiants.bounds(id)):null;},
       woodScreen:id=>{const tree=this.farmWoodland.byId(id);return tree?this.farmManagedScreen(farmCellCenter(tree.c,tree.r),this.farmWoodland.bounds(id)):null;},
@@ -2168,12 +2168,13 @@ export class WorldScene extends Phaser.Scene {
     const wood=this.farmWoodland.at(c,r);
     return (wood?this.farmWoodland.bounds(wood.id):null)??this.farmOrchard.bounds(c,r)??this.farmFacilities.bounds(c,r)??this.farmGarden.bounds(c,r)??this.farmDecorations.bounds(c,r)??this.farmingLayer.bounds(c,r);
   }
-  private farmManagedScreen(at:{x:number;y:number},bounds:FarmPopupRect|null):FarmPopupAnchor|null{
+  private farmManagedScreen(at:{x:number;y:number},bounds:FarmPopupRect|null,keepPlayer=false):FarmPopupAnchor|null{
     if(Math.hypot(at.x-this.pos.x,at.y-this.pos.y)>6||this.frozen())return null;
     const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect(),sx=cam.zoom*box.width/this.game.scale.width,sy=cam.zoom*box.height/this.game.scale.height;
     const projectX=(x:number)=>box.left+(x-cam.worldView.x)*sx,projectY=(y:number)=>box.top+(y-cam.worldView.y)*sy;
     const x=projectX(at.x*PX_PER_M),y=projectY(at.y*PX_PER_M),world=bounds??{left:at.x*PX_PER_M-16,right:at.x*PX_PER_M+16,top:at.y*PX_PER_M-48,bottom:at.y*PX_PER_M+8};
-    return {x,y,bounds:{left:projectX(world.left),right:projectX(world.right),top:projectY(world.top),bottom:projectY(world.bottom)}};
+    const clear=keepPlayer?{left:Math.min(world.left,this.pos.x*PX_PER_M-12),right:Math.max(world.right,this.pos.x*PX_PER_M+12),top:Math.min(world.top,this.pos.y*PX_PER_M-32),bottom:Math.max(world.bottom,this.pos.y*PX_PER_M+4)}:world;
+    return {x,y,bounds:{left:projectX(clear.left),right:projectX(clear.right),top:projectY(clear.top),bottom:projectY(clear.bottom)}};
   }
   private canCampusTapper(){return this.canForestry()&&!this.sports?.active&&!this.me.sitting;}
   private validCampusTap(tap:NonNullable<WorldScene['campusTap']>){
@@ -3493,7 +3494,7 @@ export class WorldScene extends Phaser.Scene {
       farmMill:()=>({...this.farmingUI.inspectMill(),world:this.farmWorksLayer.inspectMill()}),
       farmFeedback:()=>({action:this.farmAction?{tool:this.farmAction.tool,dir:this.farmAction.dir,at:this.farmAction.at}:null,render:this.farmingLayer.inspect()}),
       farmOrchard:()=>this.farmOrchard.inspect(),
-      farmPopupTarget:(c:number,r:number)=>this.farmManagedScreen(farmCellCenter(c,r),this.farmTargetBounds(c,r)),
+      farmPopupTarget:(c:number,r:number)=>this.farmManagedScreen(farmCellCenter(c,r),this.farmTargetBounds(c,r),this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')),
       farmSharing:()=>({ui:this.farmSharingUI.inspect(),state:this.farmSharingUI.state,render:this.farmSharingLayer.inspect()}),
       canteenShift:()=>this.canteenShiftUI.inspect(),
       farmCook:()=>({...this.farmCookUI.inspect(),...this.farmCookLayer.inspect()}),

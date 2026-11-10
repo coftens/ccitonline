@@ -2,6 +2,7 @@ import {FARM_HARVESTER_RULES,ITEM_BY_ID,type FarmHarvesterStation,type FarmHarve
 import {itemImg} from '../art/items';
 import {btn,h} from './Sheet';
 import {farmActionSnapshot} from './FarmMaterialTrade';
+import './FarmHarvester.css';
 
 export const farmHarvesterStatus=(s:FarmHarvesterAppearance|undefined)=>!s?'等待小站状态':({off:'已休息',idle:'等待成熟作物',working:'正在收获', 'no-energy':'需要补充电池',full:'收成仓已满',blocked:'门口或田间通路受阻'}[s.phase]);
 export interface FarmHarvesterHooks {
@@ -23,8 +24,8 @@ export function farmHarvesterPopup(hooks:FarmHarvesterHooks){
  const pick=btn('收回空站',()=>{const held=takePick(),s=hooks.station();if(held&&held===read()&&s&&canPick(s))hooks.send({...request(s),op:'harvester-pick'});});
  const takePick=farmActionSnapshot(pick,read);pick.classList.add('farm-text-button');
  const actions=h('div.farm-machine-actions',null,toggle,flowers,pick);
- root.append(h('div.farm-device-heading',null,itemImg('farm_harvester_hut',true,1.5),h('b',null,'连续收获小站')),status,power,bonus,actions,hint);
- const refresh=()=>{const s=hooks.station(),mine=hooks.mine(),a=hooks.appearance();status.textContent=farmHarvesterStatus(mine?s:a);power.hidden=bonus.hidden=actions.hidden=!mine;power.textContent=s?`电量 ${s.energy} / ${FARM_HARVESTER_RULES.energyMax} · 收成 ${s.slots.filter(Boolean).length} / 36格`:'等待本人小站状态';bonus.textContent=s?.raisinActive?`葡萄干生效中 · 剩余 ${s.raisinDaysLeft} 个收获日${s.raisinDaysLeft===0?'（今日仍生效）':''}`:s?.raisinDaysLeft?`葡萄干待用 · ${s.raisinDaysLeft} 个收获日`:'选电池或葡萄干，直接点小站';toggle.textContent=s?.enabled?'让助手休息':'开始收获';flowers.textContent=s?.flowers?'自动摘花：开':'自动摘花：关';flowers.setAttribute('aria-pressed',String(!!s?.flowers));toggle.disabled=flowers.disabled=!read();pick.disabled=!read()||!canPick(s);hint.textContent=mine?'点门旁收成袋取货。主人在线时工作；收回前须休息、清仓并用完电量、葡萄干。':'三位助手为主人收集成熟作物，收成由主人管理。';};refresh();return{root,refresh};
+ root.append(h('div.farm-device-heading',null,itemImg('farm_harvester_hut',true,1),h('b',null,'连续收获小站'),status),power,bonus,actions,hint);
+ const refresh=()=>{const s=hooks.station(),mine=hooks.mine(),a=hooks.appearance();status.textContent=farmHarvesterStatus(mine?s:a);power.hidden=bonus.hidden=actions.hidden=!mine;power.textContent=s?`电量 ${s.energy} / ${FARM_HARVESTER_RULES.energyMax} · 收成 ${s.slots.filter(Boolean).length} / 36格`:'等待本人小站状态';bonus.textContent=s?.raisinActive?`葡萄干生效中 · 剩余 ${s.raisinDaysLeft} 个收获日${s.raisinDaysLeft===0?'（今日仍生效）':''}`:s?.raisinDaysLeft?`葡萄干待用 · ${s.raisinDaysLeft} 个收获日`:'选电池或葡萄干，直接点小站';toggle.textContent=s?.enabled?'暂停收获':'开始收获';flowers.textContent=s?.flowers?'摘花：开':'摘花：关';flowers.setAttribute('aria-pressed',String(!!s?.flowers));toggle.disabled=flowers.disabled=!read();pick.disabled=!read()||!canPick(s);pick.hidden=!canPick(s);hint.textContent=mine?'点门旁收成袋取货 · 主人在线时工作':'三位助手为主人收集成熟作物，收成由主人管理。';};refresh();return{root,refresh};
 }
 
 /** Deliberately opened 36-slot output inventory, exact slot and quality survive every refresh/release. */
