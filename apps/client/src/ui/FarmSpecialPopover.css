@@ -1,0 +1,17 @@
+.farm-device-popup.farm-repair-popup { gap:5px;padding:9px; }
+.farm-repair-popup .farm-device-heading img { width:24px;height:24px; }
+.farm-repair-materials img { width:16px;height:16px; }
+.farm-repair-actions { display:flex;flex-wrap:wrap;gap:6px; }
+.farm-repair-actions .farm-repair-action { flex:1; }
+.farm-repair-popup .farm-repair-actions .btn { min-height:44px;min-width:44px;padding:5px 8px; }
+.farm-device-popup.farm-furnace-popup { width:280px;gap:5px;padding:9px; }
+.farm-furnace-popup .farm-device-heading { flex-wrap:wrap;gap:4px 6px; }
+.farm-furnace-popup .farm-device-heading>img { width:24px;height:24px; }
+.farm-furnace-popup .farm-device-heading .farm-machine-status { margin-left:auto; }
+.farm-furnace-output { display:flex;align-items:center;gap:5px;min-width:0; }
+.farm-furnace-output img { width:16px;height:16px;flex:none; }
+.farm-device-popup.farm-decoration-popup { width:252px;gap:5px;padding:9px; }
+.farm-blessing-popup>.btn { justify-self:start; }
+@media(max-width:600px),(pointer:coarse) {
+  .farm-furnace-popup>.btn,.farm-blessing-popup>.btn,.farm-decoration-popup .farm-device-actions .btn { min-height:44px;min-width:44px; }
+}
