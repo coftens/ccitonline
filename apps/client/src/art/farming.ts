@@ -9,7 +9,6 @@ import {farmWildCropArt,farmWildHarvestArt} from './farmWildSeedArt';
 import {farmRemainingCropArt,farmRemainingCropHarvestArt} from './farmRemainingCropArt';
 export {farmScarecrowArt} from './farmScarecrowArt';
 /** Farm environment is cropped from the supplied source atlases; no replacement crop drawings. */
-const FONT = "'Fusion Pixel 12px Proportional SC', sans-serif";
 /** Every growing plant shares one root collar, not the bottom of a floating item icon. */
 export const FARM_CROP_FOOT_Y = 59;
 
@@ -126,19 +125,6 @@ export function farmHarvestArt(kind:string):HTMLCanvasElement {
   if(kind==='rice'){const {cv,c}=canvas(20,20),grain=farmPaddyItemArt('crop_rice');if(grain)c.drawImage(grain,2,2);return cv;}
   const def=FARM_CROP_SPRITES[kind];if(!def)throw new Error(`Unknown crop produce: ${kind}`);
   const {cv,c}=canvas(20,20);c.drawImage(source('objects'),...objectRect(def.produce),2,2,16,16);return cv;
-}
-
-export function farmWaterStationArt():{canvas:HTMLCanvasElement;ax:number;ay:number}{
-  const {cv,c}=canvas(68,66),p=new Pen(c);
-  p.oval(3,50,59,10,'rgba(52,43,27,.22)');
-  p.box(5,50,56,5,'#97744b');p.box(7,49,52,2,'#d1b77b');
-  p.box(14,17,29,33,'#577e83');p.oval(13,12,31,11,'#aac5b7');p.oval(16,14,25,7,'#477982');
-  p.box(16,22,3,23,'#86aeaa');p.box(38,22,3,23,'#365e66');p.box(14,28,29,3,'#b8b990');p.box(14,43,29,3,'#afb78f');
-  p.box(40,33,12,4,'#c3c6a2');p.box(49,34,4,8,'#9ba99a');p.box(44,28,3,6,'#d8d2ac');p.box(41,27,9,2,'#b56e48');
-  p.box(48,44,3,5,'#91ccd2');p.box(45,51,12,2,'#80b8c1');
-  p.box(3,22,3,30,'#70533b');p.box(1,17,17,12,'#4e4434');p.box(3,19,13,8,'#e0c88e');
-  c.font=`10px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#4b6554';c.fillText('水',9,23);
-  return {canvas:cv,ax:30,ay:54};
 }
 
 export function farmBasketArt():HTMLCanvasElement {
