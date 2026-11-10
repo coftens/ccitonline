@@ -319,6 +319,7 @@ export class Play {
     if (p.rank) out.push(row('称号', p.rank));
     if (p.love) out.push(row('状态', h0('span.love', null, '❤ 恋爱中')));
     for (const c of p.clubs ?? []) out.push(row('社团', c));
+    if (p.marks?.length) out.push(row('纪念', p.marks.join(' · ')));
     const r = this.self?.rels.find((x) => x.acct === p.acct);
     if (r) out.push(row('关系', `你们是${REL_NAME[r.kind]}`));
     return out;

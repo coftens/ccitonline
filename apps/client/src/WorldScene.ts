@@ -25,8 +25,9 @@ import { FARM_COOK_STATION, type FarmCookEffect } from '@cziu/shared';
 import { FarmCartLayer } from './world/FarmCartLayer';
 import { FarmCartUI, type FarmCartTarget } from './ui/FarmCart';
 import { CampusPicnicLayer, type CampusPicnicActor } from './world/CampusPicnicLayer';
+import { ClubFlowersLayer } from './world/ClubFlowersLayer';
 import { CampusPicnicUI, type CampusPicnicSeat, type CampusPicnicTarget } from './ui/CampusPicnic';
-import { CAMPUS_PICNIC_RULES, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect } from '@cziu/shared';
+import { CAMPUS_PICNIC_RULES, ITEM_BY_ID as PICNIC_ITEM_BY_ID, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect, type ClubFlowerState } from '@cziu/shared';
 import {FarmTreeMoveLayer} from './world/FarmTreeMoveLayer';
 import {FarmTruffleLayer} from './world/FarmTruffleLayer';
 import {FarmHarvesterLayer} from './world/FarmHarvesterLayer';
@@ -300,6 +301,10 @@ export class WorldScene extends Phaser.Scene {
   private dormRooms!: DormRoomsUI;
   private bandState: BandState | null = null;
   private clubDisplays!: ClubDisplays;
+  /** 社团鲜花 (S06): the vases at the club booths, the latest state, and this player's gift waiting for its reply. */
+  private clubFlowersLayer!: ClubFlowersLayer;
+  private clubFlowerState: ClubFlowerState | null = null;
+  private clubFlowerRid: string | null = null;
   private water!: WaterFx;
   private npcs!: NpcLayer;
   private dayNight!: DayNight;
@@ -505,6 +510,7 @@ export class WorldScene extends Phaser.Scene {
     this.structures = new StructureLayer(this, world);
     this.guoziBand = new GuoziBand(this, world.meta.structures ?? []);
     this.clubDisplays = new ClubDisplays(this, world.meta.structures ?? []);
+    this.clubFlowersLayer = new ClubFlowersLayer(this, new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall' && s.k).map((s) => [s.k!, { x: s.x, y: s.y }])));
     this.water = new WaterFx(this, world);
     this.fishingLayer = new FishingLayer(this, world);
     this.farmWorksLayer = new FarmWorksLayer(this);
@@ -653,6 +659,8 @@ export class WorldScene extends Phaser.Scene {
       card: this.card, send: (m) => this.net.send(m), acct: () => this.play.self?.acct ?? null, login: () => this.account.toggle(true),
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
       spots: new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall').map((s) => [s.k!, { x: s.x, y: s.y }])),
+      flowers: () => this.clubFlowerState, bag: () => this.play.self?.bag ?? {},
+      giveFlower: (stall, item) => { const rid = crypto.randomUUID(); this.clubFlowerRid = rid; this.net.send({ t: 'clubFlowers', op: 'give', rid, stall, item }); },
     });
     this.account.clubBox = () => this.stalls.accountBox();
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
@@ -766,7 +774,7 @@ export class WorldScene extends Phaser.Scene {
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       facing:()=>{const [dx,dy]=this.facingVec();return {dx,dy};},world:()=>this.world,
       doors:()=>this.picnicDoors??(this.interiors?(this.picnicDoors=campusPicnicDoors(this.interiors)):[]),plants:()=>this.plants.all,
-      sit:(seat,mat)=>this.sitOnMat(seat,mat),occupied:(x,y)=>{let taken=false;this.remotes.eachDrawn((X,Y)=>{if(Math.hypot(X/PX_PER_M-x,Y/PX_PER_M-y)<.45)taken=true;});return taken;}});
+      sit:(seat,mat)=>this.sitOnMat(seat,mat),seatedOn:()=>this.me.sitting?this.picnicSeat:null,occupied:(x,y)=>{let taken=false;this.remotes.eachDrawn((X,Y)=>{if(Math.hypot(X/PX_PER_M-x,Y/PX_PER_M-y)<.45)taken=true;});return taken;}});
     this.events.once('shutdown',()=>this.campusPicnicUI.destroy());
     this.tasks = new Tasks({ meta: world.meta, self: () => this.play.self, wonder: () => this.wonder.v, job: () => this.sem.activeJob,
       openWonders: () => this.wonder.open(),
@@ -929,7 +937,7 @@ export class WorldScene extends Phaser.Scene {
     const farmOn=this.farmingUI.active;
     const sharingPublic=this.sharingPublic();
     this.farmSharingUI.update(sharingPublic&&this.net.online&&!this.riding&&!this.me.sitting&&!this.sports?.active&&!this.fishing?.active&&!this.frozen(),this.net.line);
-    this.campusPicnicUI.update(sharingPublic&&this.net.online&&!this.riding&&!this.me.sitting&&!this.sports?.active&&!this.fishing?.active&&!this.frozen(),this.net.line);
+    this.campusPicnicUI.update(sharingPublic&&this.net.online&&!this.riding&&(!this.me.sitting||!!this.picnicSeat)&&!this.sports?.active&&!this.fishing?.active&&!this.frozen(),this.net.line);
     const greenhouseOn=farmOn&&this.farmingUI.view?.space==='greenhouse';
     if(this.farmWasActive!==farmOn){this.farmWasActive=farmOn;this.plants.setFarmActive(farmOn);this.applyZoom();if(!farmOn)this.farmingLayer.setView(null);}
     const farmAim=this.farmingUI.chargeTarget??this.farmPointer??this.farmAim();
@@ -1066,6 +1074,7 @@ export class WorldScene extends Phaser.Scene {
     this.structures.fade(this.player.x, this.player.y);
     this.stalls.promo(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
+    this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
     this.ghost.setVisible(this.buildings.occluding&&!farmDriving).setPosition(this.player.x, this.player.y).setTexture(this.player.texture.key, this.player.frame.name);
     if(this.forestryTarget)this.ghost.clearTint().setAlpha(1);else this.ghost.setTintFill(0xfff4d6).setAlpha(.55);
 
@@ -1749,7 +1758,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.riding) return { k: 'dismount' };
     const share=this.sharingPublic()&&!this.me.sitting&&!this.fishing?.active?this.farmSharingLayer.nearest(x,y):null;
     if(share)return {k:'farm-share',station:share.station,slot:share.slot};
-    const picnic=this.sharingPublic()&&!this.me.sitting&&!this.fishing?.active?this.campusPicnicUI.target():null;
+    const picnic=this.sharingPublic()&&(!this.me.sitting||this.picnicSeat)&&!this.fishing?.active?this.campusPicnicUI.target():null;
     if(picnic&&picnic.kind!=='lay')return {k:'campus-picnic',t:picnic};
     const delivery=FARM_DELIVERY_POINTS.find(p=>Math.hypot(p.x-x,p.y-y)<4);
     if(delivery)return {k:'farm-delivery',place:delivery.place};
@@ -2913,24 +2922,58 @@ export class WorldScene extends Phaser.Scene {
   private picnicEffect(e:CampusPicnicEffect){
     const mine=e.actor===this.play.self?.acct,near=Math.hypot(e.x-this.pos.x,e.y-this.pos.y)<12;
     if(!mine&&!near)return;
-    // The actor bends over the mat (placing with the seed pose, picking up with the harvest pose), facing it.
-    const tool=e.kind==='take'||e.kind==='unfood'||e.kind==='unflower'?'harvest':'seed',now=performance.now();
+    // The actor bends over the mat (placing with the seed pose, picking up with the harvest pose), facing it; eating and
+    // raising a cup happen sitting, with no bend.
+    const tool=e.kind==='take'||e.kind==='unfood'||e.kind==='unflower'?'harvest':'seed',now=performance.now(),bends=!['eat','toast','photo'].includes(e.kind);
     const toward=(x:number,y:number)=>{const dx=e.x-x,dy=e.y-y;return Math.abs(dx)*CAMPUS_PICNIC_RULES.half.y>=Math.abs(dy)*CAMPUS_PICNIC_RULES.half.x?(dx>0?2:1):(dy>0?0:3);};
     let actor:CampusPicnicActor|null=null;
     if(mine){
       const dir=toward(this.pos.x,this.pos.y);actor={x:this.pos.x,y:this.pos.y,dir};
-      if(!this.me.sitting&&!this.riding){this.facing=DIRS[dir];this.picnicPose={tool,dir,at:now,x:this.pos.x,y:this.pos.y};}
+      if(bends&&!this.me.sitting&&!this.riding){this.facing=DIRS[dir];this.picnicPose={tool,dir,at:now,x:this.pos.x,y:this.pos.y};}else if(!bends)actor={x:this.pos.x,y:this.pos.y,dir:DIRS.indexOf(this.facing)};
     }else{
       const id=this.remotes.idOfAccount(e.actor),at=id===null?null:this.remotes.motion(id);
       if(id!==null&&at&&Math.hypot(at.x-e.x,at.y-e.y)<=CAMPUS_PICNIC_RULES.reach+.8){
         const dir=toward(at.x,at.y);actor={x:at.x,y:at.y,dir};
-        if(!this.remotes.forestActs().some(p=>p.id===id))this.picnicRemotePoses.set(id,{tool,dir,at:now,x:at.x,y:at.y});
+        if(bends&&!this.remotes.forestActs().some(p=>p.id===id))this.picnicRemotePoses.set(id,{tool,dir,at:now,x:at.x,y:at.y});
+        if(!bends)actor={x:at.x,y:at.y,dir:unpackPicnicState(at.state).dir};
       }
     }
-    this.campusPicnicLayer.effect(e,actor);
-    // Sounds land with the action: the cloth as it flaps open, a portion as it drops into the basket or leaves it.
-    const cue=e.kind==='lay'||e.kind==='fold'?'card':'plop',delay=e.kind==='lay'?180:e.kind==='food'||e.kind==='flower'?450:e.kind==='fold'?0:260;
+    // A group photo: everyone in it raises their cup together (wherever they are drawn), then the shutter.
+    const together=e.kind==='photo'?(e.people??[]).map(p=>this.picnicActor(p.acct)).filter((a):a is CampusPicnicActor=>!!a):undefined;
+    this.campusPicnicLayer.effect(e,actor,together);
+    if(e.kind==='photo'){this.picnicPhoto(e);return;}
+    // Sounds land with the action: the cloth as it flaps open, a portion as it drops into the basket or leaves it, the
+    // clink of cups, the dish as it is finished.
+    const cue=e.kind==='lay'||e.kind==='fold'?'card':e.kind==='toast'?'coin':'plop',delay=e.kind==='lay'?180:e.kind==='food'||e.kind==='flower'?450:e.kind==='fold'||e.kind==='toast'?0:e.kind==='eat'?1300:260;
     if(delay)this.time.delayedCall(delay,()=>this.audio.play(cue));else this.audio.play(cue);
+  }
+
+  /** Where a student is drawn (this player or someone in sight), sitting or standing, for the cups of a group photo. */
+  private picnicActor(acct:number):CampusPicnicActor|null{
+    if(acct===this.play.self?.acct)return {x:this.pos.x,y:this.pos.y,dir:DIRS.indexOf(this.facing)};
+    const id=this.remotes.idOfAccount(acct),at=id===null?null:this.remotes.motion(id);
+    return at?{x:at.x,y:at.y,dir:unpackPicnicState(at.state).dir}:null;
+  }
+
+  /**
+   * The group photo: cups go up, then the shutter and a white flash for everyone nearby. Those in it also get the
+   * picture itself, the screen at that moment, as a small print they can save.
+   */
+  private picnicPhoto(e:CampusPicnicEffect){
+    this.audio.play('coin');
+    const inIt=(e.people??[]).some(p=>p.acct===this.play.self?.acct);
+    this.time.delayedCall(450,()=>{
+      const flash=()=>{this.audio.play('photo');const white=document.createElement('div');white.className='campus-picnic-flash';document.body.append(white);requestAnimationFrame(()=>white.classList.add('fade'));setTimeout(()=>white.remove(),600);};
+      if(!inIt){flash();return;}
+      // The picture: a 4:3 frame of the game canvas centred on the mat, wide enough for the three seats and the cups.
+      const cam=this.cameras.main,w=Math.min(this.game.scale.width,Math.round(5.2*PX_PER_M*cam.zoom)),hgt=Math.min(this.game.scale.height,Math.round(w*3/4));
+      const cx=(e.x*PX_PER_M-cam.worldView.x)*cam.zoom,cy=(e.y*PX_PER_M-cam.worldView.y)*cam.zoom-hgt*.18;
+      const x=Math.round(Phaser.Math.Clamp(cx-w/2,0,this.game.scale.width-w)),y=Math.round(Phaser.Math.Clamp(cy-hgt/2,0,this.game.scale.height-hgt));
+      this.game.renderer.snapshotArea(x,y,w,hgt,image=>{
+        flash();
+        if(image instanceof HTMLImageElement)this.campusPicnicUI.showPhoto(image.src,(e.people??[]).map(p=>p.name),e.id);
+      });
+    });
   }
 
   /** Others' bends over a mat: held for one action's length, dropped the moment they walk, sit or leave sight. */
@@ -3335,6 +3378,22 @@ export class WorldScene extends Phaser.Scene {
               break;
             }
             case 'wm': this.wonder.move(m.list); break;
+            case 'clubFlowers': {
+              this.clubFlowerState = m; this.clubFlowersLayer.receive(m);
+              if (m.rid && m.rid === this.clubFlowerRid) {
+                this.clubFlowerRid = null;
+                if (m.accepted === false && m.reason) note(m.reason);
+                else if (m.accepted && m.effect) note(`送出一枝${PICNIC_ITEM_BY_ID[m.effect.item]?.name ?? '花'}`, `插在「${this.stalls.list.find((c) => c.id === m.effect!.stall)?.name ?? '社团'}」的招新台上`);
+              }
+              // Nearby, the flower is seen going from the giver's hand into the vase.
+              const e = m.effect;
+              if (e && !this.level) {
+                const from = e.actor === this.play.self?.acct ? this.pos : this.picnicActor(e.actor);
+                const spot = (this.world.meta.structures ?? []).find((s) => s.t === 'club_stall' && s.k === e.stall);
+                if (spot && Math.hypot(spot.x - this.pos.x, spot.y - this.pos.y) < 30) { this.clubFlowersLayer.effect(e, from); this.time.delayedCall(420, () => this.audio.play('plop')); }
+              }
+              break;
+            }
             case 'stalls':
               this.stalls.setList(m.list);
               this.structures.setStalls(m.list);
@@ -3612,6 +3671,7 @@ export class WorldScene extends Phaser.Scene {
       canteenShift:()=>this.canteenShiftUI.inspect(),
       farmCook:()=>({...this.farmCookUI.inspect(),...this.farmCookLayer.inspect()}),
       farmCart:()=>({...this.farmCartUI.inspect(),layer:this.farmCartLayer.inspect()}),
+      clubFlowers:()=>({state:this.clubFlowerState,render:this.clubFlowersLayer.inspect()}),
       campusPicnic:()=>({ui:this.campusPicnicUI.inspect(),render:this.campusPicnicLayer.inspect(),state:this.campusPicnicUI.state,playerDepth:this.player.depth,tint:this.dayNight.tint,
         pose:this.picnicPose?{tool:this.picnicPose.tool,dir:this.picnicPose.dir}:null,playerTexture:this.player.texture.key,sitting:this.me.sitting,facing:this.facing,
         remotePoses:[...this.picnicRemotePoses].map(([id,p])=>({id,tool:p.tool,texture:this.remotes.avatarOf(id)?.img.texture.key??null}))}),

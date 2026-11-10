@@ -5,6 +5,7 @@ import {
   campusPicnicFlowerArt, campusPicnicFlowerSpots, campusPicnicMatArt, campusPicnicPieceArt, campusPicnicRollArt, campusPicnicVariant,
   campusPicnicVaseBack, campusPicnicVaseFront, loadCampusPicnicArt,
 } from '../art/campusPicnic';
+import { farmAtlasCrop } from '../art/farmAssets';
 import { farmItemCanvas } from '../art/farmItemAtlas';
 import { farmHandAnchor } from '../art/farmPose';
 import { PX_PER_M as S } from '../art/ground';
@@ -34,6 +35,8 @@ const GROUND = -409.5, NAME_NEAR_M = 6, MAX_FLYING = 12;
 /** Laying: the player bends down for LAY_DELAY, then the cloth unrolls away from them; folding is the same backwards. */
 const LAY_DELAY = 180, LAY_MS = 380, FOLD_DELAY = 140, FOLD_MS = 320, ROLL_HOP_MS = 200;
 /** A thrown item leaves the hand as it reaches the lowest point of the bend (seed pose: 42 % of 620 ms). */
+/** A Stardew coffee mug (objects sheet, item 395): what students raise together. */
+const CUP = { x: 395 % 24 * 16, y: Math.floor(395 / 24) * 16 }, EAT_MS = 1500, TOAST_MS = 1300, PHOTO_HOLD_MS = 2000;
 const HOLD_Y = 50, IMPACT_MS = 260, FLIGHT_MS = 300, STAGGER_MS = 90, HOLD_UP_MS = 900, BUMP_MS = 200, DUST_FRAME_MS = 80;
 /** Basket and vase centres and the tag spot, px from the mat's centre. */
 const BASKET = { x: -7, y: 3 }, VASE = { x: 9, y: 3 };
@@ -67,6 +70,8 @@ export class CampusPicnicLayer {
   private readonly flying = new Set<Phaser.GameObjects.Image>();
   /** Portions held up over a taker's head right now. */
   private readonly held = new Set<Phaser.GameObjects.Image>();
+  /** Cups raised and dishes being eaten right now. */
+  private readonly dining = new Set<Phaser.GameObjects.GameObject>();
   private readonly laying = new Map<string, { at: number; side: Side }>();
   private state: CampusPicnicState | null = null;
   private tint = 0xffffff;
@@ -97,7 +102,8 @@ export class CampusPicnicLayer {
       const laid = !s.lay || now >= s.lay.at + LAY_DELAY + LAY_MS;
       // Basket: always there once the cloth is down; empty when nothing is left to take.
       const food = s.shown.food, portions = food ? Math.min(3, food.remaining) : 0;
-      const basketKey = this.texture(`campus_picnic_basket_${food?.item ?? ''}_${portions}`, () => campusPicnicBasketArt(food?.item ?? null, portions));
+      const harvest = m.look === 'harvest_basket';
+      const basketKey = this.texture(`campus_picnic_basket_${harvest ? 'harvest' : 'plain'}_${food?.item ?? ''}_${portions}`, () => campusPicnicBasketArt(food?.item ?? null, portions, harvest));
       if (basketKey !== s.basketKey) { s.basket.setTexture(basketKey); s.basketKey = basketKey; }
       const squash = this.bumpOf(s.bump.basket, now);
       s.basket.setPosition(x + BASKET.x, y + BASKET.y).setScale(1 + squash * .5, 1 - squash).setDepth(y + BASKET.y).setTint(tint).setVisible(laid);
@@ -201,12 +207,14 @@ export class CampusPicnicLayer {
    * arc into the basket and vase (each landing bumps it), a taken portion arcs to the taker and is held up over their
    * head, and folding rolls the cloth back to them.
    */
-  effect(e: CampusPicnicEffect, actor: CampusPicnicActor | null) {
+  effect(e: CampusPicnicEffect, actor: CampusPicnicActor | null, together?: CampusPicnicActor[]) {
     if (!this.alive) return;
     // Timed from now, not from the last frame: after a slow frame that would already be in the past.
     const now = performance.now(), x = e.x * S, y = e.y * S, s = this.sprites.get(e.id);
     if (e.kind === 'lay') { this.laying.set(e.id, { at: now, side: sideOf(e, actor) }); return; }
     if (e.kind === 'fold') { if (s) this.fold(s, actor, now); return; }
+    if (e.kind === 'eat') { if (actor && e.item) this.eat(e.item, actor, now); return; }
+    if (e.kind === 'toast' || e.kind === 'photo') { const cups = together?.length ? together : actor ? [actor] : []; this.toast(cups, now, e.kind === 'photo'); return; }
     if (!e.item) return;
     const flower = e.kind === 'flower' || e.kind === 'unflower', spot = flower ? { x: x + VASE.x, y: y + VASE.y - 10 } : { x: x + BASKET.x, y: y + BASKET.y - 10 };
     const toMat = e.kind === 'food' || e.kind === 'flower', count = Math.min(e.count ?? 1, 4);
@@ -267,6 +275,58 @@ export class CampusPicnicLayer {
     });
   }
 
+  /**
+   * Eating, sitting on the mat: the dish held in the lap goes up to the mouth three times, a few crumbs fall, and it is
+   * gone. Drawn in front of the eater.
+   */
+  private eat(item: string, actor: CampusPicnicActor, at: number) {
+    const key = this.texture(`campus_picnic_item_${item}`, () => farmItemCanvas(item) ?? campusPicnicPieceArt('sparkle0'));
+    const x = Math.round(actor.x * S) + (actor.dir === 1 ? -4 : actor.dir === 2 ? 4 : 0), y = Math.round(actor.y * S);
+    const dish = this.scene.add.image(x, y - 10, key).setScale(.75).setVisible(false);
+    const crumbs = [0, 1, 2].map(i => this.scene.add.rectangle(x, y, 1, 1, [0xd9b26f, 0xf2e2b0, 0x9b6a35][i]).setOrigin(0).setVisible(false));
+    this.dining.add(dish); for (const c of crumbs) this.dining.add(c);
+    this.anims.push(now => {
+      const t = now - at;
+      if (t < 0) return true;
+      if (t >= EAT_MS || !this.alive) { dish.destroy(); this.dining.delete(dish); for (const c of crumbs) { c.destroy(); this.dining.delete(c); } return false; }
+      // Three bites: up to the mouth and back, a crumb dropping after each.
+      const bite = (t / EAT_MS) * 3, phase = bite % 1, lift = Math.round(Math.sin(Math.min(1, phase * 1.6) * Math.PI) * 6);
+      const left = 1 - Math.floor(bite) / 4;
+      dish.setPosition(x, y - 10 - lift).setScale(.75 * left).setDepth(y + 2).setTint(this.tint).setVisible(true);
+      crumbs.forEach((c, i) => { const ct = phase - .45 - i * .08; c.setVisible(ct > 0 && ct < .5).setPosition(x - 2 + i * 2, y - 12 + Math.round(ct * 18)).setDepth(y + 2); });
+      return true;
+    });
+  }
+
+  /**
+   * Raising cups: a mug goes up over each head, tips once for the clink and glints. For a group photo everyone's cup
+   * stays up together a little longer.
+   */
+  private toast(cups: CampusPicnicActor[], at: number, photo: boolean) {
+    const key = this.texture('campus_picnic_cup', () => farmAtlasCrop('objects', CUP.x, CUP.y, 16, 16)), hold = photo ? PHOTO_HOLD_MS : TOAST_MS;
+    for (const [i, actor] of cups.entries()) {
+      // Raised to face height and held out towards the mat's middle (the way they face), clear of the name over the head.
+      const reach = actor.dir === 1 ? -8 : actor.dir === 2 ? 8 : 6, x = Math.round(actor.x * S) + reach, y = Math.round(actor.y * S);
+      const cup = this.scene.add.image(x, y - 12, key).setScale(.75).setVisible(false);
+      const glint = this.scene.add.image(x + Math.sign(reach) * 4, y - 30, this.texture('campus_picnic_sparkle1', () => campusPicnicPieceArt('sparkle1'))).setVisible(false);
+      this.dining.add(cup); this.dining.add(glint);
+      const start = at + i * 60;
+      this.anims.push(now => {
+        const t = now - start;
+        if (t < 0) return true;
+        if (t >= hold || !this.alive) { cup.destroy(); glint.destroy(); this.dining.delete(cup); this.dining.delete(glint); return false; }
+        const up = ease(clamp01(t / 220)), fade = t > hold - 200 ? (hold - t) / 200 : 1;
+        // The clink: a quick tip towards the middle of the mat.
+        const tip = t > 260 && t < 420 ? (i % 2 ? -.35 : .35) : 0;
+        cup.setPosition(x, Math.round(y - 12 - up * 12)).setRotation(tip).setDepth(y + 60).setAlpha(fade).setTint(this.tint).setVisible(true);
+        const frame = Math.floor((t - 260) / DUST_FRAME_MS);
+        if (frame >= 0 && frame < CAMPUS_PICNIC_SPARKLE.length) glint.setTexture(this.texture(`campus_picnic_${CAMPUS_PICNIC_SPARKLE[frame]}`, () => campusPicnicPieceArt(CAMPUS_PICNIC_SPARKLE[frame]))).setDepth(y + 61).setVisible(true);
+        else glint.setVisible(false);
+        return true;
+      });
+    }
+  }
+
   /** A little dust where the far edge of the cloth comes down on the lawn. */
   private dustAlong(x: number, y: number, side: Side) {
     const far: Point[] = side === 'left' ? [{ x: x + W / 2, y: y - H / 2 + 3 }, { x: x + W / 2, y: y + H / 2 - 2 }]
@@ -322,7 +382,7 @@ export class CampusPicnicLayer {
 
   inspect() {
     return {
-      flying: this.flying.size, held: this.held.size, anims: this.anims.length, reach: RULES.reach, ready: campusPicnicArtReady(),
+      flying: this.flying.size, held: this.held.size, dining: this.dining.size, anims: this.anims.length, reach: RULES.reach, ready: campusPicnicArtReady(),
       mats: [...this.sprites.values()].map(s => ({
         id: s.id, visible: s.mat.visible, x: s.mat.x, y: s.mat.y, depth: s.mat.depth, scaleX: s.mat.scaleX, tint: s.mat.tintTopLeft, basketTint: s.basket.tintTopLeft,
         variant: s.variant, laying: !!s.lay, rolling: s.roll.visible, count: s.count.visible ? s.count.text : null,
@@ -335,8 +395,8 @@ export class CampusPicnicLayer {
   destroy() {
     if (!this.alive) return;
     this.alive = false;
-    for (const icon of [...this.flying, ...this.held]) icon.destroy();
-    this.flying.clear(); this.held.clear();
+    for (const icon of [...this.flying, ...this.held, ...this.dining]) icon.destroy();
+    this.flying.clear(); this.held.clear(); this.dining.clear();
     this.anims.length = 0;
     for (const s of this.sprites.values()) this.drop(s);
     this.sprites.clear();

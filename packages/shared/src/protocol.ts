@@ -131,6 +131,8 @@ export interface Peer {
   love?: 1;
   /** 第九批 #12: 「韩语社 社长」「棋牌协会 成员」 */
   clubs?: string[];
+  /** S06 (C5): keepsakes on the card, e.g. 「丰收筐」「野餐合照 3 张」 */
+  marks?: string[];
 }
 
 /** pet / feed / play with / photograph an animal */
@@ -145,6 +147,7 @@ export type ClientMsg =
   | import('./canteenShifts').CanteenShiftMsg
   | import('./farmCooking').FarmCookMsg
   | import('./campusPicnic').CampusPicnicMsg
+  | import('./campusClubFlowers').ClubFlowerMsg
   | import('./farmScarecrows').FarmScarecrowStateMsg
   | import('./sports').SportsMsg
   | import('./dormRooms').DormRoomRequest
@@ -264,6 +267,7 @@ export type ServerMsg =
   | import('./farmTruffleForaging').FarmTruffleAnimation
   | import('./farmCooking').FarmCookReply
   | import('./campusPicnic').CampusPicnicState
+  | import('./campusClubFlowers').ClubFlowerState
   | import('./farmScarecrows').FarmScarecrowState
   | import('./farmWoodland').ForestryTapperAnimation
   | import('./farmWoodland').FarmWoodAnimation

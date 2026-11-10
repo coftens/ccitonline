@@ -5,11 +5,23 @@
  */
 import {FARM_AREA,farmProcurementClearing} from './farming';
 import {farmWorksClearing} from './farmWorks';
-import {farmCropVariants} from './farmProgression';
+import {farmCropVariants,farmInputPlan} from './farmProgression';
 import {CAMPUS_PICNIC_MAT,CAMPUS_PICNIC_MAT_PRICE} from './campusPicnicItems';
 import {FARM_SHARE_RULES,FARM_SHARE_STATIONS,farmShareItemAllowed,type FarmShareAudience} from './farmSharing';
 import {CLASS_BY_KEY,PROP_SOLID,type World} from './world';
 export {CAMPUS_PICNIC_ITEMS} from './campusPicnicItems';
+
+/**
+ * S06 外观 (C5): looks a student unlocks for good with their own harvest. The harvest basket ties a red ribbon on the mat's
+ * basket with their cabbage, tomatoes and potatoes in it, and shows on their name card.
+ */
+export const CAMPUS_PICNIC_LOOKS={
+  harvest_basket:{name:'丰收筐',cost:{crop_cabbage:6,crop_tomato:6,crop_potato:4} as Record<string,number>},
+} as const;
+export type CampusPicnicLook=keyof typeof CAMPUS_PICNIC_LOOKS;
+export const campusPicnicLookAllowed=(look:unknown):look is CampusPicnicLook=>typeof look==='string'&&Object.hasOwn(CAMPUS_PICNIC_LOOKS,look);
+/** Which items (lowest quality first) a look would take from this bag, or null if the bag is short. */
+export const campusPicnicLookPlan=(bag:Record<string,number>,look:CampusPicnicLook)=>farmInputPlan(bag,CAMPUS_PICNIC_LOOKS[look].cost)?.items??null;
 
 export const CAMPUS_PICNIC_RULES={
   mat:CAMPUS_PICNIC_MAT,price:CAMPUS_PICNIC_MAT_PRICE,
@@ -22,6 +34,12 @@ export const CAMPUS_PICNIC_RULES={
   reach:2.6,
   /** Kept clear so a mat never sits in a doorway, on a stall's apron, at the field gate or on another mat. */
   doorClear:4,stallClear:6.5,gateClear:8,spacing:3.4,
+  /**
+   * S06 聚餐 on a mat (C5): eating and raising a cup need the student to be sitting within `seatReach` of the mat's
+   * centre. Two or more students raising cups on one mat within `toastWindowMs` make a group photo, at most one per
+   * mat every `photoGapMs`; one student raises a cup at most every `toastGapMs`.
+   */
+  seatReach:1.8,toastGapMs:2500,toastWindowMs:4000,photoGapMs:60_000,photoPeople:3,
 } as const;
 
 const FLOWER_BASES=['crop_bluejazz','crop_poppy','crop_fairyrose','crop_sunflower'];
@@ -86,10 +104,21 @@ export interface CampusPicnicMat {
   id:string;owner:number;ownerName:string;line:number;x:number;y:number;createdAt:number;expiresAt:number;
   food:CampusPicnicFood|null;flowers:string[];
   mine:boolean;claimed:boolean;canTake:boolean;
+  /** The latest group photo taken on this mat: when, and who was in it. */
+  photo:CampusPicnicPhoto|null;
+  /** The owner's harvest basket, if they have unlocked it. */
+  look:CampusPicnicLook|null;
 }
-export interface CampusPicnicEffect {kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold';id:string;item?:string;count?:number;actor:number;x:number;y:number}
+export interface CampusPicnicPhoto {at:number;people:{acct:number;name:string}[]}
+export interface CampusPicnicEffect {
+  kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold'|'eat'|'toast'|'photo'|'unlock';id:string;item?:string;count?:number;actor:number;x:number;y:number;
+  /** photo: who raised a cup together, in the order they did. */
+  people?:{acct:number;name:string}[];
+}
 export interface CampusPicnicState {
   t:'campusPicnic';at:number;line:number;mats:CampusPicnicMat[];mine:CampusPicnicMat|null;
+  /** The viewer's own unlocked looks. */
+  looks:CampusPicnicLook[];
   rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicEffect;
 }
 export type CampusPicnicMsg=
@@ -99,5 +128,7 @@ export type CampusPicnicMsg=
     | {op:'food';id:string;item:string;quantity:number;audience:FarmShareAudience}
     | {op:'flower';id:string;item:string}
     | {op:'unflower';id:string;index:number}
-    | {op:'unfood'|'take'|'fold';id:string}
+    | {op:'unfood'|'take'|'fold'|'toast';id:string}
+    | {op:'eat';id:string;item:string}
+    | {op:'unlock';look:CampusPicnicLook}
   ));

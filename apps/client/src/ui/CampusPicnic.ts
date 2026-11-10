@@ -1,4 +1,4 @@
-import { CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
+import { CAMPUS_PICNIC_LOOKS, CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicLookPlan, farmIngredientCount, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
   type CampusPicnicMat, type CampusPicnicMsg, type CampusPicnicState, type FarmShareAudience, type SelfState, type World } from '@cziu/shared';
 import { campusPicnicBasketArt, campusPicnicMatArt, campusPicnicVariant } from '../art/campusPicnic';
 import { itemImg } from '../art/items';
@@ -25,9 +25,11 @@ export interface CampusPicnicHooks {
   sit(seat: CampusPicnicSeat, mat: string): void;
   /** Someone else is already sitting or standing at this spot. */
   occupied(x: number, y: number): boolean;
+  /** The mat this player sits on, if any. */
+  seatedOn(): string | null;
 }
 export type CampusPicnicSeat = { x: number; y: number; facing: 'down' | 'left' | 'right' };
-export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look' | 'sit'; id: string };
+export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look' | 'sit' | 'toast'; id: string } | { kind: 'eat'; id: string; item: string };
 /**
  * Where people sit on a mat: one behind the basket and vase (they stand in the middle), facing out over them, and one on
  * each short end facing in, clear of them. Offsets from the mat's centre, in metres.
@@ -78,6 +80,8 @@ export class CampusPicnicUI {
       if (state.accepted === false && state.reason) note(state.reason);
       const got = state.accepted && state.effect?.kind === 'take' ? state.mats.find(m => m.id === state.effect!.id) : null;
       if (got && state.effect?.item) note(`领到一份${name(state.effect.item)}`, `来自「${got.ownerName}」的野餐垫`);
+      if (state.accepted && state.effect?.kind === 'unlock') note('丰收筐解锁了', '野餐垫上的篮子系上红绸、摆着自家的菜；名片上也会写');
+      if (state.accepted && state.effect?.kind === 'eat' && state.effect.item) note(`吃了一份${name(state.effect.item)}`, `饱腹 ${Math.round(this.hooks.self()?.hunger ?? 0)}`);
     }
     if (this.root && (!this.matId || !this.mat(this.matId)?.mine)) this.close();
     this.refresh();
@@ -103,6 +107,8 @@ export class CampusPicnicUI {
    */
   target(): CampusPicnicTarget | null {
     if (!this.available || this.destroyed) return null;
+    const seated = this.hooks.seatedOn();
+    if (seated) return this.atTable(seated);
     const p = this.hooks.pos(), near = this.mats().map(m => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) })).filter(x => x.d <= REACH).sort((a, b) => a.d - b.d)[0]?.m;
     if (near) {
       const on = Math.abs(p.x - near.x) <= RULES.half.x + .05 && Math.abs(p.y - near.y) <= RULES.half.y + .05;
@@ -115,6 +121,19 @@ export class CampusPicnicUI {
     return this.layProblem() ? null : { kind: 'lay' };
   }
 
+  /**
+   * Sitting on a mat, E is dining there: take a portion if one is waiting, eat the mat's dish if it is in the bag, and
+   * otherwise raise a cup (two or more cups together make the group photo).
+   */
+  private atTable(id: string): CampusPicnicTarget | null {
+    const m = this.mat(id), self = this.hooks.self();
+    if (!m || !self) return null;
+    if (!m.mine && m.canTake) return { kind: 'take', id };
+    const dish = m.food?.item ?? null;
+    if (dish && (self.bag[dish] ?? 0) > 0 && (ITEM_BY_ID[dish]?.food ?? 0) > 0) return { kind: 'eat', id, item: dish };
+    return { kind: 'toast', id };
+  }
+
   private layPoint() { const p = this.hooks.pos(), f = this.hooks.facing(); return campusPicnicPoint(p.x, p.y, f.dx, f.dy); }
   private layProblem() { const at = this.layPoint(); return campusPicnicSpotProblem(this.hooks.world(), at.x, at.y, { doors: this.hooks.doors(), plants: this.hooks.plants(), mats: this.mats() }); }
 
@@ -125,6 +144,8 @@ export class CampusPicnicUI {
     if (t.kind === 'own') return '我的野餐垫 · 摆食物、插花、收起';
     if (t.kind === 'sit') return m.mine ? '在野餐垫上坐一会儿' : `坐下歇会儿 · 「${m.ownerName}」的野餐垫`;
     if (t.kind === 'take') return `领一份${name(m.food!.item)} · 「${m.ownerName}」的野餐垫`;
+    if (t.kind === 'eat') return `吃一份${name(t.item)}`;
+    if (t.kind === 'toast') return this.seatedHere(m) > 1 ? '举杯 · 大家一起举杯就合照' : '举杯';
     return `「${m.ownerName}」的野餐垫 · ${this.why(m)}`;
   }
 
@@ -150,11 +171,34 @@ export class CampusPicnicUI {
     const m = this.mat(t.id);
     if (!m) return false;
     if (t.kind === 'take') { this.send({ op: 'take', id: m.id }); return true; }
+    if (t.kind === 'eat') { this.send({ op: 'eat', id: m.id, item: t.item }); return true; }
+    if (t.kind === 'toast') { this.send({ op: 'toast', id: m.id }); return true; }
     if (t.kind === 'sit') { const seat = this.seat(m); if (seat) this.hooks.sit(seat, m.id); return !!seat; }
     if (t.kind === 'look') { note(`「${m.ownerName}」的野餐垫`, this.why(m)); return true; }
     if (this.root && this.matId === m.id) { this.close(); return true; }
     this.open(m);
     return true;
+  }
+
+  /**
+   * The print of a group photo this player is in: the screen at the shutter, who was in it and where, with a link to
+   * save it. It slides away by itself; nothing stays on screen.
+   */
+  showPhoto(src: string, people: string[], mat: string) {
+    document.querySelector('.campus-picnic-print')?.remove();
+    const m = this.mat(mat), d = new Date(), p2 = (n: number) => String(n).padStart(2, '0');
+    const save = h('a.btn.campus-picnic-btn', { href: src, download: `像素常信-野餐合照-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png` }, '保存');
+    const print = h('figure.campus-picnic-print', { 'aria-label': '野餐合照' }, h('img', { src, alt: '野餐合照' }),
+      h('figcaption', null, h('b', null, people.join('、')), h('small', null, `${m ? `「${m.ownerName}」的野餐垫 · ` : ''}${p2(d.getHours())}:${p2(d.getMinutes())}`)), save);
+    for (const event of ['pointerdown', 'click']) print.addEventListener(event, ev => ev.stopPropagation());
+    document.body.append(print);
+    setTimeout(() => print.classList.add('away'), 9000);
+    setTimeout(() => print.remove(), 9600);
+  }
+
+  /** How many people sit at this mat's spots now, this player included. */
+  private seatedHere(m: CampusPicnicMat) {
+    return SEATS.filter(s => this.hooks.occupied(m.x + s.x, m.y + s.y)).length + (this.hooks.seatedOn() === m.id ? 1 : 0);
   }
 
   /** Whether a mat is still laid on this line (someone sitting on it stands up once it is folded or expires). */
@@ -171,7 +215,7 @@ export class CampusPicnicUI {
   tapMat(id: string): boolean {
     const t = this.target();
     if (!t || t.kind === 'lay' || t.id !== id) return false;
-    return this.use(t.kind === 'sit' && this.mat(id)?.mine ? { kind: 'own', id } : t);
+    return this.use(this.mat(id)?.mine && t.kind !== 'take' ? { kind: 'own', id } : t);
   }
 
   private send(fields: { op: string; [key: string]: unknown }) {
@@ -202,10 +246,10 @@ export class CampusPicnicUI {
     const root = this.root, m = this.matId ? this.mat(this.matId) : null;
     if (!root || !m) return;
     const bag = this.hooks.self()?.bag ?? {};
-    const key = JSON.stringify([m.food, m.flowers, this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
+    const key = JSON.stringify([m.food, m.flowers, this.current?.looks, Object.keys(CAMPUS_PICNIC_LOOKS.harvest_basket.cost).map(id => farmIngredientCount(bag, id)), this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
     if (key === this.key) return;
     this.key = key;
-    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), this.foldButton(m));
+    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), ...this.lookSection(), this.foldButton(m));
     this.popover.position();
   }
 
@@ -248,6 +292,21 @@ export class CampusPicnicUI {
     const add = room.map(id => { const b = h('button.campus-picnic-chip', { type: 'button', title: `插上${name(id)}` }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement; b.disabled = this.busy; this.bindAction(b, () => this.send({ op: 'flower', id: m.id, item: id })); return b; });
     const caption = `花瓶 ${m.flowers.length}/${RULES.maxFlowers}${!placed.length && !add.length ? ' · 背包里没有自种的花' : ''}`;
     return [h('p.canteen-caption.campus-picnic-label', null, caption), ...(placed.length || add.length ? [h('div.campus-picnic-chips', null, ...placed, ...add)] : [])];
+  }
+
+  /**
+   * The harvest basket: what it costs from the bag (any quality, lowest first, as the server takes it) and the one
+   * button to unlock it for good; once unlocked, one line saying where it shows.
+   */
+  private lookSection(): Node[] {
+    const look = CAMPUS_PICNIC_LOOKS.harvest_basket, bag = this.hooks.self()?.bag ?? {};
+    if ((this.current?.looks ?? []).includes('harvest_basket')) return [h('p.canteen-caption.campus-picnic-label', null, `${look.name}已解锁 · 篮子系红绸，名片上有「${look.name}」`)];
+    const need = Object.entries(look.cost).map(([id, n]) => {
+      const have = farmIngredientCount(bag, id);
+      return h(`span.campus-picnic-need${have >= n ? '.ok' : ''}`, { title: name(id) }, itemImg(id, true, 2), h('small', null, `${Math.min(have, n)}/${n}`));
+    });
+    const unlock = this.button(`换${look.name}（永久）`, () => this.send({ op: 'unlock', look: 'harvest_basket' }), !campusPicnicLookPlan(bag, 'harvest_basket'));
+    return [h('p.canteen-caption.campus-picnic-label', null, `${look.name} · 用自种的菜换，篮子系红绸、名片显示`), h('div.campus-picnic-row', null, ...need, unlock)];
   }
 
   private foldButton(m: CampusPicnicMat) {

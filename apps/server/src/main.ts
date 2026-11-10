@@ -44,6 +44,7 @@ import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
 import { FarmCooking } from './farmCooking';
 import { CampusPicnic, type CampusPicnicChanges, type CampusPicnicResult } from './campusPicnic';
+import { ClubFlowers } from './campusClubFlowers';
 import { FarmingStats } from './farmingStats';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
@@ -132,6 +133,7 @@ const campusPicnic = new CampusPicnic(store.db, game, world, { doors: campusPicn
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
+const clubFlowers = new ClubFlowers(store.db, game, new Map((meta.structures ?? []).filter(s => s.t === 'club_stall' && s.k).map(s => [s.k!, { x: s.x, y: s.y }])), id => stalls.all().some(c => c.id === id && c.status === 'active'));
 const band = new Band(store.db, process.env.BAND_MUSIC_DIR ?? join(DATA_DIR, 'band-music'));
 const dormRooms = new DormRooms(store.db, interiors);
 // 社长久不上线的社团自动解散
@@ -179,7 +181,7 @@ interface Player extends Peer {
   farmOwner: number | null;
   farmSpace:FarmSpace;
   /** name card: role, rank, a heart (accounts only) */
-  card: { role?: Role; rank?: string; love?: 1; clubs?: string[] };
+  card: { role?: Role; rank?: string; love?: 1; clubs?: string[]; marks?: string[] };
   /** last time (ms) of: an animal interaction, an NPC chat, a face-to-face action, a relationship ask */
   petAt: number;
   npcAt: number;
@@ -363,7 +365,7 @@ function bindAccount(p: Player, acct: Account | null) {
   if (p.account && p.account.id !== acct?.id && ![...players.values()].some(q => q !== p && q.account?.id === p.account!.id)){game.offline(p.account.id);farming.harvesterTick(p.account.id,false);}
   const before = p.account?.id;
   p.account = acct;
-  p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)] } : {};
+  p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)], marks: campusPicnic.marks(acct.id) } : {};
   if (acct) {
     p.name = acct.name;
     p.title = acct.title;
@@ -383,6 +385,7 @@ function bindAccount(p: Player, acct: Account | null) {
   }
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
 }
 
 /** The player's own numbers, with who of their relations is online where. */
@@ -398,6 +401,7 @@ function sendSelf(p: Player, toast?: string) {
   send(p, { t: 'club', me: stalls.mine(p.account.id) });
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
   if (toast) send(p, { t: 'toast', text: toast });
 }
 
@@ -422,7 +426,7 @@ setInterval(() => {
 /** Re-read a player's name card; the others hear about a change. */
 function refreshCard(p: Player) {
   if (!p.account) return;
-  const c = { ...game.card(p.account.id), clubs: [...(stalls.card(p.account.id).clubs ?? []), ...band.label(p.account.id)] };
+  const c = { ...game.card(p.account.id), clubs: [...(stalls.card(p.account.id).clubs ?? []), ...band.label(p.account.id)], marks: campusPicnic.marks(p.account.id) };
   if (JSON.stringify(c) === JSON.stringify(p.card)) return;
   p.card = c;
   if (seen(p)) toPeerSpace(p, { t: 'rename', p: peer(p) });
@@ -479,6 +483,7 @@ function joinLine(p: Player, line: number) {
   p.line = line;
   sendFarmSharing(p);
   sendCampusPicnic(p);
+  send(p, clubFlowers.state(p.account?.id ?? null));
   if (seen(p)) toPeerSpace(p, { t: 'join', p: peer(p) }, p);
 }
 
@@ -537,6 +542,14 @@ function publishFarmSharing(changes:FarmSharingChanges,actor?:Player,result?:Far
   }
 }
 setInterval(()=>publishFarmSharing(farmSharing.expire()),5000).unref();
+/** 社团鲜花: one gift changes every booth view, so everyone hears it; the giver also gets their reply. */
+function publishClubFlowers(actor:Player,rid:string|undefined,result:ReturnType<ClubFlowers['handle']>){
+  for(const q of players.values()){
+    if(q!==actor&&!result.changed)continue;
+    send(q,{...clubFlowers.state(q.account?.id??null),...(q===actor&&rid?{rid,accepted:result.accepted,...(result.reason?{reason:result.reason}:{})}:{}),...(result.effect&&!q.level&&!q.farmOwner?{effect:result.effect}:{})});
+  }
+  if(result.changed)sendSelf(actor);
+}
 function sendCampusPicnic(p:Player,reply?:{rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicResult['effect']}){
   const state=campusPicnic.state(p.account?.id??null,p.line);
   send(p,{...state,...reply,mats:p.farmOwner||p.level?[]:state.mats});
@@ -827,13 +840,25 @@ function onText(p: Player, m: ClientMsg) {
       publishFarmSharing(result,p,result,m.op==='state'?undefined:m.rid);
       return;
     }
+    case 'clubFlowers': {
+      const rid=m.op==='state'?undefined:String(m.rid??'');
+      if(now-(campusPicnicAt.get(p)??0)<200){if(rid)send(p,{...clubFlowers.state(p.account?.id??null),rid,accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});return;}
+      campusPicnicAt.set(p,now);
+      publishClubFlowers(p,rid,clubFlowers.handle(p.account?.id??null,m,posOf(p)));
+      return;
+    }
     case 'campusPicnic': {
       const rid=m.op==='state'?undefined:String(m.rid??'');
       if(now-(campusPicnicAt.get(p)??0)<200){if(rid)sendCampusPicnic(p,{rid,accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});return;}
       campusPicnicAt.set(p,now);
-      const allowed=!p.level&&!p.farmOwner&&p.bike<0&&!p.sitAt&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
-      const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed);
+      // Sitting on a mat (or beside it) is how people eat and raise cups there; only laying needs to stand.
+      const allowed=!p.level&&!p.farmOwner&&p.bike<0&&(!p.sitAt||m.op!=='lay')&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
+      const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed,!!p.sitAt);
+      const buff=result.effect?.kind==='eat'&&p.account?ITEM_BY_ID[result.effect.item!]?.buff:undefined;if(buff)sem.buff(p.account!.id,buff);
       publishCampusPicnic(result,p,result,rid);
+      // A new look or a group photo changes what the name cards of those involved say.
+      const effect=result.effect;
+      if(effect?.kind==='unlock'||effect?.kind==='photo')for(const q of players.values())if(q.account&&(q===p||effect.people?.some(x=>x.acct===q.account!.id)))refreshCard(q);
       return;
     }
     case 'forestry-tappers': {
