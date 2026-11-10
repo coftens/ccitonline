@@ -35,6 +35,7 @@ export * from './forestry';
 export * from './dormRooms';
 export * from './canteenShifts';
 export * from './farmOrderBox';
+export * from './farmCooking';
 
 export * from "./canteens";
 
