@@ -1,3 +1,4 @@
+import './FarmSpecialPopover.css';
 import {FARM_DECORATION_RECIPES,FARM_DECORATIONS,FARM_FLOORING,FARM_HATS,ITEM_BY_ID,farmInputPlan,type FarmDecoration,type FarmMsg,type SelfState} from '@cziu/shared';
 import {itemImg} from '../art/items';
 import {btn,h} from './Sheet';
@@ -24,12 +25,12 @@ export function farmDecorationRecipe(id:string,hooks:RecipeHooks){
 interface DecorationHooks {current():FarmDecoration|undefined;mine():boolean;pending():boolean;send(message:FarmMsg):void}
 /** Secondary management only. Opening a gate is a direct scene action. */
 export function farmDecorationPopup(initial:FarmDecoration,hooks:DecorationHooks){
- const def=FARM_DECORATIONS[initial.kind],root=h('section.farm-device-popup.farm-decoration-popup',{'aria-label':def.name}),copy=h('p.farm-machine-copy'),status=h('p.farm-machine-status');
+ const def=FARM_DECORATIONS[initial.kind],root=h('section.farm-device-popup.farm-machine-popup.farm-decoration-popup',{'aria-label':def.name}),copy=h('p.farm-machine-copy'),status=h('p.farm-machine-status');
  let shown=initial.revision,pressed:number|null=null;
  const available=(expected:number)=>{const d=hooks.current();return hooks.mine()&&!hooks.pending()&&d?.id===initial.id&&d.revision===expected?d:null;};
  const bind=(button:HTMLButtonElement)=>{button.addEventListener('pointerdown',()=>pressed=shown);button.addEventListener('pointercancel',()=>pressed=null);button.addEventListener('keydown',()=>pressed=null);};
  const rotate=btn('转向',()=>{const expected=pressed??shown;pressed=null;const d=available(expected);if(d?.kind==='gate')hooks.send({t:'farm',op:'decoration-rotate',id:d.id,c:d.c,r:d.r,expectedRevision:expected,axis:d.axis==='h'?'v':'h',rid:crypto.randomUUID()});});
  const pick=btn('收回',()=>{const expected=pressed??shown;pressed=null;const d=available(expected);if(d)hooks.send({t:'farm',op:'decoration-pick',id:d.id,c:d.c,r:d.r,expectedRevision:expected,rid:crypto.randomUUID()});});bind(rotate);bind(pick);
  root.append(h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name)),status,copy,h('div.farm-device-actions',null,rotate,pick));
- const refresh=()=>{const d=hooks.current();if(!d){root.hidden=true;return;}shown=d.revision;const mine=hooks.mine();status.textContent=d.kind==='gate'?`${d.axis==='h'?'横向':'纵向'} · ${d.open?'已打开':'已关闭'}`:d.kind.startsWith('lamp_')?'黄昏自动亮灯': '可连接相邻栅栏';copy.textContent=mine?d.kind==='gate'?'访客也可开关':d.kind.startsWith('lamp_')?'夜间照明 · 可收回':'不腐朽 · 可收回':'园主的布置';rotate.hidden=!mine||d.kind!=='gate';pick.hidden=!mine;rotate.disabled=pick.disabled=hooks.pending();};refresh();return{root,refresh};
+ const refresh=()=>{const d=hooks.current();if(!d){root.hidden=true;return;}shown=d.revision;const mine=hooks.mine();status.textContent=d.kind==='gate'?`${d.axis==='h'?'横向':'纵向'} · ${d.open?'已打开':'已关闭'}`:d.kind.startsWith('lamp_')?'黄昏自动亮灯': '可连接相邻栅栏';copy.textContent=mine?d.kind==='gate'?'访客可开门 · 关门由主人操作':d.kind.startsWith('lamp_')?'夜间照明 · 可收回':'不腐朽 · 可收回':d.kind==='gate'?'可帮开门 · 关门由主人操作':'园主的布置';rotate.hidden=!mine||d.kind!=='gate';pick.hidden=!mine;rotate.disabled=pick.disabled=hooks.pending();};refresh();return{root,refresh};
 }

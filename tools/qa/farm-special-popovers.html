@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>专用农事浮层组件验收</title>
+<style>#qa-target,#qa-actor{position:fixed;border:1px dashed #c6b27c;background:#8e705c44;pointer-events:none}#qa-target{display:grid;place-items:center}#qa-target img{image-rendering:pixelated}#qa-actor{width:22px;height:36px;background:#536f92}#scene{position:fixed;inset:0;width:100%;height:100%}</style></head><body>
+<canvas id="scene"></canvas><div id="hud"></div><div id="qa-target"></div><div id="qa-actor"></div><div id="stick"></div><div id="note" hidden></div>
+<div id="card" class="panel" hidden><div class="card-head"><span class="card-title" id="card-title"></span><span class="tag" id="card-cat"></span></div><div id="card-body"></div><div id="card-actions"></div><div class="card-foot">E 翻页</div><div id="card-pager"><button id="card-prev">前页</button><span id="card-page"></span><button id="card-next">后页</button></div></div>
+<script type="module">
+import '/src/style.css';import '/src/farming.css';import '@fontsource/fusion-pixel-12px-proportional-sc';
+import {FarmingUI} from '/src/ui/Farming.ts';import {Card} from '/src/ui/Card.ts';import {SeasonHud} from '/src/ui/SeasonHud.ts';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';import {itemImg} from '/src/art/items.ts';import {FARM_FURNACE_RECIPES,farmFurnaceInputs} from '@cziu/shared';
+await loadFarmAssets();await document.fonts.ready;
+const now=Date.now(),sent=[],stories=[],card=new Card(),clock=new SeasonHud(document.getElementById('hud'),document.createElement('div'));clock.update(now,{sec:36000,weekday:2},200,'clear',true);
+const bag={farm_wood:12,farm_stone:8,farm_coal:10,farm_copper_ore:28,farm_iron_ore:21,farm_gold_ore:30,farm_iridium_ore:5,farm_quartz:8};
+const self={acct:1,coins:200,bag,inventoryOrder:Object.keys(bag),inventory:{revision:1,slots:[...Object.entries(bag).map(([item,count],i)=>({stackId:'stack-'+i,item,count})),...Array(27).fill(null)]}};
+const personal={claimed:true,hoe:4,water:4,waterLeft:80,axe:4,pickaxe:4,scythe:2,harvests:180,xp:25000,level:10,mastery:{points:5000,halfPoints:10000,claimed:[1000,2500],available:[5000]},blessing:{qualified:true,day:1,kind:'harvest',claimed:false,remaining:12,capacity:12,expiresAt:now+86400000,at:now}};
+let farm=null,view=null,kind='',online=true,account=1;
+function anchor(){const x=Math.round(innerWidth*.58),y=Math.round(innerHeight*.62),giant=kind==='giant';return{x,y,bounds:{left:x-(giant?48:25),right:x+(giant?48:40),top:y-(giant?96:56),bottom:y+8}};}
+function clear(){farm?.destroy();farm=null;card.hide();}
+function receive(){farm.receive({t:'farm',farm:view,personal:{...personal,blessing:{...personal.blessing}},at:now});}
+function show(next){clear();kind=next;online=true;account=1;const mine=!next.endsWith('Visitor');
+ view={owner:mine?1:2,ownerName:'组件验收',mine,now,revision:1,space:'field',open:true,visitorRemaining:2,plots:[],devices:[],facilities:[],decorations:[],giants:[],pots:[],tools:personal};let item='farm_wood';
+ const f={id:'fixture-facility',kind:'heavy_furnace',c:51,r:47};
+ const hits={vine_west:2,wood_west:2,wood_east:2,vine_east:2};
+ if(next.startsWith('repair')){view.restoration={reserved:!['repairSite','repairBlocked'].includes(next),phase:next==='repairSite'||next==='repairBlocked'?'site':next==='repairClear'?'clearing':next==='repairFrame'?'frame':'fixtures',hits:next==='repairClear'?{...hits,vine_west:1}:hits,wood:next==='repairFrame'?18:40,stone:next==='repairFrame'?12:30,deliveryDone:false,obstructionCount:next==='repairBlocked'?2:0};}
+ else if(next.startsWith('furnace')){const recipe=FARM_FURNACE_RECIPES[2];f.furnace={revision:1,status:next==='furnaceEmpty'?'empty':'working',at:now,batch:next==='furnaceEmpty'?null:{version:1,id:'furnace-batch',recipe:recipe.id,inputs:farmFurnaceInputs(recipe),output:recipe.output,count:6,startedAt:now-600000,readyAt:now+600000}};view.facilities=[f];item='farm_heavy_furnace';}
+ else if(next.startsWith('blessing')){f.kind='blessing_statue';view.facilities=[f];item='farm_blessing_statue';personal.blessing={...personal.blessing,kind:next==='blessingWorkshop'?'workshop':next==='blessingWoodland'?'woodland':'harvest',claimed:next!=='blessingWaiting',remaining:next==='blessingSpent'?0:3,capacity:next==='blessingWorkshop'?3:next==='blessingWoodland'?6:12};}
+ else if(next==='giant'){view.giants=[{id:'giant',kind:'pumpkin',c:50,r:46,cols:3,rows:3,formedAt:now-1000,hits:1,requiredHits:3,yieldCount:24}];item='crop_pumpkin';}
+ else{const decoration={id:'fixture-decoration',kind:next==='lamp'?'lamp_iron':next==='fence'?'fence_hardwood':'gate',c:51,r:47,axis:'h',open:false,revision:1};view.decorations=[decoration];item=next==='lamp'?'farm_lamp_iron':next==='fence'?'farm_fence_hardwood':'farm_gate';}
+ farm=new FarmingUI({card,self:()=>({...self,acct:account}),send:m=>sent.push(m),login(){},aim:()=>({c:51,r:47,dir:3}),deviceScreen:anchor,giantScreen:anchor,statsOnline:()=>online,sound(){}});farm.onStory=lines=>stories.push(lines);receive();farm.tool=null;farm._selectedItem=null;
+ if(next.startsWith('repair')){farm.useRestoration(next==='repairClear'?'vine_west':'bench');if(next==='repairReady'||next==='repairComplete'){view.restoration.deliveryDone=true;if(next==='repairComplete')view.restoration.phase='complete';receive();}}
+ else if(next.startsWith('furnace')){farm.useFacilityItem(51,47);if(next==='furnaceReady'){f.furnace={...f.furnace,revision:2,status:'ready',batch:{...f.furnace.batch,readyAt:now-1000}};receive();}}
+ else if(next.startsWith('blessing'))farm.openFacility(51,47,true);
+ else if(next==='giant')farm.openGiant('giant');
+ else farm.openDecoration(51,47);
+ const a=anchor(),target=document.getElementById('qa-target'),actor=document.getElementById('qa-actor');target.style.left=a.bounds.left+'px';target.style.top=a.bounds.top+'px';target.style.width=(a.bounds.right-a.bounds.left)+'px';target.style.height=(a.bounds.bottom-a.bounds.top)+'px';target.replaceChildren(itemImg(item,true,2));actor.style.left=(a.x+18)+'px';actor.style.top=(a.y-28)+'px';window.specialQA.farm=farm;return a;
+}
+window.specialQA={ready:true,sent,stories,show,clear,anchor,stock:()=>({...self.bag}),get root(){return document.querySelector('.farm-device-popup');},refresh(){farm.refreshDevice();},bump(){const f=view.facilities[0],d=view.decorations[0];if(f?.furnace)f.furnace={...f.furnace,revision:f.furnace.revision+1};if(d)d.revision++;receive();},setOffline(){online=false;farm.refreshDevice();},setAccount(){account=3;farm.refreshDevice();},setSpace(){view.space='greenhouse';receive();},remove(){view.facilities=[];view.decorations=[];view.giants=[];receive();},direct(){farm.pendingUntil=0;farm.tool=null;farm._selectedItem=null;farm.useFacilityItem(51,47);},complete(){view.restoration.phase='complete';receive();},clearPending(){farm.pendingUntil=0;farm.refreshDevice();}};
+</script></body></html>
