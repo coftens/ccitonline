@@ -1,4 +1,5 @@
 import {farmIsByproductFacility} from '@cziu/shared';
+import {FarmFirstSupply} from './farmFirstSupply';
 import {FarmingBlessings} from './farmingBlessings';
 import {FarmingMastery} from './farmingMastery';
 import {FARM_GIANT_RULES,farmToolDuration,farmToolSpeed,farmToolChargeGrade,farmToolPower,farmToolWaterCost,farmEnchantedFootprint,farmToolEnchantment,type FarmUpgradeTool} from '@cziu/shared';
@@ -68,6 +69,7 @@ export class Farming {
   private readonly simulation:FarmSimulation;
   private readonly production:FarmingProduction;
   private readonly orderBox:FarmOrderBox;
+  private readonly firstSupply:FarmFirstSupply;
   private readonly orchard:FarmingOrchard;
   private readonly restoration:FarmingRestoration;
   private readonly tea:FarmingTea;
@@ -134,7 +136,7 @@ export class Farming {
     this.seedTrades=new FarmingSeedTrades(db,game);
     this.decorations=new FarmingDecorations(db,game);
     this.scarecrows=new FarmingScarecrows(db,game,this.clock);
-    this.production=new FarmingProduction(db,this.game,this.clock);this.orderBox=new FarmOrderBox(db,this.game);
+    this.production=new FarmingProduction(db,this.game,this.clock);this.orderBox=new FarmOrderBox(db,this.game);this.firstSupply=new FarmFirstSupply(db,this.game);
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
@@ -150,7 +152,7 @@ export class Farming {
     this.garden.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);this.garden.personal=owner=>this.personal(owner);
     this.garden.occupants=(owner,space)=>this.occupantsFor(owner,space);this.garden.changed=owner=>this.bump(owner);
     this.garden.cancelLegacy=owner=>{this.treeMove.clear(owner);this.planterMove.clear(owner);};
-    this.restoration=new FarmingRestoration(db,this.game);
+    this.restoration=new FarmingRestoration(db,this.game);this.restoration.firstSupplyComplete=acct=>this.firstSupply.state(acct).delivered;
     this.simulation=new FarmSimulation(db);this.simulation.companionCells=owner=>{const outing=this.truffle.state(owner).outing;return outing?[farmCellAt(outing.pig.x,outing.pig.y),...outing.points.filter(p=>p.status!=='collected')]:[];};
     this.simulation.onDayBoundary=(owner,plots,at)=>this.formGiants(owner,plots,at);
     this.mastery=new FarmingMastery(db,game);
@@ -485,7 +487,7 @@ export class Farming {
       const account=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(account.bag) as Record<string,number>,found=JSON.parse(account.found||'{}') as Record<string,number>;
       if(this.truffle.state(acct).qualified||(stock.farm_truffle_oil??0)>0||(found.farm_truffle_oil??0)>0){const side=orderDay%2?'crop_potato':'farm_rice';offers.push({id:truffleId,tpl:'truffle_oil',title:'食堂调味油采购',input:{farm_truffle_oil:1,[side]:2},coins:28,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
     }
-    return {offers,active:rows.filter(r=>r.status==='active').map(r=>this.orderRecord(r)),completedToday:this.game.dailyCompleted(acct,this.clock()),limit:QUESTS_PER_DAY};
+    return {firstSupply:this.firstSupply.state(acct),offers,active:rows.filter(r=>r.status==='active').map(r=>this.orderRecord(r)),completedToday:this.game.dailyCompleted(acct,this.clock()),limit:QUESTS_PER_DAY};
   }
   vehicle(acct:number):FarmVehicle|null{const run=this.vehicles.get(acct);return run?{...run.view}:null;}
   stopVehicle(acct:number){this.vehicles.delete(acct);this.charges.delete(acct);}
@@ -736,6 +738,7 @@ export class Farming {
       if(!this.game.spend(acct,cost.coins))return {toast:`升级需要${cost.coins}校园币`};for(const[item,n]of Object.entries(cost.materials))if(!this.game.take(acct,item,n))throw Error('Scythe ingredients changed');
       this.db.prepare('update farm_accounts set scythe_grade=?,revision=revision+1 where acct=?').run(current+1,acct);return {changed:true,ownerChanged:acct,toast:current===0?'金镰刀升级完成，横扫五格专收作物':'铱镰刀升级完成，三乘三采收成熟作物'};
     }
+    if(m.op==='first-supply-deliver'||m.op==='first-supply-mix')return this.firstSupply.handle(acct,m,pos,owner,now);
     if(m.op==='claim'){
       if(!this.atGate(pos)&&!this.shop(pos,'seeds'))return {toast:'到实践园入口或种子铺领取农具'};
       if(this.row(acct)?.claimed)return {toast:'已经领过农具，菜园随时可以进入'};

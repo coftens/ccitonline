@@ -768,7 +768,7 @@ export class WorldScene extends Phaser.Scene {
       effect:e=>this.audio.play(e.coins||e.kind==='finish'?'coin':e.kind==='plate'?'plop':e.kind==='accept'||e.kind==='refund'?'card':'stamp'),
       chop:(dx,dy)=>{this.audio.play('stamp');this.facing=Math.abs(dy)>=Math.abs(dx)?(dy>0?'down':'up'):(dx>0?'right':'left');const a=ACTIONS.indexOf('wave');this.me.doAction(a,performance.now());this.net.send({t:'act',a});}});
     this.events.once('shutdown',()=>this.canteenShiftUI.destroy());
-    this.farmOrderBoxUI=new FarmOrderBoxUI({self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
+    this.farmOrderBoxUI=new FarmOrderBoxUI({garden:()=>this.startNav(FARM_AREA.gate.x,FARM_AREA.gate.y,'实践园'),eatFirstMeal:()=>this.net.send({t:'use',item:'farm_salad'}),self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};}});
     this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
     this.farmCookUI=new FarmCookUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),

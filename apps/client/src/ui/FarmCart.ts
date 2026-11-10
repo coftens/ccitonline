@@ -50,7 +50,7 @@ export class FarmCartUI {
 
   /** In the player's own outdoor field, unlocked or not. */
   private get here() { const v = this.hooks.view(); return !!v?.mine && (v.space ?? 'field') === 'field'; }
-  private get unlocked() { return farmCartUnlocked(this.hooks.personal().harvests ?? 0); }
+  private get unlocked() { const p=this.hooks.personal();return farmCartUnlocked(p.harvests??0,p.claimed); }
   get isPushing() { return this.pushing; }
 
   target(): FarmCartTarget | null {
@@ -62,8 +62,8 @@ export class FarmCartUI {
   }
 
   prompt(t: FarmCartTarget): string {
-    if (t === 'locked') return `丰收推车 · 再手收 ${RULES.unlockHarvests - (this.hooks.personal().harvests ?? 0)} 次解锁`;
-    if (t === 'push') return this.items ? `推丰收车 · 车上 ${this.items} 份` : '推丰收车 · 经过时收两侧熟菜';
+    if (t === 'locked') return '基础推车 · 领农具后免费借用';
+    if (t === 'push') return this.items ? `推丰收车 · 车上 ${this.items} 份` : '免费借推车 · 经过时收两侧熟菜';
     const p = this.hooks.pos();
     return farmCartAtHome(p.x, p.y) && this.items ? `停车卸筐 · ${this.items} 份` : '停下丰收车';
   }
@@ -73,7 +73,7 @@ export class FarmCartUI {
   use(t: FarmCartTarget) {
     if (this.target() !== t) return;
     this.interactionRevision++;
-    if (t === 'locked') { note(`手收 ${RULES.unlockHarvests} 次后，入口旁的丰收推车就能用`, '推车只是少点几下，收成和手收一样'); return; }
+    if (t === 'locked') { note('领过基础农具，就能免费借用入口旁的推车', '样田亲手采；推车收普通熟菜，收成与手收一样'); return; }
     if (t === 'push') { this.pushing = true; this.parked = null; this.queue = []; this.dir = this.hooks.dir(); this.lastPos = null; this.hooks.sound('take'); return; }
     this.park();
   }

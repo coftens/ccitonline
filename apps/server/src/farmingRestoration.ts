@@ -9,6 +9,7 @@ const freshHits=():FarmRestorationState['hits']=>({vine_west:0,wood_west:0,wood_
 export const isFarmRestorationOp=(m:{op:string}):m is FarmRestorationMsg=>['greenhouse-prepare','greenhouse-clear','greenhouse-contribute','greenhouse-restore'].includes(m.op);
 
 export class FarmingRestoration {
+  firstSupplyComplete: (owner:number)=>boolean=()=>false;
   constructor(private readonly db:DatabaseSync,private readonly game:Game){
     db.exec(`create table if not exists farm_restoration(owner integer primary key,reserved integer not null default 0 check(reserved in (0,1)),
       hits text not null,wood integer not null default 0 check(wood between 0 and 40),stone integer not null default 0 check(stone between 0 and 30),
@@ -37,7 +38,7 @@ export class FarmingRestoration {
     const owned=this.owned(owner),row=this.row(owner),hits=row?JSON.parse(row.hits) as FarmRestorationState['hits']:freshHits();
     if(owned)return {reserved:!!row?.reserved,phase:'complete',hits:Object.fromEntries(Object.keys(freshHits()).map(k=>[k,FARM_RESTORATION_RULES.hits])) as FarmRestorationState['hits'],wood:FARM_RESTORATION_RULES.wood,stone:FARM_RESTORATION_RULES.stone,deliveryDone:true,obstructionCount:0};
     const reserved=!!row?.reserved,wood=row?.wood??0,stone=row?.stone??0,cleared=Object.values(hits).every(n=>n>=FARM_RESTORATION_RULES.hits);
-    const deliveryDone=!!this.db.prepare("select 1 from farm_orders where acct=? and status='done' limit 1").get(owner);
+    const deliveryDone=this.firstSupplyComplete(owner)||!!this.db.prepare("select 1 from farm_orders where acct=? and status='done' limit 1").get(owner);
     return {reserved,phase:!reserved?'site':!cleared?'clearing':wood<FARM_RESTORATION_RULES.wood||stone<FARM_RESTORATION_RULES.stone?'frame':'fixtures',hits,wood,stone,deliveryDone,obstructionCount:reserved?0:this.obstructionCount(owner)};
   }
   private effect(target:FarmRestorationNode|'bench',op:NonNullable<FarmEffect['repair']>['op'],tool:FarmEffect['tool'],item?:string,completed?:boolean):FarmEffect{
