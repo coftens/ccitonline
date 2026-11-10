@@ -8,6 +8,7 @@ import { PX_PER_M } from '../art/ground';
 import { h } from './Sheet';
 import './CanteenShift.css';
 import './FarmOrderBox.css';
+import {farmFirstSupplyPanel} from './FarmFirstSupply';
 
 export interface FarmOrderBoxHooks {
   self(): SelfState | null;
@@ -17,6 +18,8 @@ export interface FarmOrderBoxHooks {
   /** The full procurement book, which also covers guests and new orders. */
   catalogue(place: string): void;
   personal(): FarmPersonal;
+  garden?():void;
+  eatFirstMeal?():void;
 }
 const REACH = 4, REQUEST_TIMEOUT = 1100;
 const name = (id: string) => id === 'farm_honey' ? '蜂蜜' : ITEM_BY_ID[id]?.name ?? id;
@@ -34,6 +37,7 @@ export class FarmOrderBoxUI {
   private pendingUntil = 0;
   private pendingBoxes = '';
   private destroyed = false;
+  private firstSupply=false;
 
   constructor(private readonly hooks: FarmOrderBoxHooks) {
     this.popover = new ScenePopover(hooks, () => { this.place = null; });
@@ -45,7 +49,7 @@ export class FarmOrderBoxUI {
 
   private get busy() { return performance.now() < this.pendingUntil; }
   private here(place: string) { return this.hooks.self()?.farmOrders?.active.filter(order => order.place === place) ?? []; }
-  private boxes() { return JSON.stringify(this.hooks.self()?.farmOrders?.active.map(order => [order.id, order.box]) ?? []); }
+  private boxes() { const state=this.hooks.self()?.farmOrders;return JSON.stringify([state?.active.map(order => [order.id, order.box])??[],state?.firstSupply]); }
 
   /** Whether the stall under a tap is close enough to use; a far one is just somewhere to walk to. */
   within(place: string) {
@@ -55,6 +59,7 @@ export class FarmOrderBoxUI {
 
   prompt(place: string) {
     const orders = this.here(place);
+    const first=this.hooks.self()?.farmOrders?.firstSupply;if(place==='canteen1'&&!orders.length&&first&&!first.mealMade)return first.delivered?'留2份白菜 · 拌试吃餐':'备菜架 · 缺4份白菜';
     if (!orders.length) return '食堂采购 · 接单 / 交付';
     if (orders.length > 1) return `订单箱 · ${orders.length} 张采购单`;
     return `订单箱 · 已存 ${farmOrderItemCount(orders[0].box ?? {})}/${farmOrderItemCount(orders[0].input)}`;
@@ -64,7 +69,8 @@ export class FarmOrderBoxUI {
   use(place: string) {
     if (this.destroyed) return;
     const self = this.hooks.self(), point = FARM_DELIVERY_POINTS.find(p => p.place === place);
-    if (!self || !point || !this.here(place).length) { this.close(); this.hooks.catalogue(place); return; }
+    this.firstSupply=place==='canteen1'&&!!self?.farmOrders?.firstSupply&&!self.farmOrders.firstSupply.mealMade&&!this.here(place).length;
+    if (!self || !point || !this.here(place).length&&!this.firstSupply) { this.close(); this.hooks.catalogue(place); return; }
     if (this.place === place) { this.close(); return; }
     this.popover.show('section.canteen-shift-popup.farm-box-popup', '订单箱', self.acct, this.line, { ax: point.x - 2 / PX_PER_M, ay: point.y - 13 / PX_PER_M, width: FARM_ORDER_PILE_W, height: FARM_ORDER_PILE_H });
     this.place = place; this.key = '';
@@ -80,7 +86,7 @@ export class FarmOrderBoxUI {
     if (this.pendingUntil && (!this.busy || this.boxes() !== this.pendingBoxes)) this.pendingUntil = 0;
     const place = this.place;
     if (!place) return;
-    if (!active || !this.popover.holds(this.hooks.self()?.acct ?? null, line) || !this.here(place).length) { this.close(); return; }
+    if (!active || !this.popover.holds(this.hooks.self()?.acct ?? null, line) || !this.here(place).length&&!this.firstSupply) { this.close(); return; }
     this.render();
     this.popover.position();
   }
@@ -97,6 +103,11 @@ export class FarmOrderBoxUI {
   private render() {
     const root = this.popover.root, place = this.place, self = this.hooks.self(), state = self?.farmOrders;
     if (!root || !place || !self || !state) return;
+    if(this.firstSupply&&state.firstSupply){
+      const signature=JSON.stringify([state.firstSupply,self.bag,this.busy]);if(signature===this.key)return;this.key=signature;
+      const send=(op:'first-supply-deliver'|'first-supply-mix')=>{if(this.busy)return;this.pendingUntil=performance.now()+REQUEST_TIMEOUT;this.pendingBoxes=this.boxes();this.hooks.send({t:'farm',op,rid:crypto.randomUUID()});this.render();};
+      root.replaceChildren(...farmFirstSupplyPanel(state.firstSupply,self.bag,this.busy,{deliver:()=>send('first-supply-deliver'),mix:()=>send('first-supply-mix'),garden:()=>{this.close();this.hooks.garden?.();},orders:()=>{this.close();this.hooks.catalogue(place);},eat:()=>this.hooks.eatFirstMeal?.(),close:()=>this.close()}));this.popover.position();return;
+    }
     const orders = this.here(place), order = orders.find(o => o.id === this.chosen) ?? orders[0];
     if (!order) return;
     this.chosen = order.id;

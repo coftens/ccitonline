@@ -30,6 +30,7 @@ export class FarmOrderBoxLayer {
   private coins = 0;
   private shown = false;
   private alive = true;
+  private firstSupply:import('@cziu/shared').FarmFirstSupplyState|undefined;
 
   constructor(private readonly scene: Phaser.Scene, private readonly effect: (kind: FarmOrderBoxEffect, at: Point) => void) {
     for (const point of FARM_DELIVERY_POINTS) {
@@ -70,8 +71,14 @@ export class FarmOrderBoxLayer {
     const active = self?.farmOrders?.active ?? [], acct = self?.acct ?? null, coins = self?.coins ?? 0;
     const before = this.seen, sameAccount = acct === this.acct, paid = coins > this.coins;
     this.seen = acct === null ? null : new Map(active.map(order => [order.id, order]));
+    const beforeFirst=this.firstSupply;this.firstSupply=self?.farmOrders?.firstSupply;
     this.acct = acct; this.coins = coins;
     for (const stall of this.stalls) this.repaint(stall, active.filter(order => order.place === stall.place));
+    const firstStall=this.stalls.find(s=>s.place==='canteen1');
+    if(sameAccount&&beforeFirst&&firstStall&&visible&&Math.hypot(pos.x-firstStall.x,pos.y-firstStall.y)<=NEAR_M){
+      if(!beforeFirst.delivered&&this.firstSupply?.delivered){this.toss('crop_cabbage',4,this.hand(pos),this.basket(firstStall));this.effect('store',firstStall);}
+      if(!beforeFirst.mealMade&&this.firstSupply?.mealMade){this.toss('crop_cabbage',2,this.hand(pos),this.basket(firstStall));this.toss('farm_salad',1,this.basket(firstStall),this.hand(pos),340);this.effect('return',firstStall);}
+    }
     if (!sameAccount || !before || !this.seen) return;
     for (const [id, old] of before) {
       const stall = this.stalls.find(s => s.place === old.place);
@@ -110,9 +117,11 @@ export class FarmOrderBoxLayer {
       need += farmOrderItemCount(order.input);
       for (const [item, n] of Object.entries(order.box ?? {})) items[item] = (items[item] ?? 0) + n;
     }
+    const first=stall.place==='canteen1'&&!orders.length?this.firstSupply:undefined;
+    if(first?.delivered)items.crop_cabbage=4;
     const stored = farmOrderItemCount(items), key = JSON.stringify(Object.entries(items).sort());
     stall.pieces = stored;
-    const label = orders.length ? `${stored}/${need}` : '';
+    const label = orders.length ? `${stored}/${need}` : first?.delivered?'备菜已补齐':first?'备菜缺4份':'';
     if (stall.tag.text !== label) stall.tag.setText(label);
     if (key === stall.pileKey) return;
     stall.pileKey = key;

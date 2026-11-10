@@ -7,7 +7,7 @@ import {FARM_AREA,farmCellAt,farmCellSpace,farmCellValid,farmStage,type FarmPlot
 import {FARM_PLANT_BY_ID} from './farmSeedGroups';
 
 export const FARM_CART_RULES={
-  /** Hand harvests before the cart appears at the field entrance; learn the crop by hand first. */
+  /** Legacy fallback for callers without claimed; current UI lends the cart immediately after tool claim. */
   unlockHarvests:10,
   /** Where the cart waits: on the stone apron right of the water barrel, clear of the gate and the machine's parking. */
   home:{x:237,y:213.2},
@@ -26,7 +26,7 @@ export const FARM_CART_RULES={
   unloadReach:2.2,
 } as const;
 
-export const farmCartUnlocked=(harvests:number)=>harvests>=FARM_CART_RULES.unlockHarvests;
+export const farmCartUnlocked=(harvests:number,claimed=false)=>claimed||harvests>=FARM_CART_RULES.unlockHarvests;
 export const farmCartBaskets=(items:number)=>Math.min(FARM_CART_RULES.baskets,Math.ceil(Math.max(0,items)/FARM_CART_RULES.basketItems));
 export const farmCartAtHome=(x:number,y:number)=>Math.hypot(x-FARM_CART_RULES.home.x,y-FARM_CART_RULES.home.y)<=FARM_CART_RULES.unloadReach;
 
@@ -42,7 +42,7 @@ export function farmCartSideCells(x:number,y:number,dir:number):[number,number][
 /** What the cart will pick: a ripe, unwithered crop that a basket can take. Scythe crops stay with the scythe or the machine. */
 export function farmCartPickable(plot:FarmPlot|undefined,now:number):boolean{
   // farmStage reports a withered crop as stage 5, so it never counts as ripe here.
-  if(!plot?.crop)return false;
+  if(!plot?.crop||plot.tutorial)return false;
   const crop=FARM_PLANT_BY_ID[plot.crop];
   return !!crop&&crop.harvestMethod!=='scythe'&&farmStage(plot,now)===4;
 }
