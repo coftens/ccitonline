@@ -2,7 +2,7 @@ import type {StoryLine} from './StoryDialogue';
 import {
   CLASS_BUILDINGS, CLASS_ROOMS, CLASS_SIT_S, GACHA, GRADUATE, ITEM_BY_ID, JOBS, JOB_BY_ID, MYSTERIES, PERIOD_TIP, QUIZ, RECIPES,
   SEM_CAP, SPOT_ITEM, SPOT_STRUCT, STATS, STAT_KEYS, STUDY_BUILDINGS, STUDY_TICK_S, BELLS, WEEKDAY_NAMES, bellAt, fmtHM, gradeOf,
-  inWindow, periodAt, quizFor, spotId, statLevel, xpForLevel,
+  inWindow, periodAt, quizFor, spotId, statLevel, storyLine, xpForLevel,
   type CampusTime, type ClientMsg, type Interiors, type JobDef, type Mystery, type MystStep, type SelfState, type SemState, type World,
 } from '@cziu/shared';
 import { itemImg } from '../art/items';
@@ -103,7 +103,7 @@ export class Semester {
 
   reveal(m: { title: string; tag: string; pages: string[] }) {
     this.h.audio.play('stamp');
-    this.h.story(m.pages.map(text=>({speaker:m.title,text})));
+    this.h.story(m.pages.map(page=>storyLine(m.title,page)));
   }
 
   onJob(m: { job: string; ok: boolean }) {

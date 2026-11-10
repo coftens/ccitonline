@@ -6,7 +6,7 @@ import type {StoryLine} from './StoryDialogue';
  */
 import Phaser from 'phaser';
 import type { Interiors, WAct, WChaser, WRunView, WSpot, WView } from '@cziu/shared';
-import { WonderBlocker } from '@cziu/shared';
+import { WonderBlocker, storyLine, storyPageText } from '@cziu/shared';
 import { frameIndex, type Dir } from '../art/character';
 import { PX_PER_M } from '../art/ground';
 import { STANDING, HORROR_W, HORROR_H, HORROR_FRAMES, buildChaserSheet, paintChaser, paintDecor, paintItem } from '../art/wonders';
@@ -201,7 +201,7 @@ export class WonderUI {
     if (m.v) this.apply(m.v);
     if (m.sting) this.sting(m.sting);
     if (m.say) flash(m.say);
-    if (m.reveal) this.h.story(m.reveal.map(text=>({speaker:m.title??'七不思议',text})));
+    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)));
   }
 
   move(list: WChaser[]) { this.chasers = list; }
@@ -261,7 +261,7 @@ export class WonderUI {
       case 'pre':
         if (t.prompt) return this.askCode(t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
         return this.h.send({ t: 'w', op: 'pre', id: t.id });
-      case 'say': return this.h.story(t.lines.map(text=>({speaker:'你看到',text})));
+      case 'say': return this.h.story(t.lines.map(page=>storyLine('你看到',page)));
       case 'club': return this.panel.open();
       case 'act':
         if(t.a.id==='n_ch7'&&this.fp.on&&t.a.at){
@@ -298,7 +298,7 @@ export class WonderUI {
     if (this.panel.tab === '线索与物品') {
       kids.push(h_('div.w-section', null, h_('h3', null, '校园线索手账'), para('查看七条校园线索、调查地点与收集记录。', 'dim'), btn('打开线索手账', () => this.h.openClues())));
       if (run) {
-        if (run.notes?.length) kids.push(h_('div.w-section', null, h_('h3', null, '我保管的纸页'), ...run.notes.map((line) => para(line))));
+        if (run.notes?.length) kids.push(h_('div.w-section', null, h_('h3', null, '我保管的纸页'), ...run.notes.map((line) => para(storyPageText(line)))));
         kids.push(h_('div.w-section', null, h_('h3', null, '队伍物品'), ...(run.items.length ? run.items.map((i) => {
           const cv = paintItem(i.id); cv.className = 'w-icon';
           return h_('div.w-item', null, cv, h_('div', null, h_('b', null, i.name), para(i.desc, 'dim')));

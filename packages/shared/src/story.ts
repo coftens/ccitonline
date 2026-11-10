@@ -20,3 +20,14 @@ export type StoryFlag = typeof STORY_FLAGS[number];
 const KNOWN: ReadonlySet<string> = new Set(STORY_FLAGS);
 export const isStoryFlag = (id: unknown): id is StoryFlag => typeof id === 'string' && KNOWN.has(id);
 export type StoryMsg = { t: 'story'; op: 'mark'; id: StoryFlag };
+
+/**
+ * Story pages travel as plain strings and may name who or what is speaking: `旧日记｜正文`. Everything before the
+ * first fullwidth bar (at most 12 characters) is the speaker; a page without one is narration under `fallback`.
+ */
+export function storyLine(fallback: string, page: string): { speaker: string; text: string } {
+  const i = page.indexOf('｜');
+  return i > 0 && i <= 12 ? { speaker: page.slice(0, i), text: page.slice(i + 1) } : { speaker: fallback, text: page };
+}
+/** The same page as one line of ordinary text (lists, notes). */
+export const storyPageText = (page: string) => { const l = storyLine('', page); return l.speaker ? `${l.speaker}：${l.text}` : l.text; };

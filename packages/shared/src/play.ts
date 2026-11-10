@@ -188,8 +188,8 @@ export const ITEMS: ItemDef[] = [
   { id: 'note_2004', name: '纸条「2004」', cat: 'clue', desc: '照着天鹅的水纹抄下来的四个数字。阿信他们毕业的那一年。', how: '七不思议 · 天鹅湖的暗号' },
   { id: 'radio_note', name: '电台抄录', cat: 'clue', desc: '2004 年 6 月 30 日，校园广播站最后一期节目里的几句话。', how: '七不思议 · 午夜电台' },
   { id: 'copper_key', name: '铜钥匙', cat: 'clue', desc: '夜里那只戴铜牌的黑猫叼来的钥匙，生了绿锈。', how: '七不思议 · 救助站的第 61 只猫' },
-  { id: 'star_chart', name: '星图', cat: 'clue', desc: '广场台阶上的七颗铜钉对着北斗，勺柄指向奠基石。', how: '七不思议 · 下沉广场的星图' },
-  { id: 'time_capsule', name: '时间胶囊', cat: 'keep', desc: '2004 届留在奠基石下的信盒。信的最后一页是空白的，留给打开它的人。', how: '七不思议 · 奠基石下的时间胶囊' },
+  { id: 'star_chart', name: '星图', cat: 'clue', desc: '照着广场台阶上七个小凹坑画的。连起来是北斗，勺柄指向奠基石。', how: '七不思议 · 下沉广场的星图' },
+  { id: 'time_capsule', name: '时间胶囊', cat: 'keep', desc: '2004 届留在奠基石后面的信盒。信的末尾有半页空白，留给打开它的人。', how: '七不思议 · 奠基石下的时间胶囊' },
   { id: 'diploma', name: '毕业证书', cat: 'keep', desc: '「常信奇妙学期」毕业证书。姓名那一栏，是你自己的名字。', how: '学分满 100、解开七不思议，参加毕业典礼' },
   // 校园盲盒 (超市扭蛋机)
   { id: 'g_swan', name: '天鹅玩偶', cat: 'keep', desc: '天鹅湖的天鹅，毛茸茸的。', how: '校园盲盒' },
