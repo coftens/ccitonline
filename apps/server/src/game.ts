@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Canteens } from './canteens';
+import { Invitations } from './invitations';
 import { BagInventory, inventoryTransaction } from './inventoryData';
 import { StudentRoster, normalizeStudentName, normalizeStudentId, validStudentName, validStudentId } from './studentRoster';
 import type { StudentVerificationResult, StudentMismatchReason } from '@cziu/shared';
@@ -76,6 +77,7 @@ export interface PetResult {
 export class Game {
   readonly canteens: Canteens;
   readonly inventory: BagInventory;
+  readonly invitations: Invitations;
   /** accounts online now → when their hunger was last brought up to date */
   private readonly live = new Map<number, number>();
   private readonly activeAt = new Map<number, number>();
@@ -91,6 +93,7 @@ export class Game {
     mkdirSync(photoDir, { recursive: true });
     this.schema();
     this.inventory = new BagInventory(db);
+    this.invitations = new Invitations(db, this);
     this.canteens = new Canteens(db);
     // Fixtures are opt-in for isolated tests; production starts with player registrations only.
     if (seedResidents) this.seed();
@@ -110,6 +113,10 @@ export class Game {
     add('login_day', "text not null default ''");
     add('active_day', "text not null default ''");
     add('active_sec', 'integer not null default 0');
+    if (!cols.has('lifetime_online_sec')) {
+      add('lifetime_online_sec', 'real not null default 0');
+      this.db.exec('update accounts set lifetime_online_sec=max(0,active_sec)');
+    }
     add('credit_day', "text not null default ''");
     add('coins', `integer not null default ${COINS.start}`);
     add('hunger', `real not null default ${HUNGER.start}`);
@@ -279,15 +286,22 @@ export class Game {
     if (sec === undefined && previous === undefined) return false;
     const elapsed = sec ?? Math.max(0, (now - previous!) / 1000);
     if (!Number.isFinite(elapsed) || elapsed < 0) return false;
-    if (previous !== undefined) this.activeAt.set(acct, now);
+
     const d = day();
     const total = (r.active_day === d ? r.active_sec : 0) + elapsed;
-    this.db.prepare('update accounts set active_day = ?, active_sec = ? where id = ?').run(d, total, acct);
+    this.db.prepare('update accounts set active_day = ?, active_sec = ?, lifetime_online_sec=lifetime_online_sec+? where id = ?').run(d, total, elapsed, acct);
+    if (previous !== undefined) this.activeAt.set(acct, now);
     if (total >= CREDIT.activeSec && r.credit_day !== d) {
       this.db.prepare('update accounts set credit_day = ? where id = ?').run(d, acct);
       return this.addCredit(acct, 1, 'active', '活跃日') > 0;
     }
     return false;
+  }
+
+  /** Account-wide connected time; settling never counts intervals when no socket was online. */
+  playedSeconds(acct: number): number {
+    this.active(acct);
+    return Number(this.db.prepare('select lifetime_online_sec from accounts where id=?').get(acct)?.lifetime_online_sec ?? 0);
   }
 
   hunger(acct: number): number {

@@ -140,7 +140,7 @@ export class Store {
     return !!r && r.id !== except;
   }
 
-  register(user: string, pass: string, name: string, title: string, gender: Gender = 'undisclosed'): { token: string; account: Account } | string {
+  register(user: string, pass: string, name: string, title: string, gender: Gender = 'undisclosed', initialize?: (account: Account) => void): { token: string; account: Account } | string {
     if (!isGender(gender)) return '请选择有效的性别';
     if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return '账号只能用 3–20 位字母、数字或下划线';
     if (pass.length < 6 || pass.length > 64) return '密码至少 6 位';
@@ -148,10 +148,18 @@ export class Store {
     if (this.nameTaken(name)) return '这个名字已经被注册账号占用，换一个吧';
     const salt = randomBytes(16);
     const hash = scryptSync(pass, salt, 32);
-    const r = this.db.prepare('insert into accounts (user, salt, hash, name, gender, title, created) values (?, ?, ?, ?, ?, ?, ?)')
-      .run(user, salt, hash, name, gender, title, Date.now());
-    const id = Number(r.lastInsertRowid);
-    return { token: this.newSession(id), account: this.row(id)! };
+    this.db.exec('savepoint registration_account');
+    try {
+      const r = this.db.prepare('insert into accounts (user, salt, hash, name, gender, title, created) values (?, ?, ?, ?, ?, ?, ?)')
+        .run(user, salt, hash, name, gender, title, Date.now());
+      const id = Number(r.lastInsertRowid), account = this.row(id)!, token = this.newSession(id);
+      initialize?.(account);
+      this.db.exec('release registration_account');
+      return { token, account };
+    } catch (error) {
+      this.db.exec('rollback to registration_account; release registration_account');
+      throw error;
+    }
   }
 
   /** null = wrong user / password; a string = the account is banned (why, until when). */
