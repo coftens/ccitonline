@@ -49,6 +49,7 @@ import { FarmCooking } from './farmCooking';
 import {FarmCartPeers,type CartPeerActor} from './farmCartPeer';
 import { CampusPicnic, type CampusPicnicChanges, type CampusPicnicResult } from './campusPicnic';
 import { ClubFlowers } from './campusClubFlowers';
+import { StoryFlags } from './storyFlags';
 import { FarmingStats } from './farmingStats';
 import { Inventory } from './inventory';
 import { FARM_STATS_RULES } from '@cziu/shared';
@@ -144,6 +145,7 @@ game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
 const clubFlowers = new ClubFlowers(store.db, game, new Map((meta.structures ?? []).filter(s => s.t === 'club_stall' && s.k).map(s => [s.k!, { x: s.x, y: s.y }])), id => stalls.all().some(c => c.id === id && c.status === 'active'));
+const storyFlags = new StoryFlags(store.db);
 const band = new Band(store.db, process.env.BAND_MUSIC_DIR ?? join(DATA_DIR, 'band-music'));
 const dormRooms = new DormRooms(store.db, interiors);
 // 社长久不上线的社团自动解散
@@ -404,6 +406,7 @@ function bindAccount(p: Player, acct: Account | null) {
 function sendSelf(p: Player, toast?: string) {
   if (!p.account) return;
   const s = game.state(p.account.id);
+  if (s) s.story = storyFlags.of(p.account.id);
   if (s) for (const r of s.rels) {
     const q = byAcct(r.acct);
     if (q) { r.id = q.id; r.line = q.line; }
@@ -976,6 +979,9 @@ function onText(p: Player, m: ClientMsg) {
       return;
     case 'act':
       if (seen(p) && Number.isInteger(m.a) && m.a >= 0 && m.a < ACTIONS.length) for (const q of near(p, NET.VIEW_M)) if (q !== p) send(q, { t: 'act', id: p.id, a: m.a });
+      return;
+    case 'story':
+      if (p.account && m.op === 'mark' && storyFlags.mark(p.account.id, m.id)) sendSelf(p);
       return;
     case 'explore': {
       if (!p.account) return;

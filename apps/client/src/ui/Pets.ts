@@ -290,7 +290,7 @@ export class Pets {
     const mine = s?.adopted ?? { n: 0, last: 0 };
     const limit = mine.n >= ADOPT.perAccount ? `每个账号最多登记 ${ADOPT.perAccount} 只` : mine.last && Date.now() - mine.last < ADOPT.perDays * 86400_000 ? `每 ${ADOPT.perDays} 天只能登记 1 只` : null;
     const pages: Node[][] = [
-      [para('这里收留受伤、走失的校园小动物，也给常驻的猫猫狗狗登记建档。志愿者每天都会来喂食、打扫。'),
+      [para('受伤的、走丢的校园小动物先送到这里。常驻的猫狗都在登记本上有一页：名字、脾气、常去的地方。志愿者每天来喂食、打扫。'),
         row('已建档', `${this.h.layer.list.length} 只`),
         row('我已收录', s ? `${Object.keys(s.bonds).length} 只` : '登录后可以和它们互动'),
         row('登记条件', '本校学生（认证）· 声望 ≥ 60 · 信用 ≥ 70 · 每人每 7 天 1 只、最多 3 只')],

@@ -151,6 +151,7 @@ export type ClientMsg =
   | import('./farmCooking').FarmCookMsg
   | import('./campusPicnic').CampusPicnicMsg
   | import('./campusClubFlowers').ClubFlowerMsg
+  | import('./story').StoryMsg
   | import('./farmScarecrows').FarmScarecrowStateMsg
   | import('./sports').SportsMsg
   | import('./dormRooms').DormRoomRequest

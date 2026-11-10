@@ -2,42 +2,60 @@ import { BELLS, JOB_NAMES, type CampusTime, type NpcDef, type NpcState } from '@
 
 const pick = <T,>(a: T[], k: number): T => a[Math.abs(k) % a.length];
 
-/** What an NPC says when you talk to them: by job, what they are doing and the time of day. */
+/**
+ * What an NPC says when you talk to them: by job, what they are doing now and the time of day. One remark about their
+ * own business, in their own way of talking; nobody explains the controls. They are the campus's everyday people, not
+ * anyone from the stories.
+ */
 export function npcLine(d: NpcDef, s: NpcState, t: CampusTime): string {
   const k = d.seed + Math.floor(t.sec / 600);
   const w = s.what;
   const h = t.sec / 3600;
   switch (d.job) {
     case 'guard':
-      return h > 21 ? '同学，快熄灯了，早点回宿舍。' : pick(['进出校门请刷卡。', '外卖放南门外卖柜就行。', '电动车在校内慢点骑！', '找不到楼？按 M 看地图。'], k);
+      if (w.includes('交班')) return '我这班到点了，登记本交给下一个。有事跟他说也一样。';
+      if (h > 21) return '快熄灯了。回去走大路，湖边那段灯暗。';
+      return pick(['找哪栋楼？报个名字，我给你指。', '外卖别堆在门口，放柜子里。丢了我可说不清。', '电动车进了门慢点骑，拐角看不见人。', '这门我站了几年。谁是头一回来的，走两步我就看得出。'], k);
     case 'patrol':
-      return pick(['这么晚还在外面？早点回去休息。', '晚上湖边黑，走大路。', '我巡完这圈就去门卫室。'], k);
+      return pick(['这么晚还在外面？去哪儿我不问，早点回。', '湖边那段黑，绕大路走。', '还差半圈。巡完回门卫室，喝口热的。', '熄灯以后楼里别进。照到了，我也只能照章办。'], k);
     case 'cleaner':
-      return pick(['小心脚下，地刚扫过。', '垃圾记得分类扔哦。', '秋天落叶多，一上午扫不完。'], k);
+      if (w.includes('休息')) return '歇一会儿。这条路从头扫到尾，要一个钟头。';
+      return pick(['脚抬一下——好了。这块刚拖过，滑。', '瓶子别跟剩饭扔一个桶。分一下，我少翻一回。', '叶子扫完一遍，回头又是一地。树不讲道理。'], k);
     case 'chef':
-      return pick(['今天有红烧肉，快来！', '糖醋排骨还剩最后几份。', '米饭免费加，吃饱为止。', '二楼窗口今天有麻辣香锅。'], k);
+      if (w.includes('备菜')) return pick(['后厨正切菜呢，别往里探头。', '菜都是早上到的。来晚了，只能看盆底。'], k);
+      if (w.includes('打饭')) return pick(['吃什么？后面排着队呢，想好了再说。', '饭不够就说，添饭不要钱。', '勺子我可没抖，是你盘子小。'], k);
+      return '歇口气。站了一中午，腿都是直的。';
     case 'warden':
-      return pick(['十点四十五锁门，别回来晚了。', '大功率电器不能用哦。', '快递到了记得去驿站拿。'], k);
+      if (w.includes('查寝')) return '查寝了。人在就行，灯自己关。';
+      return pick(['十点四十五锁门。晚了敲窗，我听得见，就是脸色不好看。', '吹风机别用大的那种，上回整层跳闸。', '钥匙别老托室友带。丢了，两个人一起着急。'], k);
     case 'courier':
-      return pick(['取件码报一下～', '双十一的件堆成山了。', '大件在门口，自己搬一下哈。'], k);
+      if (w.includes('分拣')) return '等我把这筐分完。分错一件，就有人多跑一栋楼。';
+      if (w.includes('送件')) return '别拦我，这一车都有人等着。要取件去驿站。';
+      return pick(['取件码多少？报后四位就行。', '大件在门口靠墙那排，自己认名字。', '纸箱不要了就留下，别拆在路上。'], k);
     case 'teacher':
-      if (w.includes('上班')) return '早！今天第一节就有课。';
-      if (w.includes('下班')) return '下班咯，作业别忘了交。';
-      return pick(['下节课别迟到。', '有问题来办公室找我。', '期末复习资料放群里了。'], k);
+      if (w.includes('上班')) return '早。第一节有我的课，先走了。';
+      if (w.includes('下班')) return '下班了。有事明天上课前来找我。';
+      if (w.includes('上课')) return '快打铃了，有话下课说。';
+      return pick(['有问题趁早问，别攒到考前一晚。', '名我不常点。可谁没来，我看得出。', '办公室门开着就是有人，直接进来。'], k);
   }
   // students
   const late = BELLS.some(([b]) => t.sec > b - 300 && t.sec < b + 120);
-  if (w.includes('上课') && s.moving) return late ? '要迟到了要迟到了！' : '下一节在别的楼，得赶紧走。';
-  if (w.includes('排队')) return pick(['这队也太长了吧……', '前面的同学能快点吗，饿死了。', '听说今天有鸡腿！'], k);
-  if (w.includes('吃')) return pick(['饿死了，干饭干饭！', '今天去哪个窗口好呢？', '食堂的糖醋里脊yyds。'], k);
-  if (w.includes('跑')) return pick(['再跑两圈！', '今天目标五公里。', '呼……呼……等我跑完这圈。'], k);
-  if (w.includes('打球')) return pick(['来不来斗牛？', '三分！……没进。', '就差一个人，你来吗？'], k);
-  if (w.includes('午休') || w.includes('睡')) return pick(['困死了，回去睡一会儿。', '下午还有课，得补个觉。'], k);
-  if (w.includes('散步') || w.includes('发呆') || w.includes('晒太阳')) return pick(['天鹅湖的天鹅今天出来了吗？', '这里风景真不错。', '晚风好舒服。', '有人一起拍照吗？'], k);
-  if (w.includes('晚自习') || w.includes('图书')) return pick(['图书馆的位置又被占完了。', '还有三章没复习……', '作业明天就要交了！'], k);
-  if (w.includes('出校')) return '周末出去吃顿好的！';
-  if (w.includes('宿舍')) return pick(['回宿舍开黑咯。', '今天好累，回去躺着。'], k);
-  return pick([`我是${d.tag.split(' · ')[0]}专业的。`, '你也是新生吗？', '有空一起去自习呀。'], k);
+  if (w.includes('上课') && s.moving) return late ? '要迟到了！回头再聊！' : '下一节在另一栋楼，我得走快点。';
+  if (w.includes('上课')) return pick(['嘘，老师往这边看了。', '这节的笔记借我抄一下，我请你喝水。'], k);
+  if (w.includes('排队')) return pick(['这队怎么一点不动……', '前面那位，想好吃什么了吗？', '排到我的时候，千万别只剩素的。'], k);
+  if (w.includes('吃')) return pick(['别跟我说话，我在抢最后一块排骨。', '今天换了个窗口，赌赢了。', '吃完想回去睡，下午偏偏有课。'], k);
+  if (w.includes('跑')) return pick(['还有两圈。别等我。', '呼……停下来就不想再跑了。', '说好陪我跑的人，今天又没来。'], k);
+  if (w.includes('打球')) return pick(['三缺一，你来不来？', '刚才那个三分你没看见？算了，没进。', '输的人买水。我先去买了。'], k);
+  if (w.includes('午休') || w.includes('睡')) return pick(['困。再说一句我就站着睡了。', '下午还有课，让我眯十分钟。'], k);
+  if (w.includes('晒太阳')) return '别挡光。这个位置我找了一个星期。';
+  if (w.includes('发呆')) return '没想什么。真的，什么都没想。';
+  if (w.includes('散步')) return pick(['走一圈消消食，回去还得写作业。', '这条路晚上走的人少，舒服。', '你也出来躲室友的外放？'], k);
+  if (w.includes('晚自习') || w.includes('写作业') || w.includes('看书')) return pick(['还有三章没看。别问哪三章。', '位子是早上占的，书是晚上才翻开的。', '作业明天交，我今天才知道有作业。'], k);
+  if (w.includes('出校')) return '出去吃顿好的。回来给室友带一份。';
+  if (w.includes('打游戏')) return '等会儿，这把打完。';
+  if (w.includes('追剧')) return '别剧透。我才看到第三集。';
+  if (w.includes('宿舍')) return pick(['回去躺着。今天的课把人上空了。', '室友说带了吃的，我回去看看是不是真的。'], k);
+  return pick([`我学${d.tag.split(' · ')[0]}的。你呢？`, '你也不认识路？我以为就我一个。', '有空一起自习。我说的是真自习。'], k);
 }
 
 /** Fun status bars on the NPC card: hunger, sleepiness, mood, homework (0–5). */

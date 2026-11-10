@@ -1,4 +1,5 @@
 import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
+import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
 import {FarmEntranceLayer,FARM_ENTRANCE_WELL,type FarmEntranceTarget} from './world/FarmEntranceLayer';
@@ -492,6 +493,8 @@ export class WorldScene extends Phaser.Scene {
   private storyContext='';
   private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
+  /** A campus conversation; reading it to the end records which follow-up comes next (no reward either way). */
+  private playStory(beat:StoryBeat){const mark=this.play.self?beat.mark??[]:[];this.showStory(beat.lines,mark.length?()=>{for(const id of mark)this.net.send({t:'story',op:'mark',id});}:undefined);}
   private guards!: Guards;
   private glints!: Glints;
   /** what Space sits on (E does the rest) */
@@ -714,7 +717,7 @@ export class WorldScene extends Phaser.Scene {
       navigate: (x, y, name) => this.startNav(x, y, name), setBusy: (on) => { this.busy = on; },
       effect: (k) => this.toyEffect(k), seat: () => (this.me.sitting && this.seat ? this.seat.t ?? '' : null),
     });
-    this.pets.stationExtra = () => this.sem.stationActions();
+    this.pets.stationExtra = () => [{ label: '和志愿者聊聊', run: () => this.playStory(rescueStationStory(storyContext(this.play.self))) }, ...this.sem.stationActions()];
     this.fishing = new FishingUI({
       self: () => this.play.self, login: () => this.account.toggle(true),
       pos: () => ({ ...this.pos, b: this.level?.b ?? null }),
@@ -785,7 +788,7 @@ export class WorldScene extends Phaser.Scene {
     this.gardenUI=new GardenUI({self:()=>this.play.self,online:()=>this.net.online,blocked:()=>this.frozen()||this.editor.active||!!this.pinchStart||document.hidden,mounted:()=>!!this.riding||!!this.farmingUI.vehicle?.mounted,room:()=>this.currentDormRoom(),level:()=>this.level,line:()=>this.net.line,position:()=>this.pos,interiors:()=>this.interiors??null,view:()=>this.farmingUI.view,screen:anchor=>this.farmManagedScreen(anchor,this.dormGarden.bounds(anchor)),send:m=>this.net.send(m),prepareMove:()=>this.farmingUI.prepareGardenMove(),effect:e=>{const location=e.location;if(location.kind==='dorm'?(this.level?.b!==location.b||this.level.f!==location.f):(!this.farmingUI.view?.mine||this.farmingUI.view.space!==location.space))return;this.dormGarden.effect(e,this.gardenContext());this.facing=DIRS[e.dir];this.audio.farmTools(e.tool==='move'||e.tool==='pick'?'harvest':e.tool,e.grade);}});
     this.events.once('shutdown',()=>this.gardenUI.destroy());
     this.play.onItemSelected=id=>this.gardenUI.selectItem(id);
-    this.farmingUI.onStory=lines=>this.showStory(lines);
+    this.farmingUI.onStory=beat=>this.playStory(beat);
     this.farmWorksUI.onService=shop=>this.farmingUI.openShop(shop);
     this.play.farmPersonal=()=>this.farmingUI.personal;
     this.farmingUI.onDemo=shop=>this.farmWorksUI.demo(shop);
@@ -800,7 +803,7 @@ export class WorldScene extends Phaser.Scene {
     this.events.once('shutdown',()=>this.canteenShiftUI.destroy());
     this.farmOrderBoxUI=new FarmOrderBoxUI({garden:()=>this.startNav(FARM_AREA.gate.x,FARM_AREA.gate.y,'实践园'),eatFirstMeal:()=>this.net.send({t:'use',item:'farm_salad'}),self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};}});
-    this.farmOrderBoxUI.onStory=lines=>this.showStory(lines);this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
+    this.farmOrderBoxUI.onStory=beat=>this.playStory(beat);this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
     this.farmDeliveryUI=new FarmDeliveryUI({self:()=>this.play.self,line:()=>this.net.line,pos:()=>this.pos,allowed:()=>!this.level&&!this.farmingUI.active&&!this.wonder.active&&!this.sports?.active&&!this.me.sitting&&!this.frozen(),online:()=>this.net.online,riding:()=>!!this.riding,bikes:()=>this.props.bikes,screen:(x,y)=>this.resourceScreen({x,y},Infinity),send:m=>this.net.send(m),mount:b=>this.mount(b),cargoEffect:(kind,state)=>this.farmOrderBoxLayer.cargo(kind,state,this.pos),sound:kind=>this.audio.farm(kind==='load'||kind==='unload'?'basket':'cart')});this.events.once('shutdown',()=>this.farmDeliveryUI.destroy());
     this.farmCookUI=new FarmCookUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
@@ -1145,8 +1148,8 @@ export class WorldScene extends Phaser.Scene {
     if (gs === 'alert') {
       this.audio.play('card');
       this.cameras.main.flash(180, 200, 40, 20);
-      note('保安：「站住！那边的同学！」', '被手电照到了！快跑（按住 Shift），躲开视线或者找个座位坐下装自习');
-    } else if (gs === 'lost') note('甩掉保安了', '手电筒的光慢慢走远了……');
+      note('保安：「那边的同学，站住！」', '被手电照到了！快跑（按住 Shift），躲开视线或者找个座位坐下装自习');
+    } else if (gs === 'lost') note('保安：「……人呢？」', '手电筒的光晃了两下，慢慢走远了');
     else if (gs === 'caught') this.caught();
     const fv = this.facingVec();
     this.glints.update(this.sem.glints(), { x: this.pos.x, y: this.pos.y, dx: fv[0], dy: fv[1], on: this.lightOn && this.play.has('flashlight') > 0 && this.dayNight.dark > 0.35 }, this.pos, now, dt);
@@ -2705,12 +2708,15 @@ export class WorldScene extends Phaser.Scene {
     if (!l || !ib || !ib.plan.doors.length) return;
     if (this.me.sitting) this.getUp();
     this.stopAutoWalk();
+    const first = !this.play.self?.sem.today.caught;
     this.net.send({ t: 'sem', op: 'caught', b: l.b });
     const d = ib.plan.doors.reduce((a, b) => (Math.hypot(b.x - this.pos.x, b.y - this.pos.y) < Math.hypot(a.x - this.pos.x, a.y - this.pos.y) ? b : a));
     this.exitBuilding(d);
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this.audio.play('card');
-    this.showStory([{speaker:'保安',text:'同学，已经熄灯了。今天先回宿舍休息，明天再来吧。'}]);
+    this.showStory(first
+      ? [{speaker:'保安',text:'找着你了。熄灯以后楼里不留人，这是规矩。'},{speaker:'保安',text:'今晚头一回，我得记一笔。回去睡吧，书明天还在。'}]
+      : [{speaker:'保安',text:'又是你。今晚记过一回了，我不重复记。'},{speaker:'保安',text:'可门我还是得请你出去。走吧，我看着你下台阶。'}]);
   }
 
   /** a toy from the bag: the paper plane glides off, the kite goes up (at the track) */

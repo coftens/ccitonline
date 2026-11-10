@@ -541,7 +541,7 @@ export class WonderUI {
     if (k === 'steps') for (let i = 0; i < 6; i++) thud(i * 0.46, 110, 0.14 + i * 0.03);
     else if (k === 'slam') { thud(0, 70, 0.6); this.h.scene.cameras.main.shake(120, 0.003); }
     else if (k === 'knock') for (const q of [0, 0.3, 0.6]) thud(q, 240, 0.2);
-    else if (k === 'whisper') { for (let i = 0; i < 14; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 900 + Math.random() * 2400; g.gain.setValueAtTime(0.0001, t + i * 0.13); g.gain.linearRampToValueAtTime(0.012, t + i * 0.13 + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + i * 0.13 + 0.12); o.connect(g).connect(a.amb); o.start(t + i * 0.13); o.stop(t + i * 0.13 + 0.13); } flash(['……到。', '……你也来了？', '……别回头。'][Math.floor(Math.random() * 3)]); }
+    else if (k === 'whisper') { for (let i = 0; i < 14; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 900 + Math.random() * 2400; g.gain.setValueAtTime(0.0001, t + i * 0.13); g.gain.linearRampToValueAtTime(0.012, t + i * 0.13 + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + i * 0.13 + 0.12); o.connect(g).connect(a.amb); o.start(t + i * 0.13); o.stop(t + i * 0.13 + 0.13); } flash(['……到。', '……点过名了吗？', '……还差一个。'][Math.floor(Math.random() * 3)]); }
     else if (k === 'dark') { this.blackout = now + 1100; this.sfx('buzz'); }
     else if (k === 'runner') { // a figure crosses the far edge of the torchlight
       const sc = this.h.scene, tex = 'wd_figure_';

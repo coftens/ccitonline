@@ -183,18 +183,18 @@ export const ITEMS: ItemDef[] = [
   { id: 'telescope', name: '望远镜', cat: 'tool', desc: '两个塑料瓶和一块镜片做的望远镜，看星星够用了。', how: '合成：塑料瓶×2 + 放大镜片 + 胶带（实训楼工作台，手艺 3 级）' },
   { id: 'wonders_ticket', name: '七不思议门票', cat: 'tool', desc: '盖有校园印章的齿孔纸票。使用后永久开放七不思议并接取校园调查；暂停、续玩和重玩均不再收费。', how: '第一食堂 3F 学生服务中心柜台：集齐护照、10 个成就、累计 9 个每日委托，再支付 100 校园币' },
   // 七不思议 clues
-  { id: 'note_404', name: '纸条「404」', cat: 'clue', desc: '「图书馆 · 5F · 404」。字迹很旧了。', how: '七不思议 · 连廊的第 101 步' },
-  { id: 'old_diary', name: '阿信的旧日记', cat: 'clue', desc: '2004 级学长的日记，最后一页写着时间胶囊的约定。', how: '七不思议 · 图书馆的 404 号书架' },
-  { id: 'note_2004', name: '纸条「2004」', cat: 'clue', desc: '照着天鹅的水纹抄下来的四个数字。', how: '七不思议 · 天鹅湖的暗号' },
-  { id: 'radio_note', name: '电台抄录', cat: 'clue', desc: '深夜从收音机里听写下来的几句话。', how: '七不思议 · 午夜电台' },
-  { id: 'copper_key', name: '铜钥匙', cat: 'clue', desc: '黑猫煤球叼来的钥匙，生了绿锈。', how: '七不思议 · 救助站的第 61 只猫' },
-  { id: 'star_chart', name: '星图', cat: 'clue', desc: '北斗七星的勺柄指向奠基石。', how: '七不思议 · 下沉广场的星图' },
-  { id: 'time_capsule', name: '时间胶囊', cat: 'keep', desc: '2004 级留给未来的信。每次读都会想起那个数星星的晚上。', how: '七不思议 · 奠基石下的时间胶囊' },
-  { id: 'diploma', name: '毕业证书', cat: 'keep', desc: '「常信奇妙学期」毕业证书。恭喜毕业！', how: '学分满 100、解开七不思议，参加毕业典礼' },
+  { id: 'note_404', name: '纸条「404」', cat: 'clue', desc: '从连廊松动的地砖下取出来的：「图书馆 · 5F · 404」。字迹很旧了。', how: '七不思议 · 连廊的第 101 步' },
+  { id: 'old_diary', name: '阿信的旧日记', cat: 'clue', desc: '2004 届学长的日记。最后几页写着毕业那天的约定，和六处线索。', how: '七不思议 · 图书馆的 404 号书架' },
+  { id: 'note_2004', name: '纸条「2004」', cat: 'clue', desc: '照着天鹅的水纹抄下来的四个数字。阿信他们毕业的那一年。', how: '七不思议 · 天鹅湖的暗号' },
+  { id: 'radio_note', name: '电台抄录', cat: 'clue', desc: '2004 年 6 月 30 日，校园广播站最后一期节目里的几句话。', how: '七不思议 · 午夜电台' },
+  { id: 'copper_key', name: '铜钥匙', cat: 'clue', desc: '夜里那只戴铜牌的黑猫叼来的钥匙，生了绿锈。', how: '七不思议 · 救助站的第 61 只猫' },
+  { id: 'star_chart', name: '星图', cat: 'clue', desc: '广场台阶上的七颗铜钉对着北斗，勺柄指向奠基石。', how: '七不思议 · 下沉广场的星图' },
+  { id: 'time_capsule', name: '时间胶囊', cat: 'keep', desc: '2004 届留在奠基石下的信盒。信的最后一页是空白的，留给打开它的人。', how: '七不思议 · 奠基石下的时间胶囊' },
+  { id: 'diploma', name: '毕业证书', cat: 'keep', desc: '「常信奇妙学期」毕业证书。姓名那一栏，是你自己的名字。', how: '学分满 100、解开七不思议，参加毕业典礼' },
   // 校园盲盒 (超市扭蛋机)
   { id: 'g_swan', name: '天鹅玩偶', cat: 'keep', desc: '天鹅湖的天鹅，毛茸茸的。', how: '校园盲盒' },
   { id: 'g_orange_cat', name: '橘猫挂件', cat: 'keep', desc: '一只圆滚滚的橘猫。', how: '校园盲盒' },
-  { id: 'g_black_cat', name: '黑猫挂件', cat: 'keep', desc: '眼睛是金色的，有点像煤球。（隐藏款）', how: '校园盲盒' },
+  { id: 'g_black_cat', name: '黑猫挂件', cat: 'keep', desc: '眼睛是金色的。学校里的黑猫都叫煤球，这只大概也是。（隐藏款）', how: '校园盲盒' },
   { id: 'g_motto', name: '校训书签', cat: 'keep', desc: '金属书签，刻着校训。', how: '校园盲盒' },
   { id: 'g_magnet', name: '图书馆冰箱贴', cat: 'keep', desc: '图文信息中心的圆顶，做成了冰箱贴。', how: '校园盲盒' },
   { id: 'g_gear', name: '齿轮徽章', cat: 'keep', desc: '实训楼纪念徽章，齿轮会转。', how: '校园盲盒' },
@@ -232,6 +232,8 @@ export interface QuestTpl {
   /** who asks */
   who: string;
   title: string;
+  /** what they say when asking (one line, shown with the errand) */
+  ask: string;
   item: string;
   from: string[];
   to: string[];
@@ -244,12 +246,12 @@ const DORMS = ['dorm_1', 'dorm_2', 'dorm_3', 'dorm_4', 'dorm_5', 'dorm_6', 'dorm
 const TEACH = ['jxl_a', 'jxl_b', 'jxl_c', 'jxl_d', 'jxl_e', 'wenbo', 'sx_a', 'sx_b', 'sx_c', 'gyhlw'];
 
 export const QUESTS: QuestTpl[] = [
-  { id: 'parcel', who: '室友', title: '帮取快递', item: 'parcel', from: ['sf_express'], to: DORMS, coins: [8, 12], gifts: ['cat_stick', 'apple', 'badge'] },
-  { id: 'book', who: '同学', title: '帮忙还书', item: 'book', from: DORMS, to: ['library'], coins: [6, 10], gifts: ['cat_stick', 'postcard'] },
-  { id: 'papers', who: '辅导员', title: '送材料', item: 'papers', from: ['admin'], to: TEACH, coins: [10, 15], gifts: ['cat_can', 'badge'] },
-  { id: 'lunch', who: '学长', title: '帮带饭', item: 'lunchbox', from: ['canteen1', 'canteen2'], to: [...TEACH, 'library'], coins: [8, 12], gifts: ['baozi', 'dog_chew'] },
-  { id: 'coffee', who: '老师', title: '送咖啡', item: 'coffee_cup', from: ['canteen1'], to: ['admin', 'library', 'jxl_c'], coins: [9, 13], gifts: ['ginkgo', 'cat_stick'] },
-  { id: 'kibble', who: '救助站志愿者', title: '给救助站送猫粮', item: 'kibble_bag', from: ['aux_west', 'chuangye', 'south_shops'], to: ['rescue_station'], coins: [6, 9], gifts: ['cat_can', 'paw_sticker'] },
+  { id: 'parcel', who: '室友', title: '帮取快递', ask: '我下午满课，等下课驿站就关门了。帮我拿一下，求你了。', item: 'parcel', from: ['sf_express'], to: DORMS, coins: [8, 12], gifts: ['cat_stick', 'apple', 'badge'] },
+  { id: 'book', who: '同学', title: '帮忙还书', ask: '书今天到期，我在实训楼走不开。替我跑一趟图书馆吧。', item: 'book', from: DORMS, to: ['library'], coins: [6, 10], gifts: ['cat_stick', 'postcard'] },
+  { id: 'papers', who: '辅导员', title: '送材料', ask: '这份材料下节课前要送到。我这边还有会，麻烦你跑一趟。', item: 'papers', from: ['admin'], to: TEACH, coins: [10, 15], gifts: ['cat_can', 'badge'] },
+  { id: 'lunch', who: '学长', title: '帮带饭', ask: '实验做到一半，离不了人。帮我带份饭，什么都行，别是粥。', item: 'lunchbox', from: ['canteen1', 'canteen2'], to: [...TEACH, 'library'], coins: [8, 12], gifts: ['baozi', 'dog_chew'] },
+  { id: 'coffee', who: '老师', title: '送咖啡', ask: '改了一上午作业。再没有咖啡，我看谁的字都像在画符。', item: 'coffee_cup', from: ['canteen1'], to: ['admin', 'library', 'jxl_c'], coins: [9, 13], gifts: ['ginkgo', 'cat_stick'] },
+  { id: 'kibble', who: '救助站志愿者', title: '给救助站送猫粮', ask: '站里的猫粮见底了，店里说到了一袋。我得守着刚来的那只，走不开。', item: 'kibble_bag', from: ['aux_west', 'chuangye', 'south_shops'], to: ['rescue_station'], coins: [6, 9], gifts: ['cat_can', 'paw_sticker'] },
 ];
 export const QUEST_BY_ID: Record<string, QuestTpl> = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 export const QUESTS_PER_DAY = 3;
@@ -362,4 +364,6 @@ export interface SelfState {
   adopted: { n: number; last: number };
   /** 第九批: abilities, credits, today's counters, mysteries */
   sem: SemState;
+  /** Conversations already had (shared/story.ts): picks follow-up lines only. */
+  story?: import('./story').StoryFlag[];
 }

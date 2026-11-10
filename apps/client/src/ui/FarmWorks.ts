@@ -3,7 +3,7 @@ import { Card, para, row } from './Card';
 
 export type FarmToolCue = 'charge' | 'hoe' | 'water' | 'machine';
 
-/** Real walk-in displays and a sandbox tool bench; never claims or charges for an unfinished upgrade. */
+/** Walk-in display card (used when no service handler is attached) and the sandbox tool bench, which never charges. */
 export class FarmWorksUI {
   onService?: (shop: FarmWork) => boolean;
   constructor(private readonly card:Card,private readonly sound:(cue:FarmToolCue,grade?:number)=>void){}
@@ -13,7 +13,7 @@ export class FarmWorksUI {
     const intro=para(shop.service);
     const state=para('种子、工具升级、设备装配与加工服务已开放。','dim');
     const pages:Node[][]=[[row('店主',`${shop.owner.name} · ${shop.owner.role}`),para(`“${shop.owner.greeting}”`),intro,...shop.details.map((d,i)=>row(`设施 ${i+1}`,d)),state]];
-    if(shop.kind==='forge') pages.push([para('升级方向'),...FARM_HOE_GRADES.map(g=>row(g.name,`${g.w} × ${g.h} · ${g.w*g.h} 格`)),para('升级计划使用金属部件与校园币。正式农具开放后在这里装配；现在可以先试试不同范围。','dim')]);
+    if(shop.kind==='forge') pages.push([para('升级方向'),...FARM_HOE_GRADES.map(g=>row(g.name,`${g.w} × ${g.h} · ${g.w*g.h} 格`)),para('升级用金属部件与校园币，在工坊柜台办理；试用台不扣费，可以先比较范围。','dim')]);
     if(shop.kind==='seeds') pages.push([para('种植样本'),row('快收菜','小白菜 · 番茄'),row('谷物与豆类','小麦 · 玉米 · 黄豆'),row('慢种与展示','土豆 · 草莓 · 向日葵'),para('连续土地由你安排；种子铺不会出售一块块锁住的田。','dim')]);
     if(shop.kind==='machines') pages.push([para('从手作到机械'),row('灌溉','储水箱 → 小喷头 → 扩大覆盖'),row('小农机','更换耕地、播种、喷水、收获附件'),row('驾驶方式','沿自己安排的田垄行驶，转弯与掉头由自己操作'),para('可装配电动农机、喷灌器、豆制机与堆肥箱。','dim')]);
     if(shop.kind==='kitchen') pages.push([para('收获之后'),row('小麦','磨粉 → 面包 → 早餐供货'),row('黄豆','豆浆与豆渣 → 豆腐菜饭 / 豆渣饼'),row('草莓与番茄','果酱、烩菜与茶歇'),row('食堂订单','可在供货箱交付自产食材'),para('种菜、加工与食堂供货已打通；豆渣还可做饼或回田堆肥。','dim')]);
