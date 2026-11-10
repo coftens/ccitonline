@@ -30,6 +30,7 @@ export function farmInventoryImage(id:string,size:number,personal?:FarmPersonal|
 }
 export function completeFarmOrder(self:SelfState|null,personal:FarmPersonal|null):(string|null)[]{
   if(!self)return [];
+  if(self.inventory)return self.inventory.slots.map(s=>s?.item??null);
   const seen=new Set<string>();
   const order=(self.inventoryOrder??[]).slice(0,256).map(id=>{
     if(!id||!valid(id)||seen.has(id))return null;
@@ -47,6 +48,7 @@ export function completeFarmOrder(self:SelfState|null,personal:FarmPersonal|null
 /** Hotbar and backpack always derive from this exact same ordered list. */
 export function orderedFarmItems(self:SelfState|null,personal:FarmPersonal|null):(string|null)[]{
   if(!self)return [];
+  if(self.inventory)return self.inventory.slots.map(s=>s&&s.count>0?s.item:null);
   return completeFarmOrder(self,personal).map(id=>id&&farmInventoryCount(id,self,personal)>0?id:null);
 }
 /** Preserve dormant stacks in the saved order so obtaining them again restores their position. */
@@ -61,3 +63,6 @@ export function reorderedInventory(self:SelfState,visibleOrder:(string|null)[]):
   });
 }
 export function notifyInventoryOrder(){window.dispatchEvent(new Event('farm-inventory-order'));}
+export function farmInventoryStacks(self:SelfState|null,personal:FarmPersonal|null):import('@cziu/shared').InventoryState{
+  return self?.inventory??{revision:0,slots:completeFarmOrder(self,personal).map((item,i)=>item?{stackId:'legacy_'+i,item,count:farmInventoryCount(item,self,personal)}:null)};
+}
