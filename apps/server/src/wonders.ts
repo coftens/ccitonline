@@ -519,7 +519,7 @@ export class Wonders {
       });
     }
     this.save(r);
-    if (!cont) this.all(r, { t: 'w', title: '第八节课', reveal: ['纯属虚构。随时可在任务面板 K 放弃，回到正常校园；如有身体不适请立即结束。', '活动室里没有人。桌上的茶还是热的。', '你们是来报到的。社长说他马上就来。'] });
+    if (!cont) this.all(r, { t: 'w', title: '第八节课', reveal: ['纯属虚构。随时可在任务面板 K 放弃，回到正常校园；如有身体不适请立即结束。', '活动室里没有人。灯开着，桌上的茶还是热的，像有人刚出去。', '你们是来报到的。靠门那张桌上，摊着一本名册。'] });
     this.push(r);
   }
 
@@ -586,7 +586,7 @@ export class Wonders {
         const a = String(code ?? '').trim();
         if (n.endIf) {
           if (a === '孙既白' && r.items.includes(n.endIf)) return this.finish(r, 'true');
-          if (a === '我' || a === '孙既白') return this.finish(r, 'seat');
+          if (a === '我' || a === '孙既白') return this.finish(r, 'seat', a !== '我');
           r.wrongAt = now;
           return this.d.toast(p, '黑板上划掉了这个名字');
         }
@@ -646,10 +646,14 @@ export class Wonders {
     this.push(r);
   }
 
-  private finish(r: Run, e: 'seat' | 'true') {
+  /** `called`: the team named him without the 原件 (the altered page still says 缺席) rather than sitting down themselves */
+  private finish(r: Run, e: 'seat' | 'true', called = false) {
     const pages = e === 'true'
-      ? ['「孙既白。」', '「到。」', '那个声音第一次不是从黑板后面来的，而是从你们身边。', '下课铃响了。迟到了二十七年的下课铃。灯一盏一盏亮起来，连廊走到头，还是一百步。', '结局二「到」。']
-      : ['没有人答到。', '你们把东西放上讲台，空位上的灰慢慢落定。队伍里有一个人坐了下去，再也没站起来。', '第二天，公告栏贴出新的招新启事。落款是你的名字。', '结局一「补位」。（还有另一个结局：点名册的原件在哪里？队长回文博楼 502 点「继续」，能从照镜子之前重来。）'];
+      ? ['你们把六样东西放上讲台，又把点名册的原件摊开在最上面，照着念。', '「孙既白。」', '第七个位子上的人抬起了头。', '孙既白｜「到。」', '这一声不是从黑板后面来的，就在你们身边。很轻，像怕答错。', '粉笔在名册上打了一个勾。他把那只布鞋穿上，站起来，朝门口走去，没有回头。', '下课铃响了。从 1999 年上到现在的那节课，下课了。', '灯一盏一盏亮起来。你们走出教室，把连廊从头数到尾：一百步。', '（结局二「到」）']
+      : [...(called
+        ? ['「孙既白。」', '没有人答到。讲台上那页残页写的是「缺席」。照这本名册，他今晚没有来。', '名册不认，这一声就不算数。']
+        : ['没有人点他的名字。黑板上的字又描了一遍：现在，交上来。']),
+        '第七个位子不能一直空着。队伍里有一个人走过去，坐了下来。', '「到。」', '答到的是活人的声音。这一年的点名，对上了数。', '旁边那个人没有抬头。他还在等，等有人点他的名字。', '第二天，活动室的名册上，又有一个名字被尺子比着划掉了。公告栏多了一张招新启事，墨还没干。', '（结局一「补位」。点名册的原件还在某个地方。队长回文博楼 502 点「继续」，能从照镜子之前重来。）'];
     this.all(r, { t: 'w', reveal: pages, title: e === 'true' ? '下课' : '第七个' });
     r.ending = e;
     for (const m of r.members.values()) {
@@ -764,7 +768,7 @@ export class Wonders {
     const ok = L.anom ? chose === 1 : chose === 0;
     L.pass = ok ? L.pass + 1 : 0;
     if (L.anom) r.shown = r.shown.filter((x) => x !== L.anom);
-    if (!ok) this.all(r, { t: 'w', sting: 'scream', say: '不对。一切重新开始了。' });
+    if (!ok) this.all(r, { t: 'w', sting: 'scream', say: '不对。连廊又回到了起点。' });
     if (L.pass >= n.passes!) { r.loop = null; return this.done(r, n); }
     // the next stretch: half the time something is wrong
     L.anom = Math.random() < 0.5 ? n.anomalies![Math.floor(Math.random() * n.anomalies!.length)] : null;
