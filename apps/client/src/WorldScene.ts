@@ -16,6 +16,7 @@ import { FarmingLayer } from './world/FarmingLayer';
 import { FarmProcurementLayer } from './world/FarmProcurementLayer';
 import { FarmOrderBoxLayer, type FarmOrderBoxEffect } from './world/FarmOrderBoxLayer';
 import { FarmOrderBoxUI } from './ui/FarmOrderBox';
+import {FarmDeliveryUI} from './ui/FarmDelivery';
 import { CanteenShiftLayer } from './world/CanteenShiftLayer';
 import { canteenShiftPlace, type CanteenStationKind } from '@cziu/shared';
 import { CanteenShiftUI } from './ui/CanteenShift';
@@ -219,6 +220,7 @@ type Target =
   | { k: 'search'; sp: SpotHere }
   | { k: 'myst'; q: MystHere }
   | { k: 'bike'; b: Bike }
+  | { k:'delivery-tricycle' }
   | { k: 'bike-board'; b: Bike }
   | { k: 'sign'; p: CampusProp }
   | { k: 'label'; l: CampusLabel }
@@ -389,6 +391,7 @@ export class WorldScene extends Phaser.Scene {
   private canteenShiftUI!: CanteenShiftUI;
   private farmOrderBoxLayer!: FarmOrderBoxLayer;
   private farmOrderBoxUI!: FarmOrderBoxUI;
+  private farmDeliveryUI!:FarmDeliveryUI;
   private farmCookLayer!: FarmCookLayer;
   private farmCookUI!: FarmCookUI;
   private farmCartLayer!: FarmCartLayer;
@@ -763,6 +766,7 @@ export class WorldScene extends Phaser.Scene {
     this.farmOrderBoxUI=new FarmOrderBoxUI({self:()=>this.play.self,pos:()=>this.pos,send:m=>this.net.send(m),catalogue:place=>this.farmingUI.openOrders(place),personal:()=>this.farmingUI.personal,
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};}});
     this.events.once('shutdown',()=>this.farmOrderBoxUI.destroy());
+    this.farmDeliveryUI=new FarmDeliveryUI({self:()=>this.play.self,line:()=>this.net.line,pos:()=>this.pos,allowed:()=>!this.level&&!this.farmingUI.active&&!this.wonder.active&&!this.sports?.active&&!this.me.sitting&&!this.frozen(),online:()=>this.net.online,riding:()=>!!this.riding,bikes:()=>this.props.bikes,screen:(x,y)=>this.resourceScreen({x,y},Infinity),send:m=>this.net.send(m),mount:b=>this.mount(b),cargoEffect:(kind,state)=>this.farmOrderBoxLayer.cargo(kind,state,this.pos),sound:kind=>this.audio.play(kind==='load'?'card':kind==='unload'?'plop':'stamp')});this.events.once('shutdown',()=>this.farmDeliveryUI.destroy());
     this.farmCookUI=new FarmCookUI({self:()=>this.play.self,pos:()=>this.pos,login:()=>this.account.toggle(true),send:m=>this.net.send(m),
       screen:(x,y)=>{const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+(y*PX_PER_M-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       walk:(x,y)=>this.walkTo(x,y),walking:()=>!!this.autoWalk,effect:e=>this.cookEffect(e)});
@@ -1014,6 +1018,7 @@ export class WorldScene extends Phaser.Scene {
     this.farmWorksLayer.update(Date.now(), this.pos.x, this.pos.y, !this.level && !this.wonder.active && !farmOn);
     this.farmProcurement.update(this.pos,!this.level&&!this.wonder.active&&!farmOn);
     this.farmOrderBoxUI.update(this.net.online&&!this.level&&!this.wonder.active&&!farmOn&&!this.me.sitting&&!this.frozen(),this.net.line);
+    this.farmDeliveryUI.update();
     this.farmOrderBoxLayer.update(this.play.self,!this.level&&!this.wonder.active&&!farmOn,this.pos);
     this.farmCookUI.update(this.net.online&&!this.level&&!this.wonder.active&&!farmOn&&!this.me.sitting&&!this.riding&&!this.frozen(),this.net.line);
     this.farmCookLayer.update(this.farmCookUI.scene(),performance.now());
@@ -1748,6 +1753,7 @@ export class WorldScene extends Phaser.Scene {
       if(device)return {k:'farm-device',c:device.c,r:device.r};
       return Math.hypot(x-FARM_AREA.gate.x,y-FARM_AREA.gate.y)<7?{k:'farm-gate'}:null;
     }
+    if(this.farmDeliveryUI.target())return {k:'delivery-tricycle'};
     if(!this.level&&!this.wonder.active&&Math.hypot(x-FARM_AREA.gate.x,y-FARM_AREA.gate.y)<7)return {k:'farm-gate'};
     if(this.sports?.active)return null;
     const sportsCourt=this.sports?.near();
@@ -1835,6 +1841,7 @@ export class WorldScene extends Phaser.Scene {
       case 'vending': return `${key}看看自动售货机`;
       case 'bench': return `${space}坐下（长椅）`;
       case 'bike': return `${key}骑双人自行车`;
+      case 'delivery-tricycle':return `${key}${this.farmDeliveryUI.prompt()}`;
       case 'sign': return `${key}看路牌`;
       case 'skip': return `${key}打水漂`;
       case 'fish':
@@ -2553,6 +2560,7 @@ export class WorldScene extends Phaser.Scene {
       case 'search': return this.sem.search(t.sp);
       case 'myst': return this.sem.look(t.q);
       case 'bike': return this.mount(t.b);
+      case 'delivery-tricycle':this.farmDeliveryUI.open();return;
       case 'bike-board': return this.net.send({ t: 'bikeBoard', i: t.b.i });
       case 'sign': return this.card.show({ title: '路牌', tag: '指路', pages: [signpostLines(this.world.meta.labels, t.p.x, t.p.y).map((l) => para(l, 'row'))] });
       case 'label': return this.showLabelCard(t.l);
@@ -2658,6 +2666,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------------------------------------------------------------- shared bikes
 
   private mount(b: Bike) {
+    if(b.delivery){if(b.delivery.owner!==this.play.self?.acct)return;this.net.send({t:'bike',i:b.i,ride:true});return;}
     if (this.net.online && !this.account.me) return note('游客骑不了共享单车', '别人会看到一辆没人骑的车在跑——登录账号后再骑');
     this.riding = b;
     this.passenger = false;
@@ -2689,7 +2698,7 @@ export class WorldScene extends Phaser.Scene {
     const mine = this.riding;
     // the server has not heard about a fresh mount yet: keep our own bike as it is
     const keep = mine && performance.now() - this.ridingSince < 1500 && !list.some((e) => e[0] === mine.i);
-    if (this.props.syncBikes(keep ? [...list, [mine.i, mine.x, mine.y, mine.rider, mine.passenger]] : list)) this.reblock();
+    if (this.props.syncBikes(keep ? [...list, [mine.i, mine.x, mine.y, mine.rider, mine.passenger,mine.delivery]] : list,this.net.line)) this.reblock();
     if (mine && !keep && mine.rider !== this.net.me?.id && mine.passenger !== this.net.me?.id) {
       if (welcome) {
         // reconnected while riding: take the bike again
@@ -2704,7 +2713,7 @@ export class WorldScene extends Phaser.Scene {
   private nearPassengerBike(x: number, y: number): Bike | null {
     let closest: Bike | null = null, distance: number = BIKE_RULES.boardRadius;
     for (const bike of this.props.bikes) {
-      if (!bike.rider || bike.passenger) continue;
+      if (!bike.rider || bike.passenger||bike.delivery) continue;
       const at = this.remotes.where(bike.rider);
       if (!at) continue;
       const d = Math.hypot(at.x / PX_PER_M - x, at.y / PX_PER_M - y);
@@ -3014,7 +3023,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private clickAt(X: number, Y: number) {
-    if(this.canteenShiftUI.takeDismissTap()||this.farmOrderBoxUI.takeDismissTap()||this.farmCookUI.takeDismissTap()||this.campusPicnicUI.takeDismissTap())return;
+    if(this.farmDeliveryUI.takeDismissTap()||this.canteenShiftUI.takeDismissTap()||this.farmOrderBoxUI.takeDismissTap()||this.farmCookUI.takeDismissTap()||this.campusPicnicUI.takeDismissTap())return;
+    if(!this.frozen()&&this.farmDeliveryUI.pick(X,Y,PX_PER_M)){this.farmDeliveryUI.open();return;}
     if(this.sharingPublic()&&!this.frozen()){
       const share=this.farmSharingLayer.pick(X,Y);
       if(share&&this.farmSharingUI.use(share.station,share.slot))return;
@@ -3128,7 +3138,7 @@ export class WorldScene extends Phaser.Scene {
     this.target = this.findTarget();
     this.dormRooms.update(!this.frozen(), this.target?.k === 'room' && !!this.currentDormRoom());
     const prompt = byId('prompt');
-    prompt.hidden = !this.target || this.card.open || this.canteenShiftUI.active || this.farmOrderBoxUI.active || this.farmCookUI.active || this.campusPicnicUI.active || this.target.k==='campus-tree' || this.target.k==='farm-share' || this.target.k==='greenhouse-repair' || (this.farmingUI.active&&(this.target.k==='greenhouse-door'||this.target.k==='greenhouse-water'||this.target.k==='farm-gate'||this.target.k==='farm-device'||this.target.k==='farm-tree'||this.target.k==='farm-wood'||this.target.k==='farm-garden'||this.target.k==='farm-giant'||this.target.k==='farm-facility'));
+    prompt.hidden = !this.target || this.card.open || this.farmDeliveryUI.active || this.canteenShiftUI.active || this.farmOrderBoxUI.active || this.farmCookUI.active || this.campusPicnicUI.active || this.target.k==='campus-tree' || this.target.k==='farm-share' || this.target.k==='greenhouse-repair' || (this.farmingUI.active&&(this.target.k==='greenhouse-door'||this.target.k==='greenhouse-water'||this.target.k==='farm-gate'||this.target.k==='farm-device'||this.target.k==='farm-tree'||this.target.k==='farm-wood'||this.target.k==='farm-garden'||this.target.k==='farm-giant'||this.target.k==='farm-facility'));
     if (this.target) {
       const both = this.seatTarget && this.target.k !== 'seat' && this.target.k !== 'bench' && this.target.k !== 'getup';
       prompt.innerHTML = this.promptHtml(this.target) + (both ? ` · <b>${this.joystick ? '' : '空格'}</b>${this.seatTarget?.k === 'seat' && this.seatTarget.s.lie ? `躺${this.seatTarget.s.what}` : '坐下'}` : '');
@@ -3302,13 +3312,14 @@ export class WorldScene extends Phaser.Scene {
             case 'sys': this.social.add(null, m.text, null); break;
             case 'weather': this.weather.set(m.w); break;
             case 'bikes': this.syncBikes(m.list, false); break;
+            case 'farmDelivery':this.farmDeliveryUI.receive(m);break;
             case 'riding': {
               // Old clients/servers may repeat seat messages during movement.
               // Same-seat updates must not overwrite the interpolated rider position.
               if (m.i === this.riding?.i && m.passenger === this.passenger) break;
               const wasPassenger = this.passenger;
               this.rearSeat.reset();
-              this.riding = m.i === null ? null : this.props.bikes[m.i] ?? null;
+              this.riding = m.i === null ? null : this.props.bikes.find(b=>b.i===m.i) ?? null;
               this.passenger = m.i !== null && m.passenger; this.passengerState = m.state;
               this.pos = { x: m.x, y: m.y }; this.facing = DIRS[m.state & 3];
               if (m.i !== null) {
@@ -3676,6 +3687,7 @@ export class WorldScene extends Phaser.Scene {
         pose:this.picnicPose?{tool:this.picnicPose.tool,dir:this.picnicPose.dir}:null,playerTexture:this.player.texture.key,sitting:this.me.sitting,facing:this.facing,
         remotePoses:[...this.picnicRemotePoses].map(([id,p])=>({id,tool:p.tool,texture:this.remotes.avatarOf(id)?.img.texture.key??null}))}),
       orderBox:()=>({...this.farmOrderBoxUI.inspect(),...this.farmOrderBoxLayer.inspect()}),
+      delivery:()=>({...this.farmDeliveryUI.inspect(),bikes:this.props.bikes.filter(b=>b.delivery).map(b=>({id:b.i,x:b.x,y:b.y,rider:b.rider,visible:b.img.visible,appearance:b.delivery})),riding:this.riding?.i??null,texture:this.me.rideKey}),
       farmShareScreen:(station:FarmShareStationId,slot:number)=>{const p=farmShareSlotPoint(station,slot);if(!p)return null;const cam=this.cameras.main,box=this.game.canvas.getBoundingClientRect();return {x:box.left+(p.x*PX_PER_M-cam.worldView.x)*cam.zoom*box.width/this.game.scale.width,y:box.top+((p.y*PX_PER_M-25)-cam.worldView.y)*cam.zoom*box.height/this.game.scale.height};},
       forestry:()=>({target:this.forestryTarget,state:this.forestryState,working:!!this.forestryWork,pending:this.forestryPending?.op??null,pose:this.forestryAction,render:this.forestryLayer.inspect()}),
       forestryTree:(id:string)=>this.plants.inspectTree(id),

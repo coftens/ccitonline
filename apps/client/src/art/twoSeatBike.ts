@@ -142,13 +142,29 @@ export function twoSeatSheet(look: number, variant: number, passenger = false): 
   const c = cv.getContext('2d')!;
   for (let direction = 0; direction < 4; direction++) for (let phase = 0; phase < 2; phase++) {
     const x = (direction * 2 + phase) * TWO_SEAT_W;
-    if (!passenger) c.drawImage(twoSeatVehicle(variant, direction, phase), x, 0);
+    if (!passenger) c.drawImage(variant>=100?deliveryTricycleVehicle(variant-100,direction,phase):twoSeatVehicle(variant, direction, phase), x, 0);
     c.drawImage(seatedFigure(look, direction, phase, passenger), x, 0);
     if (!passenger && direction === 0) {
-      const bike = twoSeatVehicle(variant, direction, phase); c.drawImage(bike, 20, 27, 16, 10, x + 20, 27, 16, 10);
+      const bike = twoSeatVehicle(variant>=100?0:variant, direction, phase); c.drawImage(bike, 20, 27, 16, 10, x + 20, 27, 16, 10);
     }
   }
   return cv;
+}
+
+/** Nose-in parking view shares the wicker basket, leather seat and cream tyre treatment. */
+export function deliveryTricycleVehicle(crates:number,direction:number,phase=0):HTMLCanvasElement{
+  if(direction===2)return mirror(deliveryTricycleVehicle(crates,1,phase));
+  const cv=twoSeatVehicle(0,direction,phase),c=cv.getContext('2d')!,{rect,line}=brushes(c),side=direction===1;
+  // The working cargo axle replaces the rear passenger seat. The rider keeps the existing articulated pose.
+  const x=side?35:14,y=side?20:direction===0?12:31,w=side?20:28;
+  c.clearRect(x-1,y-3,w+2,side?15:11);
+  rect(x-2,y+13,4,10,TYRE);rect(x+w-2,y+13,4,10,TYRE);rect(x-1,y+15,2,6,CREAM);rect(x+w-1,y+15,2,6,CREAM);
+  line(x,y+18,x+w,y+18,METAL);rect(x-1,y+8,w+2,7,EDGE);rect(x,y+9,w,5,'#3d786e');rect(x,y+9,w,1,'#86b09a');rect(x+1,y+13,w-2,1,'#234e48');
+  for(let n=0;n<Math.min(4,crates);n++){
+    const cx=x+1+(n%2)*Math.floor((w-2)/2),cy=y+3-Math.floor(n/2)*6,cw=Math.floor((w-4)/2);
+    rect(cx-1,cy-1,cw+2,7,EDGE);rect(cx,cy,cw,5,BASKET);rect(cx,cy,cw,1,BASKET_HI);rect(cx+1,cy+3,cw-2,1,'#775538');rect(cx+2,cy+1,1,4,BASKET_HI);rect(cx+cw-3,cy+1,1,4,BASKET_HI);rect(cx+2,cy-2,cw-4,2,'#7b9f54');
+  }
+  rect(x+w-2,y+10,2,3,'#e9bd63');return cv;
 }
 
 /** Nose-in parking view shares the wicker basket, leather seat and cream tyre treatment. */

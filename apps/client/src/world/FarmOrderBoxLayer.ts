@@ -30,6 +30,7 @@ export class FarmOrderBoxLayer {
   private coins = 0;
   private shown = false;
   private alive = true;
+  private cargoOrigins=new Map<string,{at:number;point:Point}>();
 
   constructor(private readonly scene: Phaser.Scene, private readonly effect: (kind: FarmOrderBoxEffect, at: Point) => void) {
     for (const point of FARM_DELIVERY_POINTS) {
@@ -72,7 +73,7 @@ export class FarmOrderBoxLayer {
     this.seen = acct === null ? null : new Map(active.map(order => [order.id, order]));
     this.acct = acct; this.coins = coins;
     for (const stall of this.stalls) this.repaint(stall, active.filter(order => order.place === stall.place));
-    if (!sameAccount || !before || !this.seen) return;
+    if (!sameAccount || !before || !this.seen){this.cargoOrigins.clear();return;}
     for (const [id, old] of before) {
       const stall = this.stalls.find(s => s.place === old.place);
       if (!stall || !visible || Math.hypot(pos.x - stall.x, pos.y - stall.y) > NEAR_M) continue;
@@ -85,12 +86,18 @@ export class FarmOrderBoxLayer {
       let stored = 0, returned = 0;
       for (const item of new Set([...Object.keys(held), ...Object.keys(now.box ?? {})])) {
         const delta = (now.box?.[item] ?? 0) - (held[item] ?? 0);
-        if (delta > 0) { stored += delta; this.toss(item, delta, this.hand(pos), this.basket(stall)); }
+        if (delta > 0) {const origin=this.cargoOrigins.get(id);stored += delta;this.toss(item, delta,origin&&performance.now()-origin.at<2500?origin.point:this.hand(pos),this.basket(stall));}
         else if (delta < 0) { returned -= delta; this.toss(item, -delta, this.basket(stall), this.hand(pos)); }
       }
       if (stored) this.effect('store', stall);
       else if (returned) this.effect('return', stall);
     }
+    this.cargoOrigins.clear();
+  }
+  cargo(kind:'load'|'unload'|'return',state:import('@cziu/shared').FarmDeliveryState,pos:Point){
+    if(!state.cargo||Math.hypot(state.x-pos.x,state.y-pos.y)>8)return;const car={x:state.x*S+12,y:state.y*S-18};
+    if(kind==='unload'){this.cargoOrigins.set(state.cargo.orderId,{at:performance.now(),point:car});return;}
+    for(const[item,count]of Object.entries(state.cargo.items))this.toss(item,count,kind==='load'?this.hand(pos):car,kind==='load'?car:this.hand(pos));
   }
 
   private settled(stall: Stall, order: FarmOrder, pos: Point) {

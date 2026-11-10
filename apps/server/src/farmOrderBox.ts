@@ -22,6 +22,13 @@ export class FarmOrderBox {
     return Object.fromEntries(rows.map(r => [r.item, r.count]));
   }
 
+  /** Cargo already left the bag. Caller clears the unique vehicle trip in this same transaction. */
+  receiveCargo(acct:number,order:FarmOrder,items:FarmOrderItems):string|null{
+    const problem=farmOrderPickProblem(items,order.input,this.contents(acct,order.id),items);if(problem)return problem;
+    for(const[item,count]of Object.entries(items))this.db.prepare('insert into farm_order_boxes(acct,order_id,item,count) values(?,?,?,?) on conflict(acct,order_id,item) do update set count=count+excluded.count').run(acct,order.id,item,count);
+    return null;
+  }
+
   private bag(acct: number): FarmOrderItems {
     return JSON.parse((this.db.prepare('select bag from accounts where id=?').get(acct) as { bag: string }).bag) as FarmOrderItems;
   }

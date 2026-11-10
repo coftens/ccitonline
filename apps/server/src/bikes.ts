@@ -1,4 +1,4 @@
-import { BIKE_RULES, RIDE_POSE, bikePassengerAt, packState, type BikeState } from '@cziu/shared';
+import { BIKE_RULES, RIDE_POSE, bikePassengerAt, packState, type BikeState,type DeliveryBikeAppearance } from '@cziu/shared';
 
 export interface BikePlayer {
   id: number;
@@ -19,6 +19,7 @@ interface Hooks<P extends BikePlayer> {
   free(x: number, y: number): { x: number; y: number } | null;
   seat(p: P): void;
   changed(list: BikeState[]): void;
+  personalPosition?(owner:number,x:number,y:number,line:number):void;
 }
 
 /** Two seats, collision rolls and idle return are decided on the authoritative server. */
@@ -26,23 +27,30 @@ export class BikeFleet<P extends BikePlayer> {
   readonly vehicles = new Map<number, Vehicle>();
   private readonly contacts = new Map<string, number>();
   private readonly unboarded = new Map<number, number>();
+  private readonly personal=new Map<number,{appearance:DeliveryBikeAppearance;savedAt:number}>();
 
   constructor(readonly homes: { x: number; y: number }[], private readonly h: Hooks<P>, private readonly random = Math.random) {}
 
   list(): BikeState[] {
-    return [...this.vehicles].map(([i, v]) => [i, v.x, v.y, v.rider, v.passenger]);
+    return [...this.vehicles].map(([i, v]) => [i, v.x, v.y, v.rider, v.passenger,...(this.personal.has(i)?[this.personal.get(i)!.appearance] as const:[])] as BikeState);
   }
+  personalBike(i:number){return this.personal.get(i)?.appearance;}
+  setPersonal(i:number,x:number,y:number,appearance:DeliveryBikeAppearance){const old=this.personal.get(i),v=this.vehicles.get(i);this.personal.set(i,{appearance,savedAt:old?.savedAt??0});if(!v)this.vehicles.set(i,{x,y,rider:0,passenger:0,idleAt:Date.now()});else if(!v.rider){v.x=x;v.y=y;}this.h.changed(this.list());}
+  removePersonal(owner:number){for(const[i,custom]of this.personal)if(custom.appearance.owner===owner&&!this.vehicles.get(i)?.rider){this.vehicles.delete(i);this.personal.delete(i);}this.h.changed(this.list());}
+  private savePersonal(i:number,line:number,now:number,force=false){const custom=this.personal.get(i),v=this.vehicles.get(i);if(!custom||!v)return;custom.appearance.line=line;if(force||now-custom.savedAt>=1000){this.h.personalPosition?.(custom.appearance.owner,v.x,v.y,line);custom.savedAt=now;}}
 
   mount(p: P, i: number, now = Date.now()): boolean {
-    const home = this.homes[i], v = this.vehicles.get(i);
+    const custom=this.personal.get(i),home = this.homes[i]??(custom?this.vehicles.get(i):undefined), v = this.vehicles.get(i);
+    if(custom&&(custom.appearance.owner!==p.account?.id||custom.appearance.line!==p.line))return false;
     if (!home || !this.h.eligible(p) || p.bike >= 0 || v?.rider || Math.hypot((v ?? home).x - p.x, (v ?? home).y - p.y) > 4) return false;
     this.vehicles.set(i, { x: p.x, y: p.y, rider: p.id, passenger: 0, idleAt: now });
     p.bike = i; p.passenger = false; p.sitAt = 0;
     p.state = packState(p.state & 3, false, false, RIDE_POSE);
-    this.h.seat(p); this.h.changed(this.list()); return true;
+    this.savePersonal(i,p.line,now,true);this.h.changed(this.list());this.h.seat(p);return true;
   }
 
   board(p: P, i: number, now = Date.now()): boolean {
+    if(this.personal.has(i))return false;
     const v = this.vehicles.get(i), driver = v && this.h.player(v.rider);
     if (!v || !driver || v.passenger || p.bike >= 0 || !this.h.eligible(p) || !this.h.eligible(driver) || driver.line !== p.line || driver.account?.id === p.account?.id || Math.hypot(driver.x - p.x, driver.y - p.y) > BIKE_RULES.boardRadius) return false;
     v.passenger = p.id; p.bike = i; p.passenger = true; p.sitAt = 0;
@@ -61,6 +69,7 @@ export class BikeFleet<P extends BikePlayer> {
       v.passenger = 0;
       const at = Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x - p.x, y - p.y) < 3 ? this.h.free(x, y) : null;
       Object.assign(v, at ?? { x: p.x, y: p.y }, { rider: 0, idleAt: now });
+      this.savePersonal(i,p.line,now,true);
       this.leaveSeat(p, now);
     } else { this.leaveSeat(p, now); }
     this.h.changed(this.list());
@@ -81,6 +90,7 @@ export class BikeFleet<P extends BikePlayer> {
     const v = this.vehicles.get(p.bike);
     if (!v || v.rider !== p.id) return;
     v.x = p.x; v.y = p.y;
+    if(this.personal.has(p.bike)){this.savePersonal(p.bike,p.line,now);return;}
     if (v.passenger) {
       const rider = this.h.player(v.passenger);
       if (rider) this.follow(rider, p);
@@ -104,7 +114,7 @@ export class BikeFleet<P extends BikePlayer> {
   tick(now = Date.now()): boolean {
     let changed = false;
     for (const [i, v] of this.vehicles) {
-      if (!v.rider && !v.passenger && now - v.idleAt > BIKE_RULES.idleMs) { this.vehicles.delete(i); changed = true; }
+      if (!this.personal.has(i)&&!v.rider && !v.passenger && now - v.idleAt > BIKE_RULES.idleMs) { this.vehicles.delete(i); changed = true; }
     }
     for (const key of this.contacts.keys()) if (key.split(':').some(id => !this.h.player(Number(id)))) this.contacts.delete(key);
     for (const [id, until] of this.unboarded) if (now > until) this.unboarded.delete(id);

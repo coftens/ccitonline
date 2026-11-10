@@ -32,6 +32,8 @@ import { WordFilter } from './filter';
 import { WeatherFeed } from './weather';
 import { Store, type Account } from './store';
 import { BikeFleet } from './bikes';
+import { FarmDelivery } from './farmDelivery';
+import {farmDeliveryBikeId} from '@cziu/shared';
 import { Band } from './band';
 import { DormRooms, DormRoomError } from './dormRooms';
 import { installFarmWorks } from '@cziu/shared';
@@ -114,6 +116,7 @@ const sem = new Semester(store.db, meta, interiors, game, () => weather.current 
 game.semOf = (a) => sem.state(a);
 const fishing = new Fishing(store.db, game, world);
 const farming = new Farming(store.db, game);
+const farmDelivery = new FarmDelivery(store.db,game,farming);
 farming.garden.setInteriors(interiors);
 const farmSharing = new FarmSharing(store.db,game);
 const farmingMill = new FarmingMill(store.db,game);
@@ -317,6 +320,7 @@ const fleet = new BikeFleet<Player>(BIKE_HOME, {
     send(p, { t: 'riding', i: p.bike >= 0 ? p.bike : null, passenger: p.passenger, x: p.x, y: p.y, state: p.state });
   },
   changed: list => toAll({ t: 'bikes', list }),
+  personalPosition:(owner,x,y,line)=>farmDelivery.position(owner,x,y,line),
 });
 /** A second tab on the same account may not drive or cancel the first tab's fish fight. */
 const fishingOwners = new Map<number, number>();
@@ -363,6 +367,7 @@ function bindAccount(p: Player, acct: Account | null) {
   if (p.account?.id !== acct?.id) dropBike(p);
   if (p.account && p.account.id !== acct?.id) cancelFishing(p);
   if (p.account && p.account.id !== acct?.id && ![...players.values()].some(q => q !== p && q.account?.id === p.account!.id)){game.offline(p.account.id);farming.harvesterTick(p.account.id,false);}
+  if(p.account&&p.account.id!==acct?.id&&![...players.values()].some(q=>q!==p&&q.account?.id===p.account!.id))fleet.removePersonal(p.account.id);
   const before = p.account?.id;
   p.account = acct;
   p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)], marks: campusPicnic.marks(acct.id) } : {};
@@ -781,6 +786,12 @@ function onText(p: Player, m: ClientMsg) {
     return toast(p,'先离开菜园，再使用这项校园功能');
   }
   switch (m.t) {
+    case 'farmDelivery': {
+      if(!p.account)return send(p,{t:'farmDelivery',rid:typeof m.rid==='string'?m.rid:'',accepted:false,reason:'登录后才能使用运货三轮',state:null});
+      const owner=p.account.id,id=farmDeliveryBikeId(owner),vehicle=fleet.vehicles.get(id),result=farmDelivery.handle({owner,x:p.x,y:p.y,line:p.line,allowed:!p.level&&!p.farmOwner&&p.line<PRIVATE_LINE&&!sports.active(p)&&!wonders.runOf(p as WPlayer)&&!p.sitAt,riding:p.bike>=0,occupied:!!vehicle?.rider},m);
+      if(result.state?.unlocked&&result.state.revision>0)fleet.setPersonal(id,result.state.x,result.state.y,farmDelivery.appearance(owner));
+      send(p,result);if(result.accepted&&m.op!=='state')for(const q of players.values())if(q.account?.id===owner){sendSelf(q);if(q!==p)send(q,{...result,rid:'',effect:undefined});}return;
+    }
     case 'inventoryOrder': {
       if(!p.account)return toast(p,'登录后才能保存背包排列');
       const error=game.setInventoryOrder(p.account.id,m.items);
@@ -989,6 +1000,7 @@ function onText(p: Player, m: ClientMsg) {
       if (n === p.line || n < 1 || n > lineCounts().length + 1 || (lines.get(n)?.size ?? 0) >= LINE_CAP) {
         return send(p, { t: 'sys', text: '这条线进不去（满了或不存在）' });
       }
+      if(fleet.personalBike(p.bike))dropBike(p);
       cancelGarden(p);leaveLine(p);
       cancelFishing(p);
       joinLine(p, n);
@@ -1045,7 +1057,7 @@ function onText(p: Player, m: ClientMsg) {
     case 'bike': {
       if (wonders.runOf(p as WPlayer)) return;
       const i = Math.floor(m.i);
-      if (!(i >= 0 && i < BIKE_COUNT)) return;
+      if (!(i >= 0 && i < BIKE_COUNT)&&!fleet.personalBike(i)) return;
       if (m.ride && !seen(p)) {
         send(p, { t: 'sys', text: '游客骑不了共享单车（别人会看到一辆没人骑的车在跑）。登录账号后再骑' });
         return send(p, { t: 'bikes', list: bikeList() });
@@ -1459,6 +1471,7 @@ wss.on('connection', (ws, req) => {
     wonders.offline(p as WPlayer);
     leaveLine(p);
     players.delete(p.id);
+    if(p.account&&![...players.values()].some(q=>q.account?.id===p!.account!.id))fleet.removePersonal(p.account.id);
     if(p.account&&![...players.values()].some(q=>q.account?.id===p!.account!.id))farming.harvesterTick(p.account.id,false);
     cancelFishing(p);
     if (p.account && !byAcct(p.account.id)) game.offline(p.account.id);

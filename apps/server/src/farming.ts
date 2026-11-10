@@ -407,6 +407,7 @@ export class Farming {
     const box=row.status==='active'?this.orderBox.contents(row.acct,row.id):{};
     return {...order,id:row.id,tpl:row.tpl,acceptedAt:row.accepted_at,status:row.status==='done'?'done':'active',...(Object.keys(box).length?{box}:{})};
   }
+  receiveDeliveryCargo(acct:number,order:FarmOrder,items:Record<string,number>){return this.orderBox.receiveCargo(acct,order,items);}
   orders(acct:number):FarmOrderState{
     const rows=this.db.prepare('select * from farm_orders where acct=? and (status=? or id like ?) order by accepted_at,id')
       .all(acct,'active',`${this.today()}:%`) as unknown as OrderRow[];
