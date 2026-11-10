@@ -17,6 +17,7 @@ interface FacilityRow extends BeeRow {kind:FarmFacilityKind;slots:string;job:str
 export class FarmingProduction {
   blessingEligible:(owner:number)=>boolean=()=>false;
   machineBlessing:(owner:number,at:number)=>FarmBlessingJob|undefined=()=>undefined;
+  harvesterInitialize:(owner:number,id:string,now:number)=>void=()=>{throw Error('Harvester initialization not connected');};
   potFlowers:(owner:number,now:number)=>FarmFlowerSource[]=()=>[];
   private readonly bees:FarmingBees;
   truffleQualify:(owner:number)=>void=()=>{};
@@ -30,7 +31,7 @@ export class FarmingProduction {
     this.bees=new FarmingBees(db);
     this.resources=new FarmingResources(db,game,clock);this.mushrooms=new FarmingMushrooms(db,game,clock);this.magmaBeds=new FarmingMagmaBeds(db,game,clock);
   }
-  at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare("select * from farm_facilities where owner=? and ((c=? and r=?) or (kind='truffle_shelter' and ? between c and c+1 and ? between r and r+1))").get(owner,c,r,c,r) as FacilityRow|undefined;}
+  at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare("select * from farm_facilities where owner=? and ((c=? and r=?) or (kind='truffle_shelter' and ? between c and c+1 and ? between r and r+1) or (kind='harvester_hut' and ? between c and c+2 and ? between r and r+1))").get(owner,c,r,c,r,c,r) as FacilityRow|undefined;}
   private atShelter(owner:number){return !!this.db.prepare("select 1 from farm_facilities where owner=? and kind='truffle_shelter'").get(owner);}
   list(owner:number,privateContents=false,now=this.clock(),flowerSources?:{plots:FarmPlot[];pots:FarmFlowerSource[]}):FarmFacility[]{
     const rows=this.db.prepare('select * from farm_facilities where owner=? order by r,c').all(owner) as unknown as FacilityRow[];
@@ -77,6 +78,7 @@ export class FarmingProduction {
     if(kind==='truffle_shelter'&&(this.truffleHasQualification(acct)||this.atShelter(acct)||this.game.count(acct,'farm_truffle_shelter')>0))return {toast:'每位同学只有一位采菌伙伴，已制作的小棚可从背包或箱子取出'};
     if(kind==='magma_bed'&&!this.db.prepare('select 1 from farm_accounts where acct=? and greenhouse_owned=1').get(acct))return {toast:'先修复自己的温室，再装配温育菌床'};
     if(kind==='blessing_statue'&&!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后解锁祝福雕像'};
+    if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验解锁收获小站'};
     const d=FARM_FACILITIES[kind];if(level<d.level)return {toast:`农耕${d.level}级解锁${d.name}`};
     const plan=this.inputPlan(acct,d.materials);if(!plan)return {toast:'装配设施的材料不足'};
     if(!this.game.spend(acct,d.coins))return {toast:`装配需要${d.coins}校园币`};
@@ -86,16 +88,19 @@ export class FarmingProduction {
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
     if(kind==='blessing_statue'){if(!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后可摆放祝福雕像'};if(this.db.prepare("select 1 from farm_facilities where owner=? and kind='blessing_statue'").get(acct))return {toast:'每个菜园只摆放一座祝福雕像'};}
     if(kind==='truffle_shelter'&&this.atShelter(acct))return {toast:'每个菜园只放一座采菌小棚'};
+    if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验后才能使用收获小站'};
+    if(kind==='harvester_hut'&&(farmCellSpace(c,r)!=='field'||Number(this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='harvester_hut'").get(acct)?.n??0)>=2))return {toast:'收获小站仅限露天，每园最多两座'};
     const placement=farmResourcePlacementProblem(kind,farmCellSpace(c,r)??'field');if(placement)return {toast:placement};
     if((this.db.prepare('select count(*) n from farm_facilities where owner=?').get(acct) as {n:number}).n>=128)return {toast:'本园最多摆放128件储物或加工设施'};
     if(kind==='magma_bed'){const personal=this.db.prepare('select xp,greenhouse_owned from farm_accounts where acct=?').get(acct) as {xp:number;greenhouse_owned:number}|undefined;if(!personal?.greenhouse_owned)return {toast:'先修复自己的温室'};if(farmLevel(personal.xp)<8)return {toast:'农耕8级可放置温育菌床'};if((this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='magma_bed'").get(acct) as {n:number}).n>=2)return {toast:'本人温室最多放两台温育菌床'};}
     if(kind==='mushroom_log'&&(this.db.prepare("select count(*) n from farm_facilities where owner=? and kind='mushroom_log'").get(acct) as {n:number}).n>=8)return {toast:'每个菜园最多摆放8根蘑菇木'};
     const d=FARM_FACILITIES[kind];if(!this.game.take(acct,d.item))return {toast:'背包里没有这件设施'};
     this.db.prepare('insert into farm_facilities(owner,id,kind,c,r,slots,bee_at) values(?,?,?,?,?,?,?)').run(acct,randomUUID(),kind,c,r,JSON.stringify(Array(farmStorageCapacity(kind)).fill(null)),kind==='bee_house'?now:0);
-    const placed=this.at(acct,c,r)!;if(kind==='truffle_shelter')this.truffleQualify(acct);else if(kind==='magma_bed')this.magmaBeds.initialize(placed,now);else if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
+    const placed=this.at(acct,c,r)!;if(kind==='harvester_hut')this.harvesterInitialize(acct,placed.id,now);else if(kind==='truffle_shelter')this.truffleQualify(acct);else if(kind==='magma_bed')this.magmaBeds.initialize(placed,now);else if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
     return {changed:true,ownerChanged:acct,toast:kind==='bee_house'?(c>=100?'蜂箱已放好，室内不产蜜，可随时收回':'蜂箱已放好，非冬季自动产蜜，成熟花留在地里可酿花蜜'):kind==='crystalarium'?'晶种机已放好，拿1枚普通石英直接点机装入样本':farmIsResourceFacility(kind)?`${d.name}已放好，按本园气象自动积累，完成后点设备领取`:`${d.name}已放好，走近后打开使用`};
   }
   pick(acct:number,row:FacilityRow):FarmResult{
+    if(row.kind==='harvester_hut')return {toast:'请在小站入口收回；须关机、空仓并用完电量与葡萄干'};
     if(row.kind==='magma_bed')return {toast:'请在菌床近处收回；有未完成批次须明确确认，成熟时先收菌菇'};
     if(row.kind==='truffle_shelter')return {toast:'请在小棚入口管理收回；未完成出行不能收回'};
     if(row.kind==='mushroom_log')return {toast:'先领完成熟菌菇；未完成时须明确确认放弃本批进度再收回'};

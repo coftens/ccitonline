@@ -358,7 +358,7 @@ function bindAccount(p: Player, acct: Account | null) {
   if (p.farmOwner && p.account?.id !== acct?.id) leaveFarm(p);
   if (p.account?.id !== acct?.id) dropBike(p);
   if (p.account && p.account.id !== acct?.id) cancelFishing(p);
-  if (p.account && p.account.id !== acct?.id && ![...players.values()].some(q => q !== p && q.account?.id === p.account!.id)) game.offline(p.account.id);
+  if (p.account && p.account.id !== acct?.id && ![...players.values()].some(q => q !== p && q.account?.id === p.account!.id)){game.offline(p.account.id);farming.harvesterTick(p.account.id,false);}
   const before = p.account?.id;
   p.account = acct;
   p.card = acct ? { ...game.card(acct.id), clubs: [...(stalls.card(acct.id).clubs ?? []), ...band.label(acct.id)] } : {};
@@ -553,6 +553,7 @@ function stopFarmVehicle(p:Player){
 function sendFarm(p:Player,effect?:FarmEffect) {
   send(p,p.account ? farming.message(p.account.id,p.farmOwner,effect,p.farmSpace,String(p.id)) :
     {t:'farm',farm:null,personal:{claimed:false,hoe:0,water:0,waterLeft:0,harvests:0},at:Date.now(),space:'field'});
+  if(p.account&&p.farmOwner&&p.farmSpace==='field'){const at=Date.now();send(p,{t:'farmHarvester',owner:p.farmOwner,at,appearance:farming.harvester.appearances(p.farmOwner,at),...(p.account.id===p.farmOwner?{state:farming.harvester.state(p.account.id,at)}:{})});}
 }
 function leaveFarm(p:Player) {
   if(!p.farmOwner)return;
@@ -671,6 +672,20 @@ setInterval(()=>{
     for(const p of players.values())if(p.farmOwner===owner&&p.account)sendFarm(p);
   }
 },60_000).unref();
+
+// The owner may be elsewhere on campus. Visitors and extra windows never multiply autonomous work.
+const harvesterOnlineOwners=new Set<number>();
+setInterval(()=>{
+ const owners=new Set([...players.values()].flatMap(p=>p.account?[p.account.id]:[]));
+ for(const owner of harvesterOnlineOwners)if(!owners.has(owner))farming.harvesterTick(owner,false);
+ harvesterOnlineOwners.clear();for(const owner of owners)harvesterOnlineOwners.add(owner);
+ for(const owner of owners){
+  if(!farming.harvester.count(owner))continue;
+  try{const at=Date.now(),result=farming.harvesterTick(owner,true,at),appearance=farming.harvester.appearances(owner,at);
+   for(const p of players.values())if(p.account&&p.farmOwner===owner&&p.farmSpace==='field'){send(p,{t:'farmHarvester',owner,at,appearance,...(p.account.id===owner?{state:farming.harvester.state(owner,at)}:{}),...(result.effects.length?{effects:result.effects}:{})});if(result.changed)sendFarm(p);}
+  }catch(error){console.warn('[harvester] tick rolled back',error);}
+ }
+},500).unref();
 
 // Active private companion work never derives elapsed time from a state read or a saved wall clock.
 setInterval(()=>{
@@ -1378,6 +1393,7 @@ wss.on('connection', (ws, req) => {
     wonders.offline(p as WPlayer);
     leaveLine(p);
     players.delete(p.id);
+    if(p.account&&![...players.values()].some(q=>q.account?.id===p!.account!.id))farming.harvesterTick(p.account.id,false);
     cancelFishing(p);
     if (p.account && !byAcct(p.account.id)) game.offline(p.account.id);
     for (const k of asks.keys()) if (k.startsWith(`${p.id}>`) || k.endsWith(`>${p.id}`)) asks.delete(k);

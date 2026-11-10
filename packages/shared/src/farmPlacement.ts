@@ -1,4 +1,5 @@
 import {FARM_AREA,FARM_TRELLIS_HALF,farmCellCenter,farmCellSpace,farmLiveTrellis,farmSpaceWithDebris,type FarmView} from './farming';
+import {farmHarvesterDoor} from './farmHarvester';
 import {farmTruffleDoor} from './farmTruffleForaging';
 import {FARM_GREENHOUSE,FARM_GREENHOUSE_AREA} from './farmProgression';
 import {FARM_POT_RULES} from './farmPots';
@@ -6,7 +7,7 @@ import {FARM_TEA_RULES} from './farmTea';
 import {PLAYER_RADIUS,type Blocker} from './movement';
 import {farmDecorationRects,type FarmDecorationRect} from './farmDecorations';
 
-export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'|'truffleAppearance'>>;
+export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'|'truffleAppearance'|'harvesterAppearance'>>;
 type Point={x:number;y:number};
 type Rect={x:number;y:number;hx:number;hy:number};
 type Bounds={left:number;right:number;top:number;bottom:number};
@@ -21,7 +22,7 @@ export function farmSceneBlocker(view:FarmPlacementSnapshot,options:{gatesOpen?:
   const add=(p:{c:number;r:number},hx:number,hy=hx)=>{if(farmCellSpace(p.c,p.r)===space)addRect({...farmCellCenter(p.c,p.r),hx,hy});};
   for(const d of view.decorations??[])if(farmCellSpace(d.c,d.r)===space)for(const rect of farmDecorationRects(d,view.decorations??[],options)){addRect(rect);if(d.kind==='gate'||d.kind.startsWith('fence_'))fenceRects.add(rect);}
   for(const p of view.plots)if(farmLiveTrellis(p))add(p,FARM_TRELLIS_HALF);
-  for(const p of view.facilities??[])if(p.kind==='truffle_shelter'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+1,y:a.y+1,hx:2,hy:2});}}else add(p,.65,.4);
+  for(const p of view.facilities??[])if(p.kind==='harvester_hut'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+2,y:a.y+1,hx:3,hy:2});}}else if(p.kind==='truffle_shelter'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+1,y:a.y+1,hx:2,hy:2});}}else add(p,.65,.4);
   for(const p of view.trees??[])add(p,.45,.28);
   for(const p of view.woodTrees??[])add(p,.45,.28);
   for(const p of view.pots??[])add(p,FARM_POT_RULES.half);
@@ -154,7 +155,7 @@ function targets(view:FarmPlacementSnapshot):Target[]{
   for(const p of view.plots)if(farmLiveTrellis(p))add(`plot:${p.c},${p.r}`,p,2,'棚架');else if(p.crop&&farmCellSpace(p.c,p.r)===space)out.push({id:`plot:${p.c},${p.r}`,at:farmCellCenter(p.c,p.r),distance:4.5,name:'作物',crop:true});
   for(const p of view.pots??[])add(`pot:${p.id}`,p,1,'花盆');
   for(const p of view.tea??[])if(!p.potId)add(`tea:${p.id}`,p,1.5,'茶丛');
-  for(const p of view.facilities??[])if(p.kind==='truffle_shelter'&&space==='field')out.push({id:`facility:${p.id}`,at:farmTruffleDoor(p.c,p.r),distance:.3,name:'采菌小棚入口'});else add(`facility:${p.id}`,p,1.5,'设施');
+  for(const p of view.facilities??[])if(p.kind==='harvester_hut'&&space==='field')out.push({id:'facility:'+p.id,at:farmHarvesterDoor(p.c,p.r),distance:.3,name:'收获小站入口'});else if(p.kind==='truffle_shelter'&&space==='field')out.push({id:`facility:${p.id}`,at:farmTruffleDoor(p.c,p.r),distance:.3,name:'采菌小棚入口'});else add(`facility:${p.id}`,p,1.5,'设施');
   for(const p of view.trees??[])add(`tree:${p.id}`,p,1.5,'果树');
   for(const p of view.woodTrees??[])add(`wood:${p.id}`,p,1.5,'育林树');
   for(const p of view.devices??[])add(`device:${p.id}`,p,1.5,'设备');
@@ -172,12 +173,14 @@ export function farmPlacementProblem(before:FarmPlacementSnapshot,after:FarmPlac
   if((before.space??'field')!==(after.space??'field'))return '只能在当前空间内调整摆放';
   const oldActual=farmSceneBlocker(before),newActual=farmSceneBlocker(after),oldTargets=new Map(targets(before).map(t=>[t.id,t])),newTargets=targets(after);
   const pig=before.truffleAppearance?.pig;if((before.space??'field')==='field'&&pig&&newActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS))return '伙伴正在这里，请等它走开再摆放实体物品';
+  for(const h of before.harvesterAppearance??[])for(const w of h.helpers)if(w.phase!=='idle'&&newActual.circleBlocked(w.x,w.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(w.x,w.y,PLAYER_RADIUS))return '收获助手正在这里，请等它走开再摆放';
   for(const p of occupants)if(newActual.circleBlocked(p.x,p.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(p.x,p.y,PLAYER_RADIUS))return '这格有人站着，请移开后再摆放';
   // Every admitted visitor can open gates. Safe escape uses open gates; actual movement never does.
   const oldBlock=farmSceneBlocker(before,{gatesOpen:true}),newBlock=farmSceneBlocker(after,{gatesOpen:true});
   const changed=newTargets.filter(t=>{const old=oldTargets.get(t.id);return !old||old.at.x!==t.at.x||old.at.y!==t.at.y;});
   if(oldBlock.signature===newBlock.signature&&!changed.length)return null;
   const next=navigation(after,newBlock);let old:Navigation|undefined;const previous=()=>old??=navigation(before,oldBlock);
+  for(const h of before.harvesterAppearance??[])for(const w of h.helpers)if(w.phase!=='idle'&&newActual.circleBlocked(w.x,w.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(w.x,w.y,PLAYER_RADIUS))return '收获助手正在这里，请等它走开再摆放';
   for(const p of occupants)if(!next.reachable(p)&&previous().reachable(p))return '这里会堵住回入口的路，请留出通道';
   const services:Point[]=(after.space??'field')==='field'?[FARM_AREA.arrival,...(after.tools?.greenhouseOwned||reserved(after)?[FARM_GREENHOUSE.door]:[])]:[FARM_GREENHOUSE_AREA.arrival,{x:FARM_GREENHOUSE_AREA.trough.x,y:FARM_GREENHOUSE_AREA.trough.y+2}];
   for(const p of services)if(!next.reachable(p)&&previous().reachable(p))return '这里会挡住入口、温室或水槽的通道';
