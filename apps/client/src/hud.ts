@@ -1,11 +1,14 @@
 /** Thin wrapper over the DOM HUD in index.html. */
 import { openPanel } from './ui/Panels';
+import { SeasonHud } from './ui/SeasonHud';
+import type { CampusTime, Weather } from '@cziu/shared';
 
 export class Hud {
   private readonly place = byId('hud-place');
   private readonly coord = byId('hud-coord');
   private readonly fps = byId('hud-fps');
   private readonly help = byId('hud-help');
+  private calendar: SeasonHud | null = null;
 
   constructor(attribution: string) {
     const attrib = byId('hud-attrib');
@@ -26,6 +29,8 @@ export class Hud {
     byId('loading').remove();
   }
 
+  setCalendar(serverNow: number, campus: CampusTime, coins: number | null, weather: Weather['kind'], farming: boolean) { this.calendar?.update(serverNow, campus, coins, weather, farming); }
+
   setPlace(text: string) {
     if (this.place.textContent !== text) this.place.textContent = text;
   }
@@ -43,7 +48,7 @@ export class Hud {
     const status = document.querySelector('.hud-where')!;
     status.append(byId('regime'));
     const left = document.createElement('div'); left.id = 'hud-left';
-    left.append(status, byId('task-tracker')); byId('hud').append(left);
+    byId('hud').append(left);
     const debug = document.createElement('details');
     debug.className = 'hud-details';
     const summary = document.createElement('summary'); summary.textContent = '位置与性能';
@@ -60,6 +65,8 @@ export class Hud {
     const close = document.createElement('button'); close.className = 'btn close'; close.textContent = '关闭';
     close.addEventListener('click', () => { menu.hidden = true; byId('tb-more').setAttribute('aria-expanded', 'false'); });
     header.append(title, close); menu.prepend(header);
+    this.calendar = new SeasonHud(byId('hud'), menu);
+    menu.append(status, byId('task-tracker'));
     for (const [name, ids] of [
       ['探索与收藏', ['tb-book', 'tb-pass']],
       ['互动与联机', ['tb-emote', 'tb-act', 'tb-line']],

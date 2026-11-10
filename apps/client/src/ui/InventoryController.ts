@@ -1,7 +1,7 @@
 import {inventoryContainerKey,isInventoryTool,type InventoryContainer,type InventoryContainerState,type InventoryMessage,type InventoryMsg,type InventoryState,type SelfState} from '@cziu/shared';
 import {note} from './Card';
 
-interface Hooks {self():SelfState|null;online():boolean;context():string;send(m:InventoryMsg):void;apply(bag:InventoryState,containers:InventoryContainerState[]):void}
+interface Hooks {self():SelfState|null;online():boolean;context():string;send(m:InventoryMsg):void;apply(bag:InventoryState,containers:InventoryContainerState[]):void;sound?(chest:boolean):void}
 /** Request-bound authority cache. Neither drag ghosts nor sorting mutate a local inventory. */
 export class InventoryController {
  private readonly containers=new Map<string,InventoryContainerState>();private readonly requests=new Map<string,{acct:number;context:string;at:number;write:boolean;keys:string[]}>();private acct:number|null=null;private context='';
@@ -18,6 +18,7 @@ export class InventoryController {
  }
  receive(m:InventoryMessage){this.update();const r=this.requests.get(m.rid),self=this.hooks.self();if(!r||!self||r.acct!==self.acct||r.context!==this.hooks.context()||!this.hooks.online())return;this.requests.delete(m.rid);const returned=new Set(m.containers.map(c=>inventoryContainerKey(c.container)));for(const key of r.keys)if(!returned.has(key))this.containers.delete(key);for(const c of m.containers){const key=inventoryContainerKey(c.container);if(c.revision>=(this.containers.get(key)?.revision??-1))this.containers.set(key,c);}
   if(m.bag&&m.bag.revision>=(self.inventory?.revision??-1))this.hooks.apply(m.bag,m.containers);else this.hooks.apply(self.inventory??{revision:0,slots:[]},m.containers);
+  if(m.accepted&&r.write)this.hooks.sound?.(r.keys.length>0);
   if(!m.accepted&&m.reason)note(m.reason);window.dispatchEvent(new Event('inventory-confirmed'));
  }
  clear(){this.requests.clear();this.containers.clear();}

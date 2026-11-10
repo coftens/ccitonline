@@ -1,0 +1,37 @@
+/* Original clock silhouette, scaled by whole pixels. Labels are passive scene information. */
+#season-hud {
+  --clock-scale: 3;
+  left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top));
+  width: calc(72px * var(--clock-scale)); height: calc(57px * var(--clock-scale));
+  background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated;
+  color: #4c2511; font: 24px/1 var(--pixel); pointer-events: none;
+}
+#season-hud > * { position: absolute; display: block; }
+.season-hud-date, .season-hud-clock, .season-hud-coins { text-align: center; white-space: nowrap; font-weight: bold; font-variant-numeric: tabular-nums; text-shadow: 0 1px #ffe6a5; }
+.season-hud-date { left: calc(28px * var(--clock-scale)); top: calc(5px * var(--clock-scale)); width: calc(39px * var(--clock-scale)); line-height: calc(9px * var(--clock-scale)); }
+.season-hud-clock { left: calc(28px * var(--clock-scale)); top: calc(28px * var(--clock-scale)); width: calc(39px * var(--clock-scale)); line-height: calc(9px * var(--clock-scale)); }
+.season-hud-coins { left: calc(17px * var(--clock-scale)); top: calc(45px * var(--clock-scale)); width: calc(49px * var(--clock-scale)); line-height: calc(9px * var(--clock-scale)); text-align: right; color: #a82d08; }
+.season-hud-coins.long { font-size: 12px; }
+.season-hud-hand { left: calc(16px * var(--clock-scale)); top: calc(3px * var(--clock-scale)); width: calc(9px * var(--clock-scale)); height: calc(19px * var(--clock-scale)); background-size: 100% 100%; background-repeat: no-repeat; transform-origin: calc(4px * var(--clock-scale)) calc(17px * var(--clock-scale)); }
+.season-hud-icon, .season-hud-weather { top: calc(17px * var(--clock-scale)); width: calc(12px * var(--clock-scale)); height: calc(8px * var(--clock-scale)); background-repeat: no-repeat; }
+.season-hud-icon { left: calc(55px * var(--clock-scale)); background-size: calc(12px * var(--clock-scale)) calc(32px * var(--clock-scale)); }
+[data-season='summer'] .season-hud-icon { background-position-y: calc(-8px * var(--clock-scale)); }
+[data-season='autumn'] .season-hud-icon { background-position-y: calc(-16px * var(--clock-scale)); }
+[data-season='winter'] .season-hud-icon { background-position-y: calc(-24px * var(--clock-scale)); }
+.season-hud-weather { left: calc(28px * var(--clock-scale)); background-size: calc(12px * var(--clock-scale)) calc(40px * var(--clock-scale)); }
+[data-weather='cloudy'] .season-hud-weather, [data-weather='fog'] .season-hud-weather { background-position-y: calc(-8px * var(--clock-scale)); }
+[data-weather='rain'] .season-hud-weather { background-position-y: calc(-16px * var(--clock-scale)); }
+[data-weather='storm'] .season-hud-weather { background-position-y: calc(-24px * var(--clock-scale)); }
+[data-weather='snow'] .season-hud-weather { background-position-y: calc(-32px * var(--clock-scale)); }
+#hud-left { top: max(189px, calc(env(safe-area-inset-top) + 179px)); width: min(300px, calc(100vw - 24px)); }
+/* Original nodes retain listeners and remain available through the campus menu. */
+#more-panel .hud-where { position: static; width: 100%; max-width: none; max-height: none; min-width: 0; overflow: visible; padding: 10px 0 12px; border: 0; border-bottom: 1px solid #b99159; box-shadow: none; background: transparent; }
+#more-panel .hud-title { display: none; }
+#more-panel #hud-place { color: #75512e; }
+#more-panel #task-tracker { margin-top: 8px; padding: 0; border: 0; box-shadow: none; background: transparent; }
+#more-panel .task-tracker-list { max-height: 180px; }
+.hud-almanac-detail { color: #75512e; padding: 7px 0 0; }
+@media (max-width: 700px), (max-height: 540px), (pointer: coarse) {
+  #season-hud { --clock-scale: 2; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); font-size: 12px; }
+  #hud-left { top: max(130px, calc(env(safe-area-inset-top) + 122px)); }
+}
