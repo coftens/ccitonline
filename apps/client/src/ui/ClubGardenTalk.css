@@ -1,0 +1,11 @@
+.club-garden-talk { padding:8px 10px;margin-top:6px;border-left:3px solid #7c914e;background:#efe4bd;display:grid;gap:6px; }
+.club-garden-flowers { display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:4px;max-height:124px;overflow-y:auto;overscroll-behavior:contain; }
+.club-garden-flower { display:flex;align-items:center;gap:5px;min-height:44px;padding:4px;text-align:left;background:#f5e8c4;border:1px solid #ba975e; }
+.club-garden-flower img { width:32px;height:32px;image-rendering:pixelated; }
+.club-garden-flower span { flex:1;font:12px/16px var(--pixel); }
+.club-garden-flower small { color:#785b37; }
+.club-garden-flower.on { background:#fff4ce;box-shadow:inset 3px 0 #789347;border-color:#718348; }
+.club-garden-footer { display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap; }
+.club-garden-status { font:12px/18px var(--pixel);color:#795c3a; }
+.club-garden-footer .btn { min-height:44px; }
+.club-garden-talk [hidden] { display:none!important; }
