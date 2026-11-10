@@ -486,14 +486,24 @@ const gardenControllers = new Map<number, number>();
 const gardenRates = new WeakMap<Player,{at:number;stateAt:number;tokens:number}>();
 const gardenActor=(p:Player):import('./garden').GardenActor=>({owner:p.account!.id,controller:String(p.id),playerId:p.id,pos:posOf(p),farmOwner:p.farmOwner,farmSpace:p.farmSpace,mounted:p.bike>=0||!!farming.vehicle(p.account!.id)?.mounted});
 function cancelGarden(p:Player){if(!p.account)return;farming.garden.clear(p.account.id,String(p.id));if(gardenControllers.get(p.account.id)===p.id)gardenControllers.delete(p.account.id);}
+function releaseIdleGardenController(acct:number){
+ const id=gardenControllers.get(acct),p=id?players.get(id):undefined;if(!id)return;if(!p||p.account?.id!==acct){gardenControllers.delete(acct);return;}
+ if(farming.garden.intent(acct,String(id))||p.farmOwner===acct)return;
+ const binding=farming.garden.binding(acct),level=p.level;
+ if(binding&&level?.b===binding.b&&level.f===binding.f&&interiors.get(level.b)?.at(level.f).roomAt(p.x,p.y)?.id===binding.room)return;
+ gardenControllers.delete(acct);
+}
+
 function gardenChanged(p:Player,m:import('@cziu/shared').GardenMsg){
  if(!p.account)return send(p,{t:'garden',state:null,rid:m.rid,ok:false,toast:'登录后才能照料私人盆栽'});
  const now=Date.now(),rate=gardenRates.get(p)??{at:now,stateAt:0,tokens:12};rate.tokens=Math.min(12,rate.tokens+(now-rate.at)/150);rate.at=now;gardenRates.set(p,rate);
  if(rate.tokens<1||m.op==='state'&&now-rate.stateAt<500)return;rate.tokens--;if(m.op==='state')rate.stateAt=now;
+ releaseIdleGardenController(p.account.id);
  const controller=gardenControllers.get(p.account.id),farmController=farmControllers.get(p.account.id);
  if(m.op!=='state'&&((controller&&controller!==p.id&&players.has(controller))||(farmController&&farmController!==p.id&&players.has(farmController))))return send(p,{t:'garden',state:farming.garden.state(gardenActor(p)),rid:m.rid,ok:false,toast:'另一窗口正在照料或搬运盆栽，请在那个窗口操作'});
  const result=farming.garden.handle(gardenActor(p),m);if(result.ok&&m.op!=='state')gardenControllers.set(p.account.id,p.id);send(p,result);
  if(result.ok&&m.op!=='state'){
+  releaseIdleGardenController(p.account.id);
   for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
   for(const q of players.values())if(q.farmOwner===p.account.id&&q.account)sendFarm(q);
  }
@@ -576,6 +586,7 @@ function farmChanged(p:Player,m:FarmMsg) {
   rate.tokens=Math.min(20,rate.tokens+(now-rate.at)/100);rate.at=now;farmRates.set(p,rate);
   if(rate.tokens<1 || m.op==='state'&&now-rate.stateAt<500)return;
   rate.tokens--;if(m.op==='state')rate.stateAt=now;
+  releaseIdleGardenController(p.account.id);
   const controller=farmControllers.get(p.account.id);
   if(m.op!=='state'&&((controller&&controller!==p.id&&players.has(controller))||(gardenControllers.get(p.account.id)&&gardenControllers.get(p.account.id)!==p.id&&players.has(gardenControllers.get(p.account.id)!))))return toast(p,'另一窗口正在使用菜园，请在那个窗口操作');
   if(m.op==='enter'){if(typeof m.owner==='number'&&m.owner!==p.account.id)cancelGarden(p);return enterFarm(p,typeof m.owner==='number'?m.owner:p.account.id);}
