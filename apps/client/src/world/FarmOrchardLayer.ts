@@ -5,6 +5,7 @@ import { farmFruitTreeArt,farmFruitTreeHeight,farmFruitAnchors } from '../art/fa
 import { farmItemCanvas } from '../art/farmItemAtlas';
 import { PX_PER_M as S } from '../art/ground';
 import { staticTexture,removeStaticTexture } from '../rendering/texture';
+import {farmObjectBounds} from './farmObjectBounds';
 
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 type Cell={c:number;r:number};
@@ -53,6 +54,7 @@ export class FarmOrchardLayer {
   }
   setInspection(cell:Cell|null){this.inspection=cell?{...cell}:null;}
   at(c:number,r:number){return this.view?.trees?.find(t=>t.c===c&&t.r===r);}
+  bounds(c:number,r:number){const tree=this.at(c,r),o=tree?this.objects.get(tree.id):null;if(!o)return null;const b=farmObjectBounds(o.image,...o.fruit);if(b)b.top=Math.max(b.top,o.image.y-farmFruitTreeHeight(Math.max(0,o.stage)));return b;}
   nearest(x:number,y:number,radius=3){return this.view?.trees?.filter(t=>{const p=farmCellCenter(t.c,t.r);return Math.hypot(p.x-x,p.y-y)<radius;}).sort((a,b)=>{const p=farmCellCenter(a.c,a.r),q=farmCellCenter(b.c,b.r);return Math.hypot(p.x-x,p.y-y)-Math.hypot(q.x-x,q.y-y);})[0];}
   /** Target stays within the root cell, so the crown never steals taps on neighbouring soil. */
   pick(X:number,Y:number):FarmFruitTree|null{
@@ -70,7 +72,7 @@ export class FarmOrchardLayer {
     const serverNow=now+this.serverOffset,inside=this.view.space==='greenhouse',v=this.scene.cameras.main.worldView,z=this.scene.cameras.main.zoom;
     for(const [id,o]of this.objects){
       const tree=o.tree,p=farmCellCenter(tree.c,tree.r),spec=FARM_FRUIT_TREES[tree.kind],rootX=p.x*S,rootY=p.y*S+4;
-      const growth=Math.min(FARM_ORCHARD_RULES.matureMs,tree.growthMs+(tree.status==='growing'&&!tree.blocked?Math.max(0,serverNow-this.view.now):0));
+      const growth=Math.min(FARM_ORCHARD_RULES.matureMs,tree.growthMs+(tree.status==='growing'&&!tree.blocked?Math.max(0,serverNow-this.view.now)*(tree.growthRate??1):0));
       const stage=tree.stage===4?4:Math.min(3,Math.floor(growth/FARM_ORCHARD_RULES.matureMs*4)),season=inside?'summer':farmCalendar(serverNow).season;
       const key=`farm_tree_${tree.kind}_${stage}${stage===4?'_'+season:''}`;
       if(o.stage!==stage||o.season!==season){o.image.setTexture(key);o.stage=stage;o.season=season;}
@@ -84,7 +86,7 @@ export class FarmOrchardLayer {
         const [dx,dy]=farmFruitAnchors(tree.kind)[index];fruit.setVisible(on&&stage===4&&index<tree.fruitCount).setPosition(Math.round(rootX+dx-dy*shake),Math.round(rootY+dy)).setDepth(rootY+1).setAlpha(alpha).setName(inside?'in':'');
       });
       const near=Math.hypot(p.x-pos.x,p.y-pos.y)<7,inspected=this.inspection?.c===tree.c&&this.inspection.r===tree.r;
-      const growing=stage<4,remaining=Math.ceil(Math.max(0,FARM_ORCHARD_RULES.matureMs-growth)/60000),fruitTime=Math.ceil(Math.max(0,(tree.nextFruitAt??serverNow)-serverNow)/60000);
+      const growing=stage<4,remaining=Math.ceil(Math.max(0,FARM_ORCHARD_RULES.matureMs-growth)/(tree.growthRate??1)/60000),fruitTime=Math.ceil(Math.max(0,(tree.nextFruitAt??serverNow)-serverNow)/60000);
       const status=growing?(tree.blocked?'周围需留空':remaining>0?`成长中 · ${remaining}分钟`:'即将长成'):tree.fruitCount?`${spec.name} × ${tree.fruitCount}`:!inside&&farmCalendar(serverNow).season!==spec.season?`${FARM_SEASON_NAMES[spec.season]}季结果`:fruitTime>0?`${fruitTime}分钟后结果`:'即将结果';
       o.label.setVisible(on&&near&&!inspected).setScale(1/z).setPosition(rootX,rootY-farmFruitTreeHeight(stage)-6/z).setText(`${spec.treeName}\n${status}`);
     }

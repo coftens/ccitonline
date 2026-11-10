@@ -1,3 +1,4 @@
+import {farmEnchantedFootprint,type FarmEnchantment} from '@cziu/shared';
 import Phaser from 'phaser';
 import { FARM_AREA, FARM_PLANTS, FARM_PLANT_BY_ID, FARM_DEBRIS, FARM_TRACTOR, FARM_TOOL_REACH, farmGreenhouseCell, farmCellAt, farmCellCenter, farmCellValid, farmDeviceCellValid, farmDeviceCoverage, farmFootprint, farmMachineFootprint, farmScytheFootprint, farmStage,
   type FarmDebris, type FarmDevice, type FarmDeviceKind, type FarmSprinklerAttachment, type FarmEffect, type FarmPlot, type FarmTool, type FarmVehicle, type FarmView } from '@cziu/shared';
@@ -11,10 +12,11 @@ import {FARM_FERTILIZERS,FARM_SCARECROWS,farmScarecrowVariant,farmPlantableItemF
 import { farmTreeCellValid,farmRestorationCell,farmLiveTrellis,FARM_TRELLIS_HALF,farmCellSpace,farmGiantContains,farmScytheCanHarvest,farmSoilWet,farmSoilRetainsWater,farmFertilizerUseProblem,type FarmFertilizerKind } from '@cziu/shared';
 import { PX_PER_M as S } from '../art/ground';
 import { staticTexture, removeStaticTexture } from '../rendering/texture';
+import {farmObjectBounds} from './farmObjectBounds';
 
 const TILE=FARM_AREA.cell*S,CHUNK=16,CHUNK_PX=CHUNK*TILE;
 const FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
-type Aim={c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
+type Aim={effect?:FarmEnchantment|null;c:number;r:number;dir:number;grade:number;toolGrade?:number;scytheGrade?:number;tool:FarmTool|null;bareHands?:boolean;heldItem?:string;seedItem?:string|null;seedSource?:FarmSeedGroupId|null;device?:FarmDeviceKind|'remove'|null;scarecrowVariant?:FarmScarecrowVariant|null;attachment?:FarmSprinklerAttachment|null;inspection?:{c:number;r:number}|null;crop?:string;progress?:number;charging?:boolean;fertilizer?:FarmFertilizerKind|null;refilling?:boolean};
 interface Chunk { image:Phaser.GameObjects.Image;key:string }
 interface Crop { image:Phaser.GameObjects.Image;stage:number;kind:string;regrowing:boolean }
 interface DeviceImage {image:Phaser.GameObjects.Image;device:FarmDevice}
@@ -180,7 +182,7 @@ export class FarmingLayer {
     }
     for(const image of [...this.debrisImages.values(),...this.fences])image.setVisible(this.view.space!=='greenhouse'&&image.x>view.x-48&&image.x<view.right+48&&image.y>view.y-48&&image.y<view.bottom+64);
     // Keep the existing field boundary, but lower its foreground rails at the greenhouse work apron.
-    const targetCells=aim?.tool&&Math.hypot(farmCellCenter(aim.c,aim.r).x-pos.x,farmCellCenter(aim.c,aim.r).y-pos.y)<=FARM_TOOL_REACH?(aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade):aim.tool==='hoe'||aim.tool==='water'?farmFootprint(aim.c,aim.r,aim.dir,aim.grade):[[aim.c,aim.r]]):[];
+    const targetCells=aim?.tool&&Math.hypot(farmCellCenter(aim.c,aim.r).x-pos.x,farmCellCenter(aim.c,aim.r).y-pos.y)<=FARM_TOOL_REACH?(aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade):aim.tool==='hoe'||aim.tool==='water'?farmEnchantedFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.effect):[[aim.c,aim.r]]):[];
     for(const fence of this.fences){const apron=fence.y===(FARM_AREA.y+FARM_AREA.rows*2)*S&&fence.x>=296*S&&fence.x<=310*S&&(this.view.restoration?.reserved||this.view.tools.greenhouseOwned);if(apron)fence.setCrop(0,35,fence.width,13);else fence.setCrop();
       const obscures=pos.y*S<=fence.y+2&&pos.y*S>=fence.y-44&&Math.abs(pos.x*S-fence.x)<27;
       const target=targetCells.some(([c,r])=>{const at=farmCellCenter(c,r);return at.y*S<=fence.y+2&&at.y*S>=fence.y-58&&Math.abs(at.x*S-fence.x)<27;});
@@ -231,8 +233,8 @@ export class FarmingLayer {
       const cell=farmCellAt(vehicle.x,vehicle.y),cells=farmMachineFootprint(cell.c,cell.r,vehicle.dir);
       const valid=this.drawToolPreview(cells,vehicle.tool,serverNow,true);
       this.previewInfo={kind:'machine',valid,cells:cells.length};
-    }else if(aim?.tool&&!aim.refilling&&!(aim.tool==='seed'&&aim.heldItem)){
-      const cells=aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade).filter(([c,r])=>{const p=farmCellCenter(c,r);return Math.hypot(p.x-pos.x,p.y-pos.y)<=FARM_TOOL_REACH;}):aim.tool==='hoe'||aim.tool==='water'?farmFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.tool==='water'):farmFootprint(aim.c,aim.r,aim.dir,0,true);
+    }else if(aim?.tool&&!aim.refilling&&!aim.bareHands&&!(aim.tool==='seed'&&aim.heldItem)){
+      const cells=aim.tool==='scythe'?farmScytheFootprint(aim.c,aim.r,aim.dir,true,aim.scytheGrade).filter(([c,r])=>{const p=farmCellCenter(c,r);return Math.hypot(p.x-pos.x,p.y-pos.y)<=FARM_TOOL_REACH;}):aim.tool==='hoe'||aim.tool==='water'?farmEnchantedFootprint(aim.c,aim.r,aim.dir,aim.grade,aim.effect,aim.tool==='water'):farmFootprint(aim.c,aim.r,aim.dir,0,true);
       const valid=this.drawToolPreview(cells,aim.tool,serverNow,false);
       this.previewInfo={kind:aim.tool,valid,cells:cells.length};
     }
@@ -241,7 +243,7 @@ export class FarmingLayer {
     const pose:FarmPose|null=aim?.tool&&aim.progress!==undefined?{tool:aim.tool,grade:aim.toolGrade??aim.grade,dir:aim.dir,progress:aim.progress,charging:!!aim.charging,refilling:aim.refilling}:null;
     if(pose&&!vehicle?.mounted){
       const anchor=farmToolPose(pose);
-      if(pose.tool!=='harvest'){
+      if(pose.tool!=='harvest'&&!aim?.bareHands){
         const crop=aim?.crop??this.lastAim?.crop??'cabbage',sapling=pose.tool==='seed'?aim?.heldItem??aim?.seedItem??null:null;
         const key=sapling?`farm_held_${sapling}`:`farm_atlas_tool_${pose.tool}_${pose.grade}_${pose.dir}_${anchor.step}_${pose.tool==='seed'?crop:''}`;
         if(!this.scene.textures.exists(key)){
@@ -264,7 +266,7 @@ export class FarmingLayer {
           this.particles.fillStyle(i%2?0xc5e4ed:0x79b1cf,.85-f*.35).fillRect(Math.round(x),Math.round(y),1,2);
         }
       }
-      this.basket.setVisible(pose.tool==='harvest').setPosition(pos.x*S+(pose.dir===1?-14:14),pos.y*S+2).setDepth(pos.y*S+3);
+      this.basket.setVisible(pose.tool==='harvest'&&!aim?.bareHands).setPosition(pos.x*S+(pose.dir===1?-14:14),pos.y*S+2).setDepth(pos.y*S+3);
     }else {this.tool.setVisible(false);this.basket.setVisible(false);}
   }
 
@@ -302,6 +304,7 @@ export class FarmingLayer {
     }
   }
   pickDevice(x:number,y:number){return [...this.deviceImages.values()].filter(o=>o.device.kind==='scarecrow'&&o.image.visible&&o.image.getBounds().contains(x,y)).sort((a,b)=>b.image.depth-a.image.depth)[0]?.device;}
+  bounds(c:number,r:number){const key=`${c},${r}`;return farmObjectBounds(this.deviceImages.get(key)?.image,this.crops.get(key)?.image);}
   private scarecrowTexture(variant:FarmScarecrowVariant,hat:FarmHatItem|null=null){return (variant==='normal'?'farm_device_scarecrow':`farm_device_scarecrow_${variant}`)+(variant==='rare_3'&&hat?`_${hat}`:'');}
   private syncDevices(){
     for(const [key,entry] of this.deviceImages)if(!this.devices.has(key)){entry.image.destroy();this.deviceImages.delete(key);}
@@ -383,7 +386,7 @@ export class FarmingLayer {
   effect(effect:FarmEffect){
     if(!this.view||this.destroyed)return;
     const cells=effect.cells.filter(([c,r])=>farmCellSpace(c,r)===(this.view?.space??'field')&&(this.view?.pots?.some(p=>p.c===c&&p.r===r)||this.view?.tea?.some(p=>p.c===c&&p.r===r)||(effect.item?farmDeviceCellValid(c,r)||farmTreeCellValid(c,r):farmCellValid(c,r)))).slice(0,48);if(!cells.length)return;
-    const now=performance.now(),duration=farmActionDuration(effect.tool),contacts=farmImpactPoints(effect.tool);
+    const now=performance.now(),duration=farmActionDuration(effect.tool,effect.durationScale),contacts=farmImpactPoints(effect.tool);
     const progress=this.lastAim?.tool===effect.tool&&!this.lastAim.charging&&this.lastAim.progress!==undefined?this.lastAim.progress+(now-this.lastAimAt)/duration:0;
     const delays=this.currentVehicle()?.mounted?[0]:contacts.map(contact=>Math.max(0,(contact-progress)*duration));
     const delay=delays[0];

@@ -28,8 +28,8 @@ export class FarmCartLayer {
 
   update(cart: FarmCartScene | null, unloads: { items: number; crop: string | null; at: Point }[], now: number) {
     if (!this.alive) return;
+    if (!cart) { this.cart.setVisible(false); this.tag.setVisible(false); this.clearUnloads(); return; }
     for (const u of unloads) this.unload(u.items, u.crop, u.at);
-    if (!cart) { this.cart.setVisible(false); this.tag.setVisible(false); return; }
     const baskets = farmCartBaskets(cart.items), key = `farm_cart_${cart.dir}_${baskets}_${cart.crop ?? ''}_${cart.locked ? 1 : 0}`;
     if (key !== this.key) {
       if (!this.textures.has(key)) { staticTexture(this.scene, key, farmCartArt(cart.dir, baskets, cart.crop, cart.locked)); this.textures.add(key); }
@@ -59,6 +59,9 @@ export class FarmCartLayer {
     }
   }
 
+  hit(x:number,y:number) { return this.cart.visible && Math.abs(x-this.cart.x)<=FARM_CART_W/2 && y>=this.cart.y-FARM_CART_H*.7 && y<=this.cart.y+FARM_CART_H*.3; }
+  private clearUnloads() { for (const icon of this.flying) { this.scene.tweens.killTweensOf(icon); icon.destroy(); } this.flying.clear(); }
+
   inspect() {
     return { visible: this.cart.visible, x: this.cart.x, y: this.cart.y, depth: this.cart.depth, texture: this.key, tag: this.tag.visible ? this.tag.text : null, flying: this.flying.size, width: FARM_CART_W };
   }
@@ -66,8 +69,7 @@ export class FarmCartLayer {
   destroy() {
     if (!this.alive) return;
     this.alive = false;
-    for (const icon of this.flying) icon.destroy();
-    this.flying.clear();
+    this.clearUnloads();
     this.cart.destroy(); this.tag.destroy();
     for (const key of this.textures) removeStaticTexture(this.scene, key);
     this.textures.clear();

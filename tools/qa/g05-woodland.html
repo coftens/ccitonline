@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>G05 林地与整树移植渲染验收</title>
+<style>body{margin:0;background:#263e35;color:#fff1c6;font:12px sans-serif}p{margin:12px}canvas{display:block;image-rendering:pixelated}</style>
+<p>G05 渲染验收夹具 · 使用生产素材与 Phaser 图层；不是玩家存档或真实交易验收。</p><div id="game"></div>
+<script type="module">
+import Phaser from '/node_modules/.vite/deps/phaser.js';
+import '/@fs/C:/www/online/node_modules/@fontsource/fusion-pixel-12px-proportional-sc/index.css';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {FarmWoodlandLayer} from '/src/world/FarmWoodlandLayer.ts';
+import {FarmTreeMoveLayer} from '/src/world/FarmTreeMoveLayer.ts';
+import {farmWoodTreeArt,farmWoodMossArt,farmWoodArtMetrics} from '/src/art/farmWoodlandArt.ts';
+import {farmItemCanvas} from '/src/art/farmItemAtlas.ts';
+import {FARM_WOOD_TREES,FARM_FRUIT_TREES,farmCellCenter,farmGreenRainVariant} from '/@fs/C:/www/online/packages/shared/src/index.ts';
+import {PX_PER_M as S} from '/src/art/ground.ts';
+
+await loadFarmAssets();
+for(const url of new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/\/farmAssets\.ts(?:\?|$)/.test(url))))await(await import(url)).loadFarmAssets();
+await document.fonts.ready;
+const now=Date.now(),hour=3600000,checks=[];
+const assert=(name,ok,data)=>{checks.push({name,passed:!!ok,...(data===undefined?{}:{data})});if(!ok)throw Error(name);};
+const makeTree=(kind,n,extra={})=>({id:`tree-${n}`,kind,c:8+n*4,r:12,plantedAt:now-20*hour,growthMs:FARM_WOOD_TREES[kind].growthMs,lastAt:now,stage:4,fertilized:false,blocked:false,matureAt:now-hour,matureExpectedAt:null,nextStageAt:null,...extra});
+const moss=(ready=true)=>({cycleId:'moss',progressMs:ready?hour:0,lastAt:now,requiredMs:hour,ready,count:2,rate:1,nextAt:ready?null:now+hour});
+const bucket=(output,ready=true)=>({id:'bucket-'+output,kind:'heavy',jobId:'job-'+output,output,count:1,startedAt:now-hour,readyAt:ready?now:now+hour,status:ready?'ready':'working'});
+const kinds=['oak','maple','pine','mahogany','mushroom','mystic','green_rain','green_rain','fern'];
+const trees=kinds.map((k,n)=>makeTree(k,n,k==='green_rain'?{variant:n===6?1:2,moss:moss()}:k==='oak'?{moss:moss(),tapper:bucket('farm_oak_resin')}:k==='mushroom'?{tapper:bucket('forage_purplemushroom')}:k==='mystic'?{tapper:bucket('farm_mystic_syrup',false)}:k==='fern'?{tapper:bucket('forage_fiddlehead')}:{}));
+let view={owner:123,mine:true,space:'field',now,plots:[],woodTrees:trees,trees:[],devices:[],facilities:[],debris:[],pots:[],tea:[],decorations:[],floors:[],giants:[],tools:{greenhouseOwned:true},restoration:{reserved:false}};
+const origin=farmCellCenter(8,12),position={x:origin.x,y:origin.y+1};
+let scene,wood,move;
+await new Promise(resolve=>{
+ new Phaser.Game({type:Phaser.WEBGL,parent:'game',width:1240,height:650,backgroundColor:'#abc391',render:{pixelArt:true,antialias:false},scene:{create(){
+  scene=this;this.cameras.main.setScroll(origin.x*S-80,origin.y*S-165);
+  const g=this.add.graphics().setDepth(-1000);g.lineStyle(1,0x92ae7e,.55);
+  for(let c=4;c<48;c++){const p=farmCellCenter(c,7);g.lineBetween(p.x*S-16,p.y*S-16,p.x*S-16,p.y*S+650);}
+  for(let r=7;r<31;r++){const p=farmCellCenter(4,r);g.lineBetween(p.x*S-16,p.y*S-16,p.x*S+1450,p.y*S-16);}
+  wood=new FarmWoodlandLayer(this);move=new FarmTreeMoveLayer(this);wood.setView(view);this.game.events.once('postrender',()=>{wood.update(Date.now(),position,null);resolve();});
+ }}});
+});
+const draw=(next=view,pos=position)=>{view=next;wood.setView(view);wood.update(Date.now(),pos,null);return wood.inspect();};
+const intentFor=tree=>({id:'move-'+tree.id,kind:'wood',sourceId:tree.id,fromC:tree.c,fromR:tree.r,fromSpace:'field',revision:1,expiresAt:now+300000,tapperId:tree.tapper?.id??null,jobId:tree.tapper?.jobId??null,wood:tree});
+const base=wood.inspect();
+assert('all nine tree appearances render',base.trees.length===9&&base.trees.every(t=>t.visible));
+assert('green rain variants have different texture keys',base.trees[6].texture!==base.trees[7].texture);
+for(const n of [0,4,5,8]){
+ const row=base.trees[n],tree=trees[n],m=farmWoodArtMetrics(tree.kind,tree.variant??1);
+ assert(`tapper mount ${tree.kind}`,Math.abs(row.tapperPosition.x-row.x-(m.tapper.centerX-m.root.x))<.01&&Math.abs(row.tapperPosition.y-row.y-(m.tapper.bottomY-m.root.y))<.01);
+ assert(`tapper pick ${tree.kind}`,wood.pickTapper(row.tapperPosition.x,row.tapperPosition.y-12)?.id===row.id);
+}
+assert('green rain never has a bucket',!base.trees[6].tapper&&!base.trees[7].tapper);
+assert('real purple and fiddlehead products are visible',base.trees[4].product?.includes('purplemushroom')&&base.trees[8].product?.includes('fiddlehead'));
+assert('working mystic bucket has no premature output',base.trees[5].product===null);
+assert('ready moss renders separately',!!base.trees[0].moss&&!!base.trees[6].moss&&!!base.trees[7].moss);
+const young=makeTree('mystic',2,{growthMs:6*hour,matureAt:null,stage:0});
+assert('mystic at six hours is still stage three',draw({...view,woodTrees:[young]}).trees[0].stage===3);
+assert('harvested moss clears the overlay',draw({...view,woodTrees:[{...trees[6],moss:moss(false)}]}).trees[0].moss===null);
+const visitorTrees=trees.map(t=>({id:t.id,kind:t.kind,c:t.c,r:t.r,plantedAt:t.plantedAt,growthMs:t.growthMs,lastAt:t.lastAt,stage:t.stage,fertilized:t.fertilized,blocked:t.blocked,matureAt:t.matureAt,variant:t.variant,tapperAppearance:t.tapper?{kind:t.tapper.kind,ready:t.tapper.status==='ready'}:null,mossAppearance:t.moss?{ready:true}:null}));
+const visitor=draw({...view,mine:false,woodTrees:visitorTrees});
+assert('visitor renders public buckets but no private products',visitor.trees.find(t=>t.kind==='mushroom').tapper==='heavy'&&visitor.trees.every(t=>!t.product));
+draw({...view,mine:true,woodTrees:trees});
+for(const n of [0,4,8]){
+ const tree=trees[n],target={c:tree.c,r:20},at=farmCellCenter(target.c,target.r);move.update(view,intentFor(tree),target,at,now);
+ const rendered=move.inspect(),m=farmWoodArtMetrics(tree.kind,tree.variant??1);
+ assert(`move retains bucket and exact mount ${tree.kind}`,rendered.ghost&&rendered.tapper&&Math.abs(rendered.tapperPosition.x-at.x*S-(m.tapper.centerX-m.root.x))<.01&&Math.abs(rendered.tapperPosition.y-at.y*S-4-(m.tapper.bottomY-m.root.y))<.01);
+ assert(`move retains full product ${tree.kind}`,!!rendered.product);
+ if(n===0)assert('move retains ready moss',!!rendered.moss);
+}
+const fern=trees[8];move.update(view,intentFor(fern),{c:40,r:20},{x:0,y:0},now);assert('distant move preview is invalid',move.inspect().preview.valid===false);
+move.update(view,{...intentFor(fern),expiresAt:now},null,position,now);assert('expired intent hides every preview',!move.inspect().ghost&&!move.inspect().tapper&&!move.inspect().moss&&!move.inspect().product);
+const fruit={id:'fruit',kind:'apple',c:60,r:12,growthMs:6*hour,stage:4,blocked:false,matureAt:now-90*24*hour,fruitCount:3,fruitProgressMs:12345,nextFruitAt:null,quality:'iridium',status:'full'};
+const fruitIntent={id:'fruit-move',kind:'fruit',sourceId:fruit.id,fromC:60,fromR:12,fromSpace:'field',revision:0,expiresAt:now+300000,tapperId:null,jobId:null,fruit};
+move.update(view,fruitIntent,{c:28,r:20},farmCellCenter(28,20),now);assert('fruit move retains three hanging fruits',move.inspect().fruits===3&&!move.inspect().moss&&!move.inspect().tapper);
+move.update(null,null,null,position,now);assert('leaving hides all move parts',!move.inspect().ghost&&move.inspect().fruits===0);
+const alphaBounds=image=>{const data=image.getContext('2d').getImageData(0,0,image.width,image.height).data;let pixels=0,bottom=0;for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(data[(y*image.width+x)*4+3]){pixels++;bottom=Math.max(bottom,y+1);}return{pixels,bottom};};
+const frames=[];for(const [kind,variant]of [['mushroom',1],['mystic',1],['green_rain',1],['green_rain',2],['fern',1]])for(const season of ['spring','summer','autumn','winter'])for(let stage=0;stage<5;stage++){
+ const art=farmWoodTreeArt(kind,stage,season,false,variant),b=alphaBounds(art);frames.push({kind,variant,season,stage,...b});
+}
+assert('100 production special-tree frames are nonempty and rooted within 48x96',frames.length===100&&frames.every(f=>f.pixels>0&&f.bottom>=92&&f.bottom<=96));
+const items=['farm_mushroom_tree_seed','farm_mystic_seed','farm_green_rain_seed','farm_fern_tree_seed','forage_redmushroom','forage_purplemushroom','forage_fiddlehead','farm_moss','farm_mystic_syrup','farm_dried_purplemushroom','farm_pickle_purplemushroom','farm_pickle_fiddlehead','farm_juice_fiddlehead'];
+assert('13 production item sprites are nonempty',items.every(id=>{const art=farmItemCanvas(id);return !!art&&alphaBounds(art).pixels>0;}));
+assert('ineligible trees have no moss pixels',alphaBounds(farmWoodMossArt('mushroom',4,1,true)).pixels===0);
+const green=trees[7],aim={c:green.c,r:20,kind:'green_rain'},at=farmCellCenter(aim.c,aim.r);wood.update(Date.now(),at,aim);assert('seed preview uses the stable owner-position variant',wood.inspect().preview.variant===farmGreenRainVariant(view.owner,aim.c,aim.r));
+const before=wood.inspect().textures;for(let i=0;i<30;i++)wood.update(Date.now(),position,null);assert('unchanged updates reuse textures',wood.inspect().textures===before);
+draw({...view,woodTrees:trees});
+const samples=[trees[0],trees[4],trees[8]];
+const sampleLayers=samples.map(t=>{const layer=new FarmTreeMoveLayer(scene),target={c:t.c,r:21};layer.update(view,intentFor(t),target,farmCellCenter(target.c,target.r),now);return layer;});
+const fruitLayer=new FarmTreeMoveLayer(scene);fruitLayer.update(view,fruitIntent,{c:28,r:21},farmCellCenter(28,21),now);
+window.g05Render={ready:true,checks,passed:checks.every(c=>c.passed),frames,view:base,preview:sampleLayers.map(l=>l.inspect()),fruitPreview:fruitLayer.inspect(),renderType:'Phaser WebGL',limits:['Synthetic state; not actual server transactions, physical phones or UI input verification.']};
+</script></html>

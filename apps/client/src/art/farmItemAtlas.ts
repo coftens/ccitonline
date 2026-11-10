@@ -1,5 +1,6 @@
+import {farmBlessingArt} from './farmBlessingArt';
 import { farmAtlas } from './farmAssets';
-import { farmCropBase, farmCropQuality } from '@cziu/shared';
+import { farmCropBase, farmCropQuality,farmSaplingIdentity,farmSaplingItem } from '@cziu/shared';
 import { farmAttachmentArt } from './farmAttachmentArt';
 import { farmDriedFruitArt,farmMachineArt } from './farmMachineArt';
 import { farmPaddyItemArt } from './farmPaddyArt';
@@ -17,13 +18,20 @@ import {farmTropicalSaplingArt} from './farmTropicalTreeArt';
 import {farmResourceItemArt,FARM_RESOURCE_OBJECT_SPRITES} from './farmResourceArt';
 import {farmDecorationItemArt} from './farmDecorationArt';
 import {farmHatItemArt} from './farmHatArt';
+import {farmTeaProcessingArt} from './farmTeaProcessingArt';
 import {farmSpecialWoodItemArt} from './farmSpecialWoodlandArt';
+import {FARM_MUSHROOM_OBJECTS,farmMushroomArtBase,farmMushroomLogItemArt} from './farmMushroomLogArt';
+import {FARM_TRUFFLE_OBJECTS,farmTruffleItemArt} from './farmTruffleArt';
+import {farmMagmaItemArt} from './farmMagmaBedArt';
+import {farmHarvesterItemArt} from './farmHarvesterArt';
 import type { FarmFacilityKind } from '@cziu/shared';
 
 /** Verified against the supplied 24-column springobjects sheet; indices are source sprite IDs. */
 export const FARM_OBJECT_SPRITES:Record<string,number>={
   ...FARM_RESOURCE_OBJECT_SPRITES,
   ...FARM_WILD_OBJECT_SPRITES,
+  ...FARM_MUSHROOM_OBJECTS,
+  ...FARM_TRUFFLE_OBJECTS,
   crop_cabbage:278,crop_tomato:256,crop_wheat:262,crop_potato:192,crop_radish:264,
   crop_corn:270,crop_strawberry:400,crop_pumpkin:276,crop_kale:250,crop_greenbean:188,
   crop_cauliflower:190,crop_melon:254,
@@ -56,7 +64,15 @@ export const FARM_OBJECT_SPRITES:Record<string,number>={
 };
 export const FARM_CRAFTABLE_SPRITES:Record<string,number>={farm_chest:130,farm_seed_maker:25,farm_preserves_jar:15,farm_juicer:12,farm_bee_house:10,farm_oil_maker:19};
 export function farmItemCanvas(id:string):HTMLCanvasElement|null{
-  const specialWood=farmSpecialWoodItemArt(id);if(specialWood)return specialWood;
+  if(id==='farm_blessing_statue')return farmBlessingArt();
+  const harvester=farmHarvesterItemArt(id);if(harvester)return harvester;
+  const magma=farmMagmaItemArt(id);if(magma)return magma;
+  const sapling=farmSaplingIdentity(id);if(sapling&&sapling.quality!=='normal'){
+    const source=farmItemCanvas(farmSaplingItem(sapling.kind));if(!source)return null;const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false;c.drawImage(source,0,0);c.fillStyle=sapling.quality==='silver'?'#dae8e9':sapling.quality==='gold'?'#ffe271':'#d491ff';for(const[x,y,w,h]of [[12,9,1,6],[10,11,5,2],[11,13,3,1]] as const)c.fillRect(x,y,w,h);c.fillStyle='#6d4a46';c.fillRect(10,14,1,1);c.fillRect(14,14,1,1);return canvas;
+  }
+  const truffle=farmTruffleItemArt(id);if(truffle)return truffle;
+  const mushroom=farmMushroomLogItemArt(id);if(mushroom)return mushroom;
+  const specialWood=farmMushroomArtBase(id)?null:farmSpecialWoodItemArt(id);if(specialWood)return specialWood;
   const decoration=farmDecorationItemArt(id)??farmHatItemArt(id);if(decoration)return decoration;
   const resource=farmResourceItemArt(id);if(resource)return resource;
   const remainingProduct=farmRemainingProductsArt(id);if(remainingProduct)return remainingProduct;
@@ -68,6 +84,7 @@ export function farmItemCanvas(id:string):HTMLCanvasElement|null{
   const woodland=farmWoodlandItemArt(id);if(woodland)return woodland;
   const fertilizer=farmFertilizerItemArt(id);if(fertilizer)return fertilizer;
   const vine=farmVineProductsArt(id);if(vine)return vine;
+  const teaProduct=farmTeaProcessingArt(id);if(teaProduct)return teaProduct;
   const garden=farmGardenItemArt(id);if(garden)return garden;
   if(id==='farm_pressure_nozzle'||id==='farm_enricher')return farmAttachmentArt(id==='farm_pressure_nozzle'?'pressure_nozzle':'enricher');
   if(['farm_dehydrator','farm_hopper','farm_big_chest','farm_oil_maker'].includes(id)){
@@ -85,7 +102,7 @@ export function farmItemCanvas(id:string):HTMLCanvasElement|null{
     ctx.drawImage(atlas,216%24*16,Math.floor(216/24)*16,16,16,0,0,16,16);
     ctx.drawImage(atlas,340%24*16,Math.floor(340/24)*16,16,16,7,6,9,9);return cv;
   }
-  const base=farmCropBase(id),quality=farmCropQuality(id);
+  const mushroomBase=farmMushroomArtBase(id),base=mushroomBase??farmCropBase(id),quality=mushroomBase?(id===mushroomBase?'normal':id.slice(mushroomBase.length+1)):farmCropQuality(id);
   const paddy=farmRemainingCropItemArt(base??id)??farmPaddyItemArt(base??id);
   if(paddy){
     if(quality!=='normal'){

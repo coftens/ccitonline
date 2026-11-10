@@ -20,7 +20,7 @@ const now=Date.now(),game=new Game(store.db,meta,join(OUT,'photos')),farm=new Fa
 export const CART_LAYOUT={path:47,rows:[46,48],from:40,to:45,unripe:[46,39] as [number,number],scythe:[48,39] as [number,number]};
 const plant=(acct:number,c:number,r:number,crop:string,ripe:boolean)=>store.db.prepare(
   'insert or replace into farm_plots(owner,c,r,crop,planted_at,watered_at,ready_at,cycle,growth_ms,growth_target_ms,growth_at,moist_until) values(?,?,?,?,?,?,?,?,?,?,?,?)')
-  .run(acct,c,r,crop,now-3_600_000,now-3_600_000,ripe?now-1:now+3_600_000,randomUUID(),ripe?60_000:1_000,60_000,now-1,now+6*3_600_000);
+  .run(acct,c,r,crop,now-3_600_000,now-3_600_000,ripe?now-1:now+3_600_000,randomUUID(),ripe?60_000:1_000,ripe?60_000:3_600_000,now-1,now+6*3_600_000);
 const plans:Record<string,{harvests:number;rows:boolean}>={
   desk:{harvests:FARM_CART_RULES.unlockHarvests+2,rows:true},
   phone390:{harvests:FARM_CART_RULES.unlockHarvests,rows:true},

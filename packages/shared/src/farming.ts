@@ -1,3 +1,13 @@
+import type {FarmBlessingState,FarmBlessingMsg} from './farmBlessings';
+import type {FarmMasteryState,FarmMasteryMsg} from './farmMastery';
+import type {FarmEnchantmentState,FarmEnchantmentMsg,FarmEnchantment} from './farmEnchantments';
+import type {FarmMagmaBedMsg} from './farmMagmaBed';
+import {farmFacilityContains} from './farmFacilityFootprint';
+import {farmTruffleItems,FARM_TRUFFLE_COOKING} from './farmTruffleCatalog';
+import type {FarmTruffleState,FarmTruffleAppearance,FarmTruffleMsg} from './farmTruffleForaging';
+import {farmMushroomItems,FARM_MUSHROOM_COOKING} from './farmMushroomCatalog';
+import type {FarmMushroomLogMsg} from './farmMushrooms';
+import type {FarmPlanterMoveIntent,FarmPlanterMoveMsg} from './farmPlanterMove';
 import {farmDecorationItems} from './farmDecorationCatalog';
 import {farmWoodlandItems,farmSpecialWoodlandItems,FARM_SPECIAL_WOOD_COOKING} from './farmSpecialWoodlandCatalog';
 import type {FarmSpecialWoodlandState,FarmSpecialWoodlandMsg,FarmTreeMoveIntent} from './farmSpecialWoodland';
@@ -92,7 +102,7 @@ export const FARM_TOOL_GRADE_NAMES=['普通','铜制','钢制','金制','铱制'
 export const farmWaterCapacity=(level:number)=>40+Math.max(0,Math.min(4,level))*15;
 export const farmWaterCost=(grade:number)=>Math.max(1,Math.min(5,grade+1));
 export interface FarmRecipe { id:string; name:string; input:Record<string,number>; output:string; count:number; level?:number }
-export const FARM_RECIPES:FarmRecipe[]=[
+export const FARM_RECIPES:FarmRecipe[]=[...FARM_TRUFFLE_COOKING,...FARM_MUSHROOM_COOKING,
  ...FARM_SPECIAL_WOOD_COOKING,
  {id:'carrot_roast',name:'烤胡萝卜',input:{crop_carrot:2},output:'farm_roasted_roots',count:2},
  {id:'squash_stir_fry',name:'清炒夏南瓜',input:{crop_summersquash:2,farm_oil:1},output:'farm_stir_fry',count:2},
@@ -162,7 +172,7 @@ export const FARM_CRAFTING:(FarmRecipe&{level:number})[]=[
 ];
 /** Store minerals supplement finite debris so equipment progression cannot dead-end. */
 export const FARM_MATERIAL_SHOP:Record<string,number>={farm_copper_ore:1,farm_iron_ore:2,farm_gold_ore:4,farm_iridium_ore:7,farm_coal:2,farm_quartz:6};
-export const FARM_ITEMS:ItemDef[]=[
+export const FARM_ITEMS:ItemDef[]=[...farmTruffleItems(),...farmMushroomItems(),
   ...farmDecorationItems(),
   ...farmResourceItems(),
   ...farmSeedGroupItems(),...farmForageItems(),
@@ -196,15 +206,15 @@ export const FARM_ITEMS:ItemDef[]=[
   {id:'farm_honey_bread',name:'蜂蜜面包',cat:'food',food:24,desc:'蜂蜜抹在自烤面包上，食用恢复24饱腹。野蜂蜜和花蜜均可制作。',how:'丰收加工坊制作'},
 ];
 export interface FarmPlot {seedSource?:FarmSeedGroupId|null; c:number;r:number;crop:string|null;plantedAt:number;wateredAt:number;readyAt:number;cycle:string;stolen:number;tutorial?:boolean;growthMs?:number;growthTargetMs?:number;moistUntil?:number;witheredAt?:number;harvestCount?:number;birdLoss?:number;fertilized?:boolean;fertilizer?:FarmFertilizerKind|null;retainsWater?:boolean }
-export interface FarmPersonal { specialWoodland?:FarmSpecialWoodlandState;treeMove?:FarmTreeMoveIntent|null;qiTrial?:FarmQiTrialState; claimed:boolean;hoe:number;water:number;waterLeft:number;harvests:number;tractorOwned?:boolean;xp?:number;level?:number;axe?:number;pickaxe?:number;scythe?:FarmScytheGrade;greenhouseOwned?:boolean;profession?:FarmProfession|null;restoration?:FarmRestorationState }
-export interface FarmView {decorations?:FarmDecoration[];decorationCapacity?:{total:number;lamps:number};flooring?:FarmFlooring[];woodTrees?:FarmWoodTree[]; owner:number;ownerName:string;mine:boolean;now:number;revision:number;plots:FarmPlot[];tools:FarmPersonal;open:boolean;visitorRemaining:number;devices?:FarmDevice[];vehicle?:FarmVehicle|null;calendar?:FarmCalendar;debris?:FarmDebris[];facilities?:FarmFacility[];trees?:FarmFruitTree[];pots?:FarmPotView[];tea?:FarmTeaView[];giants?:FarmGiantView[];restoration?:FarmRestorationState;space?:FarmSpace;area?:{x:number;y:number;cols:number;rows:number;cell:number;c?:number;r?:number} }
-export interface FarmEffect {treeMove?:{id:string;kind:'wood'|'fruit';fromC:number;fromR:number;c:number;r:number};wood?:{id:string;op:'plant'|'fertilize'|'prune'|'attach'|'collect'|'detach'|'uproot'|'moss'|'shake'|'seed-recover'|'move'|'spread'}; tool:FarmTool;cells:[number,number][];item?:string;count?:number;drops?:{c:number;r:number;item:string;count:number}[];repair?:FarmRestorationEffect;giant?:FarmGiantEffect }
+export interface FarmPersonal {blessing?:FarmBlessingState;mastery?:FarmMasteryState;enchantments?:FarmEnchantmentState;truffle?:FarmTruffleState; planterMove?:FarmPlanterMoveIntent|null;specialWoodland?:FarmSpecialWoodlandState;treeMove?:FarmTreeMoveIntent|null;qiTrial?:FarmQiTrialState; claimed:boolean;hoe:number;water:number;waterLeft:number;harvests:number;tractorOwned?:boolean;xp?:number;level?:number;axe?:number;pickaxe?:number;scythe?:FarmScytheGrade;greenhouseOwned?:boolean;profession?:FarmProfession|null;restoration?:FarmRestorationState }
+export interface FarmView {harvesterAppearance?:import('./farmHarvester').FarmHarvesterAppearance[];truffleAppearance?:FarmTruffleAppearance|null;decorations?:FarmDecoration[];decorationCapacity?:{total:number;lamps:number};flooring?:FarmFlooring[];woodTrees?:FarmWoodTree[]; owner:number;ownerName:string;mine:boolean;now:number;revision:number;plots:FarmPlot[];tools:FarmPersonal;open:boolean;visitorRemaining:number;devices?:FarmDevice[];vehicle?:FarmVehicle|null;calendar?:FarmCalendar;debris?:FarmDebris[];facilities?:FarmFacility[];trees?:FarmFruitTree[];pots?:FarmPotView[];tea?:FarmTeaView[];giants?:FarmGiantView[];restoration?:FarmRestorationState;space?:FarmSpace;area?:{x:number;y:number;cols:number;rows:number;cell:number;c?:number;r?:number} }
+export interface FarmEffect {toolEffect?:FarmEnchantment|null;toolRevision?:number;durationScale?:number;truffle?:{outingId:string;index:number;dir:number};planterMove?:{kind:'pot'|'tea';id:string;fromSpace:FarmSpace;fromC:number;fromR:number;toSpace:FarmSpace;c:number;r:number};treeMove?:{id:string;kind:'wood'|'fruit';fromC:number;fromR:number;c:number;r:number};wood?:{id:string;op:'plant'|'fertilize'|'prune'|'attach'|'collect'|'detach'|'uproot'|'moss'|'shake'|'seed-recover'|'move'|'spread'}; tool:FarmTool;cells:[number,number][];item?:string;count?:number;drops?:{c:number;r:number;item:string;count:number}[];repair?:FarmRestorationEffect;giant?:FarmGiantEffect }
 export interface FarmMessage {t:'farm';farm:FarmView|null;personal:FarmPersonal;at:number;effect?:FarmEffect;orders?:FarmOrderState;vehicle?:FarmVehicle|null;calendar?:FarmCalendar;space?:FarmSpace}
-export type FarmMsg=FarmSpecialWoodlandMsg|FarmDecorationMsg|FarmResourceMsg|FarmSeedTradeMsg|FarmSeedGroupMsg|FarmScarecrowMsg|FarmWoodlandMsg|{t:'farm';op:'fertilizer-buy';kind:FarmFertilizerKind;quantity:number;rid:string}|FarmProgressionMsg|FarmOrchardMsg|FarmRestorationMsg|FarmTeaMsg|FarmPotMsg|FarmGiantMsg|FarmScytheMsg
+export type FarmMsg=import('./farmHarvester').FarmHarvesterMsg|FarmBlessingMsg|FarmMasteryMsg|FarmEnchantmentMsg|FarmMagmaBedMsg|FarmTruffleMsg|FarmMushroomLogMsg|FarmPlanterMoveMsg|FarmSpecialWoodlandMsg|FarmDecorationMsg|FarmResourceMsg|FarmSeedTradeMsg|FarmSeedGroupMsg|FarmScarecrowMsg|FarmWoodlandMsg|{t:'farm';op:'fertilizer-buy';kind:FarmFertilizerKind;quantity:number;rid:string}|FarmProgressionMsg|FarmOrchardMsg|FarmRestorationMsg|FarmTeaMsg|FarmPotMsg|FarmGiantMsg|FarmScytheMsg
   | {t:'farm';op:'claim'|'leave'|'state'|'cancel'|'refill'|'restock';rid?:string}
   | {t:'farm';op:'enter';owner?:number;rid?:string}
-  | {t:'farm';op:'start';tool:'hoe'|'water';c:number;r:number;dir:number}
-  | {t:'farm';op:'act';tool:FarmTool;c:number;r:number;dir:number;crop?:string;item?:string;seedSource?:FarmSeedGroupId;rid:string}
+  | {t:'farm';op:'start';toolRevision?:number;tool:'hoe'|'water';c:number;r:number;dir:number}
+  | {t:'farm';op:'act';toolRevision?:number;tool:FarmTool;c:number;r:number;dir:number;crop?:string;item?:string;seedSource?:FarmSeedGroupId;rid:string}
   | {t:'farm';op:'seed-exchange';kind:'ancientfruit';item?:string;rid:string}
   | {t:'farm';op:'buy';crop:string;quantity:number;rid:string}
   | {t:'farm';op:'upgrade';tool:FarmUpgradeTool;expected:number;rid:string}
@@ -296,7 +306,7 @@ export function farmTreePlacementProblem(view:FarmTreePlacementView,c:number,r:n
   if(space==='field'&&(view.restoration??view.tools?.restoration)?.reserved&&clearance.some(([x,y])=>farmRestorationCell(x,y)))return '这里是旧温室修复区，请在其他空地种树';
   if(view.plots.some(p=>p.c===c&&p.r===r))return '树苗需要未开垦地面；空耕地可先用镐还原';
   if(clearance.some(([x,y])=>farmDecorationOccupied(view,x,y)))return options.mature?'树根不能覆盖路面或布置物':'幼树周围八格请先清空路面和布置物';
-  if(clearance.some(([x,y])=>view.giants?.some(g=>farmGiantContains(g,x,y))||view.plots.some(p=>p.c===x&&p.r===y&&!!p.crop)||view.devices?.some(d=>d.c===x&&d.r===y)||view.facilities?.some(f=>f.c===x&&f.r===y)||view.debris?.some(d=>d.c===x&&d.r===y)||view.pots?.some(p=>p.c===x&&p.r===y)||view.tea?.some(t=>t.c===x&&t.r===y)))return options.mature?'树根位置已有作物、杂物、花盆或设备':'幼树周围八格需要清空作物、杂物、花盆和设备';
+  if(clearance.some(([x,y])=>view.giants?.some(g=>farmGiantContains(g,x,y))||view.plots.some(p=>p.c===x&&p.r===y&&!!p.crop)||view.devices?.some(d=>d.c===x&&d.r===y)||view.facilities?.some(f=>farmFacilityContains(f,x,y))||view.debris?.some(d=>d.c===x&&d.r===y)||view.pots?.some(p=>p.c===x&&p.r===y)||view.tea?.some(t=>t.c===x&&t.r===y)))return options.mature?'树根位置已有作物、杂物、花盆或设备':'幼树周围八格需要清空作物、杂物、花盆和设备';
   return null;
 }
 export const farmAreaForSpace=(space:FarmSpace)=>space==='greenhouse'?FARM_GREENHOUSE_AREA:{...FARM_AREA,c:0,r:0};
@@ -313,7 +323,7 @@ export const farmSpaceBlocker={circleBlocked(x:number,y:number,radius:number):bo
 /** Debris occupies only its base; foliage and crop leaves never block walking. */
 export const farmLiveTrellis=(p:Pick<FarmPlot,'crop'|'witheredAt'>)=>!!p.crop&&!!FARM_PLANT_BY_ID[p.crop]?.trellis&&!p.witheredAt;
 export const FARM_TRELLIS_HALF=.72;
-export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:Pick<FarmFacility,'c'|'r'>[]=[],space:FarmSpace='field',greenhouseOwned=false,trees:Pick<FarmFruitTree,'c'|'r'>[]=[],restorationReserved=false,plots:Pick<FarmPlot,'c'|'r'|'crop'|'witheredAt'>[]=[])=>{
+export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:(Pick<FarmFacility,'c'|'r'>&{kind?:FarmFacility['kind']})[]=[],space:FarmSpace='field',greenhouseOwned=false,trees:Pick<FarmFruitTree,'c'|'r'>[]=[],restorationReserved=false,plots:Pick<FarmPlot,'c'|'r'|'crop'|'witheredAt'>[]=[])=>{
  const trellises=new Set(plots.filter(p=>farmLiveTrellis(p)&&farmCellSpace(p.c,p.r)===space).map(p=>`${p.c},${p.r}`));
  return {circleBlocked(x:number,y:number,radius:number):boolean{
   if(space==='field'?farmSpaceBlocker.circleBlocked(x,y,radius):!farmInSpace(x,y,space,-radius))return true;
@@ -323,7 +333,7 @@ export const farmSpaceWithDebris=(debris:FarmDebris[],facilities:Pick<FarmFacili
   const cell=farmCellAt(x,y),span=Math.ceil((FARM_TRELLIS_HALF+radius)/FARM_AREA.cell);
   for(let r=cell.r-span;r<=cell.r+span;r++)for(let c=cell.c-span;c<=cell.c+span;c++)if(trellises.has(`${c},${r}`)){const at=farmCellCenter(c,r);if(Math.abs(x-at.x)<FARM_TRELLIS_HALF+radius&&Math.abs(y-at.y)<FARM_TRELLIS_HALF+radius)return true;}
   if(trees.some(t=>{if(farmCellSpace(t.c,t.r)!==space)return false;const at=farmCellCenter(t.c,t.r);return Math.abs(x-at.x)<.45+radius&&Math.abs(y-at.y)<.28+radius;}))return true;
-  if(facilities.some(f=>{if(farmCellSpace(f.c,f.r)!==space)return false;const at=farmCellCenter(f.c,f.r);return Math.abs(x-at.x)<.65+radius&&Math.abs(y-at.y)<.4+radius;}))return true;
+  if(facilities.some(f=>{if(farmCellSpace(f.c,f.r)!==space)return false;const at=farmCellCenter(f.c,f.r);return f.kind==='harvester_hut'?Math.abs(x-at.x-2)<3+radius&&Math.abs(y-at.y-1)<2+radius:f.kind==='truffle_shelter'?Math.abs(x-at.x-1)<2+radius&&Math.abs(y-at.y-1)<2+radius:Math.abs(x-at.x)<.65+radius&&Math.abs(y-at.y)<.4+radius;}))return true;
   return debris.some(d=>{
     if(farmCellSpace(d.c,d.r)!==space)return false;
     if(d.kind==='weed')return false;
@@ -347,7 +357,7 @@ export function farmScytheFootprint(c:number,r:number,dir:number,containers=fals
   const tier=farmScytheGrade(grade),cells:[number,number][]=tier===2?[[c,r],...Array.from({length:9},(_,i):[number,number]=>[c+i%3-1,r+Math.floor(i/3)-1]).filter(([x,y])=>x!==c||y!==r)]:[0,-1,1,...(tier===1?[-2,2]:[])].map((offset):[number,number]=>[c-dy*offset,r+dx*offset]);
   return cells.filter(([x,y])=>(containers||farmCellValid(x,y))&&farmCellSpace(x,y)===space);
 }
-export function farmStage(p:FarmPlot,now:number):number{
+export function farmStage(p:Omit<FarmPlot,'c'|'r'>,now:number):number{
   if(!p.crop)return 0;if(p.witheredAt)return 5;
   if(p.readyAt>0&&now>=p.readyAt)return 4;
   if(p.growthMs!==undefined){

@@ -142,6 +142,8 @@ export type PetAct = 'pet' | 'feed' | 'play' | 'photo';
 export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
+  | import('./farmVisits').FarmVisitsMsg
+  | import('./garden').GardenMsg
   | import('./canteenShifts').CanteenShiftMsg
   | import('./farmCooking').FarmCookMsg
   | import('./campusPicnic').CampusPicnicMsg
@@ -256,7 +258,13 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./farmVisits').FarmVisitsReply
+  | import('./farmVisits').FarmVisitEffect
+  | import('./farmHarvester').FarmHarvesterMessage
+  | import('./garden').GardenMessage
   | import('./canteenShifts').CanteenShiftReply
+  | import('./farmTruffleForaging').FarmTruffleMessage
+  | import('./farmTruffleForaging').FarmTruffleAnimation
   | import('./farmCooking').FarmCookReply
   | import('./campusPicnic').CampusPicnicState
   | import('./campusClubFlowers').ClubFlowerState

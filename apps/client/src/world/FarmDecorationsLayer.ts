@@ -3,6 +3,7 @@ import {FARM_AREA,farmCellCenter,farmFenceMask,farmGateMaterial,farmGatePair,far
 import {farmConnectedFenceArt,farmGateArt,farmFloorArt,farmFloorVariant,farmLampArt,farmLampGlowArt} from '../art/farmDecorationArt';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {PX_PER_M as S} from '../art/ground';
+import {farmObjectBounds} from './farmObjectBounds';
 
 type Aim={c:number;r:number;kind:FarmDecorationKind|null;floor:FarmFloorKind|null;axis:FarmGateAxis};
 type Display={d:FarmDecoration;image:Phaser.GameObjects.Image;glow:Phaser.GameObjects.Image|null};
@@ -72,6 +73,7 @@ export class FarmDecorationsLayer {
   for(const o of this.objects.values())o.glow?.setVisible(o.image.visible&&level>0).setAlpha(level);
  }
  at(c:number,r:number){return this.view?.decorations?.find(d=>d.c===c&&d.r===r);}
+ bounds(c:number,r:number){const d=this.at(c,r);return d?farmObjectBounds(this.objects.get(d.id)?.image):null;}
  setInspection(id:string|null){this.inspection=id;}
  nearest(x:number,y:number,reach=3){return [...this.objects.values()].map(o=>({d:o.d,at:farmCellCenter(o.d.c,o.d.r)})).filter(o=>Math.hypot(o.at.x-x,o.at.y-y)<reach).sort((a,b)=>Math.hypot(a.at.x-x,a.at.y-y)-Math.hypot(b.at.x-x,b.at.y-y))[0]?.d;}
  pick(x:number,y:number){return [...this.objects.values()].filter(o=>{const image=o.image;if(!image.visible||!image.getBounds().contains(x,y))return false;const canvas=image.texture.source[0].image;if(!(canvas instanceof HTMLCanvasElement))return false;const px=Math.floor((x-image.x)/image.scaleX+image.originX*image.width),py=Math.floor((y-image.y)/image.scaleY+image.originY*image.height);return px>=0&&py>=0&&px<canvas.width&&py<canvas.height&&!!canvas.getContext('2d')?.getImageData(px,py,1,1).data[3];}).sort((a,b)=>b.image.depth-a.image.depth)[0]?.d;}

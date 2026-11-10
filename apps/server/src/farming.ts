@@ -1,21 +1,31 @@
-import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan} from '@cziu/shared';
+import {FarmingBlessings} from './farmingBlessings';
+import {FarmingMastery} from './farmingMastery';
+import {FARM_GIANT_RULES,farmToolDuration,farmToolSpeed,farmToolChargeGrade,farmToolPower,farmToolWaterCost,farmEnchantedFootprint,farmToolEnchantment,type FarmUpgradeTool} from '@cziu/shared';
+import {FarmingVisits,type VisitActor} from './farmingVisits';
+import {FarmingHarvester} from './farmingHarvester';
+import {farmHarvesterPlacementProblem} from '@cziu/shared';
+import {Garden} from './garden';
+import {FarmingTruffleForaging} from './farmingTruffleForaging';
+import {farmFacilityCells,farmTruffleShelterPlacementProblem,type FarmTruffleMsg} from '@cziu/shared';
+import {farmPlantRequiresWater,farmPlantNaturallyIrrigated,farmPlantFertilizerProblem,farmCropSupplyEligible,farmInputPlan,FARM_EDIBLE_MUSHROOM_BASES,FARM_MUSHROOM_NAMES,farmMushroomQualityItems,farmSaplingIdentity,farmSaplingItem,FARM_ORCHARD_RULES} from '@cziu/shared';
 import {FARM_RESOURCE_RULES,FARM_RESOURCE_RECIPE_BY_ID,FARM_QUARTZ_REFINING,farmIsResourceFacility,farmExactResourceInputs} from '@cziu/shared';
 import {FarmingSeedTrades} from './farmingSeedTrades';
 import {FarmingDecorations} from './farmingDecorations';
 import {FarmingSpecialWoodland} from './farmingSpecialWoodland';
 import {FarmingTreeMove} from './farmingTreeMove';
+import {FarmingPlanterMove} from './farmingPlanterMove';
 import {type FarmSpecialWoodlandMsg} from '@cziu/shared';
 import {farmIsLampKind,type FarmDecorationMsg} from '@cziu/shared';
 /** Persistent, server-authoritative personal farms and the four farm service shops. */
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  FARM_AREA, FARM_CHARGE_MS, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_STARTER_CROP_IDS, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
+  FARM_AREA, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_STARTER_CROP_IDS, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
   FARM_DEVICES, FARM_SPRINKLER_ATTACHMENTS,FARM_ENRICHER_CAPACITY,FARM_TRACTOR, FARM_ORDER_TEMPLATES, FARM_DELIVERY_POINTS, QUESTS_PER_DAY,
   FARM_EPOCH, FARM_SEASONS, FARM_DEBRIS, FARM_SMELTING, FARM_CRAFTING, FARM_MATERIAL_SHOP, FARM_FRUIT_TREES,
   FARM_FERTILIZERS, PLAYER_RADIUS,FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,FARM_GREENHOUSE_B, farmGreenhouseCell,farmGreenhouseExteriorCell, farmGrowthMultiplier, farmCropVariants,farmProductionOutput,farmWaterDurationMs,farmFertilizerUseProblem,FARM_WOOD_TREES,FARM_WOODLAND_RULES,farmWoodPlacementProblem,FARM_SCARECROWS,farmScarecrowVariant,farmDeviceItem,farmDeviceName,type FarmScarecrowStateMsg,farmSeedInputPlan,farmSeedItemsForCrop,farmPlantableItemForCrop,farmSeedShopProblem,FARM_ANCIENT_EXCHANGE,
-  farmCellAt, farmCellCenter, farmCellValid,farmDeviceCellValid,farmCellSpace,farmInSpace,farmAreaForSpace, farmFootprint, farmWaterCapacity, nearFarmWork,
-  farmDeviceCoverage, farmMachineFootprint, farmScytheFootprint, farmTrellisPlacementProblem, farmSpaceBlocker, farmSpaceWithDebris, farmCalendar, farmLevel, farmWaterCost,farmTreeCellValid,farmRestorationCell,farmPaddyGrowthMultiplier,
+  farmCellAt, farmCellCenter, farmCellValid,farmDeviceCellValid,farmCellSpace,farmInSpace,farmAreaForSpace, farmWaterCapacity, nearFarmWork,
+  farmDeviceCoverage, farmMachineFootprint, farmScytheFootprint, farmTrellisPlacementProblem, farmSpaceBlocker, farmSpaceWithDebris, farmCalendar, farmLevel, farmTreeCellValid,farmRestorationCell,farmPaddyGrowthMultiplier,
   FARM_TEA_RULES,FARM_POT_RULES,FARM_SCYTHE_UPGRADES,farmScytheGrade,farmScytheCanHarvest,farmGiantCells,farmGiantDistance,farmPotCellValid,farmTeaCellValid,farmPlacementProblem,farmSceneBlocker,farmPotFlowerSources,type FarmStatsFarmSnapshot,
   type FarmDevice, type FarmEffect, type FarmMessage, type FarmMsg, type FarmPersonal, type FarmPlot, type FarmView,
   type FarmVehicle, type FarmOrder, type FarmOrderState, type Blocker,type FarmSpace,
@@ -36,8 +46,8 @@ import {FarmingGiants} from './farmingGiants';
 import {activateSoilWater,applySoilFertilizer,soilRetains,soilView,soilWet} from './farmingSoil';
 import {farmPlotHarvestPlan} from './farmingHarvest';
 
-export interface FarmResult { changed?: boolean; ownerChanged?: number; toast?: string; effect?: FarmEffect }
-interface Charge { owner:number;tool:'hoe'|'water';c:number;r:number;dir:number;at:number;potId?:string;plantId?:string|null }
+export interface FarmResult { changed?: boolean; ownerChanged?: number; toast?: string; effect?: FarmEffect; visitEffects?:import('@cziu/shared').FarmVisitEffect[] }
+interface Charge { grade:number;toolRevision:number;owner:number;tool:'hoe'|'water';c:number;r:number;dir:number;at:number;potId?:string;plantId?:string|null }
 interface VehicleRun { view:FarmVehicle; lastAt:number; workAt:number; workX:number;workY:number; seen:Set<string> }
 interface OrderRow { acct:number;id:string;tpl:string;json:string;accepted_at:number;status:'active'|'done'|'cancelled';completed_at:number }
 type FarmDrop=NonNullable<FarmEffect['drops']>[number];
@@ -48,6 +58,8 @@ const EMPTY:FarmPersonal={claimed:false,hoe:0,water:0,waterLeft:0,harvests:0};
 const ridOk=(rid:unknown):rid is string=>typeof rid==='string' && /^[A-Za-z0-9_.:-]{1,96}$/.test(rid);
 
 export class Farming {
+  readonly visits:FarmingVisits;
+  readonly harvester:FarmingHarvester;
   private readonly charges=new Map<number,Charge>();
   private readonly lastAction=new Map<number,number>();
   private readonly vehicles=new Map<number,VehicleRun>();
@@ -66,6 +78,11 @@ export class Farming {
   private readonly decorations:FarmingDecorations;
   private readonly specialWoodland:FarmingSpecialWoodland;
   private readonly treeMove:FarmingTreeMove;
+  private readonly planterMove:FarmingPlanterMove;
+  readonly truffle:FarmingTruffleForaging;
+  readonly garden:Garden;
+  readonly mastery:FarmingMastery;
+  readonly blessings:FarmingBlessings;
   occupantsFor:(owner:number,space:FarmSpace)=>{x:number;y:number}[]=()=>[];
   private transactionDepth=0;
   private readonly blockers=new Map<string,{at:number;revision:number;value:Blocker}>();
@@ -110,6 +127,7 @@ export class Farming {
     if(!stealColumns.has('target_kind'))db.exec("alter table farm_steals add column target_kind text not null default 'plot'");
     if(!stealColumns.has('target_id'))db.exec('alter table farm_steals add column target_id text');
     db.exec("create unique index if not exists farm_pot_steal_cycle on farm_steals(acct,owner,target_id,cycle) where target_kind='pot'");
+    this.visits=new FarmingVisits(db);this.visits.canVisit=(acct,owner)=>this.canVisit(acct,owner);
     this.seedGroups=new FarmingSeedGroups(game,random);
     this.seedTrades=new FarmingSeedTrades(db,game);
     this.decorations=new FarmingDecorations(db,game);
@@ -118,12 +136,27 @@ export class Farming {
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
-    this.specialWoodland=new FarmingSpecialWoodland(db,game,this.woodland);this.treeMove=new FarmingTreeMove(db,this.woodland,this.orchard);
-    this.specialWoodland.snapshot=this.treeMove.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);
-    this.specialWoodland.occupants=owner=>this.occupantsFor(owner,'field');this.treeMove.occupants=(owner,space)=>this.occupantsFor(owner,space);
+    this.production.mushrooms.treesAt=(owner,at)=>this.woodland.mushroomTreesAt(owner,at);this.woodland.beforeAdvance=(owner,at)=>this.production.mushrooms.advance(owner,at);
+    this.truffle=new FarmingTruffleForaging(db,game,clock);this.truffle.snapshot=(owner,at)=>this.layoutView(owner,'field',at);this.production.truffleQualify=owner=>this.truffle.qualify(owner);
+    this.production.truffleHasQualification=owner=>this.truffle.state(owner).qualified;
+    this.specialWoodland=new FarmingSpecialWoodland(db,game,this.woodland);this.treeMove=new FarmingTreeMove(db,this.woodland,this.orchard);this.planterMove=new FarmingPlanterMove(db,this.pots,this.tea);
+    this.specialWoodland.snapshot=this.treeMove.snapshot=this.planterMove.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);
+    this.specialWoodland.occupants=owner=>this.occupantsFor(owner,'field');this.treeMove.occupants=this.planterMove.occupants=(owner,space)=>this.occupantsFor(owner,space);
+    this.harvester=new FarmingHarvester(db,game,this.tea);this.harvester.snapshot=(owner,at)=>this.layoutView(owner,'field',at);
+    this.harvester.harvestPlot=(plot,at,drops)=>{this.harvest(plot,at,drops);};this.production.harvesterInitialize=(owner,id,at)=>this.harvester.initialize(owner,id,at);
+    this.garden=new Garden(db,this.pots,this.tea,this.seedGroups,clock);
+    this.garden.snapshot=(owner,space,now)=>this.layoutView(owner,space,now);this.garden.personal=owner=>this.personal(owner);
+    this.garden.occupants=(owner,space)=>this.occupantsFor(owner,space);this.garden.changed=owner=>this.bump(owner);
+    this.garden.cancelLegacy=owner=>{this.treeMove.clear(owner);this.planterMove.clear(owner);};
     this.restoration=new FarmingRestoration(db,this.game);
-    this.simulation=new FarmSimulation(db);
+    this.simulation=new FarmSimulation(db);this.simulation.companionCells=owner=>{const outing=this.truffle.state(owner).outing;return outing?[farmCellAt(outing.pig.x,outing.pig.y),...outing.points.filter(p=>p.status!=='collected')]:[];};
     this.simulation.onDayBoundary=(owner,plots,at)=>this.formGiants(owner,plots,at);
+    this.mastery=new FarmingMastery(db,game);
+    this.blessings=new FarmingBlessings(db,clock);this.blessings.qualified=owner=>this.mastery.state(owner).points>=2500;
+    this.production.blessingEligible=owner=>this.blessings.qualified(owner);this.production.machineBlessing=(owner,at)=>this.blessings.machineBonus(owner,at);
+    this.pots.harvestBonus=(owner,crop,amount,at)=>this.blessings.harvestBonus(owner,crop,amount,at);this.woodland.woodlandBonus=(owner,at)=>this.blessings.woodlandBonus(owner,at);
+    const award=(owner:number,xp:number,harvests=0)=>this.mastery.award(owner,xp,harvests);this.pots.awardXp=this.giants.awardXp=this.production.mushrooms.awardXp=this.truffle.awardXp=award;
+    this.woodland.axeState=owner=>this.mastery.tools(owner).axe;this.truffle.hoeState=owner=>this.mastery.tools(owner).hoe;
     this.transaction(()=>{this.simulation.migrate(this.clock());this.restoration.migrate(this.clock());this.giants.initialize(this.clock());});
   }
 
@@ -133,12 +166,13 @@ export class Farming {
   }
   personal(acct:number,includePrivate=true,controller?:string):FarmPersonal {
     const row=this.row(acct);
-    return row?{claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
+    return row?{...(includePrivate?{blessing:this.blessings.state(acct),mastery:this.mastery.state(acct),enchantments:this.mastery.tools(acct)}:{}),claimed:!!row.claimed,hoe:row.hoe,water:row.water,waterLeft:row.water_left,harvests:row.harvests,tractorOwned:!!row.tractor_owned,xp:row.xp,level:farmLevel(row.xp),axe:row.axe,pickaxe:row.pickaxe,scythe:farmScytheGrade(row.scythe_grade),greenhouseOwned:!!row.greenhouse_owned,profession:row.profession,restoration:this.restoration.state(acct),...(includePrivate?{truffle:this.truffle.state(acct),qiTrial:this.seedTrades.state(acct),specialWoodland:this.specialWoodland.state(acct),treeMove:controller?this.treeMove.state(acct,this.clock(),controller):null,planterMove:controller?this.planterMove.state(acct,this.clock(),controller):null}:{})}:{...EMPTY};
   }
   /** Complete two-space snapshot without recursively advancing during placement/ecology transactions. */
-  private layoutView(owner:number,space:FarmSpace,now:number):FarmView{return{owner,ownerName:this.account(owner)?.name??'',mine:true,now,revision:this.row(owner)?.revision??0,space,open:true,visitorRemaining:0,tools:this.personal(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),devices:this.devices(owner),facilities:this.production.list(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),debris:this.simulation.debris(owner),giants:this.giants.list(owner),decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),restoration:this.restoration.state(owner)};}
+  private layoutView(owner:number,space:FarmSpace,now:number):FarmView{return{harvesterAppearance:space==='field'?this.harvester.appearances(owner,now):[],truffleAppearance:space==='field'?this.truffle.appearance(owner):null,owner,ownerName:this.account(owner)?.name??'',mine:true,now,revision:this.row(owner)?.revision??0,space,open:true,visitorRemaining:0,tools:this.personal(owner),plots:this.simulation.plots(owner).map(p=>this.plot(p)),devices:this.devices(owner),facilities:this.production.list(owner),trees:this.orchard.list(owner,now),woodTrees:this.woodland.list(owner,now),pots:this.pots.list(owner,now),tea:this.tea.list(owner,now),debris:this.simulation.debris(owner),giants:this.giants.list(owner),decorations:this.decorations.list(owner),flooring:this.decorations.floors(owner),restoration:this.restoration.state(owner)};}
   cancelTreeMove(acct:number,controller?:string){this.treeMove.clear(acct,controller);}
-  switchTreeMoveSpace(acct:number,owner:number,controller:string){this.charges.delete(acct);if(owner!==acct)this.treeMove.clear(acct,controller);else this.treeMove.keepAcrossSpace(acct,controller,this.clock());}
+  cancelPlanterMove(acct:number,controller?:string){this.planterMove.clear(acct,controller);}
+  switchTreeMoveSpace(acct:number,owner:number,controller:string){this.charges.delete(acct);if(owner!==acct)this.treeMove.clear(acct,controller);else this.treeMove.keepAcrossSpace(acct,controller,this.clock());if(owner!==acct)this.planterMove.clear(acct,controller);else this.planterMove.keepAcrossSpace(acct,controller,this.clock());}
   private account(acct:number):{id:number;name:string}|undefined {
     if(!Number.isSafeInteger(acct)||acct<=0)return undefined;
     return this.db.prepare('select id,name from accounts where id=? and banned_until<=?').get(acct,this.clock()) as {id:number;name:string}|undefined;
@@ -164,7 +198,7 @@ export class Farming {
   }
   private formGiants(owner:number,plots:PlotRow[],at:number):boolean{
     const devices=this.devices(owner),facilities=this.production.list(owner),trees=this.orchard.list(owner,at),pots=this.pots.list(owner,at),tea=this.tea.list(owner,at),debris=this.simulation.debris(owner),personal=this.personal(owner),restoration=this.restoration.state(owner),decorations=this.decorations.list(owner),flooring=this.decorations.floors(owner);
-    const occupied=new Set([...devices,...facilities,...trees,...pots,...tea,...debris,...this.woodland.rows(owner),...decorations,...flooring].map(p=>`${p.c},${p.r}`));
+    const occupied=new Set([...devices,...facilities.flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))),...trees,...pots,...tea,...debris,...this.woodland.rows(owner),...decorations,...flooring].map(p=>`${p.c},${p.r}`));
     for(const p of plots)if(personal.greenhouseOwned&&farmGreenhouseExteriorCell(p.c,p.r)||restoration.reserved&&farmRestorationCell(p.c,p.r))occupied.add(`${p.c},${p.r}`);
     return this.giants.boundary(owner,plots,at,{occupied,validate:(current,candidate)=>{
       const before={plots:current.map(p=>this.plot(p)),devices,facilities,trees,pots,tea,debris,decorations,flooring,woodTrees:this.woodland.list(owner,at),tools:personal,restoration,space:'field' as const,giants:this.giants.list(owner)},cells=new Set(farmGiantCells(candidate).map(([c,r])=>`${c},${r}`));
@@ -179,7 +213,7 @@ export class Farming {
     const row=this.row(owner)!,now=this.clock(),decorations=this.decorations.list(owner);
     const inSpace=(p:{c:number;r:number})=>farmCellSpace(p.c,p.r)===space;
     const plots=(this.db.prepare('select * from farm_plots where owner=? order by r,c').all(owner) as unknown as PlotRow[]).filter(inSpace);
-    return {decorations:decorations.filter(inSpace),...(owner===viewer?{decorationCapacity:{total:decorations.length,lamps:decorations.filter(d=>farmIsLampKind(d.kind)).length}}:{}),flooring:this.decorations.floors(owner).filter(inSpace),woodTrees:space==='field'?this.woodland.list(owner,now,owner===viewer):[],owner,ownerName:this.account(owner)!.name,mine:owner===viewer,now,revision:row.revision,plots:plots.map(p=>this.plot(p)),
+    return {harvesterAppearance:space==='field'?this.harvester.appearances(owner,now):[],...(space==='field'?{truffleAppearance:this.truffle.appearance(owner)}:{}),decorations:decorations.filter(inSpace),...(owner===viewer?{decorationCapacity:{total:decorations.length,lamps:decorations.filter(d=>farmIsLampKind(d.kind)).length}}:{}),flooring:this.decorations.floors(owner).filter(inSpace),woodTrees:space==='field'?this.woodland.list(owner,now,owner===viewer):[],owner,ownerName:this.account(owner)!.name,mine:owner===viewer,now,revision:row.revision,plots:plots.map(p=>this.plot(p)),
       tools:this.personal(owner,owner===viewer),open:!!row.open,visitorRemaining:this.remaining(viewer,owner,now),devices:this.devices(owner).filter(inSpace).map(d=>owner===viewer?d:{id:d.id,kind:d.kind,c:d.c,r:d.r,attachment:d.attachment,...(d.kind==='scarecrow'?{scarecrowVariant:farmScarecrowVariant(d),scaredCount:d.scaredCount??0,hat:d.hat??null}:{})}),vehicle:space==='field'?this.vehicle(owner):null,calendar:farmCalendar(now),debris:this.simulation.debris(owner).filter(inSpace),facilities:this.production.list(owner,owner===viewer).filter(inSpace),trees:this.orchard.list(owner,now).filter(inSpace),pots:this.pots.list(owner,now).filter(inSpace),tea:this.tea.list(owner,now).filter(inSpace),giants:space==='field'?this.giants.list(owner,viewer===owner):[],restoration:this.restoration.state(owner),space,area:farmAreaForSpace(space)};
   }
   /** Internal, authenticated-owner snapshot for read-only overview; it never visits another owner's garden. */
@@ -187,7 +221,7 @@ export class Farming {
     if(!this.account(acct)||!this.row(acct)?.claimed)return null;
     this.advance(acct,now,true);
     const row=this.row(acct)!,plots=this.simulation.plots(acct).map(p=>this.plot(p)),pots=this.pots.list(acct,now);
-    return {decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),woodTrees:this.woodland.list(acct,now,true),specialWoodland:this.specialWoodland.state(acct),revision:row.revision,greenhouseOwned:!!row.greenhouse_owned,restorationReserved:this.restoration.reserved(acct),plots,pots,
+    return {harvester:this.harvester.state(acct,now),dormPots:this.garden.dormPots(acct,now),truffle:this.truffle.state(acct,now),decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),woodTrees:this.woodland.list(acct,now,true),specialWoodland:this.specialWoodland.state(acct),revision:row.revision,greenhouseOwned:!!row.greenhouse_owned,restorationReserved:this.restoration.reserved(acct),plots,pots,
       giants:this.giants.list(acct,true),devices:this.devices(acct),debris:this.simulation.debris(acct),trees:this.orchard.list(acct,now),tea:this.tea.list(acct,now),
       facilities:this.production.list(acct,true,now,{plots,pots:farmPotFlowerSources(pots,now)})};
   }
@@ -198,6 +232,13 @@ export class Farming {
     const drops=effect?.drops?.filter(d=>farmCellSpace(d.c,d.r)===space&&cells?.some(([c,r])=>c===d.c&&r===d.r));
     return {t:'farm',farm:allowed?this.view(acct,owner!,space):null,
       personal:this.personal(acct,true,controller),at:this.clock(),calendar:farmCalendar(this.clock()),orders:this.orders(acct),vehicle:space==='field'?this.vehicle(acct):null,space,...(effect&&cells?.length?{effect:{...effect,cells,...(drops?{drops}:{})}}:{})};
+  }
+  truffleTick(owner:number,active:boolean,controller:string,at=this.clock()){const checkpoint=this.truffle.runtimeCheckpoint(owner);try{return this.transaction(()=>this.truffle.tick(owner,active,controller,at));}catch(error){this.truffle.restoreRuntime(owner,checkpoint);throw error;}}
+  harvesterTick(owner:number,online:boolean,at=this.clock()){
+    if(!online||!this.account(owner))return this.harvester.tick(owner,false,at);
+    const checkpoint=this.harvester.checkpoint();
+    try{return this.transaction(()=>{this.advance(owner,at);const result=this.harvester.tick(owner,true,at);if(result.changed)this.bump(owner);return result;});}
+    catch(error){this.harvester.restore(checkpoint);throw error;}
   }
   private transaction<T>(fn:()=>T):T {
     if(this.transactionDepth)return fn();
@@ -295,16 +336,18 @@ export class Farming {
     this.simulation.predict(p,now);this.simulation.save(p);this.autoWater(p.owner,p.c,p.r,now);
   }
   private ready(p:PlotRow,now=this.clock()):boolean{return !!p.crop&&!p.withered_at&&p.growth_target_ms>0&&(p.growth_ms>=p.growth_target_ms||p.ready_at>0&&now>=p.ready_at);}
-  private harvest(p:PlotRow,now:number):{amount:number;drops:FarmDrop[]}{
-    const crop=FARM_PLANT_BY_ID[p.crop!],row=this.row(p.owner)!,plan=farmPlotHarvestPlan(p,row.xp),yieldCount=plan.amount,drops=plan.drops;
-    for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);
-    this.db.prepare('update farm_accounts set harvests=harvests+1,xp=xp+? where acct=?').run(crop.xp,p.owner);
+  /** Active harvest XP hook; autonomous harvest never calls this. */
+  private awardActiveHarvestXp(owner:number,xp:number){this.mastery.award(owner,xp,1);}
+  private harvest(p:PlotRow,now:number,automaticDrops?:{item:string;count:number}[]):{amount:number;drops:FarmDrop[]}{
+    const crop=FARM_PLANT_BY_ID[p.crop!],row=this.row(p.owner)!,plan=farmPlotHarvestPlan(p,row.xp),yieldCount=plan.amount,drops=automaticDrops?.map(d=>({...d,c:p.c,r:p.r}))??plan.drops;
+    const harvestBonus=automaticDrops?0:this.blessings.harvestBonus(p.owner,crop.id,yieldCount,now);
+    if(!automaticDrops){if(harvestBonus)drops.push({c:p.c,r:p.r,item:crop.item,count:harvestBonus});for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);this.awardActiveHarvestXp(p.owner,crop.xp);}
     p.harvest_count++;p.cycle=randomUUID();p.stolen=0;p.bird_loss=0;p.growth_ms=0;p.growth_at=now;p.ready_at=0;p.migration_shield=0;
     if(crop.regrowMinutes&&!p.tutorial){
       p.planted_at=now;p.watered_at=soilWet(p,now)?now:0;p.growth_target_ms=crop.regrowMinutes*60_000*farmGrowthMultiplier(row.profession,farmLevel(row.xp),p.fertilizer);
       this.simulation.predict(p,now);
     }else{p.crop=null;p.seed_source=null;p.planted_at=0;p.watered_at=0;p.growth_target_ms=0;p.tutorial=0;}
-    this.simulation.save(p);return {amount:yieldCount,drops};
+    this.simulation.save(p);return {amount:yieldCount+harvestBonus,drops};
   }
   /** Shared by basket and scythe collection: visitors take one normal unit without changing the crop cycle or XP. */
   private steal(acct:number,p:PlotRow,now:number):{drop:FarmDrop}|{error:string}{
@@ -316,13 +359,13 @@ export class Farming {
     if(this.remaining(acct,p.owner,now)<=0)return {error:'今天可摘的份额已用完，下次再来看看'};
     this.db.prepare('insert into farm_steals(acct,owner,c,r,cycle,at) values(?,?,?,?,?,?)').run(acct,p.owner,p.c,p.r,p.cycle,now);
     this.db.prepare('update farm_plots set stolen=stolen+1 where owner=? and c=? and r=?').run(p.owner,p.c,p.r);
-    this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
+    this.game.give(acct,crop.item);this.visits.record(acct,p,crop.item,1,now);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
   }
   private stealPot(acct:number,p:PotRow,now:number):{drop:FarmDrop}|{error:string}{
     const crop=FARM_PLANT_BY_ID[p.crop!];if(crop.visitorHarvest===false)return {error:crop.wild?'野生小收成留给主人，你仍可以帮忙浇水':'珍稀单果留给主人，你仍可以帮忙浇水'};if(p.stolen>=Math.floor(crop.yield*.2))return {error:'这茬可摘份额已经用完，剩下的留给主人'};
     if(this.db.prepare("select 1 from farm_steals where acct=? and owner=? and target_kind='pot' and target_id=? and cycle=?").get(acct,p.owner,p.id,p.cycle))return {error:'这盆本茬已经摘过一份'};
     if(this.remaining(acct,p.owner,now)<=0)return {error:'今天可摘的份额已经用完'};
-    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p);this.game.give(acct,crop.item);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
+    this.db.prepare("insert into farm_steals(acct,owner,c,r,cycle,at,target_kind,target_id) values(?,?,?,?,?,?,'pot',?)").run(acct,p.owner,p.c,p.r,p.cycle,now,p.id);p.stolen++;this.pots.save(p,true);this.game.give(acct,crop.item);this.visits.record(acct,p,crop.item,1,now);return {drop:{c:p.c,r:p.r,item:crop.item,count:1}};
   }
   private clearPlant(p:PlotRow){
     p.crop=null;p.seed_source=null;p.planted_at=0;p.watered_at=0;p.ready_at=0;p.cycle='';p.stolen=0;p.tutorial=0;p.growth_ms=0;p.growth_target_ms=0;p.withered_at=0;p.harvest_count=0;p.bird_loss=0;p.migration_shield=0;
@@ -407,6 +450,24 @@ export class Farming {
       }).filter(options=>options.length>0);
       // One stable daily identity prevents changing stock or equipment from rerolling a second orchard reward.
       if(candidates.length){const options=candidates[orderDay%candidates.length],choice=options[Math.floor(orderDay/candidates.length)%options.length];offers.push({id:orchardId,tpl:'orchard',...choice,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
+    }
+    const fungiId=`${this.today()}:fungi`;
+    if(this.personal(acct).claimed&&!existing.has(fungiId)){
+      const inventory=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(inventory.bag) as Record<string,number>,found=JSON.parse(inventory.found||'{}') as Record<string,number>;
+      const facilities=this.production.list(acct,true),logs=facilities.filter(f=>f.kind==='mushroom_log'),options:{title:string;input:Record<string,number>;coins:number}[]=[];
+      for(const base of FARM_EDIBLE_MUSHROOM_BASES){
+        const variants=farmMushroomQualityItems(base),available=variants.reduce((n,id)=>n+(stock[id]??0),0),known=variants.some(id=>(found[id]??0)>0);
+        const source=base==='forage_magmacap'?!!this.personal(acct).greenhouseOwned&&available+facilities.filter(f=>f.kind==='magma_bed'&&farmCellSpace(f.c,f.r)==='greenhouse').reduce((sum,f)=>sum+(f.magmaBed?.batch?.count??0),0)>=3:logs.some(log=>base==='forage_morel'?(log.mushroomLog?.neighbors.matureKinds.oak??0)>0:base==='forage_chanterelle'?(log.mushroomLog?.neighbors.matureKinds.pine??0)>0:true);
+        if(available>=3||known&&source)options.push({title:`食堂菌物采购 · ${FARM_MUSHROOM_NAMES[base]}`,input:{[base]:3},coins:18});
+      }
+      for(const kind of ['wild_commonmushroom','purplemushroom','morel','chanterelle','magmacap'])if((stock['farm_dried_'+kind]??0)>=1)options.push({title:'食堂菌物采购 · 菌菇干',input:{['farm_dried_'+kind]:1},coins:18});
+      if((stock.farm_fried_mushroom??0)>=2)options.push({title:'食堂菌物采购 · 香煎双菇',input:{farm_fried_mushroom:2},coins:20});
+      if(options.length)offers.push({id:fungiId,tpl:'fungi',...options[orderDay%options.length],rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});
+    }
+    const truffleId=`${this.today()}:truffle_oil`;
+    if(this.personal(acct).claimed&&!existing.has(truffleId)){
+      const account=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(account.bag) as Record<string,number>,found=JSON.parse(account.found||'{}') as Record<string,number>;
+      if(this.truffle.state(acct).qualified||(stock.farm_truffle_oil??0)>0||(found.farm_truffle_oil??0)>0){const side=orderDay%2?'crop_potato':'farm_rice';offers.push({id:truffleId,tpl:'truffle_oil',title:'食堂调味油采购',input:{farm_truffle_oil:1,[side]:2},coins:28,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
     }
     return {offers,active:rows.filter(r=>r.status==='active').map(r=>this.orderRecord(r)),completedToday:this.game.dailyCompleted(acct,this.clock()),limit:QUESTS_PER_DAY};
   }
@@ -519,19 +580,20 @@ export class Farming {
     if(m.op==='wood-plant'){const error=farmWoodPlacementProblem(before,m.c,m.r);if(error)return error;after.woodTrees=[...(after.woodTrees??[]),{id:'candidate',kind:m.kind,c:m.c,r:m.r,plantedAt:now,growthMs:0,lastAt:now,stage:0,fertilized:false,blocked:false,matureAt:null,matureExpectedAt:now+FARM_WOODLAND_RULES.growthMs,nextStageAt:now+1800000}];return farmPlacementProblem(before,after,occupants);}
     if(m.op==='facility-place')after.facilities!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
     else if(m.op==='device-place')after.devices!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r});
-    else if(m.op==='tree-plant'){if(!Object.hasOwn(FARM_FRUIT_TREES,m.kind))return null;after.trees!.push({id:'candidate',kind:m.kind,c:m.c,r:m.r,growthMs:0,stage:0,blocked:false,matureAt:null,fruitCount:0,fruitProgressMs:0,nextFruitAt:null,quality:'normal',status:'growing'});}
-    else if(m.op==='pot-place')after.pots!.push({id:'candidate',c:m.c,r:m.r,plantId:null,crop:null,tea:null,fertilizer:null,moistUntil:0});
+    else if(m.op==='tree-plant'){if(!Object.hasOwn(FARM_FRUIT_TREES,m.kind))return null;const seed=farmSaplingIdentity(m.item);if(!seed||seed.kind!==m.kind)return null;after.trees!.push({saplingQuality:seed.quality,growthRate:seed.rate,qualityAgeMs:0,returnSapling:farmSaplingItem(m.kind,seed.quality),returnQuality:seed.quality,matureExpectedAt:now+FARM_ORCHARD_RULES.matureMs/seed.rate,nextQualityAt:null,id:'candidate',kind:m.kind,c:m.c,r:m.r,growthMs:0,stage:0,blocked:false,matureAt:null,fruitCount:0,fruitProgressMs:0,nextFruitAt:null,quality:'normal',status:'growing'});}
+    else if(m.op==='pot-place')after.pots!.push({id:'candidate',revision:0,c:m.c,r:m.r,plantId:null,crop:null,tea:null,fertilizer:null,moistUntil:0});
     else if(m.op==='pot-move'){const p=after.pots!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;if(p.crop){p.crop.c=m.c;p.crop.r=m.r;}if(p.tea){p.tea.c=m.c;p.tea.r=m.r;}}
     else if(m.op==='tea-move'){const p=after.tea!.find(p=>p.id===m.id);if(!p)return null;p.c=m.c;p.r=m.r;}
     else if(m.op==='tea-plant'){
       const pot=m.potId?after.pots!.find(p=>p.id===m.potId):undefined;if(m.potId&&!pot)return null;
-      const tea={id:'candidate',c:pot?.c??m.c!,r:pot?.r??m.r!,plantedAt:now,matureAt:now+FARM_TEA_RULES.matureMs,lastYieldDay:-1,leafCount:0,stage:0 as const,status:'growing' as const,nextLeafAt:null};if(pot)pot.tea={...tea,potId:pot.id};else after.tea!.push(tea);
+      const tea={id:'candidate',revision:0,c:pot?.c??m.c!,r:pot?.r??m.r!,plantedAt:now,matureAt:now+FARM_TEA_RULES.matureMs,lastYieldDay:-1,leafCount:0,stage:0 as const,status:'growing' as const,nextLeafAt:null};if(pot)pot.tea={...tea,potId:pot.id};else after.tea!.push(tea);
     }else if(m.op==='pot-seed'){const p=after.pots!.find(p=>p.id===m.id);if(!p)return null;p.crop={c:p.c,r:p.r,crop:m.crop??null,plantedAt:now,wateredAt:0,readyAt:0,cycle:'candidate',stolen:0};}
     else if(m.op==='greenhouse-prepare'){if(!after.restoration||after.restoration.reserved)return null;after.restoration.reserved=true;}
     else if(m.op==='act'){const p=after.plots.find(p=>p.c===m.c&&p.r===m.r);if(!p)return null;p.crop=m.crop!;p.witheredAt=0;}
     return farmPlacementProblem(before,after,occupants);
   }
 
+  private actionCooldown(acct:number,m:FarmMsg){const tool='tool'in m?m.tool:null;return farmToolDuration(ACT_COOLDOWN,tool==='hoe'||tool==='axe'||tool==='pickaxe'?this.mastery.effect(acct,tool):null);}
   handle(acct:number,m:FarmMsg,pos:Pos,owner:number|null,space:FarmSpace='field',context?:{occupants:{x:number;y:number}[];controller?:string}):FarmResult {
     if(!this.account(acct))return {toast:'请先登录账号'};
     if(space!==this.posSpace(pos)||space==='greenhouse'&&(owner===null||!this.row(owner)?.greenhouse_owned||!!this.canVisit(acct,owner)))return {toast:'当前农田空间无效，请从温室门口进入'};
@@ -539,49 +601,84 @@ export class Farming {
     if(!['state','cancel','enter','leave','start','greenhouse-enter','greenhouse-leave'].includes(m.op)){
       if(!('rid'in m)||!ridOk(m.rid))return {toast:'操作编号无效，请重新操作'};
       if(this.db.prepare('select 1 from farm_requests where acct=? and rid=?').get(acct,m.rid))return {toast:'这个操作已处理，状态已刷新'};
-      if((m.op==='act'||m.op==='pot-act')&&now-(this.lastAction.get(acct)??-Infinity)<ACT_COOLDOWN)return {toast:'动作太快了，稍等一下'};
+      if((m.op==='act'||m.op==='pot-act')&&now-(this.lastAction.get(acct)??-Infinity)<this.actionCooldown(acct,m))return {toast:'动作太快了，稍等一下'};
     }
     this.advance(acct,now);
     if(owner!==null&&owner!==acct&&!this.canVisit(acct,owner))this.advance(owner,now);
     if(m.op==='state')return {};
-    if(m.op==='cancel'){this.charges.delete(acct);return {};}
+    if(m.op==='cancel'){this.charges.delete(acct);this.truffle.cancelDig(acct,context?.controller);return {};}
     if(m.op==='enter'||m.op==='leave')return {toast:'请从菜园入口进入或离开'};
     if(m.op==='greenhouse-enter'||m.op==='greenhouse-leave')return {toast:this.greenhouseDoor(acct,owner,pos,m.op==='greenhouse-enter')??'请从温室门口切换空间'};
     if(m.op==='start'){
       if(this.vehicles.has(acct))return {toast:'先停车下车，再使用手持农具'};
       if(m.tool!=='hoe'&&m.tool!=='water')return {toast:'请选择锄头或水壶'};
+      const toolProblem=this.mastery.revisionProblem(acct,m.tool,m.toolRevision);if(toolProblem)return {toast:toolProblem};
       const error=this.validTarget(acct,owner,pos,m.c,m.r,m.dir);if(error)return {toast:error};
       if(!this.personal(acct).claimed)return {toast:'先领取自己的农具'};
       if(m.tool==='hoe'&&owner!==acct)return {toast:'不能翻动别人的农田'};
-      const pot=this.pots.at(owner!,m.c,m.r);this.charges.set(acct,{owner:owner!,tool:m.tool,c:m.c,r:m.r,dir:m.dir,at:now,...(pot?{potId:pot.id,plantId:pot.plant_id}:{})});
+      const pot=this.pots.at(owner!,m.c,m.r);this.charges.set(acct,{grade:this.personal(acct)[m.tool],toolRevision:this.mastery.tools(acct)[m.tool].revision,owner:owner!,tool:m.tool,c:m.c,r:m.r,dir:m.dir,at:now,...(pot?{potId:pot.id,plantId:pot.plant_id}:{})});
       return {};
     }
     if(!ridOk(m.rid))return {toast:'操作编号无效，请重新操作'};
     const rid=m.rid;
+    const truffleCheckpoint=this.truffle.runtimeCheckpoint(acct),harvesterCheckpoint=this.harvester.checkpoint();
     try{
       return this.transaction(()=>{
         if(this.db.prepare('select 1 from farm_requests where acct=? and rid=?').get(acct,rid))return {toast:'这个操作已处理，状态已刷新'};
         this.db.prepare('insert into farm_requests(acct,rid,op,at) values(?,?,?,?)').run(acct,rid,m.op,now);
         if(m.op==='act'||m.op==='pot-act'){
-          if(now-(this.lastAction.get(acct)??-Infinity)<ACT_COOLDOWN)return {toast:'动作太快了，稍等一下'};
+          if(now-(this.lastAction.get(acct)??-Infinity)<this.actionCooldown(acct,m))return {toast:'动作太快了，稍等一下'};
           this.lastAction.set(acct,now);
         }
         this.woodland.advance(acct,now);const treesChanged=this.orchard.advance(acct,now);if(treesChanged)this.bump(acct);
         this.pots.advance(acct,now);this.tea.advance(acct,now);
         const placement=this.checkPlacement(acct,m,pos,owner,now,context?.occupants??[pos]);if(placement)return {toast:placement};
+        const visitSequence=owner!==null&&owner!==acct?this.visits.sequence():null;
         const result=this.mutate(acct,m,pos,owner,now,context?.occupants??this.occupantsFor(owner??acct,this.posSpace(pos)).concat(pos),context?.controller??`direct:${acct}`);
+        if(result.effect){const effect=farmToolEnchantment(this.mastery.tools(acct),result.effect.tool);if(effect){result.effect.toolEffect=effect;result.effect.durationScale=farmToolSpeed(effect);result.effect.toolRevision=this.mastery.tools(acct)[result.effect.tool as FarmUpgradeTool].revision;}}
+        if(visitSequence!==null&&owner!==null){const effects=this.visits.effectsAfter(visitSequence,acct,owner);if(effects.length)result.visitEffects=effects;}
         if(result.ownerChanged){this.orchard.refreshBlocked(result.ownerChanged);this.woodland.refreshBlocked(result.ownerChanged);}
         return treesChanged&&!result.ownerChanged?{...result,ownerChanged:acct}:result;
       });
     }catch(error){
+      this.truffle.restoreRuntime(acct,truffleCheckpoint);this.harvester.restore(harvesterCheckpoint);
       console.warn('[farming] operation rolled back',error);
       return {toast:'操作未完成，物品未扣除，请稍后重试'};
     }
   }
 
+  visitRequest(actor:VisitActor,m:import('@cziu/shared').FarmVisitsMsg){try{return this.transaction(()=>this.visits.handle(actor,m,this.clock()));}catch{return{message:{t:'farmVisits' as const,op:m.op,rid:m.rid,acct:actor.acct??0,at:this.clock(),accepted:false,reason:'记录暂时无法处理，请稍后重试'}};}}
+
   private mutate(acct:number,m:FarmMsg,pos:Pos,owner:number|null,now:number,occupants:{x:number;y:number}[],controller:string):FarmResult {
+    if(m.op==='harvester-configure'||m.op==='harvester-charge'||m.op==='harvester-raisins'||m.op==='harvester-take'||m.op==='harvester-pick'){if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='field')return {toast:'请在自己的露天菜园下车操作小站'};const result=this.harvester.handle(acct,m,pos,now);if(result.changed)this.bump(acct);return result;}
+    if(['truffle-feed-craft','truffle-start','truffle-shelter-pick','truffle-dig-start','truffle-dig'].includes(m.op)){
+      if(m.op==='truffle-feed-craft'){if(owner!==null||!this.shop(pos,'machines')||farmLevel(this.row(acct)!.xp)<6)return {toast:'农耕6级后到园艺店配制采菌粮'};}
+      else if(owner!==acct||pos.b||this.vehicles.has(acct)||!this.validPos(pos)||!farmInSpace(pos.x,pos.y,'field'))return {toast:'请在本人露天菜园下车后操作采菌伙伴'};
+      const result=this.truffle.handle(acct,m as FarmTruffleMsg,pos,controller,now);if(result.ownerChanged)this.bump(acct);return result;
+    }
+    if(m.op==='blessing-touch'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后触碰祝福雕像'};const problem=this.gardenTarget(acct,m.c,m.r,pos);if(problem)return {toast:problem};const statue=this.production.at(acct,m.c,m.r);if(!statue||statue.id!==m.id||statue.kind!=='blessing_statue')return {toast:'这座祝福雕像已不在原位'};const result=this.blessings.touch(acct,m.expectedDay,now);if(result.changed)this.bump(acct);return result;
+    }
+    if(m.op==='mastery-claim'||m.op==='tool-enchant'){
+      if(owner!==null||!this.shop(pos,'forge')||!this.personal(acct).claimed)return {toast:'请到农具工坊柜台调校或记录精通'};
+      if(m.op==='mastery-claim')return this.mastery.claim(acct,m.milestone);
+      if(!['hoe','water','axe','pickaxe'].includes(m.tool))return {toast:'请选择可调校的农具'};
+      const result=this.mastery.install(acct,m.tool,m.effect,m.expectedRevision,m.expectedGrade,this.row(acct)![m.tool]);
+      if(result.changed){this.charges.delete(acct);this.truffle.cancelDig(acct);this.bump(acct);}return result;
+    }
+    if(m.op==='magma-bed-start'||m.op==='magma-bed-collect'||m.op==='magma-bed-pick'){
+      if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='greenhouse'||!this.personal(acct).greenhouseOwned)return {toast:'请在本人已修复的温室内下车后照料菌床'};
+      const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const bed=this.production.at(acct,m.c,m.r);if(!bed||bed.kind!=='magma_bed'||bed.id!==m.id)return {toast:'这台温育菌床已不在原位'};
+      const result=m.op==='magma-bed-start'?this.production.magmaBeds.start(bed,m.expectedRevision,m.expectedInputs,now):m.op==='magma-bed-collect'?this.production.magmaBeds.collect(bed,m.expectedRevision,m.expectedBatchId,now):this.production.magmaBeds.pick(bed,m.expectedRevision,m.discardBatchId,now);if(result.ownerChanged)this.bump(acct);return result;
+    }
+    if(m.op==='mushroom-log-collect'||m.op==='mushroom-log-pick'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作蘑菇木'};const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const log=this.production.at(acct,m.c,m.r);if(!log||log.kind!=='mushroom_log'||log.id!==m.id)return {toast:'这根蘑菇木已不在原位'};const result=m.op==='mushroom-log-collect'?this.production.mushrooms.collect(log,m.expectedBatchId,now):this.production.mushrooms.pick(log,m.expectedBatchId,m.discardProgress,now);if(result.ownerChanged)this.bump(acct);return result;
+    }
+    if(m.op==='planter-move-begin'||m.op==='planter-move-commit'||m.op==='planter-move-cancel'){
+      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后搬运植株'};const result=this.planterMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.changed&&m.op==='planter-move-begin'){this.treeMove.clear(acct,controller);this.garden.clear(acct,controller);}if(result.ownerChanged)this.bump(acct);return result;
+    }
     if(m.op==='tree-move-begin'||m.op==='tree-move-commit'||m.op==='tree-move-cancel'){
-      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后移植树木'};const result=this.treeMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.ownerChanged)this.bump(acct);return result;
+      if(owner!==acct||this.vehicles.has(acct))return{toast:'请在本人菜园下车后移植树木'};const result=this.treeMove.handle(acct,m,pos,this.posSpace(pos),controller,now);if(result.changed&&m.op==='tree-move-begin'){this.planterMove.clear(acct,controller);this.garden.clear(acct,controller);}if(result.ownerChanged)this.bump(acct);return result;
     }
     if(['wood-special-buy','wood-special-craft','wood-trial-start','wood-trial-submit','wood-natural-seeding'].includes(m.op)){
       if(!this.row(acct)?.claimed)return{toast:'先领取自己的农具'};if(m.op==='wood-natural-seeding'&&owner!==acct)return{toast:'请在自己的菜园设置自然散种'};
@@ -605,7 +702,8 @@ export class Farming {
       if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='field'||this.canVisit(acct,acct))return {toast:'只有主人下车后可以开采巨型作物'};
       const giant=this.giants.row(acct,m.id);if(!giant)return {toast:'这颗巨型作物已经不在这里'};
       if(!this.validPos(pos)||!farmInSpace(pos.x,pos.y,'field')||farmGiantDistance(giant,pos)>FARM_TOOL_REACH)return {toast:'走近巨型作物的边缘再挥斧'};
-      const result=this.giants.hit(giant,now);if(result.changed)this.bump(acct);return result;
+      const adjustment=this.mastery.tools(acct).axe,problem=this.mastery.revisionProblem(acct,'axe',m.toolRevision);if(problem)return {toast:problem};
+      const result=this.giants.hit(giant,now,farmToolDuration(FARM_GIANT_RULES.hitMs,adjustment.effect),adjustment.effect==='shaving');if(result.changed)this.bump(acct);return result;
     }
     if(m.op==='scythe-upgrade'){
       if(owner!==null||!this.shop(pos,'forge'))return {toast:'请到农具工坊升级镰刀'};
@@ -648,21 +746,21 @@ export class Farming {
         if(pot){if(pot.crop||this.tea.inPot(acct,pot.id))return {toast:'花盆已有植株'};}else if(!farmTeaCellValid(c,r)||this.gardenOccupied(acct,c,r)||this.getPlot(acct,c,r))return {toast:'茶苗要种在未翻耕空地，或空花盆中'};
         const result=this.tea.plant(acct,pot?null:c,pot?null:r,pot?.id??null,now);if(result.changed){this.bump(acct);result.effect={tool:'seed',cells:[[c,r]],item:'farm_tea_sapling',count:1};}return result;
       }
-      const tea=this.tea.row(acct,m.id);if(!tea)return {toast:'这株茶丛已不存在'};const at=this.tea.location(tea),error=this.gardenTarget(acct,at.c,at.r,pos);if(error)return {toast:error};let result:FarmResult;
-      if(m.op==='tea-move'){const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(at.c,at.r)!==farmCellSpace(m.c,m.r))return {toast:'茶丛只能在当前空间完整移动'};if(this.gardenOccupied(acct,m.c,m.r,undefined,tea.id)||this.getPlot(acct,m.c,m.r))return {toast:'先选一格未翻耕且没有物品的空地'};result=this.tea.move(tea,m.c,m.r);}
+      const tea=this.tea.row(acct,m.id);if(!tea)return {toast:'这株茶丛已不存在'};if(tea.pot_id&&!this.pots.row(acct,tea.pot_id))return {toast:'请在本人宿舍照料这盆茶'};const at=this.tea.location(tea),error=this.gardenTarget(acct,at.c,at.r,pos);if(error)return {toast:error};let result:FarmResult;
+      if(m.op==='tea-move'){if(!Number.isSafeInteger(m.expectedRevision)||m.expectedRevision!==tea.revision)return {toast:'茶丛状态已变化，请重新选取'};const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(at.c,at.r)!==farmCellSpace(m.c,m.r))return {toast:'茶丛只能在当前空间完整移动'};if(this.gardenOccupied(acct,m.c,m.r,undefined,tea.id)||this.getPlot(acct,m.c,m.r))return {toast:'先选一格未翻耕且没有物品的空地'};result=this.tea.move(tea,m.c,m.r);}
       else result=m.op==='tea-harvest'?this.tea.harvest(tea,now):this.tea.uproot(tea,now);if(result.changed)this.bump(acct);return result;
     }
     if(m.op==='pot-place'||m.op==='pot-seed'||m.op==='pot-fertilize'||m.op==='pot-uproot'||m.op==='pot-move'||m.op==='pot-pick'||m.op==='pot-act'){
       if(m.op==='pot-act'){
         if(owner===null)return {toast:'先进入菜园'};const p=this.pots.row(owner,m.id);if(!p||p.plant_id!==m.plantId||p.c!==m.c||p.r!==m.r)return {toast:'花盆或植株已变化，请重新点击'};
-        if(!['water','harvest','scythe'].includes(m.tool))return {toast:'请选择水壶、收获篮或镰刀'};return this.act(acct,{t:'farm',op:'act',tool:m.tool,c:p.c,r:p.r,dir:m.dir,rid:m.rid},pos,owner,now);
+        if(!['water','harvest','scythe'].includes(m.tool))return {toast:'请选择水壶、收获篮或镰刀'};return this.act(acct,{t:'farm',op:'act',tool:m.tool,toolRevision:m.toolRevision,c:p.c,r:p.r,dir:m.dir,rid:m.rid},pos,owner,now);
       }
       if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后管理花盆'};
       if(m.op==='pot-place'){const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};if(this.gardenOccupied(acct,m.c,m.r))return {toast:'请选一格没有植株、杂物或设备的位置'};const result=this.pots.place(acct,m.c,m.r,now);if(result.changed)this.bump(acct);return result;}
       const p=this.pots.row(acct,m.id);if(!p)return {toast:'这个花盆已不存在'};const error=this.gardenTarget(acct,p.c,p.r,pos);if(error)return {toast:error};this.pots.settle(p,now);let result:FarmResult;
       if(m.op==='pot-seed')result=this.pots.seed(p,{crop:m.crop,item:m.item,seedSource:m.seedSource},now,this.seedGroups);
       else if(m.op==='pot-fertilize'){if(p.crop?m.plantId!==p.plant_id:m.plantId!==undefined&&m.plantId!==null)return {toast:'盆内植株已变化，请重新选择肥料目标'};result=this.pots.fertilize(p,m.kind,now);}
-      else if(m.op==='pot-move'){const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(p.c,p.r)!==farmCellSpace(m.c,m.r))return {toast:'带株花盆只可在同一空间移动，空盆可收回再摆'};if(this.gardenOccupied(acct,m.c,m.r,p.id))return {toast:'目标位置已有植株或物品'};result=this.pots.move(p,m.c,m.r);}
+      else if(m.op==='pot-move'){if(!Number.isSafeInteger(m.expectedRevision)||m.expectedRevision!==p.revision)return {toast:'花盆状态已变化，请重新选取'};const e=this.gardenTarget(acct,m.c,m.r,pos);if(e)return {toast:e};if(farmCellSpace(p.c,p.r)!==farmCellSpace(m.c,m.r))return {toast:'带株花盆只可在同一空间移动，空盆可收回再摆'};if(this.gardenOccupied(acct,m.c,m.r,p.id))return {toast:'目标位置已有植株或物品'};result=this.pots.move(p,m.c,m.r);}
       else if(m.op==='pot-pick'){if(m.discardFertilizer!==undefined&&typeof m.discardFertilizer!=='boolean')return {toast:'请确认是否放弃盆肥'};result=this.pots.pick(p,m.discardFertilizer);}
       else {if(!p.crop||p.plant_id!==m.plantId)return {toast:'盆内植株已变化，请重新确认'};if(this.pots.ready(p))return {toast:'先收获成熟作物，再确认移除整株'};this.pots.clear(p);result={changed:true,ownerChanged:acct,effect:{tool:'axe',cells:[[p.c,p.r]]},toast:'盆内整株已移除，盆土和肥料保留，不返种子'};}
       if(result.changed)this.bump(acct);return result;
@@ -687,10 +785,10 @@ export class Farming {
       if(m.op==='tree-plant'){
         const treeBlock=farmSpaceWithDebris([],[],this.posSpace(pos),false,[{c:m.c,r:m.r}]);
         if(treeBlock.circleBlocked(pos.x,pos.y,PLAYER_RADIUS))return {toast:'先往旁边站一步，果树不能种在自己脚下'};
-        result=this.orchard.plant(acct,m.kind,m.c,m.r,{decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),plots:this.simulation.plots(acct).map(p=>this.plot(p)),devices:this.devices(acct),facilities:this.production.list(acct),debris:this.simulation.debris(acct),trees:this.orchard.list(acct,now),woodTrees:this.woodland.list(acct,now),giants:this.giants.list(acct),pots:this.pots.list(acct,now),tea:this.tea.list(acct,now),tools:this.personal(acct),space:this.posSpace(pos)},now);
+        result=this.orchard.plant(acct,m.kind,m.c,m.r,{decorations:this.decorations.list(acct),flooring:this.decorations.floors(acct),plots:this.simulation.plots(acct).map(p=>this.plot(p)),devices:this.devices(acct),facilities:this.production.list(acct),debris:this.simulation.debris(acct),trees:this.orchard.list(acct,now),woodTrees:this.woodland.list(acct,now),giants:this.giants.list(acct),pots:this.pots.list(acct,now),tea:this.tea.list(acct,now),tools:this.personal(acct),space:this.posSpace(pos)},now,m.item);
       }else{
         const tree=this.orchard.at(acct,m.c,m.r);if(!tree)return {toast:'这里没有果树'};
-        result=m.op==='tree-harvest'?this.orchard.harvest(acct,tree,now):this.orchard.uproot(acct,tree,now);
+        result=m.op==='tree-harvest'?this.orchard.harvest(acct,tree,now):this.orchard.uproot(acct,tree,now,m.id,m.expectedRevision,m.confirm);
       }
       if(result.ownerChanged)this.bump(acct);return result;
     }
@@ -724,7 +822,9 @@ export class Farming {
         const error=this.validTarget(acct,owner,pos,m.c,m.r,0,true);if(error)return {toast:error};
         const facility=this.production.at(acct,m.c,m.r);
         if(m.op==='facility-place'){
-          if(farmSpaceWithDebris([],[{c:m.c,r:m.r}],this.posSpace(pos)).circleBlocked(pos.x,pos.y,PLAYER_RADIUS))return {toast:'先往旁边站一步，设施不能放在自己脚下'};
+          if(m.kind==='harvester_hut'){const problem=farmHarvesterPlacementProblem(this.layoutView(acct,this.posSpace(pos),now),m.c,m.r,occupants);if(problem)return {toast:problem};}
+          if(m.kind==='truffle_shelter'){const problem=farmTruffleShelterPlacementProblem(this.layoutView(acct,this.posSpace(pos),now),m.c,m.r,occupants);if(problem)return {toast:problem};}
+          if(farmSpaceWithDebris([],[{kind:m.kind,c:m.c,r:m.r}],this.posSpace(pos)).circleBlocked(pos.x,pos.y,PLAYER_RADIUS))return {toast:'先往旁边站一步，设施不能放在自己脚下'};
           if(this.decorations.occupied(acct,m.c,m.r,false)||facility||this.deviceAt(acct,m.c,m.r)||this.woodland.at(acct,m.c,m.r)||this.orchard.at(acct,m.c,m.r)||this.tea.at(acct,m.c,m.r)||this.pots.at(acct,m.c,m.r)||this.giants.at(acct,m.c,m.r)||this.simulation.debrisAt(acct,m.c,m.r)||this.getPlot(acct,m.c,m.r)?.crop)return {toast:'请选择没有作物、茶丛、花盆和设备的空地'};
           result=this.production.place(acct,m.kind,m.c,m.r,now);
         }else{
@@ -841,6 +941,7 @@ export class Farming {
       if(this.vehicles.has(acct))return {toast:'已经在农机上了'};
       if(farmSpaceBlocker.circleBlocked(pos.x,pos.y,.3))return {toast:'请走到可通行的上车位置'};
       this.charges.delete(acct);
+      this.treeMove.clear(acct,controller);this.planterMove.clear(acct,controller);
       this.vehicles.set(acct,{view:{mounted:true,working:false,tool:'hoe',crop:'cabbage',x:pos.x,y:pos.y,dir:3},lastAt:now,workAt:now,workX:pos.x,workY:pos.y,seen:new Set()});
       return {changed:true,ownerChanged:acct,toast:'已上农机，选择附件后开启作业，移动时才会处理前方田格'};
     }
@@ -929,7 +1030,7 @@ export class Farming {
       for(const [item,n] of Object.entries(cost.materials))if(n&&!this.game.take(acct,item,n))throw new Error('Upgrade materials changed');
       if(m.tool==='water')this.db.prepare('update farm_accounts set water=water+1,water_left=?,revision=revision+1 where acct=?').run(farmWaterCapacity(level+1),acct);
       else this.db.prepare(`update farm_accounts set ${m.tool}=${m.tool}+1,revision=revision+1 where acct=?`).run(acct);
-      return {changed:true,ownerChanged:acct,toast:'农具升级完成'};
+      this.mastery.upgrade(acct,m.tool);this.charges.delete(acct);this.truffle.cancelDig(acct);return {changed:true,ownerChanged:acct,toast:'农具升级完成'};
     }
     if(m.op==='material-buy'){
       if(owner!==null||!this.shop(pos,'forge'))return {toast:'请到农具工坊补购矿石'};
@@ -1004,7 +1105,7 @@ export class Farming {
     if(m.op==='refill'){
       const indoor=this.posSpace(pos)==='greenhouse',source=indoor?FARM_GREENHOUSE_AREA.trough:FARM_AREA.gate;
       if(owner!==acct||!this.validPos(pos)||Math.hypot(pos.x-source.x,pos.y-source.y)>(indoor?3:5))return {toast:indoor?'到温室北侧水槽补水':'在自己的菜园入口取水点补水'};
-      const personal=this.personal(acct),capacity=farmWaterCapacity(personal.water);
+      const personal=this.personal(acct),capacity=farmWaterCapacity(personal.water);if(this.mastery.effect(acct,'water')==='bottomless')return {toast:'活水水壶无需补水，原有限水量保持不变'};
       if(personal.waterLeft>=capacity)return {toast:'水壶已满'};
       this.db.prepare('update farm_accounts set water_left=?,revision=revision+1 where acct=?').run(capacity,acct);
       return {changed:true,ownerChanged:acct,toast:'水壶装满了'};
@@ -1013,7 +1114,7 @@ export class Farming {
       if(!this.atGate(pos)&&!this.shop(pos,'seeds'))return {toast:'到实践园入口或种子铺补领基础种子'};
       const available=FARM_CROPS.filter(c=>!c.seedSourceKind&&!c.indoorOnly&&c.seasons.includes(farmCalendar(now).season)),starter=available.find(c=>(c.shopLevel??0)===0&&!c.shopUnlock&&c.seed!==c.item)!;
       const stashed=this.production.list(acct,true).flatMap(f=>f.slots??[]).filter(s=>s!==null);
-      if(available.some(c=>this.game.count(acct,c.seed)>0||farmCropVariants(c.item).some(id=>this.game.count(acct,id)>0)||stashed.some(s=>s.item===c.seed||farmCropVariants(c.item).includes(s.item)))||this.giants.rows(acct).some(g=>available.some(c=>c.id===g.kind))||this.db.prepare('select 1 from farm_plots where owner=? and crop is not null and withered_at=0 limit 1').get(acct)||this.pots.rows(acct).some(p=>p.crop&&!p.withered_at&&available.some(c=>c.id===p.crop)))return {toast:'还有当季种子、原料或田地/盆栽作物，暂时不需要补领'};
+      if(available.some(c=>this.game.count(acct,c.seed)>0||farmCropVariants(c.item).some(id=>this.game.count(acct,id)>0)||stashed.some(s=>s.item===c.seed||farmCropVariants(c.item).includes(s.item)))||this.giants.rows(acct).some(g=>available.some(c=>c.id===g.kind))||this.db.prepare('select 1 from farm_plots where owner=? and crop is not null and withered_at=0 limit 1').get(acct)||this.pots.allRows(acct).some(p=>p.crop&&!p.withered_at&&available.some(c=>c.id===p.crop)))return {toast:'还有当季种子、原料或田地/盆栽作物，暂时不需要补领'};
       this.game.give(acct,starter.seed,2);return {changed:true,toast:`补领${starter.name}种子×2，可以重新开始种植`};
     }
     if(m.op==='open'){
@@ -1030,6 +1131,7 @@ export class Farming {
     const error=this.validTarget(acct,owner,pos,m.c,m.r,m.dir);if(error)return {toast:error};
     if(!['hoe','water','seed','harvest','axe','pickaxe','scythe'].includes(m.tool))return {toast:'请选择有效农具'};
     const mine=owner===acct,own=this.personal(acct);
+    if(m.tool==='hoe'||m.tool==='water'||m.tool==='axe'||m.tool==='pickaxe'){const problem=this.mastery.revisionProblem(acct,m.tool,m.toolRevision);if(problem)return {toast:problem};}
     if(m.tool!=='scythe'&&this.orchard.at(owner!,m.c,m.r))return {toast:'这一格是果树根部，请点击果树采摘或移回树苗'};
     if(!mine&&m.tool!=='water'&&m.tool!=='harvest'&&m.tool!=='scythe')return {toast:'只能在自己的农田开荒、耕种或清理'};
     if(m.tool!=='harvest'&&!own.claimed)return {toast:'先领取自己的农具'};
@@ -1042,8 +1144,8 @@ export class Farming {
       const charge=this.charges.get(acct);this.charges.delete(acct);
       if(charge){
         // Movement may continue while charging; validTarget above checks reach from the current position.
-        if(charge.owner!==owner||charge.tool!==m.tool||charge.c!==m.c||charge.r!==m.r||charge.dir!==m.dir||now-charge.at>10_000||now<charge.at||charge.potId&&(targetPot?.id!==charge.potId||targetPot.plant_id!==charge.plantId)||!charge.potId&&targetPot)return {toast:'蓄力已取消，请重新使用农具'};
-        grade=Math.min(own[m.tool],Math.floor((now-charge.at)/FARM_CHARGE_MS));
+        if(charge.grade!==own[m.tool]||charge.toolRevision!==this.mastery.tools(acct)[m.tool].revision||charge.owner!==owner||charge.tool!==m.tool||charge.c!==m.c||charge.r!==m.r||charge.dir!==m.dir||now-charge.at>10_000||now<charge.at||charge.potId&&(targetPot?.id!==charge.potId||targetPot.plant_id!==charge.plantId)||!charge.potId&&targetPot)return {toast:'蓄力已取消，请重新使用农具'};
+        grade=farmToolChargeGrade(own[m.tool],now-charge.at,this.mastery.effect(acct,m.tool));
       }
     }else this.charges.delete(acct);
     if(m.tool==='scythe')return this.scythe(acct,m,pos,owner!,now);
@@ -1058,7 +1160,7 @@ export class Farming {
       const def=FARM_DEBRIS[debris.kind],level=own[m.tool]??0;
       if(def.tool!==m.tool)return {toast:`清理${def.name}需要${def.tool==='scythe'?'镰刀':def.tool==='axe'?'斧头':'镐'}`};
       if(level<def.grade)return {toast:`这处${def.name}需要${def.grade}级${m.tool==='axe'?'斧头':'镐'}`};
-      const hp=debris.hp-level-1;
+      const hp=debris.hp-farmToolPower(m.tool,level+1,this.mastery.effect(acct,m.tool));
       if(hp>0)this.db.prepare('update farm_debris set hp=? where owner=? and c=? and r=?').run(hp,owner!,m.c,m.r);
       else{
         this.db.prepare('delete from farm_debris where owner=? and c=? and r=?').run(owner!,m.c,m.r);
@@ -1066,18 +1168,18 @@ export class Farming {
       }
       this.bump(owner!);return {changed:true,ownerChanged:owner!,effect:{tool:m.tool,cells:[[m.c,m.r]]},toast:hp>0?`${def.name}还剩${hp}点耐久`:`清理了${def.name}，材料已放入背包`};
     }
-    const footprint=farmFootprint(m.c,m.r,m.dir,grade),cells:[number,number][]=[];let seedItem:string|undefined,seedToast='种好了，记得浇水';
+    const footprint=farmEnchantedFootprint(m.c,m.r,m.dir,grade,farmToolEnchantment(own.enchantments,m.tool)),cells:[number,number][]=[];let seedItem:string|undefined,seedToast='种好了，记得浇水';
     if(m.tool==='hoe'){
       for(const [c,r] of footprint)if(!this.decorations.occupied(owner!,c,r)&&!(this.row(owner!)?.greenhouse_owned&&farmGreenhouseExteriorCell(c,r)||this.restoration.reserved(owner!)&&farmRestorationCell(c,r))&&!this.getPlot(owner!,c,r)&&!this.deviceAt(owner!,c,r)&&!this.production.at(owner!,c,r)&&!this.woodland.at(owner!,c,r)&&!this.orchard.at(owner!,c,r)&&!this.tea.at(owner!,c,r)&&!this.pots.at(owner!,c,r)&&!this.giants.at(owner!,c,r)&&!this.simulation.debrisAt(owner!,c,r)){
         this.db.prepare('insert into farm_plots(owner,c,r) values(?,?,?)').run(owner!,c,r);cells.push([c,r]);
       }
       if(!cells.length)return {toast:'这里已经开垦，或没有可翻的空地'};
     }else if(m.tool==='water'){
-      const area=farmFootprint(m.c,m.r,m.dir,grade,true).filter(([c,r])=>!this.decorations.occupied(owner!,c,r)&&!this.giants.at(owner!,c,r)&&!(this.row(owner!)?.greenhouse_owned&&farmGreenhouseExteriorCell(c,r)||this.restoration.reserved(owner!)&&farmRestorationCell(c,r)));
+      const area=farmEnchantedFootprint(m.c,m.r,m.dir,grade,this.mastery.effect(acct,'water'),true).filter(([c,r])=>!this.decorations.occupied(owner!,c,r)&&!this.giants.at(owner!,c,r)&&!(this.row(owner!)?.greenhouse_owned&&farmGreenhouseExteriorCell(c,r)||this.restoration.reserved(owner!)&&farmRestorationCell(c,r)));
       const potTargets=area.map(([c,r])=>this.pots.at(owner!,c,r)).filter((p):p is PotRow=>!!p&&!p.withered_at&&!soilWet(p,now)&&(!p.crop||farmPlantRequiresWater(FARM_PLANT_BY_ID[p.crop],{space:farmCellSpace(p.c,p.r)??'field',medium:'pot',c:p.c,r:p.r}))&&!this.tea.inPot(owner!,p.id));
       const targets=area.filter(([c,r])=>!this.pots.at(owner!,c,r)).map(([c,r])=>this.settledPlot(owner!,c,r,now)).filter((p):p is PlotRow=>!!p&&!p.withered_at&&!soilWet(p,now)&&(!p.crop||farmPlantRequiresWater(FARM_PLANT_BY_ID[p.crop],{space:farmCellSpace(p.c,p.r)??'field',medium:'ground',c:p.c,r:p.r}))&&!this.deviceAt(owner!,p.c,p.r)&&!this.production.at(owner!,p.c,p.r)&&!this.woodland.at(owner!,p.c,p.r)&&!this.orchard.at(owner!,p.c,p.r)&&!this.tea.at(owner!,p.c,p.r));
       if(!targets.length&&!potTargets.length)return {toast:'范围内没有需要浇水的土地或花盆'};
-      const cost=Math.min(farmWaterCost(grade),targets.length+potTargets.length);
+      const cost=farmToolWaterCost(grade,targets.length+potTargets.length,this.mastery.effect(acct,'water'));
       if(own.waterLeft<cost)return {toast:`本次需要${cost}份水，请缩短蓄力或到入口补水`};
       for(const p of targets)if(this.waterPlot(p,now))cells.push([p.c,p.r]);
       for(const p of potTargets)if(this.pots.water(p,now))cells.push([p.c,p.r]);
@@ -1108,9 +1210,9 @@ export class Farming {
       if(plot.withered_at)return {toast:'作物已经枯萎，用镰刀清理后重新播种'};
       if(!this.ready(plot))return {toast:farmPlantRequiresWater(crop,{space:farmCellSpace(plot.c,plot.r)??'field',medium:'ground',c:plot.c,r:plot.r})&&!soilWet(plot,now)?'土地缺水，浇水后继续成长':`还要约${Math.ceil((plot.growth_target_ms-plot.growth_ms)/60_000)}分钟成熟`};
       if(crop.harvestMethod==='scythe')return {toast:'这种作物用镰刀收割'};
-      const amount=mine?crop.yield-plot.stolen-plot.bird_loss:1;let drops:FarmDrop[];
+      let amount=1;let drops:FarmDrop[];
       if(mine){
-        drops=this.harvest(plot,now).drops;
+        const result=this.harvest(plot,now);drops=result.drops;amount=result.amount;
       }else{
         const result=this.steal(acct,plot,now);if('error'in result)return {toast:result.error};drops=[result.drop];
       }

@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>宿舍桌面盆栽比例候选</title><style>body{margin:0;background:#e6dcc3}canvas{image-rendering:pixelated}</style><canvas width="1200" height="800"></canvas><script type="module">
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {farmPotArt,farmPotFrontArt,farmTeaArt} from '/src/art/farmGardenArt.ts';
+import {farmCropArt} from '/src/art/farming.ts';
+import {itemSprite} from '/src/art/interior.ts';
+await loadFarmAssets();const cv=document.querySelector('canvas'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+c.fillStyle='#302b25';c.font='22px sans-serif';c.fillText('宿舍已有窄书桌 · 原素材盆栽比例候选（尚未接生产）',24,34);c.font='15px sans-serif';c.fillText('只看图像比例与书/电脑避让；不是已放置实体或已通过空间授权。',24,62);
+const plants=['cabbage','strawberry','fairyrose','greenbean','cactus','tea'];
+for(const [row,scale]of [.3125,.375,.5].entries())for(const[k,kind]of plants.entries()){
+ const x=80+k*195,y=215+row*235,zoom=3,s=itemSprite({t:'dorm_desk',v:k});c.fillStyle='#c6bda9';c.fillRect(x-60,y-115,170,210);
+ c.drawImage(s.cv,x-s.ax*zoom,y-s.ay*zoom,s.cv.width*zoom,s.cv.height*zoom);
+ const pot=farmPotArt(true),rim=farmPotFrontArt(),plant=kind==='tea'?farmTeaArt(4,true):farmCropArt(kind,4),fx=x,fy=y-8*zoom;
+ // Foot near the south end of the table's top surface, clear of the books and screen.
+ c.drawImage(pot,fx-16*scale*zoom,fy-31*scale*zoom,32*scale*zoom,32*scale*zoom);
+ const plantFoot=59;c.drawImage(plant,fx-plant.width*scale*zoom/2,fy-(15+plantFoot)*scale*zoom,plant.width*scale*zoom,plant.height*scale*zoom);
+ c.drawImage(rim,fx-16*scale*zoom,fy-31*scale*zoom,32*scale*zoom,32*scale*zoom);c.fillStyle='#302b25';c.fillText(kind+' / '+scale,x-50,y+64);
+}
+window.dormPlanterSize={ready:true,variants:18};
+</script></html>

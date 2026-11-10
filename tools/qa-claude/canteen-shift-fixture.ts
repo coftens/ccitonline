@@ -1,5 +1,6 @@
 /**
  * Disposable accounts for the C1 browser flow. Only ever touches the test.db in OUT, and writes accounts.json next to it.
+ * ACCOUNTS_FILE optionally selects a separate account manifest, leaving earlier evidence intact.
  *
  *   OUT=<evidence dir> node --import tsx tools/qa-claude/canteen-shift-fixture.ts edge leaver quota desk phone320 phone390 poor kitchen1 kitchen2
  */
@@ -26,6 +27,6 @@ for(const tag of process.argv.slice(2)){
   if(tag.includes('quota'))for(let i=0;i<QUESTS_PER_DAY;i++)store.db.prepare('insert into daily_completions(acct,day,key,title,at) values(?,?,?,?,?)').run(acct,day(now),`fixture:${i}`,'夹具任务',now);
   out[tag]={acct,token:r.token,user,pass};
 }
-writeFileSync(join(OUT,'accounts.json'),JSON.stringify(out));
+writeFileSync(join(OUT,process.env.ACCOUNTS_FILE??'accounts.json'),JSON.stringify(out));
 store.db.close();
 console.log(`${Object.keys(out).length} accounts written`);

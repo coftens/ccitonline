@@ -3,6 +3,8 @@ import { FARM_DELIVERY_POINTS, FARM_QUALITY_NAMES, ITEM_BY_ID, farmCropQuality, 
 import { farmUiIcon } from '../art/farmUiIcons';
 import { itemImg } from '../art/items';
 import { ScenePopover } from './ScenePopover';
+import { FARM_ORDER_PILE_W, FARM_ORDER_PILE_H } from '../art/farmOrderBox';
+import { PX_PER_M } from '../art/ground';
 import { h } from './Sheet';
 import './CanteenShift.css';
 import './FarmOrderBox.css';
@@ -64,7 +66,7 @@ export class FarmOrderBoxUI {
     const self = this.hooks.self(), point = FARM_DELIVERY_POINTS.find(p => p.place === place);
     if (!self || !point || !this.here(place).length) { this.close(); this.hooks.catalogue(place); return; }
     if (this.place === place) { this.close(); return; }
-    this.popover.show('section.canteen-shift-popup.farm-box-popup', '订单箱', self.acct, this.line, { ax: point.x, ay: point.y - 1.6 });
+    this.popover.show('section.canteen-shift-popup.farm-box-popup', '订单箱', self.acct, this.line, { ax: point.x - 2 / PX_PER_M, ay: point.y - 13 / PX_PER_M, width: FARM_ORDER_PILE_W, height: FARM_ORDER_PILE_H });
     this.place = place; this.key = '';
     // The reward preview uses the profession, which only arrives with farm state.
     this.hooks.send({ t: 'farm', op: 'state' });

@@ -49,6 +49,7 @@ export class Play {
   /** 第九批: more buttons for an item in the bag (toys, notes, materials …) */
   itemExtra: (id: string) => Node[] = () => [];
   farmPersonal:()=>FarmPersonal|null=()=>null;
+  onItemSelected:(id:string|null)=>void=()=>{};
   private inventoryGrid:InventoryGrid|null=null;
 
   constructor(private readonly h: PlayHooks) {
@@ -168,7 +169,7 @@ export class Play {
       detail.replaceChildren(id === 'wonders_ticket' ? ticketPreview() : farmInventoryImage(id,48,personal), h0('div', null, h0('b', null, `${d.name}${id.startsWith('farm_tool_')?'':` ×${s.bag[id]??0}`}`), para(d.desc, 'dim'), h0('div.acts', null, ...acts)));
     };
     this.inventoryGrid=new InventoryGrid({ids:own,selected:this.picked,count:id=>farmInventoryCount(id,s,personal),name:id=>farmInventoryName(id,personal),image:(id,size)=>farmInventoryImage(id,size,personal),
-      onSelect:show,onReorder:ids=>{
+      onSelect:id=>{show(id);this.onItemSelected(id);},onDeselect:()=>this.onItemSelected(null),onReorder:ids=>{
         if(this.h.online?.()===false){flash('连接恢复后才能整理背包');void this.bag.refresh();return;}
         const order=reorderedInventory(s,ids);s.inventoryOrder=order;notifyInventoryOrder();
         this.h.send({t:'inventoryOrder',items:order});

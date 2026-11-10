@@ -1,5 +1,8 @@
 /* 上灶 popover: the canteen popover frame, with a step strip, ingredient chips and two timing bars. No glow: night stays legible by contrast. */
 .farm-cook-popup { width:320px;grid-template-columns:minmax(0,1fr);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none; }
+/* Transparent world hit area separates Phaser's touch stream from this deliberate pot interaction. */
+.farm-cook-scene-target { position:fixed;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer; }
+.farm-cook-scene-target[hidden] { display:none; }
 .farm-cook-popup .canteen-title small { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .farm-cook-steps { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:0;padding:0;list-style:none; }
 .farm-cook-steps li { padding:1px 4px;text-align:center;border:2px solid #b8935c;background:#ead2a0;color:var(--ink-dim);white-space:nowrap; }

@@ -13,6 +13,7 @@ export interface FarmCartHooks {
   mounted(): boolean;
   /** The game socket is up; with it down the cart stops rather than queue requests nobody will answer. */
   online(): boolean;
+  blocked?(): boolean;
   send(message: FarmMsg): void;
   sound(cue: 'take' | 'park' | 'unload'): void;
 }
@@ -27,6 +28,7 @@ type Point = { x: number; y: number };
  */
 export class FarmCartUI {
   private pushing = false;
+  private interactionRevision = 0;
   /** Where it was left; null means at home. */
   private parked: Point | null = null;
   private cart: Point = { ...RULES.home };
@@ -52,7 +54,7 @@ export class FarmCartUI {
   get isPushing() { return this.pushing; }
 
   target(): FarmCartTarget | null {
-    if (!this.here || this.hooks.mounted()) return null;
+    if (!this.here || this.hooks.mounted() || !this.hooks.online() || this.hooks.blocked?.()) return null;
     if (this.pushing) return 'park';
     const p = this.hooks.pos(), at = this.parked ?? RULES.home;
     if (Math.hypot(p.x - at.x, p.y - at.y) > RULES.reach) return null;
@@ -66,7 +68,11 @@ export class FarmCartUI {
     return farmCartAtHome(p.x, p.y) && this.items ? `停车卸筐 · ${this.items} 份` : '停下丰收车';
   }
 
+  interactionKey(t: FarmCartTarget) { return this.target()===t ? `${this.hooks.view()?.owner}:${t}:${this.interactionRevision}` : null; }
+
   use(t: FarmCartTarget) {
+    if (this.target() !== t) return;
+    this.interactionRevision++;
     if (t === 'locked') { note(`手收 ${RULES.unlockHarvests} 次后，入口旁的丰收推车就能用`, '推车只是少点几下，收成和手收一样'); return; }
     if (t === 'push') { this.pushing = true; this.parked = null; this.queue = []; this.dir = this.hooks.dir(); this.lastPos = null; this.hooks.sound('take'); return; }
     this.park();
@@ -86,6 +92,7 @@ export class FarmCartUI {
 
   /** Leaving the field, the greenhouse, the machine or the account: the cart goes home and keeps its baskets for the next visit. */
   private reset(keepItems: boolean) {
+    this.interactionRevision++; this.unloads = [];
     this.pushing = false; this.parked = null; this.cart = { ...RULES.home }; this.queue = []; this.asked.clear(); this.lastPos = null;
     if (!keepItems) { this.items = 0; this.crop = null; }
   }
@@ -112,7 +119,8 @@ export class FarmCartUI {
     const goal = farmCartPoint(p.x, p.y, this.dir);
     // The cart swings round to the new heading instead of jumping, as a pushed cart would.
     this.cart = { x: this.cart.x + (goal.x - this.cart.x) * .35, y: this.cart.y + (goal.y - this.cart.y) * .35 };
-    this.collect(v!, p);
+    // This is an actively pushed basket, not another unattended harvesting station.
+    if (this.moving && !this.hooks.blocked?.()) this.collect(v!, p); else this.queue = [];
   }
 
   /** Queue the ripe cells beside the cart, then send at most one, never faster than the server allows. */
@@ -134,13 +142,13 @@ export class FarmCartUI {
   /** A farm state from the server: drops for a cell this cart asked for go into its baskets, even if it has just been parked. */
   observe(m: FarmMessage) {
     const e = m.effect;
-    if (!e || e.tool !== 'harvest') return;
+    if (!e || e.tool !== 'harvest' || !m.farm?.mine || m.farm.owner!==this.owner || (m.farm.space??'field')!=='field' || !this.here) return;
     const mine = e.cells.filter(([c, r]) => this.asked.has(`${c},${r}`));
     if (!mine.length) return;
     // The same message brings the harvested view, so the cell is free to be asked again when something ripens there.
     for (const [c, r] of mine) this.asked.delete(`${c},${r}`);
     const drops = e.drops?.length ? e.drops : e.item ? [{ c: mine[0][0], r: mine[0][1], item: e.item, count: e.count ?? 1 }] : [];
-    for (const d of drops) { this.items += d.count; this.crop = d.item; }
+    for (const d of drops) if (mine.some(([c,r])=>c===d.c&&r===d.r)) { this.items += d.count; this.crop = d.item; }
   }
 
   scene(): FarmCartScene | null {

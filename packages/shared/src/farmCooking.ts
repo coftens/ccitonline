@@ -1,6 +1,5 @@
 /** S04 上灶: an optional hands-on route beside the instant `cook`. Nothing leaves the bag until a round is plated. */
 import {FARM_RECIPES,type FarmRecipe} from './farming';
-import {FARM_SPECIAL_WOOD_COOKING} from './farmSpecialWoodlandCatalog';
 import {ITEM_BY_ID} from './play';
 
 export const FARM_COOK_RULES={
@@ -39,20 +38,21 @@ export const FARM_COOK_STEP_NAMES:Record<FarmCookStep,string>={order:'下料',he
 /** Pot order by ingredient class: oil, aromatics, the starch base, the main produce, sweeteners last. */
 export const FARM_COOK_STAGES=['油','香料','底料','主料','糖蜜'] as const;
 export const FARM_COOK_ORDER_HINT='先放油，再放香料、底料、主料，糖和蜜最后';
-const OIL=new Set(['farm_oil']),AROMA=new Set(['crop_garlic','crop_hotpepper']),BASE=new Set(['farm_flour','farm_rice','farm_bread']),SWEET=new Set(['farm_sugar','farm_honey','farm_maple_syrup']);
+const OIL=new Set(['farm_oil','farm_truffle_oil']),AROMA=new Set(['crop_garlic','crop_hotpepper']),BASE=new Set(['farm_flour','farm_rice','farm_bread']),SWEET=new Set(['farm_sugar','farm_honey','farm_maple_syrup','farm_mystic_syrup']);
 export const farmCookStage=(item:string)=>OIL.has(item)?0:AROMA.has(item)?1:BASE.has(item)?2:SWEET.has(item)?4:3;
 
-const BAKED=new Set(['farm_bread','farm_maple_bread','farm_honey_bread','farm_sweet_bread','farm_raisin_bread','farm_roasted_roots','farm_baked_potato','farm_corn_cup']);
+const BAKED=new Set(['farm_bread','farm_maple_bread','farm_honey_bread','farm_sweet_bread','farm_raisin_bread','farm_roasted_roots','farm_baked_potato','farm_corn_cup','farm_truffle_potato','farm_truffle_toast']);
 const SIMMERED=new Set(['farm_rice_bowl','farm_fruit_compote','farm_pumpkin_soup','farm_green_tea']);
 export function farmCookMethod(recipe:FarmRecipe):FarmCookMethod{
-  if(Object.hasOwn(recipe.input,'farm_oil'))return 'fry';
-  return BAKED.has(recipe.output)?'bake':SIMMERED.has(recipe.output)?'simmer':'mix';
+  if(BAKED.has(recipe.output))return 'bake';
+  if(Object.keys(recipe.input).some(id=>OIL.has(id)))return 'fry';
+  return SIMMERED.has(recipe.output)?'simmer':'mix';
 }
 
 let eligible:FarmRecipe[]|null=null;
-/** Every kitchen recipe whose result is food; G05 special-wood dishes and hand-milled flour stay on the quick path. */
+/** All edible kitchen recipes share this optional path, including special woodland and truffle meals. */
 export function farmCookRecipes():FarmRecipe[]{
-  return eligible??=FARM_RECIPES.filter(r=>!FARM_SPECIAL_WOOD_COOKING.some(s=>s.id===r.id)&&ITEM_BY_ID[r.output]?.cat==='food');
+  return eligible??=FARM_RECIPES.filter(r=>ITEM_BY_ID[r.output]?.cat==='food');
 }
 export const farmCookRecipe=(id:unknown)=>typeof id==='string'?farmCookRecipes().find(r=>r.id===id):undefined;
 /** Ingredients that differ in class must go in by stage; one-class recipes skip the 下料 step. */
@@ -115,6 +115,8 @@ export interface FarmCookView {
   attempt:number;step:FarmCookStep;
   /** Server time the current step began. */
   stepAt:number;picked:string[];mistakes:number;
+  /** Exact quality variants agreed when this pot began; never silently replaced at plating. */
+  inputs?:Record<string,number>;
 }
 export interface FarmCookState {
   active:FarmCookView|null;
@@ -123,7 +125,7 @@ export interface FarmCookState {
   bonusToday:number;bonusLimit:number;at:number;
 }
 export type FarmCookMsg={t:'farmCook';rid:string}&(
-  {op:'begin';recipe:string;batch:number}
+  {op:'begin';recipe:string;batch:number;expectedInputs?:Record<string,number>}
   |{op:'pick';session:string;item:string}
   |{op:'heat';session:string;elapsed:number}
   |{op:'plate';session:string;hold:number}

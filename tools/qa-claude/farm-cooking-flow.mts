@@ -11,17 +11,20 @@ import {createRequire} from 'node:module';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {FARM_COOK_STATION as STATION,ITEM_BY_ID,farmCookInput,farmCookRecipe} from '@cziu/shared';
+import {FARM_COOK_STATION as STATION,ITEM_BY_ID,farmCookInput,farmCookRecipe,farmCookOrder,farmCookMethod,farmInputPlan} from '@cziu/shared';
 
 const env=(k:string)=>{const v=process.env[k];if(!v)throw Error(`${k} is required`);return v;};
 const {chromium}=createRequire(import.meta.url)(env('PW_CORE')) as typeof import('playwright-core');
-const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',shots=join(OUT,'shots',mode);
+const BASE=env('BASE'),OUT=resolve(env('OUT')),mode=process.argv[2]??'desktop',evidenceTag=process.env.EVIDENCE_TAG??mode;
+if(!/^[a-z0-9-]+$/.test(evidenceTag))throw Error('EVIDENCE_TAG must be a simple file label');
+const shots=join(OUT,'shots',evidenceTag);
 mkdirSync(shots,{recursive:true});
 type Account={acct:number;token:string;user:string;pass:string;bag:Record<string,number>};
 const accounts=JSON.parse(readFileSync(join(OUT,'accounts.json'),'utf8')) as Record<string,Account>;
-const file=join(OUT,'test.db'),db=new DatabaseSync(file,{readOnly:true});
-const touch=mode==='390'||mode==='320',viewport=mode==='390'?{width:390,height:844}:mode==='320'?{width:320,height:568}:{width:1280,height:800};
-const who=mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
+const dbName=process.env.DB_NAME??'test.db';if(!/^[a-zA-Z0-9_-]+\.db$/.test(dbName))throw Error('DB_NAME must name a database inside OUT');
+const file=join(OUT,dbName),db=new DatabaseSync(file,{readOnly:true});
+const touch=mode.includes('390')||mode.includes('320'),viewport=mode.includes('390')?{width:390,height:844}:mode.includes('320')?{width:320,height:568}:{width:1280,height:800};
+const who=mode.startsWith('joystick')||mode.startsWith('catalogue')?accounts[mode]:mode==='390'?accounts.phone390:mode==='320'?accounts.phone320:mode==='edges'?accounts.edge:accounts.desk;
 const RICE=farmCookRecipe('pineapple_rice')!,SALAD=farmCookRecipe('salad')!,STATION_REACH=2.0;
 const results:{name:string;detail?:string}[]=[],errors:string[]=[];
 const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
@@ -128,16 +131,17 @@ const needleTime=async(page:Page,at:number,lead=150)=>{
 // A string, not a function: tsx names inner functions with a helper the page does not have.
 const waitUntilLocal=(page:Page,t:number)=>page.evaluate(`new Promise(yes=>{const tick=()=>Date.now()>=${Math.round(t)}?yes(0):requestAnimationFrame(tick);tick();})`);
 const barCentre=async(page:Page,sel:string)=>{const b=(await popup(page).locator(sel).boundingBox())!;return{x:b.x+b.width/2,y:b.y+b.height/2};};
+const vesselCentre=async(page:Page)=>{const at=(await cook(page)).potAt!,zoom=await hook(page,'__cziu.state().zoom') as number;return{x:at.x,y:at.y-11*zoom};};
 /** Heat: E on a keyboard, a tap on the bar on a touch screen, at needle position `at`. */
 const heatAt=async(page:Page,at:number)=>{
-  const bar=touch?await barCentre(page,'.farm-cook-bar.heat'):null,t=await needleTime(page,at);
+  const bar=touch?await vesselCentre(page):null,t=await needleTime(page,at);
   await waitUntilLocal(page,t);
   if(bar)await page.touchscreen.tap(bar.x,bar.y);else await page.keyboard.press('e');
 };
 const heatHit=async(page:Page)=>{const z=(await cook(page)).zone!;await heatAt(page,(z.from+z.to)/2);};
 /** Plate: a mouse hold, E held, or a touch held on the button, for `ms`. */
 const holdPlate=async(page:Page,ms:number,how:'mouse'|'key'|'touch'=touch?'touch':'mouse')=>{
-  const b=await barCentre(page,'.farm-cook-go.hold');
+  const b=how==='touch'?await vesselCentre(page):await barCentre(page,'.farm-cook-go.hold');
   if(how==='key'){await page.keyboard.down('e');await pause(ms);await page.keyboard.up('e');return;}
   if(how==='mouse'){await page.mouse.move(b.x,b.y);await page.mouse.down();await pause(ms);await page.mouse.up();return;}
   const cdp=await page.context().newCDPSession(page);
@@ -179,6 +183,9 @@ const flow=async()=>{
 
   await press(chip(page,'farm_oil'));await until('the oil flies into the pot',async()=>(await cook(page)).flying>0,1500);await until('oil in',async()=>(await cook(page)).pot?.picked.length===1);
   await pick(page,'farm_rice');await pick(page,'crop_pineapple');await waitStep(page,'heat');
+  if(touch){const before=await cook(page),p=await vesselCentre(page),cdp=await page.context().newCDPSession(page),sent=(await frames(page,'"op":"heat"')).length;
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,id:1}]});await pause(40);await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await cdp.detach();
+    const after=await cook(page);assert(after.open&&after.pot?.id===before.pot?.id&&after.pot?.step==='heat');assert.equal((await frames(page,'"op":"heat"')).length,sent);pass('cancelled actual scene-pot touch preserves the cooking step and sends no heat action');}
   assert((await frames(page,'"t":"act"')).length>acted,'the character works the pot');assert.deepEqual(bag(who.acct),start);
   await pause(300);await crop(page,'04-heat');await shot(page,'04-heat-full');
   pass('oil, rice, pineapple go in; the heat bar comes up and the bag is still untouched');
@@ -313,9 +320,35 @@ const edges=async()=>{
   pass('at 20:30 the pot, flame and popover are readable without glow, and a round plays the same');
 };
 
+const joystick=async()=>{
+ const{page}=await open(who.token);await toCounter(page);const card=await openRecipe(page,'菠萝菜饭');await stove(page,card);await waitStep(page,'order');const before=bag(who.acct),from=await pos(page);
+ const stick=page.locator('#stick'),box=(await stick.boundingBox())!,panel=(await popup(page).boundingBox())!;assert(panel.x+panel.width<=box.x||panel.x>=box.x+box.width||panel.y+panel.height<=box.y||panel.y>=box.y+box.height);pass('cooking panel leaves actual joystick unobstructed');await shot(page,'j-01-open');
+ const cdp=await page.context().newCDPSession(page),x=box.x+box.width/2,y=box.y+box.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+35,id:1}]});await pause(450);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+ await until('movement closes cooking',async()=>!(await cook(page)).open&&!potRow(who.acct));const after=await pos(page);assert(Math.hypot(after.x-from.x,after.y-from.y)>.2);assert.deepEqual(bag(who.acct),before);pass('real CDP joystick drag moves actor and cancels cooking without spending');
+ assert.equal(await page.locator('.farm-cook-scene-target').count(),0);assert(await page.evaluate(()=>getComputedStyle(document.getElementById('hud-left')!).visibility!=='hidden'));await shot(page,'j-02-moved');pass('scene target is removed and prior HUD visibility is restored');
+};
+const catalogue=async()=>{
+  const {page}=await open(who.token);await toCounter(page);
+  for(const id of ['truffle_potato','truffle_rice','truffle_toast','mystic_sweet_bread','purple_mushroom_rice','fiddlehead_garlic','fried_mushroom']){
+    const recipe=farmCookRecipe(id)!;await walkTo(page,499,123);const card=await openRecipe(page,recipe.name);
+    const preview=farmInputPlan(bag(who.acct),recipe.input)!,needsPreview=recipe.level!==undefined||Object.keys(preview.items).some(item=>!Object.hasOwn(recipe.input,item));
+    if(needsPreview){assert.match(await card.innerText(),/将使用/);for(const item of Object.keys(preview.items))assert((await card.innerText()).includes(ITEM_BY_ID[item].name));}
+    if(id==='truffle_potato'||id==='mystic_sweet_bread'){
+      const before=bag(who.acct);await press(card.getByRole('button',{name:'快速制作',exact:true}));await until('level-gated quick recipe output',()=> (bag(who.acct)[recipe.output]??0)===(before[recipe.output]??0)+recipe.count);
+      assert.deepEqual(clean(bag(who.acct)),clean(plus(less(before,preview.items),recipe.output,recipe.count)));pass(recipe.name+' quick recipe sends its exact input preview and consumes once');
+    }
+    const before=bag(who.acct),plan=farmInputPlan(before,recipe.input)!;await stove(page,card);await waitStep(page,'order');assert.deepEqual(bag(who.acct),before);
+    assert.equal((await cook(page)).vessel,farmCookMethod(recipe));for(const item of Object.keys(plan.items))assert((await popup(page).innerText()).includes(ITEM_BY_ID[item].name));
+    const row=db.prepare('select inputs from farm_cook_sessions where acct=?').get(who.acct) as {inputs:string};assert.deepEqual(JSON.parse(row.inputs),plan.items);
+    await noOverflow(page,id);await clearOfPlayer(page,id);await shot(page,`${id}-order`);
+    for(const item of farmCookOrder(recipe))await pick(page,item);await waitStep(page,'heat');await heatHit(page);await waitStep(page,'plate');await holdPlate(page,await plateMs(page));await until('new recipe plated',()=>!potRow(who.acct));
+    assert.equal(rounds(who.acct,recipe.id),1);const after=bag(who.acct),given=(after[recipe.output]??0)-(before[recipe.output]??0);assert(given===recipe.count||given===recipe.count+1);assert.deepEqual(clean(after),clean(plus(less(before,plan.items),recipe.output,given)));
+    await shot(page,`${id}-done`);pass(`${recipe.name} uses ${farmCookMethod(recipe)} and its locked exact-quality inputs through a real round`);await press(popup(page).getByRole('button',{name:'关闭',exact:true}));
+  }
+};
 try{
-  await (mode==='edges'?edges():flow());
-  writeFileSync(join(OUT,`flow-${mode}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
+  await (mode.startsWith('catalogue')?catalogue():mode.startsWith('joystick')?joystick():mode==='edges'?edges():flow());
+  writeFileSync(join(OUT,`flow-${evidenceTag}.json`),JSON.stringify({mode,viewport,touchEmulated:touch,passed:results,pageErrors:errors},null,2),'utf8');
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);
 }catch(error){

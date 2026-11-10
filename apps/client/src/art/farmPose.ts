@@ -4,7 +4,7 @@ import type { FarmTool } from '@cziu/shared';
 
 export interface FarmPose {tool:FarmTool;grade:number;dir:number;progress:number;charging:boolean;refilling?:boolean}
 export const FARM_POSE_W=32,FARM_POSE_H=40,FARM_POSE_STEPS=12;
-export const farmActionDuration=(tool:FarmTool)=>({hoe:520,pickaxe:560,axe:620,scythe:520,water:900,seed:620,harvest:620}[tool]);
+export const farmActionDuration=(tool:FarmTool,durationScale=1)=>Math.ceil(({hoe:520,pickaxe:560,axe:620,scythe:520,water:900,seed:620,harvest:620}[tool])*(durationScale===.75?.75:1));
 /** One solid impact corresponds to one accepted operation; pouring remains continuous. */
 export function farmImpactPoints(tool:FarmTool):number[]{return tool==='pickaxe'?[.42]:tool==='axe'?[.44]:tool==='water'?[.2,.35,.5,.65]:tool==='scythe'?[.36]:tool==='seed'||tool==='harvest'?[.42]:[.4];}
 function strikePhase(t:number,contacts:number[]):number {

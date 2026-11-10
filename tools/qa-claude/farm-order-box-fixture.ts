@@ -1,6 +1,7 @@
 /**
  * Disposable accounts for the C7 browser flow. Only ever touches the test.db in OUT, and writes accounts.json next to it.
  * Tools are claimed through the real handler; the order itself is left for the flow to accept.
+ * ACCOUNTS_FILE optionally selects a separate account manifest, leaving earlier evidence intact.
  *
  *   OUT=<evidence dir> node --import tsx tools/qa-claude/farm-order-box-fixture.ts desk phone390 phone320 poor night edge quota other pair390 pair320
  */
@@ -38,6 +39,6 @@ for(const tag of process.argv.slice(2)){
   if(tag.includes('quota'))for(let i=0;i<QUESTS_PER_DAY;i++)store.db.prepare('insert into daily_completions(acct,day,key,title,at) values(?,?,?,?,?)').run(acct,day(now),`fixture:${i}`,'夹具任务',now);
   out[tag]={acct,token:r.token,user,pass,order,bag,pair:pairs,offers:offers.map(o=>({id:o.id,tpl:o.tpl,place:o.place,input:o.input}))};
 }
-writeFileSync(join(OUT,'accounts.json'),JSON.stringify(out));
+writeFileSync(join(OUT,process.env.ACCOUNTS_FILE??'accounts.json'),JSON.stringify(out));
 store.db.close();
 console.log(`${Object.keys(out).length} accounts written`);

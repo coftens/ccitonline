@@ -1,3 +1,6 @@
+import type {DormGardenPotView} from './garden';
+import {farmFacilityCells} from './farmFacilityFootprint';
+import type {FarmTruffleState} from './farmTruffleForaging';
 import {farmPlantRequiresWater} from './farmPlantRules';
 import {FARM_DECORATIONS,FARM_FLOORING,farmIsHatItem,type FarmDecoration,type FarmFlooring} from './farmDecorations';
 import {farmIsResourceFacility} from './farmResources';
@@ -41,18 +44,20 @@ export interface FarmMillStats {
  state:'idle'|'working'|'awaitingOutputSpace';readyAt:number|null;
  inputUnits:number;outputUnits:number;batchInputUnits:number;batchOutputUnits:number;
 }
-export const FARM_STOCK_LOCATIONS=['bag','chests','hoppers','enrichers','machineReady','millInput','millOutput','processingInput','plannedOutput','deviceSamples','decorations','treeReady'] as const;
+export const FARM_STOCK_LOCATIONS=['bag','chests','hoppers','enrichers','machineReady','millInput','millOutput','processingInput','plannedOutput','deviceSamples','decorations','treeReady','harvesterOutput'] as const;
 export type FarmStockLocation=typeof FARM_STOCK_LOCATIONS[number];
 /** processingInput is already committed; plannedOutput is not stock. Never sum these into usable inventory. */
 export type FarmStockRow={item:string}&Record<FarmStockLocation,number>;
 export interface FarmStatsState {
+ harvesters?:{stations:number;enabled:number;energy:number;outputSlots:number;outputUnits:number};
  t:'farmStats';scope:'own';acct:number|null;rid:string;at:number;available:boolean;reason?:string;retryAfterMs?:number;
  revision:number|null;greenhouseOwned:boolean;spaces:{field:FarmSpaceStats|null;greenhouse:FarmSpaceStats|null};
+ dorm?:{pots:number;empty:number;growing:number;ready:number;withered:number;dryGrowing:number;teaHosts:number;leafUnits:number;unavailable:number;readySources:{potId:string;kind:'crop'|'tea';item:string;count?:number}[]};
  mill:FarmMillStats|null;stock:FarmStockRow[];nextChangeAt:number|null;
 }
 /** Server-internal owner snapshot. No client packet can provide one of these. */
 export type FarmStatsFarmSnapshot=Required<Pick<FarmView,'plots'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'>>&{
- revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;
+ harvester?:import('./farmHarvester').FarmHarvesterState;dormPots?:DormGardenPotView[];revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;truffle?:FarmTruffleState;
 };
 export interface FarmStatsSource extends FarmStatsFarmSnapshot {bag:Record<string,number>;mill:FarmMillState}
 const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0?n:0;
@@ -88,7 +93,7 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
  const spaceFor=(p:{c:number;r:number})=>{const key=farmCellSpace(p.c,p.r);return key?spaces[key]:null;};
  const add=(item:string,n:number,where:FarmStockLocation)=>{if(!count(n)||typeof item!=='string'||!item)return;let row=rows.get(item);if(!row){row={item,...Object.fromEntries(FARM_STOCK_LOCATIONS.map(k=>[k,0]))} as FarmStockRow;rows.set(item,row);}row[where]+=n;};
  const addSlots=(slots:readonly (FarmStack|null)[],where:FarmStockLocation)=>{for(const s of slots)if(s)add(s.item,s.count,where);};
- const occupied=new Set([...source.devices,...source.facilities,...source.trees,...source.pots,...source.tea,...source.debris,...(source.woodTrees??[]),...(source.decorations??[]),...(source.flooring??[])].map(at));
+ const occupied=new Set([...source.devices,...source.facilities.flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))),...source.trees,...source.pots,...source.tea,...source.debris,...(source.woodTrees??[]),...(source.decorations??[]),...(source.flooring??[])].map(at));
  for(const g of source.giants??[]){spaces.field.giants.total++;spaces.field.giants.occupiedCells+=9;spaces.field.giants.yieldUnits+=g.yieldCount??0;for(const[c,r]of farmGiantCells(g))occupied.add(`${c},${r}`);}
  const cropState=(p:FarmPlot)=>p.witheredAt?'withered':farmStage(p,now)===4?'ready':'growing';
  const wet=(p:FarmPlot,space:FarmSpace,pot:boolean)=>farmSoilWet(p,now)||space==='field'&&calendar.weather==='rain'||!pot&&p.crop==='rice'&&farmRiceIrrigated(p.c,p.r);
@@ -101,7 +106,7 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   const status=cropState(p.crop);s.pots[status]++;if(status==='growing'&&farmPlantRequiresWater(FARM_PLANT_BY_ID[p.crop.crop],{space:s.space,medium:'pot',c:p.c,r:p.r})&&!wet({...p.crop,moistUntil:p.moistUntil,retainsWater:p.retainsWater},s.space,true))s.pots.dryGrowing++;next(p.crop.readyAt);if(status==='growing')next(p.moistUntil);
  }
  for(const t of source.tea)if(!t.potId)addTea(t,false);
- for(const t of source.trees){const s=spaceFor(t);if(!s)continue;s.trees.total++;s.trees[t.status==='out_of_season'?'outOfSeason':t.status]++;if(t.fruitCount>0){s.trees.readyTrees++;s.trees.fruitUnits+=count(t.fruitCount);}next(t.nextFruitAt);if(t.status==='growing')next(now+Math.max(1,FARM_ORCHARD_RULES.matureMs-t.growthMs));}
+ for(const t of source.trees){const s=spaceFor(t);if(!s)continue;s.trees.total++;s.trees[t.status==='out_of_season'?'outOfSeason':t.status]++;if(t.fruitCount>0){s.trees.readyTrees++;s.trees.fruitUnits+=count(t.fruitCount);}next(t.nextFruitAt);next(t.nextQualityAt);if(t.status==='growing')next(t.matureExpectedAt??now+Math.max(1,(FARM_ORCHARD_RULES.matureMs-t.growthMs)/(t.growthRate??1)));}
  if(source.specialWoodland){spaces.field.woodland.naturalSeedingEnabled=source.specialWoodland.naturalSeeding.enabled;spaces.field.woodland.nextSeedingAt=source.specialWoodland.naturalSeeding.nextAt;next(source.specialWoodland.naturalSeeding.nextAt);}
  for(const t of source.woodTrees??[]){
   const s=spaceFor(t);if(!s)continue;s.woodland.total++;
@@ -120,7 +125,13 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   const n=count(d.fertilizerCount);s.devices.enrichers++;s.devices.enricherUnits+=n;if(!n)s.devices.emptyEnrichers++;if(d.fertilizer)add(FARM_FERTILIZERS[d.fertilizer].item,n,'enrichers');
  }}
  for(const f of source.facilities){const s=spaceFor(f);if(!s)continue;
-  if(farmIsResourceFacility(f.kind)){
+  if(f.kind==='magma_bed'){
+   s.resources.total++;const bed=f.magmaBed;if(bed){s.resources[bed.status]++;const batch=bed.batch;if(batch){if(bed.status!=='ready')for(const[item,n]of Object.entries(batch.inputs))add(item,n,'processingInput');add(batch.output,batch.count,bed.status==='ready'?'machineReady':'plannedOutput');next(batch.readyAt);}}
+  }else if(f.kind==='truffle_shelter'){
+   s.resources.total++;const phase=source.truffle?.outing?.pig.phase;s.resources[!phase?'empty':phase==='ready'?'ready':phase==='waiting'?'waiting':'working']++;
+  }else if(f.kind==='mushroom_log'){
+   s.resources.total++;const log=f.mushroomLog;if(log){s.resources[log.status]++;if(log.status==='ready'&&log.product)add(log.product.item,log.product.count,'machineReady');next(log.nextChangeAt);next(log.readyAt);}
+  }else if(farmIsResourceFacility(f.kind)){
    s.resources.total++;const resource=f.resource;if(resource){s.resources[resource.status]++;if(resource.sample){s.resources.samples++;add(resource.sample,1,'deviceSamples');}if(resource.status==='ready')add(resource.output,resource.count,'machineReady');else if(resource.status!=='empty')add(resource.output,resource.count,'plannedOutput');next(resource.nextChangeAt);next(resource.readyAt);}
   }else if(farmIsMachine(f.kind)){
    s.machines.total++;if(!f.job)s.machines.idle++;else if(f.job.readyAt<=now){s.machines.ready++;add(f.job.output,f.job.count,'machineReady');}
@@ -131,9 +142,17 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   else if(f.kind==='hopper'){s.hoppers.total++;s.hoppers.usedSlots+=used(f.slots??[]);s.hoppers.totalSlots+=farmStorageCapacity(f.kind);s.hoppers[farmStatsHopperStatus(f,source.facilities,now)]++;addSlots(f.slots??[],'hoppers');}
  }
  for(const[item,n]of Object.entries(source.bag))add(item,n,'bag');
+ const truffle=source.truffle?.outing,point=truffle?.points[truffle.index];if(point?.item&&point.status!=='collected')add(point.item,1,'treeReady');
  const mill=source.mill,batch=mill.batch;addSlots(mill.input,'millInput');addSlots(mill.output,'millOutput');
  if(batch){addSlots(batch.inputs,'processingInput');addSlots(batch.outputs,'plannedOutput');next(batch.readyAt);}
- return {t:'farmStats',scope:'own',acct,rid,at:now,available:true,revision:source.revision,greenhouseOwned:source.greenhouseOwned,spaces,
+ const harvesters={stations:0,enabled:0,energy:0,outputSlots:0,outputUnits:0};
+ for(const station of source.harvester?.stations??[]){harvesters.stations++;if(station.enabled)harvesters.enabled++;harvesters.energy+=station.energy;harvesters.outputSlots+=used(station.slots);harvesters.outputUnits+=units(station.slots);addSlots(station.slots,'harvesterOutput');}
+ const dorm={pots:0,empty:0,growing:0,ready:0,withered:0,dryGrowing:0,teaHosts:0,leafUnits:0,unavailable:0,readySources:[] as {potId:string;kind:'crop'|'tea';item:string;count?:number}[]};
+ for(const p of source.dormPots??[]){dorm.pots++;if(p.access==='anchor-unavailable')dorm.unavailable++;const crop=p.contents.crop,tea=p.contents.tea;
+  if(tea){dorm.teaHosts++;dorm.leafUnits+=tea.leafCount;if(tea.leafCount)dorm.readySources.push({potId:p.id,kind:'tea',item:'farm_tea_leaf',count:tea.leafCount});next(tea.nextLeafAt);if(tea.stage<4)next(tea.matureAt);}
+  else if(!crop?.crop)dorm.empty++;else{const ready=(crop.growthTargetMs??0)>0&&(crop.growthMs??0)>=(crop.growthTargetMs??0);if(crop.witheredAt)dorm.withered++;else if(ready){dorm.ready++;dorm.readySources.push({potId:p.id,kind:'crop',item:FARM_PLANT_BY_ID[crop.crop].item});}else{dorm.growing++;if(FARM_PLANT_BY_ID[crop.crop].waterRequirement!=='none'&&!farmSoilWet(crop,now))dorm.dryGrowing++;next(crop.readyAt);next(crop.moistUntil);}}
+ }
+ return {t:'farmStats',scope:'own',acct,rid,at:now,available:true,dorm,harvesters,revision:source.revision,greenhouseOwned:source.greenhouseOwned,spaces,
   mill:{inputUsedSlots:used(mill.input),inputSlots:FARM_MILL.inputSlots,outputUsedSlots:used(mill.output),outputSlots:FARM_MILL.outputSlots,state:!batch?'idle':batch.readyAt>now?'working':'awaitingOutputSpace',readyAt:batch?.readyAt??null,inputUnits:units(mill.input),outputUnits:units(mill.output),batchInputUnits:units(batch?.inputs??[]),batchOutputUnits:units(batch?.outputs??[])},
   stock:[...rows.values()].sort((a,b)=>a.item.localeCompare(b.item)),nextChangeAt};
 }

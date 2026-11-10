@@ -66,3 +66,20 @@ export * from './farmResources';
 export * from './farmDecorations';
 export * from './farmSpecialWoodland';
 export * from './farmTreeMove';
+export * from './farmPlanterMove';
+export * from './farmMushrooms';
+
+export * from './farmTruffleForaging';
+export * from './farmFacilityFootprint';
+export * from './farmTrufflePlacement';
+export * from './dormGardenAnchors';
+export * from './garden';
+export * from './farmMagmaBed';
+
+export * from './farmMastery';
+export * from './farmEnchantments';
+export * from './farmBlessings';
+export * from './farmHarvester';
+export * from './farmHarvesterPlacement';
+
+export * from './farmVisits';

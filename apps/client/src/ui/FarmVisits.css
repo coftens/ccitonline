@@ -1,0 +1,3 @@
+.farm-visits-popup{width:296px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain}
+.farm-visits-popup .farm-device-heading{justify-content:space-between}.farm-visits-popup .farm-device-heading .btn{min-height:28px;min-width:28px;padding:0 5px}
+.farm-visit-list{display:grid;gap:7px}.farm-visit-row{display:flex;gap:7px;padding:6px 0;border-bottom:1px dotted #b68b53}.farm-visit-row>img{flex:none;image-rendering:pixelated;align-self:start}.farm-visit-row>div{min-width:0;overflow-wrap:anywhere}.farm-visit-row p,.farm-visit-row small{display:block;margin:0;font:12px/18px var(--pixel);color:var(--ink)}.farm-visit-row small{color:var(--ink-dim)}

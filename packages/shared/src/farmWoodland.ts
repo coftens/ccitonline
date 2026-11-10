@@ -1,3 +1,4 @@
+import {farmFacilityCells} from './farmFacilityFootprint';
 import {farmDecorationOccupied} from './farmDecorations';
 import type {FarmView} from './farming';
 import {FARM_WOOD_TREES,farmWoodSharedCycle,farmSpecialCyclePlan,type FarmWoodKind,type FarmTapperKind} from './farmSpecialWoodlandCatalog';
@@ -19,13 +20,13 @@ export type ForestryTapperMsg=
  | {t:'forestry-tappers';op:'recover';tapperId:string;rid:string};
 export interface ForestryTapperMessage {t:'forestry-tappers';rid:string;acct:number|null;at:number;accepted:boolean;reason?:string;retryAfterMs?:number;tappers:CampusTapperView[];effect?:ForestryTapperEffect}
 export interface ForestryTapperAnimation {t:'forestry-tapper-anim';event:string;by:number;tree:string;x:number;y:number;actorX:number;actorY:number;item:string;count:number;kind:'collect';at:number}
-export interface FarmWoodAnimation {t:'farm-wood-anim';event:string;by:number;owner:number;woodId:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;tool?:'axe'|'scythe'|'harvest';drops:{c:number;r:number;item:string;count:number}[];at:number}
+export interface FarmWoodAnimation {t:'farm-wood-anim';event:string;by:number;owner:number;woodId:string;x:number;y:number;actorX:number;actorY:number;dir:number;grade:number;durationScale?:number;tool?:'axe'|'scythe'|'harvest';drops:{c:number;r:number;item:string;count:number}[];at:number}
 export type FarmWoodlandMsg=
  | {t:'farm';op:'wood-buy';kind:FarmWoodKind;quantity:number;rid:string}
  | {t:'farm';op:'wood-supply-buy';item:'farm_tree_fertilizer';quantity:number;rid:string}
  | {t:'farm';op:'wood-plant';kind:FarmWoodKind;c:number;r:number;rid:string}
  | {t:'farm';op:'wood-fertilize';id:string;rid:string}
- | {t:'farm';op:'wood-prune';id:string;tool?:'axe'|'scythe';expectedCycleId?:string;rid:string}
+ | {t:'farm';op:'wood-prune';toolRevision?:number;id:string;tool?:'axe'|'scythe';expectedCycleId?:string;rid:string}
  | {t:'farm';op:'wood-uproot';id:string;confirm:true;rid:string}
  | {t:'farm';op:'tapper-attach';treeId:string;kind:FarmTapperKind;rid:string}
  | {t:'farm';op:'tapper-collect';treeId:string;tapperId:string;expectedJobId:string;rid:string}
@@ -40,7 +41,7 @@ export function farmWoodPlacementProblem(view:Pick<FarmView,'plots'>&Partial<Far
  if(view.plots.some(p=>p.c===c&&p.r===r))return '树种需要未开垦地面，空耕土可先用镐还原';
  const nearRadius=options.mature?0:1,nearby=(p:{c:number;r:number})=>Math.abs(p.c-c)<=nearRadius&&Math.abs(p.r-r)<=nearRadius;
  for(let y=r-nearRadius;y<=r+nearRadius;y++)for(let x=c-nearRadius;x<=c+nearRadius;x++)if(farmDecorationOccupied(view,x,y))return '幼苗周围八格请先清空路面和布置物';
- if([...view.plots.filter(p=>!!p.crop),...(view.devices??[]),...(view.facilities??[]),...(view.debris??[]),...(view.pots??[]),...(view.tea??[])].some(nearby))return '幼苗周围八格请留出成长空隙';
+ if([...view.plots.filter(p=>!!p.crop),...(view.devices??[]),...(view.facilities??[]).flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r}))),...(view.debris??[]),...(view.pots??[]),...(view.tea??[])].some(nearby))return '幼苗周围八格请留出成长空隙';
  if([...(view.trees??[]),...(view.woodTrees??[])].some(p=>Math.abs(p.c-c)<=2&&Math.abs(p.r-r)<=2))return '与其他树之间至少留两格空隙';
  if(view.giants?.some(p=>c>=p.c-nearRadius&&c<=p.c+2+nearRadius&&r>=p.r-nearRadius&&r<=p.r+2+nearRadius))return '幼苗不能紧贴巨型作物';
  return null;

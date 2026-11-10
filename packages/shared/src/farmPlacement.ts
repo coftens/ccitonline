@@ -1,11 +1,13 @@
 import {FARM_AREA,FARM_TRELLIS_HALF,farmCellCenter,farmCellSpace,farmLiveTrellis,farmSpaceWithDebris,type FarmView} from './farming';
+import {farmHarvesterDoor} from './farmHarvester';
+import {farmTruffleDoor} from './farmTruffleForaging';
 import {FARM_GREENHOUSE,FARM_GREENHOUSE_AREA} from './farmProgression';
 import {FARM_POT_RULES} from './farmPots';
 import {FARM_TEA_RULES} from './farmTea';
 import {PLAYER_RADIUS,type Blocker} from './movement';
 import {farmDecorationRects,type FarmDecorationRect} from './farmDecorations';
 
-export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'>>;
+export type FarmPlacementSnapshot=Pick<FarmView,'plots'>&Partial<Pick<FarmView,'space'|'tools'|'restoration'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'|'giants'|'woodTrees'|'decorations'|'flooring'|'truffleAppearance'|'harvesterAppearance'>>;
 type Point={x:number;y:number};
 type Rect={x:number;y:number;hx:number;hy:number};
 type Bounds={left:number;right:number;top:number;bottom:number};
@@ -20,7 +22,7 @@ export function farmSceneBlocker(view:FarmPlacementSnapshot,options:{gatesOpen?:
   const add=(p:{c:number;r:number},hx:number,hy=hx)=>{if(farmCellSpace(p.c,p.r)===space)addRect({...farmCellCenter(p.c,p.r),hx,hy});};
   for(const d of view.decorations??[])if(farmCellSpace(d.c,d.r)===space)for(const rect of farmDecorationRects(d,view.decorations??[],options)){addRect(rect);if(d.kind==='gate'||d.kind.startsWith('fence_'))fenceRects.add(rect);}
   for(const p of view.plots)if(farmLiveTrellis(p))add(p,FARM_TRELLIS_HALF);
-  for(const p of view.facilities??[])add(p,.65,.4);
+  for(const p of view.facilities??[])if(p.kind==='harvester_hut'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+2,y:a.y+1,hx:3,hy:2});}}else if(p.kind==='truffle_shelter'){if(farmCellSpace(p.c,p.r)===space){const a=farmCellCenter(p.c,p.r);addRect({x:a.x+1,y:a.y+1,hx:2,hy:2});}}else add(p,.65,.4);
   for(const p of view.trees??[])add(p,.45,.28);
   for(const p of view.woodTrees??[])add(p,.45,.28);
   for(const p of view.pots??[])add(p,FARM_POT_RULES.half);
@@ -124,10 +126,19 @@ class Navigation {
     if(this.block.circleBlocked(to.x,to.y,PLAYER_RADIUS))return null;
     if(this.block.segmentFree(from,to))return [[from.x,from.y],[to.x,to.y]];
     const starts=this.connections(from),ends=new Set(this.connections(to));if(!starts.length||!ends.size)return null;
-    const parent=new Int32Array(this.cells.length);parent.fill(-2);const portals=new Map<number,Point>(),queue:number[]=[];let found=-1;
-    for(const id of starts){parent[id]=-1;queue.push(id);}
-    for(let n=0;n<queue.length;n++){const id=queue[n];if(ends.has(id)){found=id;break;}for(const edge of this.cells[id].edges)if(parent[edge.to]===-2){parent[edge.to]=id;const pad=Math.min(.08,(edge.right-edge.left)/4);portals.set(edge.to,{x:Math.max(edge.left+pad,Math.min(edge.right-pad,(from.x+to.x)/2)),y:edge.portal.y});queue.push(edge.to);}}
-    if(found<0)return null;const points:Point[]=[to];for(let id=found;parent[id]!==-1;id=parent[id])points.push(portals.get(id)!);points.push(from);points.reverse();
+    // A region hop is not a walking distance: a single wide west band may be hundreds of metres away.
+    // Search explicit portal points by physical length, retaining each ingress separately within a free band.
+    const nodes:{point:Point;cells:number[]}[]=[{point:from,cells:starts},{point:to,cells:[...ends]}],byCell:number[][]=this.cells.map(()=>[]);
+    for(let id=0;id<this.cells.length;id++)for(const edge of this.cells[id].edges)if(id<edge.to){const pad=Math.min(.08,(edge.right-edge.left)/4);nodes.push({point:{x:Math.max(edge.left+pad,Math.min(edge.right-pad,(from.x+to.x)/2)),y:edge.portal.y},cells:[id,edge.to]});}
+    nodes.forEach((node,id)=>{for(const cell of node.cells)byCell[cell].push(id);});
+    const distance=new Float64Array(nodes.length);distance.fill(Infinity);distance[0]=0;const parent=new Int32Array(nodes.length);parent.fill(-1);
+    const heap:{id:number;cost:number;score:number}[]=[],push=(entry:{id:number;cost:number;score:number})=>{let n=heap.length;heap.push(entry);while(n){const p=(n-1)>>1;if(heap[p].score<=entry.score)break;heap[n]=heap[p];n=p;}heap[n]=entry;};
+    const pop=()=>{const first=heap[0],last=heap.pop()!;if(heap.length){let n=0;while(n*2+1<heap.length){let child=n*2+1;if(child+1<heap.length&&heap[child+1].score<heap[child].score)child++;if(heap[child].score>=last.score)break;heap[n]=heap[child];n=child;}heap[n]=last;}return first;};
+    push({id:0,cost:0,score:Math.hypot(to.x-from.x,to.y-from.y)});let found=false;
+    while(heap.length){const current=pop();if(current.cost>distance[current.id]+1e-8)continue;if(current.id===1){found=true;break;}const node=nodes[current.id];
+      for(const cell of node.cells)for(const next of byCell[cell]){if(next===current.id)continue;const point=nodes[next].point,cost=current.cost+Math.hypot(point.x-node.point.x,point.y-node.point.y);if(cost>=distance[next]-1e-8||!this.block.segmentFree(node.point,point))continue;distance[next]=cost;parent[next]=current.id;push({id:next,cost,score:cost+Math.hypot(to.x-point.x,to.y-point.y)});}
+    }
+    if(!found)return null;const points:Point[]=[];for(let id=1;id!==-1;id=parent[id])points.push(nodes[id].point);points.reverse();
     const out:[number,number][]=[[from.x,from.y]];for(let i=0;i<points.length-1;){let next=points.length-1;while(next>i+1&&!this.block.segmentFree(points[i],points[next]))next--;if(!this.block.segmentFree(points[i],points[next]))return null;out.push([points[next].x,points[next].y]);i=next;}return out;
   }
 }
@@ -144,7 +155,7 @@ function targets(view:FarmPlacementSnapshot):Target[]{
   for(const p of view.plots)if(farmLiveTrellis(p))add(`plot:${p.c},${p.r}`,p,2,'棚架');else if(p.crop&&farmCellSpace(p.c,p.r)===space)out.push({id:`plot:${p.c},${p.r}`,at:farmCellCenter(p.c,p.r),distance:4.5,name:'作物',crop:true});
   for(const p of view.pots??[])add(`pot:${p.id}`,p,1,'花盆');
   for(const p of view.tea??[])if(!p.potId)add(`tea:${p.id}`,p,1.5,'茶丛');
-  for(const p of view.facilities??[])add(`facility:${p.id}`,p,1.5,'设施');
+  for(const p of view.facilities??[])if(p.kind==='harvester_hut'&&space==='field')out.push({id:'facility:'+p.id,at:farmHarvesterDoor(p.c,p.r),distance:.3,name:'收获小站入口'});else if(p.kind==='truffle_shelter'&&space==='field')out.push({id:`facility:${p.id}`,at:farmTruffleDoor(p.c,p.r),distance:.3,name:'采菌小棚入口'});else add(`facility:${p.id}`,p,1.5,'设施');
   for(const p of view.trees??[])add(`tree:${p.id}`,p,1.5,'果树');
   for(const p of view.woodTrees??[])add(`wood:${p.id}`,p,1.5,'育林树');
   for(const p of view.devices??[])add(`device:${p.id}`,p,1.5,'设备');
@@ -161,12 +172,15 @@ const targetReachable=(target:Target,nav:Navigation)=>{
 export function farmPlacementProblem(before:FarmPlacementSnapshot,after:FarmPlacementSnapshot,occupants:readonly Point[]):string|null{
   if((before.space??'field')!==(after.space??'field'))return '只能在当前空间内调整摆放';
   const oldActual=farmSceneBlocker(before),newActual=farmSceneBlocker(after),oldTargets=new Map(targets(before).map(t=>[t.id,t])),newTargets=targets(after);
+  const pig=before.truffleAppearance?.pig;if((before.space??'field')==='field'&&pig&&newActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(pig.x,pig.y,PLAYER_RADIUS))return '伙伴正在这里，请等它走开再摆放实体物品';
+  for(const h of before.harvesterAppearance??[])for(const w of h.helpers)if(w.phase!=='idle'&&newActual.circleBlocked(w.x,w.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(w.x,w.y,PLAYER_RADIUS))return '收获助手正在这里，请等它走开再摆放';
   for(const p of occupants)if(newActual.circleBlocked(p.x,p.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(p.x,p.y,PLAYER_RADIUS))return '这格有人站着，请移开后再摆放';
   // Every admitted visitor can open gates. Safe escape uses open gates; actual movement never does.
   const oldBlock=farmSceneBlocker(before,{gatesOpen:true}),newBlock=farmSceneBlocker(after,{gatesOpen:true});
   const changed=newTargets.filter(t=>{const old=oldTargets.get(t.id);return !old||old.at.x!==t.at.x||old.at.y!==t.at.y;});
   if(oldBlock.signature===newBlock.signature&&!changed.length)return null;
   const next=navigation(after,newBlock);let old:Navigation|undefined;const previous=()=>old??=navigation(before,oldBlock);
+  for(const h of before.harvesterAppearance??[])for(const w of h.helpers)if(w.phase!=='idle'&&newActual.circleBlocked(w.x,w.y,PLAYER_RADIUS)&&!oldActual.circleBlocked(w.x,w.y,PLAYER_RADIUS))return '收获助手正在这里，请等它走开再摆放';
   for(const p of occupants)if(!next.reachable(p)&&previous().reachable(p))return '这里会堵住回入口的路，请留出通道';
   const services:Point[]=(after.space??'field')==='field'?[FARM_AREA.arrival,...(after.tools?.greenhouseOwned||reserved(after)?[FARM_GREENHOUSE.door]:[])]:[FARM_GREENHOUSE_AREA.arrival,{x:FARM_GREENHOUSE_AREA.trough.x,y:FARM_GREENHOUSE_AREA.trough.y+2}];
   for(const p of services)if(!next.reachable(p)&&previous().reachable(p))return '这里会挡住入口、温室或水槽的通道';

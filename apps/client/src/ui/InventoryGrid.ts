@@ -6,6 +6,7 @@ export interface InventoryGridOptions {
   name(id:string):string;
   image(id:string,size:number):HTMLElement;
   onSelect(id:string):void;
+  onDeselect?():void;
   onReorder(ids:(string|null)[]):void;
   selected?:string|null;
 }
@@ -94,21 +95,21 @@ export class InventoryGrid {
     if(pickAndPlace){
       if(this.held!==null){
         const source=this.held;this.held=null;
-        if(source===index){this.selected=null;this.refreshSelection();return;}
+        if(source===index){this.selected=null;this.refreshSelection();this.opts.onDeselect?.();return;}
         this.swap(source,index);return;
       }
       if(this.ids[index]){this.held=index;this.select(index);}
-      else{this.selected=null;this.refreshSelection();}
+      else{this.selected=null;this.refreshSelection();this.opts.onDeselect?.();}
       return;
     }
     this.held=null;
     if(this.ids[index])this.select(index);
-    else{this.selected=null;this.refreshSelection();}
+    else{this.selected=null;this.refreshSelection();this.opts.onDeselect?.();}
   };
 
   private keyDown=(event:KeyboardEvent)=>{
     if(event.key==='Escape'){
-      if(this.drag||this.held!==null){event.preventDefault();event.stopPropagation();this.endDrag(false);this.held=null;this.selected=null;this.refreshSelection();}
+      if(this.drag||this.held!==null){event.preventDefault();event.stopPropagation();this.endDrag(false);this.held=null;this.selected=null;this.refreshSelection();this.opts.onDeselect?.();}
       return;
     }
     event.stopPropagation();

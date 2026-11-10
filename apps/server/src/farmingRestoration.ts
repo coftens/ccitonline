@@ -27,8 +27,9 @@ export class FarmingRestoration {
   reserved(owner:number){return !!this.row(owner)?.reserved;}
   obstructionCount(owner:number){
     let count=0;
-    for(const table of ['farm_plots','farm_debris','farm_devices','farm_facilities','farm_pots','farm_tea_bushes','farm_giant_cells'])count+=(this.db.prepare(`select count(*) n from ${table} where owner=? and c between 84 and 90 and r between 38 and 48`).get(owner) as {n:number}).n;
-    for(const table of ['farm_decorations','farm_flooring'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))count+=(this.db.prepare(`select count(*) n from ${table} where owner=? and c between 84 and 90 and r between 38 and 48`).get(owner) as {n:number}).n;
+    for(const table of ['farm_plots','farm_debris','farm_devices','farm_pots','farm_tea_bushes','farm_giant_cells'])count+=(this.db.prepare(`select count(*) n from ${table} where owner=? and c between 84 and 90 and r between 38 and 48${table==='farm_pots'?" and location_kind='farm'":""}`).get(owner) as {n:number}).n;
+    count+=(this.db.prepare("select count(*) n from farm_facilities where owner=? and c<=90 and r<=48 and (c>=84 or kind='truffle_shelter' and c+1>=84 or kind='harvester_hut' and c+2>=84) and (r>=38 or kind in ('truffle_shelter','harvester_hut') and r+1>=38)").get(owner) as {n:number}).n;
+    for(const table of ['farm_decorations','farm_flooring'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))count+=(this.db.prepare(`select count(*) n from ${table} where owner=? and c between 84 and 90 and r between 38 and 48${table==='farm_pots'?" and location_kind='farm'":""}`).get(owner) as {n:number}).n;
     for(const table of ['farm_trees','farm_wood_trees'])count+=(this.db.prepare(`select count(*) n from ${table} where owner=? and c between 83 and 91 and r between 37 and 49`).get(owner) as {n:number}).n;
     return count;
   }
