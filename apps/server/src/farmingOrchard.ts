@@ -91,7 +91,7 @@ export class FarmingOrchard {
     for(const table of ['farm_devices','farm_debris','farm_giant_cells'])for(const p of this.db.prepare(`select c,r from ${table} where owner=?`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const p of this.db.prepare('select c,r from farm_plots where owner=? and crop is not null').all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     for(const table of ['farm_decorations','farm_flooring'])if(this.db.prepare("select 1 from sqlite_master where type='table' and name=?").get(table))for(const p of this.db.prepare(`select c,r from ${table} where owner=?`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
-    for(const table of ['farm_pots','farm_tea_bushes','farm_wood_trees'])for(const p of this.db.prepare(`select c,r from ${table} where owner=? and c is not null`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
+    for(const table of ['farm_pots','farm_tea_bushes','farm_wood_trees'])for(const p of this.db.prepare(`select c,r from ${table} where owner=? and c is not null${table==='farm_pots'?" and location_kind='farm'":""}`).all(owner) as {c:number;r:number}[])occupied.add(key(p.c,p.r));
     let changed=false;
     for(const row of rows){
       const blocked=!row.mature_at&&(farmTreeClearanceCells(row.c,row.r).some(([c,r])=>occupied.has(key(c,r)))||rows.some(t=>t.id!==row.id&&farmCellSpace(t.c,t.r)===farmCellSpace(row.c,row.r)&&Math.abs(t.c-row.c)<=2&&Math.abs(t.r-row.r)<=2));

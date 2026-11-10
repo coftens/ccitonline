@@ -1,3 +1,4 @@
+import type {DormGardenPotView} from './garden';
 import {farmFacilityCells} from './farmFacilityFootprint';
 import type {FarmTruffleState} from './farmTruffleForaging';
 import {farmPlantRequiresWater} from './farmPlantRules';
@@ -50,11 +51,12 @@ export type FarmStockRow={item:string}&Record<FarmStockLocation,number>;
 export interface FarmStatsState {
  t:'farmStats';scope:'own';acct:number|null;rid:string;at:number;available:boolean;reason?:string;retryAfterMs?:number;
  revision:number|null;greenhouseOwned:boolean;spaces:{field:FarmSpaceStats|null;greenhouse:FarmSpaceStats|null};
+ dorm?:{pots:number;empty:number;growing:number;ready:number;withered:number;dryGrowing:number;teaHosts:number;leafUnits:number;unavailable:number;readySources:{potId:string;kind:'crop'|'tea';item:string;count?:number}[]};
  mill:FarmMillStats|null;stock:FarmStockRow[];nextChangeAt:number|null;
 }
 /** Server-internal owner snapshot. No client packet can provide one of these. */
 export type FarmStatsFarmSnapshot=Required<Pick<FarmView,'plots'|'devices'|'facilities'|'debris'|'trees'|'pots'|'tea'>>&{
- revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;truffle?:FarmTruffleState;
+ dormPots?:DormGardenPotView[];revision:number;greenhouseOwned:boolean;restorationReserved:boolean;giants?:FarmGiantView[];woodTrees?:FarmWoodTree[];decorations?:FarmDecoration[];flooring?:FarmFlooring[];specialWoodland?:FarmSpecialWoodlandState;truffle?:FarmTruffleState;
 };
 export interface FarmStatsSource extends FarmStatsFarmSnapshot {bag:Record<string,number>;mill:FarmMillState}
 const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0?n:0;
@@ -140,7 +142,12 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
  const truffle=source.truffle?.outing,point=truffle?.points[truffle.index];if(point?.item&&point.status!=='collected')add(point.item,1,'treeReady');
  const mill=source.mill,batch=mill.batch;addSlots(mill.input,'millInput');addSlots(mill.output,'millOutput');
  if(batch){addSlots(batch.inputs,'processingInput');addSlots(batch.outputs,'plannedOutput');next(batch.readyAt);}
- return {t:'farmStats',scope:'own',acct,rid,at:now,available:true,revision:source.revision,greenhouseOwned:source.greenhouseOwned,spaces,
+ const dorm={pots:0,empty:0,growing:0,ready:0,withered:0,dryGrowing:0,teaHosts:0,leafUnits:0,unavailable:0,readySources:[] as {potId:string;kind:'crop'|'tea';item:string;count?:number}[]};
+ for(const p of source.dormPots??[]){dorm.pots++;if(p.access==='anchor-unavailable')dorm.unavailable++;const crop=p.contents.crop,tea=p.contents.tea;
+  if(tea){dorm.teaHosts++;dorm.leafUnits+=tea.leafCount;if(tea.leafCount)dorm.readySources.push({potId:p.id,kind:'tea',item:'farm_tea_leaf',count:tea.leafCount});next(tea.nextLeafAt);if(tea.stage<4)next(tea.matureAt);}
+  else if(!crop?.crop)dorm.empty++;else{const ready=(crop.growthTargetMs??0)>0&&(crop.growthMs??0)>=(crop.growthTargetMs??0);if(crop.witheredAt)dorm.withered++;else if(ready){dorm.ready++;dorm.readySources.push({potId:p.id,kind:'crop',item:FARM_PLANT_BY_ID[crop.crop].item});}else{dorm.growing++;if(FARM_PLANT_BY_ID[crop.crop].waterRequirement!=='none'&&!farmSoilWet(crop,now))dorm.dryGrowing++;next(crop.readyAt);next(crop.moistUntil);}}
+ }
+ return {t:'farmStats',scope:'own',acct,rid,at:now,available:true,dorm,revision:source.revision,greenhouseOwned:source.greenhouseOwned,spaces,
   mill:{inputUsedSlots:used(mill.input),inputSlots:FARM_MILL.inputSlots,outputUsedSlots:used(mill.output),outputSlots:FARM_MILL.outputSlots,state:!batch?'idle':batch.readyAt>now?'working':'awaitingOutputSpace',readyAt:batch?.readyAt??null,inputUnits:units(mill.input),outputUnits:units(mill.output),batchInputUnits:units(batch?.inputs??[]),batchOutputUnits:units(batch?.outputs??[])},
   stock:[...rows.values()].sort((a,b)=>a.item.localeCompare(b.item)),nextChangeAt};
 }
