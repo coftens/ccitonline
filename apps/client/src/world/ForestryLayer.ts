@@ -14,7 +14,7 @@ type RemotePosition=Point&{state?:number};
 type ForestTool=NonNullable<FarmWoodAnimation['tool']>;
 interface Burst {at:number;x:number;y:number;side:number;gold:boolean;tool:ForestTool;by?:number}
 interface Drop {image:Phaser.GameObjects.Image;item:string;at:number;from:Point;land:Point;angle:number;by?:number}
-interface RemoteAxe {image:Phaser.GameObjects.Image;at:number;origin:Point;target:Point;dir:number;grade:number;tree:string;event:string;tool:ForestTool;allowMovement:boolean}
+interface RemoteAxe {durationScale?:number;image:Phaser.GameObjects.Image;at:number;origin:Point;target:Point;dir:number;grade:number;tree:string;event:string;tool:ForestTool;allowMovement:boolean}
 
 /** Presentation only: material grants and tree progress are always confirmed by the server first. */
 export class ForestryLayer {
@@ -72,7 +72,7 @@ export class ForestryLayer {
     if(!old&&this.remoteAxes.size>=24)return false;
     const image=old?.image??this.scene.add.image(0,0,'__WHITE').setOrigin(.5,28/40).setVisible(false);
     image.setVisible(false);
-    this.remoteAxes.set(event.by,{image,at:now,origin:{x:event.actorX,y:event.actorY},target:{x:event.x,y:event.y},dir:event.dir,grade:event.grade,tree:event.tree,event:event.event,tool,allowMovement});
+    this.remoteAxes.set(event.by,{durationScale:event.durationScale,image,at:now,origin:{x:event.actorX,y:event.actorY},target:{x:event.x,y:event.y},dir:event.dir,grade:event.grade,tree:event.tree,event:event.event,tool,allowMovement});
     return true;
   }
 
@@ -83,8 +83,8 @@ export class ForestryLayer {
       const pos=position(id);
       if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)){this.cancelRemote(id);continue;}
       const state=pos.state===undefined?null:unpackState(pos.state);
-      if(now-axe.at>=farmActionDuration(axe.tool)||now<axe.at||!this.remoteInReach(axe,pos)||state&&(state.pose!==0||state.moving&&!axe.allowMovement)){axe.image.destroy();this.remoteAxes.delete(id);continue;}
-      this.paintTool(axe.image,pos,{tool:axe.tool,grade:axe.grade,dir:axe.dir,progress:(now-axe.at)/farmActionDuration(axe.tool),charging:false});
+      if(now-axe.at>=farmActionDuration(axe.tool,axe.durationScale)||now<axe.at||!this.remoteInReach(axe,pos)||state&&(state.pose!==0||state.moving&&!axe.allowMovement)){axe.image.destroy();this.remoteAxes.delete(id);continue;}
+      this.paintTool(axe.image,pos,{tool:axe.tool,grade:axe.grade,dir:axe.dir,progress:(now-axe.at)/farmActionDuration(axe.tool,axe.durationScale),charging:false});
     }
     const owners=new Set([...this.remoteDrops.map(d=>d.by!),...this.remoteBursts.map(b=>b.by!)]);
     for(const id of owners)if(!position(id))this.cancelRemote(id);
@@ -95,7 +95,7 @@ export class ForestryLayer {
   /** Remote materials fly to their owner and never create the local inventory pickup notice. */
   hitRemote(tree:CampusTree,drops:{item:string;count:number}[],actorId:number,pos:Point):boolean{
     const axe=this.remoteAxes.get(actorId);
-    if(this.destroyed||!axe||axe.tree!==tree.id||performance.now()-axe.at>=farmActionDuration(axe.tool)||!this.remoteInReach(axe,pos))return false;
+    if(this.destroyed||!axe||axe.tree!==tree.id||performance.now()-axe.at>=farmActionDuration(axe.tool,axe.durationScale)||!this.remoteInReach(axe,pos))return false;
     this.remoteBursts.push(this.burst(tree,pos,axe.tool,actorId));if(this.remoteBursts.length>24)this.remoteBursts.shift();
     this.spawnDrops(tree,drops,pos,this.remoteDrops,64,actorId);return true;
   }

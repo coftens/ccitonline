@@ -1,3 +1,4 @@
+import {farmBlessingArt} from './farmBlessingArt';
 import { farmAtlas } from './farmAssets';
 import { farmCropBase, farmCropQuality,farmSaplingIdentity,farmSaplingItem } from '@cziu/shared';
 import { farmAttachmentArt } from './farmAttachmentArt';
@@ -63,6 +64,7 @@ export const FARM_OBJECT_SPRITES:Record<string,number>={
 };
 export const FARM_CRAFTABLE_SPRITES:Record<string,number>={farm_chest:130,farm_seed_maker:25,farm_preserves_jar:15,farm_juicer:12,farm_bee_house:10,farm_oil_maker:19};
 export function farmItemCanvas(id:string):HTMLCanvasElement|null{
+  if(id==='farm_blessing_statue')return farmBlessingArt();
   const harvester=farmHarvesterItemArt(id);if(harvester)return harvester;
   const magma=farmMagmaItemArt(id);if(magma)return magma;
   const sapling=farmSaplingIdentity(id);if(sapling&&sapling.quality!=='normal'){

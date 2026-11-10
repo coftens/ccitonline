@@ -1,0 +1,3 @@
+import {farmAtlasCrop} from './farmAssets';
+/** The supplied older sheet has no 1.6 blessing statue. Reuse its carved owl (95) with a small leafy plinth. */
+export function farmBlessingArt(active=false){const canvas=document.createElement('canvas');canvas.width=16;canvas.height=32;const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false;c.drawImage(farmAtlasCrop('craftables',7*16,11*32,16,32),0,0);c.fillStyle='#526d46';c.fillRect(2,26,3,2);c.fillRect(11,28,3,1);c.fillStyle='#8ba15d';c.fillRect(3,25,1,2);c.fillRect(12,27,1,2);if(active){c.fillStyle='#e7cb72';c.fillRect(5,10,1,1);c.fillRect(10,10,1,1);c.fillRect(7,26,2,1);}return canvas;}

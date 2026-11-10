@@ -267,7 +267,7 @@ interface Remote {
   state: number;
   rear: RearSeatMotion;
   visual: VisualMotion;
-  forest?:{at:number;dir:number;grade:number;x:number;y:number;tool:ForestTool;allowMovement:boolean};
+  forest?:{durationScale?:number;at:number;dir:number;grade:number;x:number;y:number;tool:ForestTool;allowMovement:boolean};
 }
 
 /** Other players on this line: roster from JSON messages, positions from 10 Hz snapshots, drawn interpolated. */
@@ -362,11 +362,11 @@ export class RemotePlayers {
   }
 
   /** Only authoritative nearby gathering messages may start a remote work pose. */
-  forestAct(id:number,dir:number,grade:number,now:number,tool:ForestTool='axe',allowMovement=false):boolean {
+  forestAct(id:number,dir:number,grade:number,now:number,tool:ForestTool='axe',allowMovement=false,durationScale=1):boolean {
     if(tool!=='axe'&&tool!=='scythe'&&tool!=='harvest'&&tool!=='hoe')return false;
     const r=this.all.get(id);
     if(!r?.avatar.img.visible||!Number.isFinite(now)||!Number.isInteger(dir)||dir<0||dir>3||!Number.isInteger(grade)||grade<0||grade>4||unpackState(r.state).pose||unpackState(r.state).moving&&!allowMovement||this.farmDriver(r.peer)||this.indoors(r.lx/PX_PER_M,r.ly/PX_PER_M))return false;
-    r.forest={at:now,dir,grade,x:r.lx,y:r.ly,tool,allowMovement};
+    r.forest={durationScale,at:now,dir,grade,x:r.lx,y:r.ly,tool,allowMovement};
     r.avatar.setFarmPose({tool,grade,dir,progress:0,charging:false});
     return true;
   }
@@ -441,8 +441,8 @@ export class RemotePlayers {
       r.walked = st.moving ? r.walked + moved / PX_PER_M : 0;
       const riding = st.pose === RIDE_POSE;
       const forest=r.forest;
-      if(forest&&(now-forest.at>=farmActionDuration(forest.tool)||now<forest.at||riding||st.moving&&!forest.allowMovement||st.pose!==0||!forest.allowMovement&&Math.hypot(x-forest.x,y-forest.y)>.5*PX_PER_M||this.farmDriver(r.peer)||this.indoors(x/PX_PER_M,y/PX_PER_M)))this.cancelForestAct(r.peer.id);
-      if(r.forest)r.avatar.setFarmPose({tool:r.forest.tool,grade:r.forest.grade,dir:r.forest.dir,progress:(now-r.forest.at)/farmActionDuration(r.forest.tool),charging:false});
+      if(forest&&(now-forest.at>=farmActionDuration(forest.tool,forest.durationScale)||now<forest.at||riding||st.moving&&!forest.allowMovement||st.pose!==0||!forest.allowMovement&&Math.hypot(x-forest.x,y-forest.y)>.5*PX_PER_M||this.farmDriver(r.peer)||this.indoors(x/PX_PER_M,y/PX_PER_M)))this.cancelForestAct(r.peer.id);
+      if(r.forest)r.avatar.setFarmPose({tool:r.forest.tool,grade:r.forest.grade,dir:r.forest.dir,progress:(now-r.forest.at)/farmActionDuration(r.forest.tool,r.forest.durationScale),charging:false});
       r.avatar.rideKey = riding ? rideTexture(this.scene, r.peer.look, this.bikeOf(r.peer.id), !!driverId) : null;
       r.avatar.labelLift = driverId ? 16 : 0;
       if (st.moving) r.avatar.stopPose();

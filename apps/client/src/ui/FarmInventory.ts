@@ -1,3 +1,4 @@
+import {FARM_ENCHANTMENTS,farmToolEnchantment,type FarmTool} from '@cziu/shared';
 import { FARM_CROPS,FARM_SEED_GROUPS, ITEM_BY_ID, FARM_SCYTHE_GRADES, farmScytheGrade, farmCalendar, type FarmPersonal, type ItemDef, type SelfState } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { farmUiIcon, type FarmUiIcon } from '../art/farmUiIcons';
@@ -18,7 +19,7 @@ export function farmInventoryDef(id:string,personal?:FarmPersonal|null):ItemDef|
     const grade=farmScytheGrade(personal?.scythe),d=FARM_SCYTHE_GRADES[grade];
     return {...FARM_INVENTORY_TOOLS[id],name:d.name,desc:`${d.shape}，${d.allRipe?'可采成熟地种与盆栽作物，保留再生株':'收割成熟小麦、羽衣甘蓝、稻谷、苋菜与纤维植株'}；清杂草与枯株，不伤未熟植株。每格仍须在工具范围内，拜访按原摘菜额度，主人专属收成不能收走。`,how:grade===0?'实践园领取 · 农具工坊升级':'农具工坊按农耕等级升级'};
   }
-  return FARM_INVENTORY_TOOLS[id]??ITEM_BY_ID[id];
+  const def=FARM_INVENTORY_TOOLS[id]??ITEM_BY_ID[id],effect=id.startsWith('farm_tool_')?farmToolEnchantment(personal?.enchantments,id.slice(10) as FarmTool):null;return def&&effect?{...def,name:def.name+' · '+FARM_ENCHANTMENTS[effect].name,desc:def.desc+' '+FARM_ENCHANTMENTS[effect].desc}:def;
 }
 export const farmInventoryName=(id:string,personal?:FarmPersonal|null)=>farmInventoryDef(id,personal)?.name??id;
 export const farmInventoryCount=(id:string,self:SelfState|null,personal:FarmPersonal|null)=>Object.hasOwn(FARM_INVENTORY_TOOLS,id)?(personal?.claimed?1:0):self?.bag[id]??0;
