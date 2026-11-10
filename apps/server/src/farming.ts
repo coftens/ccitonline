@@ -309,10 +309,11 @@ export class Farming {
     this.simulation.predict(p,now);this.simulation.save(p);this.autoWater(p.owner,p.c,p.r,now);
   }
   private ready(p:PlotRow,now=this.clock()):boolean{return !!p.crop&&!p.withered_at&&p.growth_target_ms>0&&(p.growth_ms>=p.growth_target_ms||p.ready_at>0&&now>=p.ready_at);}
-  private harvest(p:PlotRow,now:number):{amount:number;drops:FarmDrop[]}{
-    const crop=FARM_PLANT_BY_ID[p.crop!],row=this.row(p.owner)!,plan=farmPlotHarvestPlan(p,row.xp),yieldCount=plan.amount,drops=plan.drops;
-    for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);
-    this.db.prepare('update farm_accounts set harvests=harvests+1,xp=xp+? where acct=?').run(crop.xp,p.owner);
+  /** Active harvest XP hook; autonomous harvest never calls this. */
+  private awardActiveHarvestXp(owner:number,xp:number){this.db.prepare('update farm_accounts set harvests=harvests+1,xp=xp+? where acct=?').run(xp,owner);}
+  private harvest(p:PlotRow,now:number,automaticDrops?:{item:string;count:number}[]):{amount:number;drops:FarmDrop[]}{
+    const crop=FARM_PLANT_BY_ID[p.crop!],row=this.row(p.owner)!,plan=farmPlotHarvestPlan(p,row.xp),yieldCount=plan.amount,drops=automaticDrops?.map(d=>({...d,c:p.c,r:p.r}))??plan.drops;
+    if(!automaticDrops){for(const drop of drops)this.game.give(p.owner,drop.item,drop.count);this.awardActiveHarvestXp(p.owner,crop.xp);}
     p.harvest_count++;p.cycle=randomUUID();p.stolen=0;p.bird_loss=0;p.growth_ms=0;p.growth_at=now;p.ready_at=0;p.migration_shield=0;
     if(crop.regrowMinutes&&!p.tutorial){
       p.planted_at=now;p.watered_at=soilWet(p,now)?now:0;p.growth_target_ms=crop.regrowMinutes*60_000*farmGrowthMultiplier(row.profession,farmLevel(row.xp),p.fertilizer);
