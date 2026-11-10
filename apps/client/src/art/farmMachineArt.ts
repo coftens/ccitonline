@@ -1,3 +1,4 @@
+import {farmFurnaceArt} from './farmFurnaceArt';
 import {farmByproductMachineArt} from './farmByproductArt';
 import {farmBlessingArt} from './farmBlessingArt';
 import { farmAtlas, farmAtlasCrop } from './farmAssets';
@@ -11,6 +12,7 @@ import {farmMagmaBedArt} from './farmMagmaBedArt';
 export function farmMachineArt(kind:FarmFacilityKind|'mushroom_log'):HTMLCanvasElement|null{
   if(kind==='soy_processor'||kind==='compost_bin')return farmByproductMachineArt(kind);
   if(kind==='blessing_statue')return farmBlessingArt();
+  if(kind==='heavy_furnace')return farmFurnaceArt();
   if(kind==='harvester_hut')return farmHarvesterHutArt();
   if(kind==='magma_bed')return farmMagmaBedArt();
   if(kind==='mushroom_log')return farmMushroomLogArt();

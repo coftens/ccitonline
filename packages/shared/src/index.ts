@@ -89,3 +89,5 @@ export * from './inventory';
 export * from './farmContinuous';
 export * from './farmByproducts';
 export * from './farmDelivery';
+
+export * from './farmFurnace';
