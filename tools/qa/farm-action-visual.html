@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><title>农具四向动作 · 原生产渲染</title><style>body{margin:0;background:#263d31;color:#fff1cd;font:12px sans-serif}canvas{image-rendering:pixelated}#game{position:fixed;left:0;top:0}#sheets{padding-top:150px}#sheets canvas{display:block;margin-bottom:20px}</style><div id="game"></div><div id="sheets"></div><script type="module">
+import Phaser from 'phaser';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';
+import {Avatar,characterTexture} from '/src/world/Avatars.ts';
+import {FarmingLayer} from '/src/world/FarmingLayer.ts';
+import {farmHandAnchor,farmPoseStep,farmToolPose,buildFarmPoseSheet,FARM_POSE_W,FARM_POSE_H,FARM_POSE_STEPS} from '/src/art/farmPose.ts';
+import {AVATARS,lookOf,avatarPalette} from '/src/art/avatars.ts';
+import {farmCellCenter} from '@cziu/shared';
+import {PX_PER_M} from '/src/art/ground.ts';
+await loadFarmAssets();
+const checks=[],assert=(name,passed,details)=>{checks.push({name,passed:!!passed,...details});if(!passed)throw Error(name);},visualIssues=[];
+const width=192,height=176,cellH=196,at=farmCellCenter(20,20),x=at.x*PX_PER_M,y=at.y*PX_PER_M,now=Date.now();
+let scene,layer,avatar,game;await new Promise(resolve=>{game=new Phaser.Game({type:Phaser.WEBGL,parent:'game',width,height,backgroundColor:'#abc391',render:{pixelArt:true,antialias:false,preserveDrawingBuffer:true},scene:{create(){scene=this;this.cameras.main.setZoom(2).centerOn(x,y-13);layer=new FarmingLayer(this);layer.setView({owner:1,mine:true,space:'field',now,plots:[],devices:[],facilities:[],debris:[],trees:[],woodTrees:[],pots:[],tea:[],giants:[],decorations:[],flooring:[],tools:{greenhouseOwned:false,tractorOwned:false}});avatar=new Avatar(this,this.add.image(x,y,characterTexture(this,lookOf({avatar:0,colorway:0,skin:0})),0).setOrigin(.5,1),1);this.game.events.once('postrender',resolve);}}});});
+scene.cameras.main.preRender();
+const tools=['hoe','water','axe','pickaxe','scythe','harvest'],names={hoe:'锄头',water:'水壶',axe:'斧头',pickaxe:'镐',scythe:'镰刀',harvest:'收获篮'},dirs=['向下','向左','向右','向上'],times={hoe:[.12,.4,.9],water:[.08,.5,.9],axe:[.12,.44,.9],pickaxe:[.12,.42,.9],scythe:[.12,.36,.9],harvest:[.08,.42,.9]};
+const looks=[{id:'default',avatar:0,colorway:0,skin:0},{id:'chef',avatar:AVATARS.findIndex(a=>a.id==='chef'),colorway:1,skin:2},{id:'hanfu',avatar:AVATARS.findIndex(a=>a.id==='hanfu'),colorway:2,skin:3}];
+const samples=[],sheets=[];
+const render=async(look,tool,dir,progress,grade=0)=>{
+ const pose={tool,dir,progress,grade,charging:false};avatar.setLook(characterTexture(scene,look));avatar.setFarmPose(pose);avatar.place(x,y,dir,0,2,performance.now());
+ layer.update(now,at,{c:20+(dir===1?-1:dir===2?1:0),r:20+(dir===0?1:dir===3?-1:0),tool,dir,grade,toolGrade:grade,progress,charging:false});layer.preview.setVisible(false);
+ await new Promise(resolve=>game.events.once('postrender',resolve));
+ const hand=farmHandAnchor(dir,farmPoseStep(pose)),held=layer.tool;
+ assert(`${look}/${tool}/${dir}/${progress}: feet anchor`,avatar.img.x===x&&avatar.img.y===y&&avatar.img.originX===.5&&avatar.img.originY===1);
+ if(tool!=='harvest')assert(`${look}/${tool}/${dir}/${progress}: production grip origin`,held.visible&&held.x===x+hand.x&&held.y===y+hand.y&&held.originX===.5&&held.originY===.7);
+ const bounds=avatar.img.getBounds(),heldBounds=tool==='harvest'?layer.basket.getBounds():held.getBounds();
+ const camera=scene.cameras.main,worldToPixel=p=>({x:(p.x-camera.worldView.x)*camera.zoom,y:(p.y-camera.worldView.y)*camera.zoom});
+ const boxes=[bounds,heldBounds].map(b=>({a:worldToPixel({x:b.left,y:b.top}),b:worldToPixel({x:b.right,y:b.bottom})}));
+ assert(`${look}/${tool}/${dir}/${progress}: capture contains full sprites`,boxes.every(b=>b.a.x>=0&&b.a.y>=0&&b.b.x<=width&&b.b.y<=height));
+ return{pose,frame:avatar.img.frame.name,texture:avatar.img.texture.key,hand,tool:tool==='harvest'?{texture:layer.basket.texture.key,x:layer.basket.x,y:layer.basket.y,depth:layer.basket.depth}:{texture:held.texture.key,x:held.x,y:held.y,rotation:held.rotation,depth:held.depth},bodyDepth:avatar.img.depth};
+};
+for(const choice of looks){
+ const look=lookOf(choice),sheet=document.createElement('canvas');sheet.width=width*12;sheet.height=cellH*6;const ctx=sheet.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#2d3c31';ctx.fillRect(0,0,sheet.width,sheet.height);ctx.font='12px monospace';
+ for(let ti=0;ti<tools.length;ti++)for(let dir=0;dir<4;dir++)for(let phase=0;phase<3;phase++){
+  const tool=tools[ti],sample=await render(look,tool,dir,times[tool][phase]),col=dir*3+phase;
+  ctx.drawImage(game.canvas,col*width,ti*cellH);ctx.fillStyle='#fff1cd';ctx.fillText(`${names[tool]} ${dirs[dir]} ${['预备','命中','恢复'][phase]}`,col*width+4,ti*cellH+height+14);samples.push({lookName:choice.id,...sample});
+ }
+ document.querySelector('#sheets').append(sheet);sheets.push({name:choice.id,canvas:sheet});
+}
+// Every design, every direction and all 12 generated work steps: inspect the native pixels,
+// separately from the three visually reviewed looks and six tool timelines above.
+const native=[];
+for(let index=0;index<AVATARS.length;index++){
+ const look=lookOf({avatar:index,colorway:0,skin:0}),cv=buildFarmPoseSheet(look),ctx=cv.getContext('2d',{willReadFrequently:true}),palette=avatarPalette(look),skin=palette[AVATARS[index].fig?.hand??'s'];
+ for(let dir=0;dir<4;dir++)for(let step=0;step<FARM_POSE_STEPS;step++){
+  const pixels=ctx.getImageData((dir*FARM_POSE_STEPS+step)*FARM_POSE_W,0,FARM_POSE_W,FARM_POSE_H).data,hand=farmHandAnchor(dir,step),hx=FARM_POSE_W/2+hand.x,hy=FARM_POSE_H+hand.y;
+  let minX=FARM_POSE_W,maxX=-1,minY=FARM_POSE_H,maxY=-1;for(let py=0;py<FARM_POSE_H;py++)for(let px=0;px<FARM_POSE_W;px++)if(pixels[(py*FARM_POSE_W+px)*4+3]){minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);}
+  const h=(hy*FARM_POSE_W+hx)*4;assert(`${AVATARS[index].id}/${dir}/${step}: whole-pixel visible hand`,Number.isInteger(hx)&&Number.isInteger(hy)&&pixels[h+3]===255&&skin.every((v,i)=>pixels[h+i]===v));
+  const design=AVATARS[index],source=dir===0?(design.fig?.ride?.front??design.front):dir===3?(design.fig?.ride?.back??design.back):(design.fig?.ride?.side??design.side),soleRow=source.findLastIndex(row=>[...row].some(c=>c!=='.')),sole=dir===2?[...source[soleRow]].reverse():[...source[soleRow]];
+  // Foreground hands may legitimately cover the outer outline while striking down;
+  // the shoe pixels themselves must stay on their original row.
+  const solePixels=sole.flatMap((key,sx)=>'bB'.includes(key)&&sx<8?[{sx:sx+8,color:palette[key]}]:[]),soleStable=solePixels.length>0&&solePixels.every(({sx,color})=>{const i=((soleRow+12)*FARM_POSE_W+sx)*4;return pixels[i+3]===255&&color.every((v,k)=>pixels[i+k]===v);});
+  const shoeColours=['b','B'].map(key=>palette[key]).filter(Boolean),shoeBelow=[];for(let py=soleRow+13;py<FARM_POSE_H;py++)for(let px=0;px<FARM_POSE_W;px++){const i=(py*FARM_POSE_W+px)*4;if(pixels[i+3]&&shoeColours.some(color=>color.every((v,k)=>pixels[i+k]===v)))shoeBelow.push({x:px,y:py});}
+  if(!soleStable||shoeBelow.length)visualIssues.push({avatar:design.id,dir,step,kind:'shoe-sole-moved',expectedY:soleRow+12,soleStable,shoeBelow});
+  native.push({avatar:AVATARS[index].id,dir,step,bounds:{minX,maxX,minY,maxY},hand:{x:hx,y:hy},soleStable,shoeBelow});
+ }
+}
+// A farming pose may change look and then end without moving the world-space feet or
+// leaving the wider farming frame on normal walking. This is the production Avatar API.
+for(const choice of looks){const look=lookOf(choice);avatar.setLook(characterTexture(scene,look));avatar.setFarmPose({tool:'hoe',grade:0,dir:2,progress:.4,charging:false});avatar.place(x+.4,y+.4,2,0,2,now);assert(`${choice.id}: alternate look uses own work sheet`,avatar.img.texture.key===`farm_pose_${look}`&&avatar.img.x===Math.round(x+.4)&&avatar.img.y===Math.round(y+.4));avatar.setFarmPose(null);avatar.place(x,y,2,8,2,now);assert(`${choice.id}: work-to-walk restores native frame`,avatar.img.texture.key===`char_${look}`&&avatar.img.frame.name===8&&avatar.img.x===x&&avatar.img.y===y);}
+layer.setView(null);assert('leaving clears actual held tool and basket',!layer.tool.visible&&!layer.basket.visible);
+window.actionQA={ready:true,checks,samples,native,visualIssues,sheets:()=>sheets.map(s=>({name:s.name,png:s.canvas.toDataURL()})),limits:['Production Phaser WEBGL Avatar + FarmingLayer + original held-tool atlas. Authoritative input/view is a bounded local fixture; no inventory transaction.','Contact sheet: 3 distinct looks × 6 tools × 4 directions × 3 key frames. Native pixel probes: all current avatar designs, default palette, all 48 steps.','No physical-phone, subjective audio, live server/network, whole wardrobe colour-variant or continuous-animation acceptance.']};
+</script></html>
