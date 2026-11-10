@@ -38,10 +38,10 @@ export type FishingLootKind = 'fish' | 'junk' | 'treasure' | 'material';
 export interface FishingLootDef { id: string; name: string; kind: FishingLootKind; price: number; desc: string; weight: number }
 export const FISHING_LOOT: FishingLootDef[] = [
   ...FISH_SPECIES.map(f => ({ ...f, kind: 'fish' as const })),
-  { id: 'junk_boot', name: '泡水旧靴', kind: 'junk', price: 2, desc: '不知道谁丢的靴子，渔屋愿意收去分类处理。', weight: 9 },
-  { id: 'junk_can', name: '生锈铁罐', kind: 'junk', price: 2, desc: '被河水泡旧的空罐，回收后还能再利用。', weight: 8 },
+  { id: 'junk_boot', name: '泡水旧靴', kind: 'junk', price: 2, desc: '园艺合成台可用2只旧靴拆出1份布头。', weight: 9 },
+  { id: 'junk_can', name: '生锈铁罐', kind: 'junk', price: 2, desc: '园艺合成台可用2个铁罐回收1份铁矿。', weight: 8 },
   { id: 'junk_bag', name: '破塑料袋', kind: 'junk', price: 1, desc: '把它带离河流，也是一次小小的环保行动。', weight: 8 },
-  { id: 'junk_algae', name: '缠线水草', kind: 'junk', price: 1, desc: '挂满鱼钩的一团水草，可以回收堆肥。', weight: 6 },
+  { id: 'junk_algae', name: '缠线水草', kind: 'junk', price: 1, desc: '水草2份与树液1份投入堆肥箱，20分钟制成堆肥1份。', weight: 6 },
   { id: 'treasure_coin', name: '古铜钱', kind: 'treasure', price: 35, desc: '河沙磨亮了铜钱上的旧花纹。', weight: 3 },
   { id: 'treasure_pearl', name: '河蚌珍珠', kind: 'treasure', price: 65, desc: '河蚌孕育的温润白珠。', weight: 1.8 },
   { id: 'treasure_jade', name: '青玉吊坠', kind: 'treasure', price: 95, desc: '水下遗落的青玉吊坠，雕着一片荷叶。', weight: .9 },

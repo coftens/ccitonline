@@ -32,9 +32,10 @@ export function campusReward(context: CampusRewardContext, category: CampusRewar
       items = { ...choose<Record<string, number>>([{ farm_wood: 6, farm_fiber: 2 }, { farm_stone: 4, farm_wood: 3 }, { farm_fiber: 5, farm_stone: 2 }]) };
       break;
     case 'workshop': {
-      const pool: Record<string, number>[] = [{ farm_copper_ore: 3, farm_coal: 1 }];
+      const pool: Record<string, number>[] = [{ farm_copper_ore: 3, farm_coal: 1 }, { farm_coal: 3 }];
       if (level >= 3) pool.push({ farm_iron_ore: 2, farm_coal: 1 });
       if (level >= 6) pool.push({ farm_gold_ore: 2 }, { farm_refined_quartz: 1 });
+      if (level >= 9) pool.push({ farm_iridium_ore: 1 });
       items = { ...choose(pool) };
       break;
     }

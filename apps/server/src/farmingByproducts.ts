@@ -34,7 +34,7 @@ export class FarmingByproducts {
   const row=this.checked(f,revision);if(!row)return{toast:'设备位置或状态已变化，请重新点击'};
   if(this.batch(row))return{toast:'先领取这一批成品，再投下一批'};
   const recipe=farmByproductRecipe(recipeId);if(!recipe||recipe.kind!==row.kind||!farmByproductInputsValid(recipe,inputs))return{toast:'配方或所选材料不匹配，请重新查看'};
-  if(Object.entries(inputs).some(([id,n])=>this.game.count(row.owner,id)<n))return{toast:'所选原料数量不足，黄豆须同品质2份'};
+  if(Object.entries(inputs).some(([id,n])=>this.game.count(row.owner,id)<n))return{toast:recipe.id==='soy_milk'?'黄豆须同品质2份':'所选原料数量不足'};
   const at=Math.max(row.at,now),batch:FarmByproductBatch={id:randomUUID(),recipe:recipe.id,inputs:{...inputs},outputs:{...recipe.outputs},startedAt:at,readyAt:at+recipe.minutes*60_000};
   for(const[id,n]of Object.entries(inputs))if(!this.game.take(row.owner,id,n))throw Error('Byproduct inputs changed');
   const result=this.db.prepare('update farm_byproduct_batches set at=?,revision=revision+1,batch_json=? where owner=? and id=? and revision=? and batch_json is null').run(at,JSON.stringify(batch),row.owner,row.id,row.revision);if(result.changes!==1)throw Error('Byproduct batch changed');

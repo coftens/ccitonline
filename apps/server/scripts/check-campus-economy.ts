@@ -46,7 +46,8 @@ try {
           const crop=FARM_CROPS.find(c=>c.seed===id);
           if(crop){assert(crop.seasons.includes(season));assert(!crop.seedSourceKind&&!crop.shopUnlock&&!crop.indoorOnly);assert((crop.shopLevel??0)<=level);assert(crop.price<=8);}
           const soil=Object.values(FARM_FERTILIZERS).find(f=>f.item===id);if(soil)assert(soil.level<=level&&soil.price*n<=8);
-          assert(!/iridium|battery_pack|ancient|sweetgem|sapling/.test(id));
+          assert(!/battery_pack|ancient|sweetgem|sapling/.test(id));
+          if(id.includes('iridium'))assert(id==='farm_iridium_ore'&&level>=9&&n===1);
         }
       }
     }

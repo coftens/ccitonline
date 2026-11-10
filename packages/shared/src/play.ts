@@ -168,7 +168,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'bottle', name: '塑料瓶', cat: 'mat', desc: '洗干净的空饮料瓶。', how: '分类回收桶' },
   { id: 'newspaper', name: '旧报纸', cat: 'mat', desc: '上个月的校报，折飞机正好。', how: '回收桶 · 书架 · 课桌抽屉' },
   { id: 'screw', name: '螺丝', cat: 'mat', desc: '几颗 M3 螺丝，来自不知道哪台机器。', how: '实训楼零件架 · 车棚' },
-  { id: 'cloth', name: '布头', cat: 'mat', desc: '一块软软的碎布。', how: '储物柜 · 柜子' },
+  { id: 'cloth', name: '布头', cat: 'mat', desc: '一块软软的碎布。', how: '校园搜寻 · 钓鱼 · 园艺合成台拆旧靴' },
   { id: 'bulb', name: '小灯泡', cat: 'mat', desc: '手电筒用的小灯泡。', how: '超市购买 · 零件架', price: 4 },
   { id: 'magnet', name: '磁铁', cat: 'mat', desc: '从旧喇叭上拆下来的磁铁。', how: '实训楼零件架 · 车棚' },
   { id: 'lens', name: '放大镜片', cat: 'mat', desc: '图书馆旧放大镜上掉下来的镜片。', how: '图书馆书架（少见）' },

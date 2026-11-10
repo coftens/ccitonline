@@ -154,6 +154,8 @@ export const FARM_RECIPES:FarmRecipe[]=[
 ];
 export const FARM_SMELTING:FarmRecipe[]=[...['copper','iron','gold','iridium'].map((metal,i)=>({id:metal,name:['铜锭','铁锭','金锭','铱锭'][i],input:{['farm_'+metal+'_ore']:5,farm_coal:1},output:'farm_'+metal+'_bar',count:1})),FARM_QUARTZ_REFINING];
 export const FARM_CRAFTING:(FarmRecipe&{level:number})[]=[
+  {id:'recycle_iron',name:'废铁罐回收',input:{junk_can:2},output:'farm_iron_ore',count:1,level:0},
+  {id:'recycle_cloth',name:'旧靴拆布',input:{junk_boot:2},output:'cloth',count:1,level:0},
   {id:'flower_arrangement',name:'向日葵插花',input:{farm_sunflower_material:2},output:'farm_flower_arrangement',count:1,level:1},
   {id:'fiber_seed',name:'纤维种',input:{seed_mixed:1,farm_sap:5,farm_wood:1},output:'seed_fiber',count:4,level:2},
   {id:'deluxe_scarecrow',name:'豪华稻草人',input:{farm_wood:50,farm_fiber:40,farm_iridium_ore:1},output:'farm_deluxe_scarecrow',count:1,level:0},
@@ -176,6 +178,12 @@ export const FARM_CRAFTING:(FarmRecipe&{level:number})[]=[
 ];
 /** Store minerals supplement finite debris so equipment progression cannot dead-end. */
 export const FARM_MATERIAL_SHOP:Record<string,number>={farm_copper_ore:1,farm_iron_ore:2,farm_gold_ore:4,farm_iridium_ore:7,farm_coal:2,farm_quartz:6};
+export const FARM_MATERIAL_SOURCES:Record<string,string>={
+  wood:'校园树木 · 私人育林 · 开荒',stone:'开荒石块 · 校园补给',fiber:'除草 · 纤维种 · 校园补给',
+  coal:'木料制炭 · 开荒 · 工坊 · 校园补给',copper_ore:'开荒矿点 · 工坊 · 校园补给',
+  iron_ore:'开荒硬石 · 废铁罐回收 · 工坊 · 校园补给',gold_ore:'工坊补购 · 高阶校园补给',
+  iridium_ore:'工坊补购 · 农耕9级校园补给',
+};
 export const FARM_ITEMS:ItemDef[]=[...FARM_BYPRODUCT_ITEMS,...farmTruffleItems(),...farmMushroomItems(),
   ...farmDecorationItems(),
   ...farmResourceItems(),
@@ -194,8 +202,8 @@ export const FARM_ITEMS:ItemDef[]=[...FARM_BYPRODUCT_ITEMS,...farmTruffleItems()
   {id:'farm_sprinkler_plus',name:'环形喷灌器',cat:'tool',desc:'放在本人空田格，自动浇灌周围八格新播种作物；可完整收回。',how:'农机灌溉店购买'},
   {id:'farm_sprinkler_iridium',name:'铱制喷灌器',cat:'tool',desc:'每天浇灌周围二十四格。',how:'农耕9级 · 农机灌溉店'},
   {id:'farm_scarecrow',name:'园艺稻草人',cat:'tool',desc:'保护八格半径内的作物，避免乌鸦啄食。',how:'农耕1级 · 农机灌溉店'},
-  {id:'farm_fertilizer',name:'堆肥',cat:'mat',desc:'首熟和再生时间缩短10%；种后只缩剩余成长。每格一种，露天适季活株跨季保留。',how:'纤维和木料制作'},
-  ...Object.entries({wood:'木料',stone:'石料',fiber:'植物纤维',coal:'煤炭',copper_ore:'铜矿石',iron_ore:'铁矿石',gold_ore:'金矿石',iridium_ore:'铱矿石',copper_bar:'铜锭',iron_bar:'铁锭',gold_bar:'金锭',iridium_bar:'铱锭'}).map(([id,name]):ItemDef=>({id:'farm_'+id,name,cat:'mat',desc:`实践园开荒与农具制作材料：${name}。`,how:id.endsWith('bar')?'农具工坊熔炼':'开荒 · 工坊补购'})),
+  {id:'farm_fertilizer',name:'堆肥',cat:'mat',desc:'首熟和再生时间缩短10%；种后只缩剩余成长。每格一种，露天适季活株跨季保留。',how:'园艺配制 · 堆肥箱 · 园艺店 · 校园补给'},
+  ...Object.entries({wood:'木料',stone:'石料',fiber:'植物纤维',coal:'煤炭',copper_ore:'铜矿石',iron_ore:'铁矿石',gold_ore:'金矿石',iridium_ore:'铱矿石',copper_bar:'铜锭',iron_bar:'铁锭',gold_bar:'金锭',iridium_bar:'铱锭'}).map(([id,name]):ItemDef=>({id:'farm_'+id,name,cat:'mat',desc:`农具与园艺配制材料：${name}。`,how:id.endsWith('bar')?'农具工坊熔炼':FARM_MATERIAL_SOURCES[id]})),
   ...FARM_CROPS.flatMap(c=>[
     ...(c.seed===c.item?[]:[{id:c.seed,name:c.id==='sweetgemberry'?'稀有种子':c.id==='ancientfruit'?'古代种子':c.id==='qifruit'?'齐豆':c.id==='taro'?'芋头块茎':c.id==='cactus'?'仙人掌种子':c.id==='fiber'?'纤维种子':c.name+'种子',cat:'mat' as const,desc:c.id==='rice'?'春季播种，校园生态沟边三格内免浇、基准90分钟成熟；远处需浇水、基准120分钟。取水桶和温室水槽不算灌溉源。':c.waterRequirement==='none'?`四季播种，无需浇水，约${c.minutes}分钟成熟；用镰刀收取植物纤维。`:c.indoorOnly?`只可种在温室土或温室盆，浇水后约${c.minutes}分钟成熟，留株再生。`:c.id==='taro'?'夏季播种，生态沟三格内免浇且98分钟成熟；其他位置浇水后140分钟，盆栽不蹭沟水。':c.id==='qifruit'?'四季试种，浇水后60分钟结1枚普通齐瓜；无任务截止和物品过期。':`在个人农田播种，浇水后约${c.minutes}分钟成熟。`,how:c.seedSourceKind==='craft'?'农机园艺店 · 混合种、树液与木料配制':c.seedSourceKind==='trial'?'育苗柜 · 奇趣试种与材料补种':c.seedSourceKind==='exchange'?'育苗柜 · 材料交换与留种':c.id==='ancientfruit'?'育苗柜样本交换 · 获得后永久补购':c.id==='sweetgemberry'?'育苗铺6级 · 种子机留种':'种子与育苗铺购买 · 留种'}]),
     ...(c.existingProduce?[]:[{id:c.item,name:c.name,cat:'mat' as const,desc:`实践园收获的${c.name}。${c.use}${(c.manualSeedYield??2)>0?'；也可手工留种。':'。'}`,how:c.seed===c.item?'育苗铺购豆 · 本人田地或花盆收获':c.visitorHarvest===false?'本人田地或花盆收获':'个人农田收获 · 关系同学菜园'}]),
