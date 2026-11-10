@@ -22,7 +22,7 @@ for (const [b, building] of interiors.buildings) for (let f = 0; f < building.fl
     assert.equal(a.renderScale, .3125); assert.equal(a.surfaceLift, 8); assert.equal(a.plantLift, 15); anchors++;
   }
 }
-assert.equal(rooms, 2334); assert.equal(anchors, (rooms - unavailable) * 2); assert.equal(unavailable, 181); assert.equal(catalog.length, rooms);
+assert.equal(rooms, 2334); assert.equal(anchors, (rooms - unavailable) * 2); assert.equal(unavailable, 0); assert.equal(catalog.length, rooms);
 const ref: GardenDormAnchorRef = { b: 'dorm_1', f: 0, room: 2, anchor: 'desk-a' };
 check('exact example resolves to the west end desk with a fixed 10px pot footprint', () => {
   const a = resolveDormGardenAnchor(interiors, ref)!; assert.equal(a.desk.x, 842.32); assert.equal(a.desk.y, 626.2); assert.equal(a.y, 626.8); assert.equal(a.deskKey, 'room-end-west-desk');
