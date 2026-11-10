@@ -87,7 +87,7 @@ export function farmDecorationCellProblem(view:FarmDecorationSnapshot,c:number,r
   if(view.tools?.greenhouseOwned&&farmGreenhouseExteriorCell(c,r)||(view.restoration??view.tools?.restoration)?.reserved&&farmRestorationCell(c,r))return '不能覆盖温室房屋或修复区';
  }
  const same=(p:{c:number;r:number})=>p.c===c&&p.r===r;
- if(view.facilities?.some(f=>f.kind==='truffle_shelter'&&farmFacilityCells(f).some(([x,y])=>x===c&&y===r)))return '这里是采菌小棚占地，请先收回小棚再铺路或布置';
+ if(view.facilities?.some(f=>(f.kind==='truffle_shelter'||f.kind==='harvester_hut')&&farmFacilityCells(f).some(([x,y])=>x===c&&y===r)))return '这里是小棚或收获小站占地，请先移开设施再铺路或布置';
  if(view.plots.some(same))return '请先用镐还原空耕土，再铺路或布置';
  if([...(view.trees??[]),...(view.woodTrees??[]),...(view.pots??[]),...(view.tea??[]),...(view.debris??[])].some(same)||view.giants?.some(g=>farmGiantContains(g,c,r)))return '这里已有植株、花盆或杂物，请先移开';
  if(layer==='upper'&&([...(view.devices??[]),...(view.facilities??[]).flatMap(f=>farmFacilityCells(f).map(([c,r])=>({c,r})))].some(same)||view.decorations?.some(d=>same(d)&&d.id!==replaceId)))return '这里已有设备或布置物';
