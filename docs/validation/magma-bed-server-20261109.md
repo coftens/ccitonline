@@ -10,7 +10,7 @@
 - 熔岩菇支持四品质兼容，但床只产普通。原蘑菇木五菌池和校验仍限原五种，不混熔岩。新增干/腌两配方、菇干汤饭自动接S04上灶目录、实际食用与分享。食堂同每日fungi身份、总3委托，库存加真实当前批足够3且已发现后才给新鲜熔岩采购；空床不算来源。
 - 概览区分working已投原料、plannedOutput与ready machineReady；完成后不再重复记录已消耗原料。
 
-## 已执行与进行中
+## 已执行
 
 | 检查 | 结果 |
 | --- | --- |
@@ -18,8 +18,12 @@
 | `npx tsx apps/server/scripts/check-farming-magma-bed.ts` | 16组通过 |
 | `npx tsx apps/server/scripts/check-farming-mushroom-log.ts` | 原18组通过；旧“熔岩/松露不存在”断言更新为不存在的钻石品质ID，其余原五菌断言保留 |
 | `npx tsx apps/server/scripts/check-farming-stats.ts` | 原20组通过 |
-| `npx tsx apps/server/scripts/check-farming-magma-bed-ws.ts` | 正在验证，未作为全链通过证据 |
+| `npx tsx apps/server/scripts/check-farming-magma-bed-ws.ts` | 6组通过 |
 
 DB包括16精确品质组合、8级/温室/2台/128/作物占位、错料/缺料/额外ID/伪品质、不加速、不自动续/回拨、访客/远距/重复/失效身份、料斗不投、弃批确认、三种晚失败回滚、真实3次菌床收6普通→5干燥→S04火候/装盘→分享食用、真实采购扣3、重开存档。库存/等级/修复温室与推进时钟明确为夹具。
 
-报告：`C:/www/online-tea-processing/output/magma-bed-20261109/magma-db-report.json`。WS初次用错不合法第11行设备位、第二次脚本读取 `self.cooking` 而实际字段是 `self.farmCook`；均是测试脚本定位/字段问题，生产规则保持，正在修正后完整重跑。没有借这些失败声称联机通过。客户端新增设施枚举需要接图/深度和操作，主任务负责，当前不报整项目构建完成。未推送、未部署。
+WS最终完整6组通过：真实商店装配、田地拒放、走路过温室门放置；精确投料两小时与producer不缩时；访客仅外观不可扣料；重连保原batch；五批手收10普通且0XP；5普通干燥、1普通腌制；S04真实计时下料/火候/装盘→关系分享→食用；余4普通接同日fungi采购并实扣3、重放不再奖励。补给仅构造材料/红紫菇/木煤/一台干燥机和罐/一份米、等级和温室资格，成熟加速只改原批次开始/结束时间对或原机器到期值，不换batchId、输入、产物或revision；没有给成品。
+
+报告：`C:/www/online-tea-processing/output/magma-bed-20261109/magma-db-report.json`、`magma-ws-report.json`。WS初次用错不合法第11行设备位、第二次脚本读取 `self.cooking` 而实际字段是 `self.farmCook`，修正脚本后完整重跑通过；生产规则不因此放宽。
+
+客户端类型检查当前唯一失败是 `FarmFacilitiesLayer.ts:19` 缺新增 `magma_bed` 造型深度项。新增设备/物品美术、轻木框投料、昼夜和390/320交互由主任务接续；本提交不修改客户端、不把无图设施称视觉完成，未运行全项目构建。未推送、未部署。
