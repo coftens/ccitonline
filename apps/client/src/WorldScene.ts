@@ -1,3 +1,4 @@
+import {StoryDialogue} from './ui/StoryDialogue';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
 import {FarmEntranceLayer,FARM_ENTRANCE_WELL,type FarmEntranceTarget} from './world/FarmEntranceLayer';
@@ -33,7 +34,7 @@ import { FarmCartUI, type FarmCartTarget } from './ui/FarmCart';
 import { CampusPicnicLayer, type CampusPicnicActor } from './world/CampusPicnicLayer';
 import { ClubFlowersLayer } from './world/ClubFlowersLayer';
 import { CampusPicnicUI, type CampusPicnicSeat, type CampusPicnicTarget } from './ui/CampusPicnic';
-import { CAMPUS_PICNIC_RULES, ITEM_BY_ID as PICNIC_ITEM_BY_ID, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect, type ClubFlowerState } from '@cziu/shared';
+import { CAMPUS_PICNIC_RULES, campusPicnicDoors, unpackState as unpackPicnicState, type CampusPicnicEffect, type ClubFlowerState } from '@cziu/shared';
 import {FarmTreeMoveLayer} from './world/FarmTreeMoveLayer';
 import {FarmTruffleLayer} from './world/FarmTruffleLayer';
 import {FarmHarvesterLayer} from './world/FarmHarvesterLayer';
@@ -487,6 +488,7 @@ export class WorldScene extends Phaser.Scene {
   private tasks!: Tasks;
   private exteriorStairs: ExteriorStairs | null = null;
   private stalls!: StallUI;
+  private storyDialogue!: StoryDialogue;
   private guards!: Guards;
   private glints!: Glints;
   /** what Space sits on (E does the rest) */
@@ -676,11 +678,14 @@ export class WorldScene extends Phaser.Scene {
       pos: () => this.pos,
     });
     this.animals.onSound = (k) => this.audio.play(k);
+    this.storyDialogue=new StoryDialogue(()=>{this.stopAutoWalk();this.input.keyboard?.resetKeys();this.farmingUI?.cancel();this.clearForestry();});
+    this.events.once('shutdown',()=>this.storyDialogue.destroy());
     this.stalls = new StallUI({
       card: this.card, send: (m) => this.net.send(m), acct: () => this.play.self?.acct ?? null, login: () => this.account.toggle(true),
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
       spots: new Map((world.meta.structures ?? []).filter((s) => s.t === 'club_stall').map((s) => [s.k!, { x: s.x, y: s.y }])),
       flowers: () => this.clubFlowerState, bag: () => this.play.self?.bag ?? {},
+      talk: lines=>this.storyDialogue.show(lines),
       giveFlower: (stall, item) => { const rid = crypto.randomUUID(); this.clubFlowerRid = rid; this.net.send({ t: 'clubFlowers', op: 'give', rid, stall, item }); },
     });
     this.account.clubBox = () => this.stalls.accountBox();
@@ -1105,7 +1110,8 @@ export class WorldScene extends Phaser.Scene {
       if(actor)this.plants.fadeWorkingTree(work.tree,actor.x*PX_PER_M,actor.y*PX_PER_M);
     }
     this.structures.fade(this.player.x, this.player.y);
-    this.stalls.promo(this.level || this.wonder.active||farmOn ? null : this.pos);
+    if(this.storyDialogue.open&&(!this.net.online||this.level||this.wonder.active||farmOn))this.storyDialogue.close();
+    this.stalls.promo(this.storyDialogue.open||this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
     this.ghost.setVisible(this.buildings.occluding&&!farmDriving).setPosition(this.player.x, this.player.y).setTexture(this.player.texture.key, this.player.frame.name);
@@ -1356,7 +1362,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
-    return this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
+    return this.storyDialogue?.open || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
   }
 
   /** a mini-game / job is running (it owns the keys) */
@@ -3430,7 +3436,7 @@ export class WorldScene extends Phaser.Scene {
               this.play.setSelf(m.s);this.farmingUI.markScarecrowsDirty();
               this.farmingUI.markStatsDirty();
               if (!m.s || prev?.acct !== m.s.acct) {
-                this.farmingUI.resetMill();this.farmingUI.resetStats();this.farmingUI.resetScarecrows();this.campusTappers.reset();this.campusTap=null;this.campusTapperAction=null;this.campusTapperLayer.setTappers([]);this.campusTapperLayer.clearEffects();this.farmWorksLayer.setMillState(null);this.millWalkingUntil=0;
+                this.storyDialogue?.close();this.clubFlowerRid=null;this.farmingUI.resetMill();this.farmingUI.resetStats();this.farmingUI.resetScarecrows();this.campusTappers.reset();this.campusTap=null;this.campusTapperAction=null;this.campusTapperLayer.setTappers([]);this.campusTapperLayer.clearEffects();this.farmWorksLayer.setMillState(null);this.millWalkingUntil=0;
                 this.farmSharingUI.close();this.farmSharingLayer.receive(null);this.campusPicnicUI.close();
                 this.bandUI?.identityChanged();
                 this.relationSpots = []; this.marksCache.at = 0;
@@ -3486,11 +3492,11 @@ export class WorldScene extends Phaser.Scene {
             }
             case 'wm': this.wonder.move(m.list); break;
             case 'clubFlowers': {
-              this.clubFlowerState = m; this.clubFlowersLayer.receive(m);
+              this.clubFlowerState = m; this.clubFlowersLayer.receive(m); this.stalls.flowersChanged();
               if (m.rid && m.rid === this.clubFlowerRid) {
                 this.clubFlowerRid = null;
                 if (m.accepted === false && m.reason) note(m.reason);
-                else if (m.accepted && m.effect) note(`送出一枝${PICNIC_ITEM_BY_ID[m.effect.item]?.name ?? '花'}`, `插在「${this.stalls.list.find((c) => c.id === m.effect!.stall)?.name ?? '社团'}」的招新台上`);
+                else if (m.accepted && m.effect && !this.level && !this.farmingUI.active && !this.frozen()) this.storyDialogue.show(this.stalls.flowerThanks(m.effect.stall));
               }
               // Nearby, the flower is seen going from the giver's hand into the vase.
               const e = m.effect;

@@ -9,7 +9,9 @@
  *
  * Claiming and joining need 本校学生认证: without it the card points at the account panel.
  */
-import { CLUB_BY_ID, CLUB_PRESETS, CLUB_RULES, ITEM_BY_ID, clubBubbleLines, clubBubbleText, clubFlowerAllowed, type ClubFlowerState, type ClubMine, type StallMsg, type StallState } from '@cziu/shared';
+import type {StoryLine} from './StoryDialogue';
+import {clubGardenTalk,clubGardenThanks,clubGardenConversation} from './ClubGardenTalk';
+import { CLUB_BY_ID, CLUB_PRESETS, CLUB_RULES, ITEM_BY_ID, clubBubbleLines, clubBubbleText, type ClubFlowerState, type ClubMine, type StallMsg, type StallState } from '@cziu/shared';
 import { CLUB_COLORS, clubColor } from '../art/clubs';
 import { CHAR_W, CHAR_H } from '../art/character';
 import { buildAvatarSheet } from '../art/avatars';
@@ -31,6 +33,7 @@ export interface StallHost {
   flowers?: () => ClubFlowerState | null;
   bag?: () => Record<string, number>;
   giveFlower?: (stall: string, item: string) => void;
+  talk?: (lines:StoryLine[]) => void;
 }
 
 const STAR_NAME = { 5: '★★★★★ 五星社团', 4: '★★★★ 四星社团', 3: '★★★ 三星社团' } as const;
@@ -149,6 +152,9 @@ export class StallUI {
   private view: { k: 'stall'; id: string } | { k: 'manage' } | null = null;
   private readonly promoEl: HTMLElement;
   private promoId: string | null = null;
+  private flowerView?: {root:HTMLElement;refresh():void};
+  flowersChanged(){if(this.host.card.open&&this.flowerView?.root.isConnected)this.flowerView.refresh();}
+  flowerThanks(id:string){return clubGardenThanks(this.list.find(s=>s.id===id)?.preset??'');}
 
   constructor(private readonly host: StallHost) {
     document.head.append(h('style', null, CSS));
@@ -321,9 +327,9 @@ export class StallUI {
     const fl = this.host.flowers?.()?.stalls[id], flowerName = (item: string) => ITEM_BY_ID[item]?.name ?? item;
     intro.append(row('鲜花', fl?.today ? `今天收到 ${fl.today} 枝${fl.flowers.length ? ` · 最近：${fl.flowers.map(f => `${f.from}送的${flowerName(f.item)}`).join('、')}` : ''}` : '今天还没有人送花'));
     const actions: CardAction[] = [];
-    const bag = this.host.bag?.() ?? {}, flower = Object.keys(bag).filter(item => (bag[item] ?? 0) > 0 && clubFlowerAllowed(item)).sort((a, b) => bag[b] - bag[a])[0];
-    if (this.host.acct() && this.host.giveFlower && fl?.mine) intro.append(para('今天你已经给这个社团送过花了。', 'para dim'));
-    else if (this.host.acct() && this.host.giveFlower && flower) actions.push({ label: `送一枝${flowerName(flower)}`, run: () => this.host.giveFlower!(id, flower) });
+    this.flowerView=clubGardenTalk({state:()=>this.host.flowers?.()?.stalls[id],bag:()=>this.host.bag?.()??{},loggedIn:()=>!!this.host.acct(),give:item=>{this.host.card.hide();this.host.giveFlower?.(id,item);}});
+    intro.append(this.flowerView.root);
+    if(this.host.talk)actions.push({label:'聊聊',run:()=>this.host.talk?.(clubGardenConversation(cur.preset,!!this.host.flowers?.()?.stalls[id]?.mine))});
     const mine = this.me?.joined.find((j) => j.club === cur.club);
     if (lead) {
       const n = this.me?.requests.length ?? 0;

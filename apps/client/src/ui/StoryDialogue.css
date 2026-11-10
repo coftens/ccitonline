@@ -75,7 +75,7 @@
   .story-dialogue-rule::before { left: -8px; }
   .story-dialogue-rule::after { right: -8px; }
   .story-dialogue-copy { min-height: 96px; }
-  .story-dialogue-text { font: 12px/24px var(--pixel); }
+  .story-dialogue-text { font: 24px/32px var(--pixel); }
   .story-dialogue-footer { margin-top: 8px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -84,8 +84,11 @@
   .story-dialogue-speaker { font: 24px/28px var(--pixel); }
   .story-dialogue-rule { margin: 6px 0 8px; }
   .story-dialogue-copy { min-height: 48px; max-height: calc(100dvh - 132px); }
-  .story-dialogue-text { font: 12px/24px var(--pixel); }
+  .story-dialogue-text { font: 24px/32px var(--pixel); }
   .story-dialogue-footer { margin-top: 4px; min-height: 20px; }
 }
 @media (pointer: coarse) { .story-dialogue-key-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .story-dialogue-next { animation: none; } }
+
+/* A conversation owns the foreground; restore every control when it closes. */
+body:has(.story-dialogue:not([hidden])) :is(#hud,#minimap,#map-btn,#toolbar,#prompt,#flash,#toast,#note,#chat-log,#stick,#zoom-btns,#nav-banner,.farm-hud,.farm-top-controls) { visibility:hidden; }
