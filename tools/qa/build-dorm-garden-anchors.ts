@@ -40,12 +40,12 @@ for (const [b, building] of interiors.buildings) for (let f = 0; f < building.fl
     const end = pair[0].y > room.y ? 'south' : 'north'; families.set(`${b}:${end}`, (families.get(`${b}:${end}`) ?? 0) + 1);
     // Two repeated end desks must be farther from the room center than its lone middle desk.
     const third = desks.find(d => !pair.includes(d)); assert(third && Math.abs(pair[0].y - room.y) > Math.abs(third.y - room.y));
-    const enabled = !(['dorm_4', 'dorm_8'].includes(b) && end === 'south');
-    rows.push({ b, f, room: room.id, enabled, ...(!enabled ? { unavailableReason: 'south-foreground-occlusion' } : {}), geometryVersion: 'dorm-end-desks-v1', roomCenter: { x: room.x, y: room.y }, anchors });
+    // All authored families now pass the real dorm foreground visibility check, including south desks.
+    rows.push({ b, f, room: room.id, enabled: true, geometryVersion: 'dorm-end-desks-v1', roomCenter: { x: room.x, y: room.y }, anchors });
   }
 }
 const out = 'output/dorm-garden-anchors'; mkdirSync(out, { recursive: true });
-writeFileSync(`${out}/geometry-compile.json`, JSON.stringify({ rooms, geometryValidRooms: rows.length, enabledRooms: rows.filter(row => (row as {enabled:boolean}).enabled).length, anchors: rows.length * 2, failures, maximumRoute, families: Object.fromEntries(families), limitations: ['Author-time geometry/path validation, not private inventory authorization or real actor traversal.', 'dorm_4 and dorm_8 south-end rooms are explicitly disabled because the existing foreground hides their desks.'] }, null, 2));
+writeFileSync(`${out}/geometry-compile.json`, JSON.stringify({ rooms, geometryValidRooms: rows.length, enabledRooms: rows.filter(row => (row as {enabled:boolean}).enabled).length, anchors: rows.length * 2, failures, maximumRoute, families: Object.fromEntries(families), limitations: ['Author-time geometry/path validation, not private inventory authorization or real actor traversal.'] }, null, 2));
 console.log(JSON.stringify({ rooms, geometryValidRooms: rows.length, enabledRooms: rows.filter(row => (row as {enabled:boolean}).enabled).length, anchors: rows.length * 2, failures: failures.slice(0, 6), failedAnchors: failures.length, maximumRoute }, null, 2));
 assert.equal(failures.length, 0); assert.equal(rows.length, 2334);
 // One room per line keeps each explicit persistent b/f/room/anchor address easy to review in diffs.
