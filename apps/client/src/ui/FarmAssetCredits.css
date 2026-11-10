@@ -1,0 +1,46 @@
+#farm-asset-credits {
+  width: min(760px, calc(100vw - 24px));
+  height: auto;
+  max-height: min(620px, calc(100dvh - 40px));
+  padding: 24px 18px 16px;
+}
+#farm-asset-credits .card-head { flex: none; min-height: 48px; margin-bottom: 8px; }
+#farm-asset-credits .card-title { font-size: 24px; line-height: 28px; }
+#farm-asset-credits .btn { min-width: 44px; min-height: 44px; padding: 10px 14px; }
+#farm-asset-credits .btn:focus-visible, #farm-asset-credits [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#farm-asset-credits .sheet-body { min-height: 0; padding: 18px; font: 12px/22px var(--pixel); overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: #b58a50 #f5e2b4; }
+#farm-asset-credits .farm-credits-date { margin: 0 0 14px; color: var(--ink-dim); }
+#farm-asset-credits .farm-credits-statements { margin: 0; padding-left: 24px; }
+#farm-asset-credits .farm-credits-statements li { padding: 0 0 12px 6px; overflow-wrap: anywhere; }
+#farm-asset-credits .farm-credits-statements li::marker { color: var(--wood-dk); }
+#farm-asset-credits .farm-credits-letters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+#farm-asset-credits .farm-credits-letter { display: flex; flex-direction: column; min-width: 0; gap: 8px; padding: 10px; text-align: left; background: #f8e6be; }
+#farm-asset-credits .farm-credits-letter-head { display: flex; justify-content: space-between; gap: 8px; font: 12px/18px var(--pixel); }
+#farm-asset-credits .farm-credits-letter-head > :last-child { color: var(--ink-dim); }
+#farm-asset-credits img { display: block; image-rendering: auto; background: #fff; }
+#farm-asset-credits .farm-credits-letter img { width: 100%; height: 64px; object-fit: contain; object-position: top left; border: 1px solid #ccb994; }
+#farm-asset-credits .farm-credits-caption { flex: none; margin: 10px 0 0; color: var(--ink-dim); font: 12px/18px var(--pixel); }
+#farm-asset-credits.viewing-letter .sheet-body { display: flex; flex-direction: column; overflow: hidden; }
+#farm-asset-credits.viewing-letter { height: min(620px, calc(100dvh - 40px)); }
+#farm-asset-credits .farm-credits-image-tools { display: flex; gap: 8px; flex: none; margin-bottom: 12px; }
+#farm-asset-credits .farm-credits-image-stage { flex: 1; min-height: 0; overflow: auto; background: #e6d7b9; border: 1px solid #c7ad7b; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+#farm-asset-credits .farm-credits-image-stage img { width: 100%; max-width: 100%; height: auto; }
+#farm-asset-credits .farm-credits-image-stage.original img { width: auto; max-width: none; }
+@media (max-width: 560px) {
+  #farm-asset-credits { width: calc(100vw - 16px); max-height: calc(100dvh - 32px); padding: 20px 12px 12px; }
+  #farm-asset-credits.viewing-letter { height: calc(100dvh - 32px); }
+  #farm-asset-credits .sheet-body { padding: 12px; }
+  #farm-asset-credits .farm-credits-letters { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #farm-asset-credits .farm-credits-letter img { height: 52px; }
+  #farm-asset-credits .farm-credits-letter { padding: 8px; }
+  #farm-asset-credits .farm-credits-statements li { padding-left: 2px; }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  #farm-asset-credits { max-height: calc(100dvh - 24px); padding: 16px 16px 12px; }
+  #farm-asset-credits.viewing-letter { height: calc(100dvh - 24px); }
+  #farm-asset-credits .card-head { margin-bottom: 4px; }
+  #farm-asset-credits .sheet-body { padding: 10px 14px; }
+  #farm-asset-credits .farm-credits-date { margin-bottom: 8px; }
+  #farm-asset-credits .farm-credits-statements li { padding-bottom: 8px; }
+  #farm-asset-credits .farm-credits-image-tools { margin-bottom: 8px; }
+}
