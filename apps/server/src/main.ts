@@ -111,6 +111,7 @@ const sem = new Semester(store.db, meta, interiors, game, () => weather.current 
 game.semOf = (a) => sem.state(a);
 const fishing = new Fishing(store.db, game, world);
 const farming = new Farming(store.db, game);
+farming.garden.setInteriors(interiors);
 const farmSharing = new FarmSharing(store.db,game);
 const farmingMill = new FarmingMill(store.db,game);
 const farmingStats = new FarmingStats(store.db,farming,farmingMill);
@@ -348,6 +349,7 @@ function dropBike(p: Player, x = p.x, y = p.y) {
 
 /** Bind an account to a live player (hello with a token, or an 'auth' message after logging in). */
 function bindAccount(p: Player, acct: Account | null) {
+  if(p.account?.id!==acct?.id)cancelGarden(p);
   if (p.farmOwner && p.account?.id !== acct?.id) leaveFarm(p);
   if (p.account?.id !== acct?.id) dropBike(p);
   if (p.account && p.account.id !== acct?.id) cancelFishing(p);
@@ -483,6 +485,24 @@ const welcome = (p: Player): ServerMsg => ({
 });
 
 const farmControllers = new Map<number, number>();
+const gardenControllers = new Map<number, number>();
+const gardenRates = new WeakMap<Player,{at:number;stateAt:number;tokens:number}>();
+const gardenActor=(p:Player):import('./garden').GardenActor=>({owner:p.account!.id,controller:String(p.id),playerId:p.id,pos:posOf(p),farmOwner:p.farmOwner,farmSpace:p.farmSpace,mounted:p.bike>=0||!!farming.vehicle(p.account!.id)?.mounted});
+function cancelGarden(p:Player){if(!p.account)return;farming.garden.clear(p.account.id,String(p.id));if(gardenControllers.get(p.account.id)===p.id)gardenControllers.delete(p.account.id);}
+function gardenChanged(p:Player,m:import('@cziu/shared').GardenMsg){
+ if(!p.account)return send(p,{t:'garden',state:null,rid:m.rid,ok:false,toast:'登录后才能照料私人盆栽'});
+ const now=Date.now(),rate=gardenRates.get(p)??{at:now,stateAt:0,tokens:12};rate.tokens=Math.min(12,rate.tokens+(now-rate.at)/150);rate.at=now;gardenRates.set(p,rate);
+ if(rate.tokens<1||m.op==='state'&&now-rate.stateAt<500)return;rate.tokens--;if(m.op==='state')rate.stateAt=now;
+ const controller=gardenControllers.get(p.account.id),farmController=farmControllers.get(p.account.id);
+ if(m.op!=='state'&&((controller&&controller!==p.id&&players.has(controller))||(farmController&&farmController!==p.id&&players.has(farmController))))return send(p,{t:'garden',state:farming.garden.state(gardenActor(p)),rid:m.rid,ok:false,toast:'另一窗口正在照料或搬运盆栽，请在那个窗口操作'});
+ if(m.op!=='state')gardenControllers.set(p.account.id,p.id);
+ const result=farming.garden.handle(gardenActor(p),m);send(p,result);
+ if(result.ok&&m.op!=='state'){
+  for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
+  for(const q of players.values())if(q.farmOwner===p.account.id&&q.account)sendFarm(q);
+ }
+}
+
 function sendFarmSharing(p:Player,reply?:Partial<Pick<FarmShareState,'rid'|'accepted'|'reason'|'effect'>>){
   const state=farmSharing.state(p.account?.id??null,p.line);
   send(p,{...state,...reply,baskets:p.farmOwner||p.level?[]:state.baskets});
@@ -561,8 +581,8 @@ function farmChanged(p:Player,m:FarmMsg) {
   if(rate.tokens<1 || m.op==='state'&&now-rate.stateAt<500)return;
   rate.tokens--;if(m.op==='state')rate.stateAt=now;
   const controller=farmControllers.get(p.account.id);
-  if(m.op!=='state'&&controller&&controller!==p.id&&players.has(controller))return toast(p,'另一窗口正在使用菜园，请在那个窗口操作');
-  if(m.op==='enter')return enterFarm(p,typeof m.owner==='number'?m.owner:p.account.id);
+  if(m.op!=='state'&&((controller&&controller!==p.id&&players.has(controller))||(gardenControllers.get(p.account.id)&&gardenControllers.get(p.account.id)!==p.id&&players.has(gardenControllers.get(p.account.id)!))))return toast(p,'另一窗口正在使用菜园，请在那个窗口操作');
+  if(m.op==='enter'){if(typeof m.owner==='number'&&m.owner!==p.account.id)cancelGarden(p);return enterFarm(p,typeof m.owner==='number'?m.owner:p.account.id);}
   if(m.op==='leave')return leaveFarm(p);
   if(m.op==='greenhouse-enter'||m.op==='greenhouse-leave')return switchGreenhouse(p,m.op==='greenhouse-enter');
   if(m.op==='facility-place'&&p.farmOwner){
@@ -584,6 +604,7 @@ function farmChanged(p:Player,m:FarmMsg) {
   }
   const occupants=[...players.values()].filter(q=>q.farmOwner===p.farmOwner&&q.farmSpace===p.farmSpace).map(q=>({x:q.x,y:q.y}));
   const r=farming.handle(p.account.id,m,posOf(p),p.farmOwner,p.farmSpace,{occupants,controller:String(p.id)});
+  if(m.op==='tractor-mount'&&r.changed)cancelGarden(p);
   if(m.op==='greenhouse-build'&&r.changed&&p.farmOwner){
     for(const q of players.values())if(q.farmOwner===p.farmOwner&&q.farmSpace==='field'&&farming.blocker(q.farmOwner).circleBlocked(q.x,q.y,PLAYER_RADIUS)){
       const at=farming.arrival(q.farmOwner,FARM_GREENHOUSE.door);q.x=at.x;q.y=at.y;q.movedAt=Date.now();send(q,{t:'fix',x:q.x,y:q.y});
@@ -682,7 +703,7 @@ function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
   if(sports.active(p)&&['tp','level','line','auth','w'].includes(m.t))sports.leave(p);
   if(sports.active(p)&&(['bike','bikeBoard','act','fishing'].includes(m.t)||(m.t==='sem'&&m.op==='job')))return toast(p,'请先退出球场运动');
-  if(p.farmOwner && !['farm','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder'].includes(m.t)){
+  if(p.farmOwner && !['garden','farm','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder'].includes(m.t)){
     if(m.t==='tp')return send(p,{t:'fix',x:p.x,y:p.y});
     return toast(p,'先离开菜园，再使用这项校园功能');
   }
@@ -694,6 +715,7 @@ function onText(p: Player, m: ClientMsg) {
       for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
       return;
     }
+    case 'garden': return gardenChanged(p,m);
     case 'farm': return farmChanged(p,m);
     case 'canteenShift': {
       if(!p.account)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上班'});
@@ -862,7 +884,7 @@ function onText(p: Player, m: ClientMsg) {
       if (n === p.line || n < 1 || n > lineCounts().length + 1 || (lines.get(n)?.size ?? 0) >= LINE_CAP) {
         return send(p, { t: 'sys', text: '这条线进不去（满了或不存在）' });
       }
-      leaveLine(p);
+      cancelGarden(p);leaveLine(p);
       cancelFishing(p);
       joinLine(p, n);
       send(p, welcome(p));
@@ -925,6 +947,7 @@ function onText(p: Player, m: ClientMsg) {
       }
       if (m.ride) {
         if (!fleet.mount(p, i)) return send(p, { t: 'bikes', list: bikeList() });
+        cancelGarden(p);
       } else if (p.bike === i) dropBike(p, Number(m.x), Number(m.y));
       else return;
       toAll({ t: 'bikes', list: bikeList() });
@@ -932,6 +955,7 @@ function onText(p: Player, m: ClientMsg) {
     }
     case 'bikeBoard':
       if (!Number.isInteger(m.i) || !fleet.board(p, m.i)) return toast(p, '这辆车暂时不能上车', '需靠近同一分线的驾驶员，后座只能坐一人');
+      cancelGarden(p);
       return;
     default:
       return onPlay(p, m, now);
@@ -1316,6 +1340,7 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => {
     if (!p) return;
+    cancelGarden(p);
     if(p.account&&p.farmOwner===p.account.id)farming.truffleTick(p.account.id,false,String(p.id));
     stopFarmVehicle(p);
     if(p.farmOwner&&p.account){

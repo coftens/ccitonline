@@ -18,3 +18,6 @@ export function clearSoilFertilizer(p:SoilRow){
  if(p.crop&&!p.withered_at&&p.growth_ms<p.growth_target_ms&&multiplier<1){p.growth_target_ms=p.growth_ms+Math.max(1,Math.ceil((p.growth_target_ms-p.growth_ms)/multiplier));p.ready_at=0;}
  p.fertilizer=null;p.retained_water=0;if('fertilized'in p)p.fertilized=0;
 }
+
+/** Pots never receive ground paddy irrigation and need no synthetic c/r address. */
+export const soilPotGrowthThrough=(p:SoilRow,through:number)=>p.crop&&FARM_PLANT_BY_ID[p.crop]?.waterRequirement==='none'?through:soilWateredThrough(p,through);
