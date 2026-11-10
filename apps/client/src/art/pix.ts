@@ -17,6 +17,8 @@ export interface StructurePart {
   depth: number;
   /** fade out while it hides the player (a tall thing north of a building, seen only through it) */
   fade?: boolean;
+  /** Fraction of scene dimming restored by a local sign light (0 normal, 1 unshaded). */
+  nightLift?: number;
 }
 
 export interface StructureArt {
