@@ -6,16 +6,14 @@ export function mountFarmCatalogueDetail(host: HTMLElement, content: HTMLElement
   scroll.setAttribute('aria-label', '商品详情');
   const dock = document.createElement('div');
   dock.className = 'farm-detail-dock';
-  const purchases = content.querySelectorAll<HTMLElement>(':scope > .farm-purchase');
-  if (purchases.length === 1) {
-    const purchase = purchases[0];
-    const controls: Element[] = [purchase];
-    let previous = purchase.previousElementSibling;
-    while (previous?.matches('.farm-price, .farm-stepper, .farm-stock')) {
-      controls.unshift(previous);
-      previous = previous.previousElementSibling;
-    }
-    dock.append(...controls);
+  // Optional nested exchanges keep their own secondary action inside the detail.
+  const purchase = content.querySelector<HTMLElement>(':scope > .farm-purchase') ?? content.querySelector<HTMLElement>(
+    ':scope > :is(.farm-seed-trade,.farm-resource-recipe,.farm-qi-trial,.farm-fertilizer-trade) > .farm-purchase',
+  );
+  if (purchase) {
+    const owner = purchase.parentElement!;
+    const controls = owner.querySelectorAll<HTMLElement>(':scope > .farm-stock,:scope > .farm-stepper,:scope > .farm-price');
+    dock.append(...controls, purchase);
   }
   scroll.append(content);
   host.replaceChildren(scroll, ...(dock.childElementCount ? [dock] : []));

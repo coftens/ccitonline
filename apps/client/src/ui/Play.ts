@@ -156,9 +156,9 @@ export class Play {
   private renderItems(body: HTMLElement, s: SelfState) {
     const personal=this.farmPersonal();
     const state=farmInventoryStacks(s,personal),own=state.slots;
-    const detail = h0('div.item-detail');
+    const detail = h0('div.item-detail.inventory-detail-empty', {'aria-live':'polite'});
     const show = (stack:InventoryStack) => {
-      const id=stack.item;this.pickedStack=stack.stackId;
+      const id=stack.item;this.pickedStack=stack.stackId;detail.classList.remove('inventory-detail-empty');
       const d = farmInventoryDef(id,personal);
       if(!d){detail.replaceChildren(h0('b',null,`${id} ×${stack.count}`),para('保留的旧物品，暂不可使用。','dim'));return;}
       const acts: Node[] = [];
@@ -173,9 +173,9 @@ export class Play {
       detail.replaceChildren(id === 'wonders_ticket' ? ticketPreview() : farmInventoryImage(id,48,personal), h0('div', null, h0('b', null, `${d.name}${id.startsWith('farm_tool_')?'':` ×${stack.count}`}`), para(d.desc, 'dim'), h0('div.acts', null, ...acts)));
     };
     this.inventoryGesture=new InventoryGestureGroup({allowed:()=>!!this.self?.inventory&&this.self.acct===s.acct&&this.h.online?.()!==false&&!this.inventory.busy,context:()=>this.h.inventoryContext?.()??String(this.self?.acct??''),submit:(source,target,quantity)=>{this.inventory.request(quantity===null?{t:'inventory',op:'swap',source,target}:{t:'inventory',op:'transfer',source,target,quantity});}});
-    this.inventoryGrid=new InventoryGrid({container:{kind:'bag'},state:()=>farmInventoryStacks(this.self,this.farmPersonal()),group:this.inventoryGesture,name:id=>farmInventoryName(id,personal),image:(id,size)=>farmInventoryImage(id,size,personal),onSelect:stack=>{if(stack)show(stack);else this.pickedStack=null;this.onItemSelected(stack?.item??null);}});
+    this.inventoryGrid=new InventoryGrid({container:{kind:'bag'},state:()=>farmInventoryStacks(this.self,this.farmPersonal()),group:this.inventoryGesture,name:id=>farmInventoryName(id,personal),image:(id,size)=>farmInventoryImage(id,size,personal),onSelect:stack=>{if(stack)show(stack);else{this.pickedStack=null;detail.replaceChildren();detail.classList.add('inventory-detail-empty');}this.onItemSelected(stack?.item??null);}});
     const picked=own.find(x=>x?.stackId===this.pickedStack);if(picked)show(picked);
-    else detail.append(para(own.some(Boolean) ? '选择物品查看详情。' : '包里空空的。去食堂、商铺买点东西，或者接个跑腿任务。', 'dim'));
+    else this.pickedStack=null;
     const sort=h0('details.inventory-sort'),summary=h0('summary',null,'整理'),choices=h0('div');sort.append(summary,choices);for(const[mode,label]of [['category','按类别'],['quantity','按数量'],['merge','合并同类']] as [InventorySort,string][]){choices.append(btn(label,()=>{const current=this.self?.inventory;if(current)this.inventory.request({t:'inventory',op:'sort',container:{kind:'bag'},revision:current.revision,mode,protectHotbar:true});}));}
     body.replaceChildren(
       h0('div.hunger-row', null, h0('span', null, '饱腹度'), h0('span.hbar.big' + (this.hunger() < HUNGER.warn ? '.low' : ''), null, h0('i', { style: `width:${Math.round(this.hunger())}%` })), h0('span', null, `${Math.round(this.hunger())} / 100`),sort),
@@ -208,7 +208,8 @@ export class Play {
           para(`奖励：校园币 ${q.coins}${gift}、声望 +2`, 'dim'),
           h0('div.acts', null, ...acts)));
     });
-    body.replaceChildren(para(`每天 3 个委托，最多同时做 3 个。累计完成 ${s.questTotal ?? 0} 个。也可以在公告栏、或者问校园里的人接。`, 'dim'), ...list);
+    const quota=s.farmOrders,remaining=quota?Math.max(0,quota.limit-quota.completedToday):null;
+    body.replaceChildren(para(quota?`今日剩 ${remaining} / ${quota.limit} 次 · 跑腿、采购、自备供料共用`:'今日委托额度同步中…', 'dim'), ...list);
   }
 
   private renderCatalog(body: HTMLElement, s: SelfState) {

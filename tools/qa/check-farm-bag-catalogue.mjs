@@ -1,0 +1,45 @@
+/** Production backpack/catalogue DOM with explicit local inventory and request fixtures. */
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {createServer} from 'vite';
+const {chromium}=createRequire(import.meta.url)(process.env.PW_CORE??'playwright-core');
+const root=resolve('apps/client'),out=resolve('output/playwright/farm-bag-catalogue',process.env.QA_PHASE??'before');mkdirSync(out,{recursive:true});
+const html=readFileSync(resolve('tools/qa/farm-bag-catalogue.html'),'utf8');
+const vite=await createServer({root,configFile:join(root,'vite.config.ts'),server:{host:'127.0.0.1',port:0},logLevel:'error',plugins:[{name:'bag-catalogue-qa',configureServer(s){s.middlewares.use(async(req,res,next)=>{if(req.url!=='/__bag-catalogue')return next();res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await s.transformIndexHtml(req.url,html));});}}]});
+const report=[],errors=[],checks=[];let browser;
+const measure=async(page,selector)=>page.locator(selector).evaluate(host=>{
+ const rect=host.getBoundingClientRect(),visible=e=>!!e.getClientRects().length&&!e.closest('[hidden]')&&!(e.closest('details:not([open])')&&!e.closest('summary'));
+ const controls=[...host.querySelectorAll('button,input,summary,select')].filter(visible).map(e=>{const r=e.getBoundingClientRect();return{label:e.getAttribute('aria-label')??e.textContent.slice(0,35),w:r.width,h:r.height};});
+ const dock=host.querySelector('.farm-detail-dock')?.getBoundingClientRect();
+ return{rect:{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom},overflow:host.scrollWidth>host.clientWidth+2,small:controls.filter(c=>c.w<43.9||c.h<43.9),dock:!!dock,detail:host.querySelector('.farm-detail-scroll')?.clientHeight??null};
+});
+const capture=async(page,layout,kind,selector='#card')=>{const data=await measure(page,selector);report.push({layout:layout.name,kind,...data});await page.screenshot({path:join(out,`${layout.name}-${kind}.png`)});if(process.env.QA_PHASE==='final'){assert(data.rect.left>=0&&data.rect.top>=0&&data.rect.right<=layout.width+1&&data.rect.bottom<=layout.height+1,JSON.stringify(data));assert(!data.overflow);if(layout.touch)assert.deepEqual(data.small,[],`${layout.name}/${kind} small controls`);}return data;};
+const clickable=async locator=>{await locator.scrollIntoViewIfNeeded();assert(await locator.evaluate(el=>{const r=el.getBoundingClientRect(),node=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.x>=0&&r.y>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&!!node&&(node===el||el.contains(node));}));};
+const dockStable=async page=>{const dock=page.locator('.farm-detail-dock');assert.equal(await dock.count(),1);const before=await dock.boundingBox();await page.locator('.farm-detail-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);assert.deepEqual(await dock.boundingBox(),before);await clickable(dock.locator('.farm-primary').first());};
+const tab=async(page,name)=>page.locator('#card .farm-tab').filter({hasText:name}).click();
+const item=async(page,name)=>page.locator('#card .farm-catalogue-item').filter({hasText:name}).first().click();
+try{
+ await vite.listen();const port=vite.httpServer.address().port;
+ browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER??'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ for(const layout of [{name:'desktop',width:1280,height:800,touch:false},{name:'landscape',width:844,height:390,touch:true},{name:'phone390',width:390,height:844,touch:true},{name:'phone320',width:320,height:640,touch:true}].filter(l=>!process.env.QA_LAYOUT||l.name===process.env.QA_LAYOUT)){
+  const context=await browser.newContext({viewport:{width:layout.width,height:layout.height},hasTouch:layout.touch,isMobile:layout.touch}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${port}/__bag-catalogue`);await page.waitForFunction(()=>window.bagCatalogueQA?.ready);
+  await page.evaluate(()=>window.bagCatalogueQA.show('bag'));await capture(page,layout,'bag-empty','#bag');
+  const slots=page.locator('#bag .inventory-slot');if(layout.touch)await slots.nth(0).tap();else await slots.nth(0).click();await capture(page,layout,'bag-detail','#bag');
+  assert.match(await page.locator('#bag .item-detail').innerText(),/锄头/);assert(!await page.locator('#bag .item-detail').innerText().then(s=>s.includes('选择物品')));const firstId=await slots.nth(0).getAttribute('data-stack-id'),secondId=await slots.nth(1).getAttribute('data-stack-id');
+  if(layout.touch)await slots.nth(1).tap();else{const a=await slots.nth(0).boundingBox(),b=await slots.nth(1).boundingBox();await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.waitForTimeout(180);await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:4});await page.mouse.up();}
+  const move=await page.evaluate(()=>window.bagCatalogueQA.sent.filter(m=>m.t==='inventory'&&m.op==='swap').at(-1));assert.equal(move.source.stack.stackId,firstId);assert.equal(move.target.stack.stackId,secondId);assert.equal(await slots.nth(0).getAttribute('data-stack-id'),firstId);await page.evaluate(()=>window.bagCatalogueQA.replySwap());await page.waitForFunction(()=>document.querySelector('#bag .inventory-slot')?.getAttribute('data-stack-id')==='bag-1');await clickable(slots.last());await page.locator('#bag .inventory-sort>summary').click();await clickable(page.getByRole('button',{name:'按数量',exact:true}));await page.locator('#bag .inventory-sort>summary').click();checks.push(layout.name+': bag gesture preserves stack IDs until accepted; final slot and sorting reachable');
+  await page.evaluate(()=>window.bagCatalogueQA.show('quests'));assert.match(await page.locator('#bag .sheet-body').innerText(),/今日剩 1 \/ 3 次.*跑腿、采购、自备供料共用/);await capture(page,layout,'bag-quests','#bag');
+  await page.evaluate(()=>window.bagCatalogueQA.show('farm_seeds'));await tab(page,'混合与野生种');await capture(page,layout,'mixed');await dockStable(page);
+  await item(page,'春季野生种');await page.getByRole('tab',{name:'整组配种',exact:true}).click();await capture(page,layout,'wild-craft');await dockStable(page);
+  await tab(page,'苗木');await item(page,'香蕉');await capture(page,layout,'seed-trade');await dockStable(page);await page.getByLabel('交换批数').fill('2');await page.locator('.farm-detail-dock .farm-primary').click();const trade=await page.evaluate(()=>window.bagCatalogueQA.sent.at(-1));assert.equal(trade.op,'seed-trade');assert.equal(trade.quantity,2);assert(trade.expectedInputs);await page.evaluate(()=>window.bagCatalogueQA.clearPending());
+  await tab(page,'买种子');await item(page,'齐豆');await capture(page,layout,'qi-trial');await dockStable(page);await page.getByLabel('交付齐瓜数量').fill('2');await page.locator('.farm-detail-dock .farm-primary').click();assert.equal(await page.evaluate(()=>window.bagCatalogueQA.sent.at(-1).op),'qi-trial-deliver');await page.evaluate(()=>window.bagCatalogueQA.clearPending());await page.getByRole('button',{name:'材料补种',exact:true}).click();assert.equal(await page.locator('.farm-qi-trial>.farm-seed-trade:visible').count(),1);await clickable(page.locator('.farm-qi-trial .farm-seed-trade .farm-primary'));await page.locator('.farm-qi-trial .farm-seed-trade .farm-primary').click();assert.equal(await page.evaluate(()=>window.bagCatalogueQA.sent.at(-1).op),'seed-trade');
+  await page.evaluate(()=>window.bagCatalogueQA.show('farm_machines'));await item(page,'环形喷灌器');await capture(page,layout,'resource-route');await dockStable(page);await page.locator('.farm-resource-recipe [role=tab]').last().click();await page.locator('.farm-detail-dock .farm-primary').click();assert.equal(await page.evaluate(()=>window.bagCatalogueQA.sent.at(-1).op),'resource-craft');await page.evaluate(()=>window.bagCatalogueQA.clearPending());
+  await tab(page,'土肥');await capture(page,layout,'fertilizer');await dockStable(page);await page.locator('.farm-fertilizer-trade [role=tab]').filter({hasText:'补购'}).click();await page.getByLabel('补购肥料数量').fill('2');await page.locator('.farm-detail-dock .farm-primary').click();assert.equal(await page.evaluate(()=>window.bagCatalogueQA.sent.at(-1).op),'fertilizer-buy');
+  await page.evaluate(()=>window.bagCatalogueQA.show('farm_forge'));await tab(page,'熔炼');await item(page,'精炼石英');await capture(page,layout,'quartz');await dockStable(page);
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);writeFileSync(join(out,'report.json'),JSON.stringify({report,checks,errors,limits:['Actual production Play/InventoryGrid/FarmingUI components; inventory and levels are local fixtures.','No real inventory rewards, no physical-phone claim.']},null,2));console.log(JSON.stringify({layouts:report.length,issues:report.filter(r=>r.layout!=='desktop'&&r.small.length||!r.dock&&!r.kind.startsWith('bag')).map(r=>({layout:r.layout,kind:r.kind,dock:r.dock,small:r.small}))},null,2));
+}finally{await browser?.close();await vite.close();}

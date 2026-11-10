@@ -1715,7 +1715,7 @@ export class FarmingUI {
     root.append(wallet);this.orderShape=this.orderFingerprint();
     this.refreshCurrent=()=>{
       if(this.orderShape!==this.orderFingerprint()){this.renderOrders();return;}
-      quota.textContent=`今日每日委托 ${this.orders.completedToday} / ${this.orders.limit} · 采购与跑腿共用`;quota.classList.toggle('full',this.orders.completedToday>=this.orders.limit);
+      quota.textContent=`今日剩 ${Math.max(0,this.orders.limit-this.orders.completedToday)} / ${this.orders.limit} 次 · 跑腿、采购、自备供料共用`;quota.classList.toggle('full',this.orders.completedToday>=this.orders.limit);
       wallet.textContent=this.deliveryPlace?`当前：${placeName(this.deliveryPlace)}`:'在这里可接单；备齐后到对应食堂交付。';wallet.className='farm-caption';update();
     };
     this.show(root,'食堂采购','采购簿');this.refreshCurrent();
