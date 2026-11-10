@@ -56,3 +56,10 @@
 - 显式夹具为旧号XP、装配原料、一台加工机、成熟白菜、每击确定中奖的巨型ID；不证明自然概率或自然等待。白菜总drops可能含混合种副产，验收用正式主收成计划+1，避免误将副产当祝福数量。
 - 报告 `C:/www/online-tea-processing/output/mastery-20261109/blessings-ws-report.json`。C DB15再次通过、宿舍DB16与茶加工DB10通过。宿舍版本0现在也拒绝伪造非0水壶revision，同时仍允许原未调校省略版本的老客户端；已补实际宿舍拒绝断言。
 - 仍待G08引擎组合验证自动0经验/精通/日益、G09客户端/美术、浏览器及实体设备。所有测试使用独立临时服务端/DB；没有保留本批活进程。
+
+
+### G08/G09 组合排除验证
+
+独立 `feat/mastery-enchantments-client` 从G09服务端最终 `aaa191f` 开出。G08协议 `e54baa3`→`0bc8702`，引擎 `0085cb2`→`d43ef95`，路线修复 `a08ebe7`→`c347328`；逐段并集共享目录/构造/回调，没有整文件覆盖。服务端类型检查通过。
+
+`npx tsx apps/server/scripts/check-farming-harvester-mastery.ts` 2组通过：真实助手寻路/tick/收成sink不入背包、不加XP/精通、不消费或加发已激活丰收日益；仍扣1电并把正式品质产物放36格仓。助手关闭后同账号真正手采正常给主产+1/原XP/精通且日益减1；实际harvester-take取仓也不追补XP/精通/日益。旧25000XP号无需claim仍有5000点和助手资格。报告 `C:/www/online-tea-processing/output/mastery-20261109/harvester-mastery-report.json`。成熟、原料、时钟是明确夹具，未重复G08已经通过的整套原17/路线7/WS5。
