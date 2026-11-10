@@ -5,6 +5,7 @@ import { itemImg } from '../art/items';
 import type { CanteenPick } from '../world/CanteenShiftLayer';
 import { note } from './Card';
 import { ScenePopover } from './ScenePopover';
+import { setCanteenPanelContent } from './CanteenPanel';
 import { flash, h } from './Sheet';
 import './CanteenShift.css';
 
@@ -296,7 +297,7 @@ export class CanteenShiftUI {
       }
     }
     parts.push(h('div.canteen-choices', null, ...choices));
-    root.replaceChildren(...parts);
+    setCanteenPanelContent(root, parts);
   }
 
   private renderPlate(root: HTMLElement, state: CanteenShiftState) {
@@ -310,7 +311,7 @@ export class CanteenShiftUI {
       button.addEventListener('click', () => this.send({ op: 'plate', side: side.id }));
       return button;
     }));
-    root.replaceChildren(this.heading('配主食', `第 ${shift.round}/${RULES.rounds} 轮`), h('p.canteen-status', null, `餐票：${canteenSideName(ticket.side)} · 送${canteenWindowName(ticket.window)}`), row);
+    setCanteenPanelContent(root, [this.heading('配主食', `第 ${shift.round}/${RULES.rounds} 轮`), h('p.canteen-status', null, `餐票：${canteenSideName(ticket.side)} · 送${canteenWindowName(ticket.window)}`), row]);
   }
 
   inspect() {

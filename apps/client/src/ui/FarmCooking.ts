@@ -9,6 +9,7 @@ import { ScenePopover } from './ScenePopover';
 import { flash, h } from './Sheet';
 import './CanteenShift.css';
 import './FarmCooking.css';
+import { setCanteenPanelContent } from './CanteenPanel';
 
 export interface FarmCookHooks {
   self(): SelfState | null;
@@ -353,7 +354,7 @@ export class FarmCookUI {
     const rounds = state.mastery[recipe.id] ?? 0, bag = this.hooks.self()?.bag ?? {}, method = FARM_COOK_METHODS[farmCookMethod(recipe)];
     const parts: Node[] = [this.heading(recipe, `${method.vessel} · ${this.rankLine(recipe, state)}`)];
     const waiting = this.busy ? this.pending!.op : null;
-    if (waiting === 'begin' || waiting === 'plate') { parts.push(h('p.canteen-status', null, waiting === 'begin' ? '点火中…' : '装盘中…')); root.replaceChildren(...parts); return; }
+    if (waiting === 'begin' || waiting === 'plate') { parts.push(h('p.canteen-status', null, waiting === 'begin' ? '点火中…' : '装盘中…')); setCanteenPanelContent(root,parts); return; }
     if (this.result) parts.push(h('p.canteen-status.farm-cook-result', null, h('b', null, this.result.text), this.result.sub ? h('small', null, this.result.sub) : null));
     parts.push(h('p.canteen-caption', null, farmCookBatches(rounds).length > 1 ? '再做一锅：熟练了，可以一锅多做几份。装盘成功才扣料。' : '再做一锅：装盘成功才扣料。'));
     parts.push(h('div.farm-cook-batches', null, ...FARM_COOK_BATCHES.map(b => {
@@ -364,7 +365,7 @@ export class FarmCookUI {
       button.addEventListener('click', () => this.begin(recipe.id, b.size));
       return button;
     })));
-    root.replaceChildren(...parts);
+    setCanteenPanelContent(root, parts);
   }
 
   private steps(recipe: FarmRecipe, pot: FarmCookView) {
@@ -381,7 +382,7 @@ export class FarmCookUI {
     else if (pot.step === 'heat') parts.push(...this.heatStep(pot, method));
     else parts.push(...this.plateStep(pot, method));
     parts.push(h(`p.canteen-caption.farm-cook-note${pot.mistakes ? '.miss' : ''}`, null, pot.mistakes ? `失误 ${pot.mistakes} 次，这一锅评良，份数照常` : bonus));
-    root.replaceChildren(...parts);
+    setCanteenPanelContent(root, parts);
   }
 
   private orderStep(recipe: FarmRecipe, pot: FarmCookView): Node[] {

@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>场景浮层定位组件验收</title>
+<style>
+body{margin:0;background:#718b48}canvas{position:fixed;inset:0;width:100%;height:100%}
+.qa-target{position:fixed;width:56px;height:60px;background:#b48653;border:2px solid #584029}
+.qa-panel{position:fixed;z-index:8;box-sizing:border-box;width:280px;max-width:calc(100vw - 24px);padding:10px;border:2px solid #6c492b;background:#f4dfb5;box-shadow:inset 0 0 0 2px #fff0ca,3px 3px #442d2440;display:flex;flex-direction:column;gap:8px;color:#493821;font:12px/20px 'Fusion Pixel 12px Proportional SC',monospace}
+.qa-panel header{display:flex;align-items:center;justify-content:space-between;flex:none}.qa-panel button{min-width:44px;min-height:44px;border:2px solid #84603b;background:#e9c68d;color:inherit;font:inherit;box-shadow:inset 0 2px #fff0c4,inset 0 -2px #ba8b4d}.scene-popover-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px}.qa-panel p{margin:0}.qa-panel.root-scroll{overflow-y:auto;display:block}.root-scroll>p{margin:8px 0}.qa-panel.root-scroll header{margin-bottom:8px}
+.qa-hud{position:fixed;z-index:4;border:2px solid #795231;background:#e8c48b;box-sizing:border-box;color:#594126;font:12px/20px monospace}#toolbar{left:50%;bottom:8px;transform:translateX(-50%);width:220px;height:44px}#minimap{right:8px;top:8px;width:100px;height:72px}#stick{left:8px;bottom:84px;width:90px;height:90px;display:none}.hud-where{left:8px;top:8px;width:150px;height:58px}
+@media(pointer:coarse){#stick{display:block}#minimap{width:72px;height:58px}.hud-where{width:130px}}
+</style></head><body><canvas id="scene"></canvas><div class="qa-target"></div><div id="toolbar" class="qa-hud">工具区</div><div id="minimap" class="qa-hud">小地图</div><div id="stick" class="qa-hud">摇杆</div><div class="hud-where qa-hud">校园时钟</div><div id="note" hidden></div>
+<script type="module">
+import '@fontsource/fusion-pixel-12px-proportional-sc';
+import {ScenePopover} from '/src/ui/ScenePopover.ts';import {PX_PER_M} from '/src/art/ground.ts';
+let pos={x:0,y:0},closed=0;const anchor=()=>({x:Math.round(innerWidth*.58),y:Math.round(innerHeight*.58)});
+const popover=new ScenePopover({pos:()=>pos,screen:(x,y)=>({x:anchor().x+x*PX_PER_M,y:anchor().y+y*PX_PER_M})},()=>closed++);
+function show(mode='body'){
+ pos={x:0,y:0};const target=document.querySelector('.qa-target'),a=anchor();target.style.left=(a.x-28)+'px';target.style.top=(a.y-60)+'px';
+ const root=popover.show('section.qa-panel'+(mode==='root'?'.root-scroll':''),'设备管理',1,1,{ax:0,ay:0,width:56,height:60});
+ const head=document.createElement('header');head.innerHTML='<b>晶石复制机</b><button aria-label="关闭浮层">×</button>';head.querySelector('button').onclick=()=>popover.close();root.append(head);
+ const body=mode==='body'?document.createElement('div'):root;if(body!==root){body.className='scene-popover-body';root.append(body);}
+ for(let i=0;i<12;i++){const p=document.createElement('p');p.textContent=i?'机内石英样本 × 1 · 本批加工进度':'约30分钟后可领';body.append(p);}const action=document.createElement('button');action.textContent='收回并放弃本批进度';body.append(action);popover.position();return root;
+}
+await document.fonts.ready;window.sceneQA={ready:true,show,popover,move(){pos={x:1,y:0};},closed:()=>closed,resize(){popover.position();}};
+</script></body></html>

@@ -16,3 +16,9 @@
   .farm-box-chip { min-width:36px;min-height:28px;padding:0 2px; }
   .farm-box-stored { line-height:16px; }
 }
+.farm-box-popup .farm-box-book { min-height:44px; }
+.farm-box-popup .farm-box-row { display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 6px; }
+.farm-box-popup .farm-box-chips { grid-column:1/-1;max-width:none;justify-content:flex-start; }
+.farm-box-popup .farm-box-chip { min-width:44px;min-height:44px; }
+.farm-box-popup .canteen-title small { white-space:normal; }
+.farm-box-sections { padding-bottom:6px;border-bottom:1px solid #b8874c; }

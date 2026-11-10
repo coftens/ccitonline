@@ -56,3 +56,14 @@
 .campus-picnic-print.compact figcaption{display:none}
 .campus-picnic-print.compact img{grid-row:2/4}
 .campus-picnic-print.compact .campus-picnic-btn{grid-row:2/4;align-self:center}
+.campus-picnic-popup .campus-picnic-btn { min-width:44px;min-height:44px; }
+.campus-picnic-popup .canteen-title b { white-space:normal; }
+.campus-picnic-popup .campus-picnic-row { gap:6px; }
+.campus-picnic-popup .campus-picnic-row > .campus-picnic-btn.primary { flex:1; }
+@media(pointer:coarse),(max-width:759px),(max-height:500px) {
+  .campus-picnic-close { width:44px;height:44px;line-height:40px; }
+  .campus-picnic-print { min-height:56px; }
+  .campus-picnic-print .campus-picnic-btn { min-height:44px; }
+  .campus-picnic-print.compact { padding-right:48px; }
+  .campus-picnic-print.compact .campus-photo-kind { padding-right:0; }
+}

@@ -64,3 +64,20 @@
   .canteen-choice b { line-height:16px; }
   .canteen-short { line-height:14px; }
 }
+
+/* Fixed heading, one scrolling body; the shared scene placer supplies the available height. */
+.canteen-shift-popup { grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);overflow:hidden; }
+.canteen-shift-popup > .canteen-heading { position:relative;top:auto;min-width:0; }
+.canteen-shift-popup > .scene-popover-body { display:grid;align-content:start;gap:7px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9a6538 #e6c58d;padding:1px 2px 3px; }
+.canteen-shift-popup > .scene-popover-body:empty { display:none; }
+.canteen-title b.long,.canteen-title b.longer { font:12px/18px var(--pixel);text-shadow:none;white-space:normal;overflow-wrap:anywhere; }
+.canteen-title small { overflow-wrap:anywhere; }
+.canteen-shift-popup .canteen-choices { grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:6px; }
+.canteen-shift-popup .canteen-title { display:block; }
+.canteen-shift-popup .canteen-close { width:44px;height:44px;min-width:44px;min-height:44px;line-height:40px!important; }
+.canteen-shift-popup button { min-width:44px; }
+.canteen-shift-popup .canteen-tab { min-height:44px;white-space:normal;line-height:16px; }
+@media(pointer:coarse),(max-width:759px),(max-height:500px) {
+  .canteen-shift-popup button { min-height:44px; }
+  .canteen-shift-popup > .scene-popover-body { gap:6px; }
+}

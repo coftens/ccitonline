@@ -9,7 +9,8 @@ export interface ScenePopoverHooks {
 }
 type Prop = { ax: number; ay: number; width?: number; height?: number };
 type Box = Prop & { root: HTMLElement; acct: number; line: number; x: number; y: number };
-const MINIMAP_W = 216, MOVE_CLOSE = .12, DISMISS_TAP_MS = 700;
+const MOVE_CLOSE = .12, DISMISS_TAP_MS = 700;
+const HUD_CONTROLS = '#stick,#toolbar,#zoom-btns,#minimap,#map-btn,#nav-banner,#task-tracker,.hud-where,.farm-hud,.farm-top-controls';
 
 /**
  * The small panel beside a prop in the scene. It never freezes the player and goes away on a step, an outside tap,
@@ -74,37 +75,31 @@ export class ScenePopover {
     if (!box) return;
     const prop = this.hooks.screen(box.ax, box.ay), next = this.hooks.screen(box.ax + 1, box.ay), me = this.hooks.screen(box.x, box.y);
     if (!prop || !next || !me) return;
-    const w = box.root.offsetWidth, wide = innerWidth >= 760, clear = (next.x - prop.x) * 1.2 + 14;
-    if (!wide) {
-      const zoom = Math.abs(next.x - prop.x) / PX_PER_M;
-      const controls = ['stick', 'toolbar', 'zoom-btns'].flatMap(id => {
-        const el = document.getElementById(id);
-        return el && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' ? [el.getBoundingClientRect()] : [];
-      });
-      const target: FarmPopupRect = {
-        left: Math.min(me.x - 12 * zoom, prop.x - (box.width ?? 0) * zoom / 2),
-        right: Math.max(me.x + 12 * zoom, prop.x + (box.width ?? 0) * zoom / 2),
-        top: Math.min(me.y - 28 * zoom, prop.y - (box.height ?? 0) * zoom),
-        bottom: Math.max(me.y, prop.y) + 4,
-      };
-      // Measure content without briefly expanding the box: expanding would reset an existing scroll position.
-      const height = box.root.scrollHeight + box.root.offsetHeight - box.root.clientHeight;
-      const placement = farmPopupPlacement({ x: me.x, y: me.y, bounds: target }, w, height,
-        { left: 12, right: innerWidth - 12, top: 12, bottom: innerHeight - 12 }, controls);
-      if (!placement) { this.close(); note('缩小画面后再管理'); return; }
-      box.root.style.maxHeight = `${placement.maxHeight}px`;
-      box.root.style.left = `${placement.left}px`;
-      box.root.style.top = `${placement.top}px`;
-      return;
-    }
-    // The desktop retains room beside both the prop and the player.
-    const right = Math.max(prop.x, me.x) + clear, x = right + w <= innerWidth - 12 ? right : Math.min(prop.x, me.x) - clear - w;
-    const left = Math.max(12, Math.min(x, innerWidth - w - 12));
-    const top = left + w > innerWidth - MINIMAP_W ? 262 : 190, bottom = innerHeight - 64;
-    box.root.style.maxHeight = `${Math.max(200, bottom - top)}px`;
-    const height = box.root.offsetHeight, y = me.y - height / 2;
-    box.root.style.left = `${Math.round(left)}px`;
-    box.root.style.top = `${Math.round(Math.max(top, Math.min(y, bottom - height)))}px`;
+    const root = box.root, zoom = Math.abs(next.x - prop.x) / PX_PER_M;
+    const controls = [...document.querySelectorAll<HTMLElement>(HUD_CONTROLS)].flatMap(el => {
+      if (el.hidden || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return [];
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 ? [rect] : [];
+    });
+    const target: FarmPopupRect = {
+      left: Math.min(me.x - 12 * zoom, prop.x - (box.width ?? 0) * zoom / 2),
+      right: Math.max(me.x + 12 * zoom, prop.x + (box.width ?? 0) * zoom / 2),
+      top: Math.min(me.y - 28 * zoom, prop.y - (box.height ?? 0) * zoom),
+      bottom: Math.max(me.y, prop.y) + 4,
+    };
+    // A fixed heading may leave only the body scrolling. Include its clipped content without
+    // expanding either box: that would reset scrollTop on the next frame.
+    const body = root.querySelector<HTMLElement>('.scene-popover-body');
+    const height = root.scrollHeight + root.offsetHeight - root.clientHeight + (body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0);
+    const placement = farmPopupPlacement({ x: me.x, y: me.y, bounds: target }, root.offsetWidth, height,
+      { left: 12, right: innerWidth - 12, top: 12, bottom: innerHeight - 12 }, controls);
+    if (!placement) { this.close(); note('缩小画面后再管理'); return; }
+    const scrollTop = root.scrollTop, bodyScrollTop = body?.scrollTop ?? 0;
+    root.style.maxHeight = `${placement.maxHeight}px`;
+    root.style.left = `${placement.left}px`;
+    root.style.top = `${placement.top}px`;
+    root.scrollTop = scrollTop;
+    if (body) body.scrollTop = bodyScrollTop;
   }
 
   destroy() {
