@@ -1,4 +1,4 @@
-import { CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
+import { CAMPUS_PICNIC_LOOKS, CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicLookPlan, farmIngredientCount, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
   type CampusPicnicMat, type CampusPicnicMsg, type CampusPicnicState, type FarmShareAudience, type SelfState, type World } from '@cziu/shared';
 import { campusPicnicBasketArt, campusPicnicMatArt, campusPicnicVariant } from '../art/campusPicnic';
 import { itemImg } from '../art/items';
@@ -79,6 +79,7 @@ export class CampusPicnicUI {
       if (state.accepted === false && state.reason) note(state.reason);
       const got = state.accepted && state.effect?.kind === 'take' ? state.mats.find(m => m.id === state.effect!.id) : null;
       if (got && state.effect?.item) note(`领到一份${name(state.effect.item)}`, `来自「${got.ownerName}」的野餐垫`);
+      if (state.accepted && state.effect?.kind === 'unlock') note('丰收筐解锁了', '野餐垫上的篮子系上红绸、摆着自家的菜；名片上也会写');
       if (state.accepted && state.effect?.kind === 'eat' && state.effect.item) note(`吃了一份${name(state.effect.item)}`, `饱腹 ${Math.round(this.hooks.self()?.hunger ?? 0)}`);
     }
     if (this.root && (!this.matId || !this.mat(this.matId)?.mine)) this.close();
@@ -244,10 +245,10 @@ export class CampusPicnicUI {
     const root = this.root, m = this.matId ? this.mat(this.matId) : null;
     if (!root || !m) return;
     const bag = this.hooks.self()?.bag ?? {};
-    const key = JSON.stringify([m.food, m.flowers, this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
+    const key = JSON.stringify([m.food, m.flowers, this.current?.looks, Object.keys(CAMPUS_PICNIC_LOOKS.harvest_basket.cost).map(id => farmIngredientCount(bag, id)), this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
     if (key === this.key) return;
     this.key = key;
-    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), this.foldButton(m));
+    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), ...this.lookSection(), this.foldButton(m));
     this.popover.position();
   }
 
@@ -290,6 +291,21 @@ export class CampusPicnicUI {
     const add = room.map(id => { const b = h('button.campus-picnic-chip', { type: 'button', title: `插上${name(id)}` }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement; b.disabled = this.busy; b.addEventListener('click', () => this.send({ op: 'flower', id: m.id, item: id })); return b; });
     const caption = `花瓶 ${m.flowers.length}/${RULES.maxFlowers}${!placed.length && !add.length ? ' · 背包里没有自种的花' : ''}`;
     return [h('p.canteen-caption.campus-picnic-label', null, caption), ...(placed.length || add.length ? [h('div.campus-picnic-chips', null, ...placed, ...add)] : [])];
+  }
+
+  /**
+   * The harvest basket: what it costs from the bag (any quality, lowest first, as the server takes it) and the one
+   * button to unlock it for good; once unlocked, one line saying where it shows.
+   */
+  private lookSection(): Node[] {
+    const look = CAMPUS_PICNIC_LOOKS.harvest_basket, bag = this.hooks.self()?.bag ?? {};
+    if ((this.current?.looks ?? []).includes('harvest_basket')) return [h('p.canteen-caption.campus-picnic-label', null, `${look.name}已解锁 · 篮子系红绸，名片上有「${look.name}」`)];
+    const need = Object.entries(look.cost).map(([id, n]) => {
+      const have = farmIngredientCount(bag, id);
+      return h(`span.campus-picnic-need${have >= n ? '.ok' : ''}`, { title: name(id) }, itemImg(id, true, 2), h('small', null, `${Math.min(have, n)}/${n}`));
+    });
+    const unlock = this.button(`换${look.name}（永久）`, () => this.send({ op: 'unlock', look: 'harvest_basket' }), !campusPicnicLookPlan(bag, 'harvest_basket'));
+    return [h('p.canteen-caption.campus-picnic-label', null, `${look.name} · 用自种的菜换，篮子系红绸、名片显示`), h('div.campus-picnic-row', null, ...need, unlock)];
   }
 
   private foldButton(m: CampusPicnicMat) {

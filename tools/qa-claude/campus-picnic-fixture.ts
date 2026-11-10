@@ -56,7 +56,7 @@ for(let y=120;y<740&&!bed;y+=1)for(let x=100;x<940&&!bed;x+=1){
 }
 if(!road||!door||!bed)throw Error('no road, doorway or flower-bed spot');
 const plans:Record<string,Record<string,number>>={
-  owner:{[RULES.mat]:1,farm_salad:4,fruit_apricot_gold:2,crop_poppy:2,crop_sunflower_gold:1},
+  owner:{[RULES.mat]:1,farm_salad:4,fruit_apricot_gold:2,crop_poppy:2,crop_sunflower_gold:1,crop_cabbage:6,crop_tomato:6,crop_potato:4},
   visitor:{},friend:{},
   phone390:{[RULES.mat]:1,farm_salad:3,crop_poppy:1},phone320:{[RULES.mat]:1,farm_salad:3,crop_poppy:1},
   edge:{[RULES.mat]:1,farm_salad:4,crop_poppy:1},buyer:{},

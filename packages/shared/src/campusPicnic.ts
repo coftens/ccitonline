@@ -5,11 +5,23 @@
  */
 import {FARM_AREA,farmProcurementClearing} from './farming';
 import {farmWorksClearing} from './farmWorks';
-import {farmCropVariants} from './farmProgression';
+import {farmCropVariants,farmInputPlan} from './farmProgression';
 import {CAMPUS_PICNIC_MAT,CAMPUS_PICNIC_MAT_PRICE} from './campusPicnicItems';
 import {FARM_SHARE_RULES,FARM_SHARE_STATIONS,farmShareItemAllowed,type FarmShareAudience} from './farmSharing';
 import {CLASS_BY_KEY,PROP_SOLID,type World} from './world';
 export {CAMPUS_PICNIC_ITEMS} from './campusPicnicItems';
+
+/**
+ * S06 外观 (C5): looks a student unlocks for good with their own harvest. The harvest basket ties a red ribbon on the mat's
+ * basket with their cabbage, tomatoes and potatoes in it, and shows on their name card.
+ */
+export const CAMPUS_PICNIC_LOOKS={
+  harvest_basket:{name:'丰收筐',cost:{crop_cabbage:6,crop_tomato:6,crop_potato:4} as Record<string,number>},
+} as const;
+export type CampusPicnicLook=keyof typeof CAMPUS_PICNIC_LOOKS;
+export const campusPicnicLookAllowed=(look:unknown):look is CampusPicnicLook=>typeof look==='string'&&Object.hasOwn(CAMPUS_PICNIC_LOOKS,look);
+/** Which items (lowest quality first) a look would take from this bag, or null if the bag is short. */
+export const campusPicnicLookPlan=(bag:Record<string,number>,look:CampusPicnicLook)=>farmInputPlan(bag,CAMPUS_PICNIC_LOOKS[look].cost)?.items??null;
 
 export const CAMPUS_PICNIC_RULES={
   mat:CAMPUS_PICNIC_MAT,price:CAMPUS_PICNIC_MAT_PRICE,
@@ -94,15 +106,19 @@ export interface CampusPicnicMat {
   mine:boolean;claimed:boolean;canTake:boolean;
   /** The latest group photo taken on this mat: when, and who was in it. */
   photo:CampusPicnicPhoto|null;
+  /** The owner's harvest basket, if they have unlocked it. */
+  look:CampusPicnicLook|null;
 }
 export interface CampusPicnicPhoto {at:number;people:{acct:number;name:string}[]}
 export interface CampusPicnicEffect {
-  kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold'|'eat'|'toast'|'photo';id:string;item?:string;count?:number;actor:number;x:number;y:number;
+  kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold'|'eat'|'toast'|'photo'|'unlock';id:string;item?:string;count?:number;actor:number;x:number;y:number;
   /** photo: who raised a cup together, in the order they did. */
   people?:{acct:number;name:string}[];
 }
 export interface CampusPicnicState {
   t:'campusPicnic';at:number;line:number;mats:CampusPicnicMat[];mine:CampusPicnicMat|null;
+  /** The viewer's own unlocked looks. */
+  looks:CampusPicnicLook[];
   rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicEffect;
 }
 export type CampusPicnicMsg=
@@ -114,4 +130,5 @@ export type CampusPicnicMsg=
     | {op:'unflower';id:string;index:number}
     | {op:'unfood'|'take'|'fold'|'toast';id:string}
     | {op:'eat';id:string;item:string}
+    | {op:'unlock';look:CampusPicnicLook}
   ));

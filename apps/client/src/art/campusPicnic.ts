@@ -66,13 +66,24 @@ export function campusPicnicRollArt(variant: number, length: number, vertical: b
   return cv;
 }
 
-/** Up to three portions of the food heaped in the basket: the icons overlap, the weave and handle in front of them. */
-export function campusPicnicBasketArt(item: string | null, portions: number): HTMLCanvasElement {
+/**
+ * Up to three portions of the food heaped in the basket: the icons overlap, the weave and handle in front of them. The
+ * harvest basket (an unlocked look) keeps the owner's cabbage, tomato and potato at the back and wears a red ribbon.
+ */
+export function campusPicnicBasketArt(item: string | null, portions: number, harvest = false): HTMLCanvasElement {
   const { cv, c } = canvas(22, 20);
   c.drawImage(campusPicnicPieceArt('basketBack'), 3, 4);
+  if (harvest) for (const [id, x, y] of [['crop_cabbage', -1, 3], ['crop_potato', 7, 4], ['crop_tomato', 3, 1]] as const) { const art = farmItemCanvas(id); if (art) c.drawImage(art, 0, 0, 16, 16, x, y, 16, 16); }
   const art = item ? farmItemCanvas(item) : null, n = Math.max(0, Math.min(3, portions));
   if (art) for (const [x, y] of ([[], [[3, 1]], [[0, 2], [6, 2]], [[0, 2], [6, 2], [3, 0]]] as [number, number][][])[n]) c.drawImage(art, 0, 0, 16, 16, x, y, 16, 16);
   c.drawImage(campusPicnicPieceArt('basketFront'), 3, 4);
+  if (harvest) {
+    // A red ribbon bow tied on the handle's left shoulder, with two tails.
+    const px = (x: number, y: number, color: string) => { c.fillStyle = color; c.fillRect(x, y, 1, 1); };
+    for (const [x, y] of [[5, 6], [6, 6], [4, 5], [4, 7], [8, 6], [9, 5], [9, 7]]) px(x, y, '#c8323c');
+    for (const [x, y] of [[7, 6], [5, 5], [8, 5]]) px(x, y, '#f05a5a');
+    for (const [x, y] of [[6, 7], [6, 8], [8, 7], [9, 8]]) px(x, y, '#8e1f2a');
+  }
   return cv;
 }
 

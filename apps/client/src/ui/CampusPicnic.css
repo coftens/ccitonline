@@ -17,6 +17,10 @@
 .campus-picnic-btn.on { border-color:#b75420;background:#ffd17b; }
 .campus-picnic-btn.primary { background:#71874c;border-color:#4f5e31;color:#fff2ce; }
 .campus-picnic-label { margin-top:2px; }
+.campus-picnic-need { display:inline-grid;justify-items:center;min-width:34px;color:var(--ink-dim);opacity:.65; }
+.campus-picnic-need.ok { opacity:1; }
+.campus-picnic-need img { width:24px;height:24px;image-rendering:pixelated; }
+.campus-picnic-need small { font:12px/14px var(--pixel); }
 /* 合照: the white flash, and the print of the photo for those in it (bottom right, above the toolbar). */
 .campus-picnic-flash { position:fixed;inset:0;z-index:20;background:#fff;opacity:.85;pointer-events:none;transition:opacity .5s; }
 .campus-picnic-flash.fade { opacity:0; }

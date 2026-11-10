@@ -52,7 +52,7 @@ const open=async(token:string|null,query='')=>{
 type Page=Awaited<ReturnType<typeof open>>['page'];
 type Locator=ReturnType<Page['locator']>;
 type View={ui:{open:boolean;mat:string|null;pending:boolean;mats:number;mine:string|null;target:{kind:string;id?:string}|null;problem:string|null};
-  render:{flying:number;held:number;mats:{id:string;visible:boolean;depth:number;tint:number;basketTint:number;variant:number;laying:boolean;rolling:boolean;count:string|null;vase:string|null;name:string|null;scaleX:number}[]};
+  render:{flying:number;held:number;mats:{id:string;basket:string|null;visible:boolean;depth:number;tint:number;basketTint:number;variant:number;laying:boolean;rolling:boolean;count:string|null;vase:string|null;name:string|null;scaleX:number}[]};
   state:{mine:{id:string}|null}|null;playerDepth:number;tint:number;sitting:boolean};
 /** One animation frame of what the scene shows, sampled in the page on every frame for a while. */
 type Frame={t:number;x:number;target:string|null;pose:string|null;tex:string;rolling:boolean;laying:boolean;flying:number;held:number;dining:number;remote:{id:number;tool:string;texture:string|null}[];counts:(string|null)[];sitting:boolean};
@@ -198,6 +198,22 @@ const flow=async()=>{
     // Still sitting, a tap on the mat opens the owner's popover.
     await hook(page,`window.__cziu.click(${row.x},${row.y})`);await popup(page).waitFor();
     pass('sitting on their own mat, a tap on the mat still opens the owner\'s popover');
+    // 外观: the owner trades six cabbages, six tomatoes and four potatoes for the harvest basket, for good.
+    await press(popup(page).getByRole('button',{name:/换丰收筐（永久）/}));
+    await until('unlocked',()=>!!db.prepare("select 1 from campus_picnic_looks where acct=? and look='harvest_basket'").get(who.acct));
+    assert.equal((bag(who.acct).crop_cabbage??0)+(bag(who.acct).crop_tomato??0)+(bag(who.acct).crop_potato??0),0,'the harvest left the bag');
+    await until('the visitor sees the ribbon on the basket',async()=>!!(await view(guest.page)).render.mats.find(m=>m.id===row.id)?.basket?.includes('harvest'));
+    await until('the popover says it is unlocked',async()=>/丰收筐已解锁/.test(await popup(page).innerText()));
+    // Everyone's copy of the owner's name card carries the keepsakes; the owner's own card (查看我的名片) shows them.
+    const ownerId=await hook(page,'window.__cziu.me()') as number;
+    await until('the visitor\'s copy of the owner\'s card',async()=>((await hook(guest.page,`window.__cziu.peerOf(${ownerId})`)) as {marks?:string[]}|null)?.marks?.join(' · ')==='丰收筐 · 野餐合照 1 张');
+    await page.locator('#tb-more').click();await page.locator('#more-login').click();await page.getByRole('button',{name:'查看我的名片'}).click();
+    await until('the owner\'s own card shows the keepsakes',async()=>/纪念\s*丰收筐 · 野餐合照 1 张/.test(await page.locator('#card').innerText().catch(()=>'')));
+    await shot(page,'07-name-card');await page.keyboard.press('Escape');
+    await page.evaluate(()=>{const close=document.getElementById('login-close');if(close&&!document.getElementById('login')!.hidden)close.click();});
+    await until('the panels are closed',async()=>{if(await hook(page,'window.__cziu.frozen()')){await page.keyboard.press('Escape');return false;}return true;},4000);
+    await hook(page,`window.__cziu.click(${row.x},${row.y})`);await popup(page).waitFor();
+    pass('the owner unlocks the harvest basket with their own crops: the basket wears a ribbon for everyone, and their card shows it with the group photo');
     guestPage=guest;
   }
 
@@ -287,6 +303,7 @@ try{
   assert.deepEqual(errors,[],'no uncaught page errors');
   console.log(`${results.length} steps passed on ${mode}`);
 }catch(error){
+  if(errors.length)console.log('PAGE ERRORS',JSON.stringify(errors));
   if(current&&!current.isClosed()){
     await shot(current,'fail');
     console.log('FAIL state',JSON.stringify(await current.evaluate(()=>({prompt:(window as unknown as {__cziu:{prompt():string|null}}).__cziu.prompt(),picnic:(window as unknown as {__cziu:{campusPicnic():unknown}}).__cziu.campusPicnic(),pos:(window as unknown as {__cziu:{state():unknown}}).__cziu.state(),note:document.getElementById('note')?.innerText??null}))).slice(0,1500));

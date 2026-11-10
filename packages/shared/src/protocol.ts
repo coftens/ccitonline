@@ -131,6 +131,8 @@ export interface Peer {
   love?: 1;
   /** 第九批 #12: 「韩语社 社长」「棋牌协会 成员」 */
   clubs?: string[];
+  /** S06 (C5): keepsakes on the card, e.g. 「丰收筐」「野餐合照 3 张」 */
+  marks?: string[];
 }
 
 /** pet / feed / play with / photograph an animal */
