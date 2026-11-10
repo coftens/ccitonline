@@ -16,6 +16,7 @@
 | --- | --- |
 | `npm run typecheck -w @cziu/server` | 通过 |
 | `npx tsx apps/server/scripts/check-farming-mastery.ts` | 19 组通过 |
+| `npx tsx apps/server/scripts/check-farming-mastery-ws.ts` | 6 组通过，真实隔离生产 WS |
 | `npx tsx apps/server/scripts/check-farming-truffle.ts` | 18 组通过 |
 | `npx tsx apps/server/scripts/check-farming-pots-tea.ts` | 30 组通过 |
 | `npx tsx apps/server/scripts/check-farming-giant-scythe.ts` | 27 组通过 |
@@ -33,6 +34,7 @@
 ## 验证边界与待接
 
 - 数据库测试使用独立临时 SQLite、受控时钟、明确旧号 XP/原材料/成熟作物/巨型夹具；T1 走真实寻路、在线嗅闻 tick、开始与完成挖取，未直接发松露或调用 award 代替来源。
-- 本阶段尚未执行 G09 真实 WebSocket 验证、客户端浏览器/动作验证、实体手机、自然经济或学生留存验证。
-- G08 收成接收口将合入同名主动 XP hook；自动收成不能入背包、不能加原 XP/精通，需合并后验证。
+- 已运行6组真实生产WebSocket：工坊两窗口竞争只扣一次、重放不重扣、真实进入私人田地并二进制移动蓄力25格/6水、0水地/盆与补水保原量、真实采收半点、公共树旁观时长、升级重连旧版本拒绝。报告为 `C:/www/online-tea-processing/output/mastery-20261109/mastery-ws-report.json`。使用允许的地图传送、真实入离农田和二进制步行；没有注入服务器玩家位置。
+- WS明确准备旧25000XP、一次迁移行重置、金属等级/水量/原材料/清地和成熟时间夹具；未发成品或直接增加精通。宿舍0水与T1短挖在DB覆盖，未冒充本WS路径。客户端浏览器/动作、实体手机、自然经济和学生留存仍未验证。
+- G08收成接收口 `ac0aae4` 已逐段摘为 `3fa2ad1`，保主动hook精通体、自动sink及Tea回调；G08完整引擎尚待合并做自动0经验/精通交叉验证。
 - 祝福雕像、精采巨型及其余原作精通奖励仍属于 G09-C 待实施；五词条不能记为整个 G09 全完成。
