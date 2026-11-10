@@ -142,6 +142,7 @@ export type PetAct = 'pet' | 'feed' | 'play' | 'photo';
 export type ChatScope = 'near' | 'line' | 'dm';
 
 export type ClientMsg =
+  | import('./farmDelivery').FarmDeliveryMsg
   | import('./farmVisits').FarmVisitsMsg
   | import('./inventory').InventoryMsg
   | import('./garden').GardenMsg
@@ -223,7 +224,7 @@ export type SemMsg =
   | { t: 'sem'; op: 'caught'; b: string };
 
 /** A shared bike away from where the map parked it, or being ridden: [index, x, y, rider id (0 = parked)]. */
-export type BikeState = [number, number, number, number, number?];
+export type BikeState = [number, number, number, number, number?, import('./farmDelivery').DeliveryBikeAppearance?];
 
 /** Live weather over the campus (server fetches it every 30 min; kind 'clear' when unknown). */
 export interface Weather {
@@ -259,6 +260,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./farmDelivery').FarmDeliveryMessage
   | import('./farmVisits').FarmVisitsReply
   | import('./farmVisits').FarmVisitEffect
   | import('./inventory').InventoryMessage
