@@ -1,4 +1,5 @@
 import type {DormGardenPotView} from './garden';
+import {farmIsByproductFacility} from './farmByproducts';
 import {farmFacilityCells} from './farmFacilityFootprint';
 import type {FarmTruffleState} from './farmTruffleForaging';
 import {farmPlantRequiresWater} from './farmPlantRules';
@@ -125,7 +126,8 @@ export function farmStatsSummary(source:FarmStatsSource,acct:number,rid:string,n
   const n=count(d.fertilizerCount);s.devices.enrichers++;s.devices.enricherUnits+=n;if(!n)s.devices.emptyEnrichers++;if(d.fertilizer)add(FARM_FERTILIZERS[d.fertilizer].item,n,'enrichers');
  }}
  for(const f of source.facilities){const s=spaceFor(f);if(!s)continue;
-  if(f.kind==='heavy_furnace'){const state=f.furnace,b=state?.batch;s.machines.total++;if(!b)s.machines.idle++;else if(state?.status==='ready'){s.machines.ready++;add(b.output,b.count,'machineReady');}else{s.machines.working++;for(const[item,n]of Object.entries(b.inputs))add(item,n,'processingInput');add(b.output,b.count,'plannedOutput');next(b.readyAt);}
+  if(farmIsByproductFacility(f.kind)){const state=f.byproduct,b=state?.batch;s.machines.total++;if(!b)s.machines.idle++;else if(state?.status==='ready'){s.machines.ready++;for(const[item,n]of Object.entries(b.outputs))add(item,n,'machineReady');}else{s.machines.working++;for(const[item,n]of Object.entries(b.inputs))add(item,n,'processingInput');for(const[item,n]of Object.entries(b.outputs))add(item,n,'plannedOutput');next(b.readyAt);}
+  }else if(f.kind==='heavy_furnace'){const state=f.furnace,b=state?.batch;s.machines.total++;if(!b)s.machines.idle++;else if(state?.status==='ready'){s.machines.ready++;add(b.output,b.count,'machineReady');}else{s.machines.working++;for(const[item,n]of Object.entries(b.inputs))add(item,n,'processingInput');add(b.output,b.count,'plannedOutput');next(b.readyAt);}
   }else if(f.kind==='magma_bed'){
    s.resources.total++;const bed=f.magmaBed;if(bed){s.resources[bed.status]++;const batch=bed.batch;if(batch){if(bed.status!=='ready')for(const[item,n]of Object.entries(batch.inputs))add(item,n,'processingInput');add(batch.output,batch.count,bed.status==='ready'?'machineReady':'plannedOutput');next(batch.readyAt);}}
   }else if(f.kind==='truffle_shelter'){
