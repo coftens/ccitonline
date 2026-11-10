@@ -22,6 +22,12 @@ export const CAMPUS_PICNIC_RULES={
   reach:2.6,
   /** Kept clear so a mat never sits in a doorway, on a stall's apron, at the field gate or on another mat. */
   doorClear:4,stallClear:6.5,gateClear:8,spacing:3.4,
+  /**
+   * S06 聚餐 on a mat (C5): eating and raising a cup need the student to be sitting within `seatReach` of the mat's
+   * centre. Two or more students raising cups on one mat within `toastWindowMs` make a group photo, at most one per
+   * mat every `photoGapMs`; one student raises a cup at most every `toastGapMs`.
+   */
+  seatReach:1.8,toastGapMs:2500,toastWindowMs:4000,photoGapMs:60_000,photoPeople:3,
 } as const;
 
 const FLOWER_BASES=['crop_bluejazz','crop_poppy','crop_fairyrose','crop_sunflower'];
@@ -86,8 +92,15 @@ export interface CampusPicnicMat {
   id:string;owner:number;ownerName:string;line:number;x:number;y:number;createdAt:number;expiresAt:number;
   food:CampusPicnicFood|null;flowers:string[];
   mine:boolean;claimed:boolean;canTake:boolean;
+  /** The latest group photo taken on this mat: when, and who was in it. */
+  photo:CampusPicnicPhoto|null;
 }
-export interface CampusPicnicEffect {kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold';id:string;item?:string;count?:number;actor:number;x:number;y:number}
+export interface CampusPicnicPhoto {at:number;people:{acct:number;name:string}[]}
+export interface CampusPicnicEffect {
+  kind:'lay'|'food'|'unfood'|'flower'|'unflower'|'take'|'fold'|'eat'|'toast'|'photo';id:string;item?:string;count?:number;actor:number;x:number;y:number;
+  /** photo: who raised a cup together, in the order they did. */
+  people?:{acct:number;name:string}[];
+}
 export interface CampusPicnicState {
   t:'campusPicnic';at:number;line:number;mats:CampusPicnicMat[];mine:CampusPicnicMat|null;
   rid?:string;accepted?:boolean;reason?:string;effect?:CampusPicnicEffect;
@@ -99,5 +112,6 @@ export type CampusPicnicMsg=
     | {op:'food';id:string;item:string;quantity:number;audience:FarmShareAudience}
     | {op:'flower';id:string;item:string}
     | {op:'unflower';id:string;index:number}
-    | {op:'unfood'|'take'|'fold';id:string}
+    | {op:'unfood'|'take'|'fold'|'toast';id:string}
+    | {op:'eat';id:string;item:string}
   ));

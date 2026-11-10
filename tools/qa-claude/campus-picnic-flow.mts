@@ -55,8 +55,8 @@ type View={ui:{open:boolean;mat:string|null;pending:boolean;mats:number;mine:str
   render:{flying:number;held:number;mats:{id:string;visible:boolean;depth:number;tint:number;basketTint:number;variant:number;laying:boolean;rolling:boolean;count:string|null;vase:string|null;name:string|null;scaleX:number}[]};
   state:{mine:{id:string}|null}|null;playerDepth:number;tint:number;sitting:boolean};
 /** One animation frame of what the scene shows, sampled in the page on every frame for a while. */
-type Frame={t:number;x:number;target:string|null;pose:string|null;tex:string;rolling:boolean;laying:boolean;flying:number;held:number;remote:{id:number;tool:string;texture:string|null}[];counts:(string|null)[];sitting:boolean};
-const sample=(page:Page,ms:number)=>page.evaluate(`new Promise(done=>{const out=[],t0=performance.now();const tick=()=>{const v=window.__cziu.campusPicnic();out.push({t:performance.now()-t0,x:window.__cziu.state().x,target:v.ui.target?v.ui.target.kind:null,pose:v.pose?v.pose.tool:null,tex:v.playerTexture,rolling:v.render.mats.some(m=>m.rolling),laying:v.render.mats.some(m=>m.laying),flying:v.render.flying,held:v.render.held,remote:v.remotePoses,counts:v.render.mats.map(m=>m.count),sitting:v.sitting});if(performance.now()-t0<${ms})requestAnimationFrame(tick);else done(out);};tick();})`) as Promise<Frame[]>;
+type Frame={t:number;x:number;target:string|null;pose:string|null;tex:string;rolling:boolean;laying:boolean;flying:number;held:number;dining:number;remote:{id:number;tool:string;texture:string|null}[];counts:(string|null)[];sitting:boolean};
+const sample=(page:Page,ms:number)=>page.evaluate(`new Promise(done=>{const out=[],t0=performance.now();const tick=()=>{const v=window.__cziu.campusPicnic();out.push({t:performance.now()-t0,x:window.__cziu.state().x,target:v.ui.target?v.ui.target.kind:null,pose:v.pose?v.pose.tool:null,tex:v.playerTexture,rolling:v.render.mats.some(m=>m.rolling),laying:v.render.mats.some(m=>m.laying),flying:v.render.flying,held:v.render.held,dining:v.render.dining,remote:v.remotePoses,counts:v.render.mats.map(m=>m.count),sitting:v.sitting});if(performance.now()-t0<${ms})requestAnimationFrame(tick);else done(out);};tick();})`) as Promise<Frame[]>;
 const hook=(page:Page,code:string)=>page.evaluate(code);
 const pos=(page:Page)=>hook(page,'window.__cziu.state()') as Promise<{x:number;y:number}>;
 const prompt=(page:Page)=>hook(page,'window.__cziu.prompt()') as Promise<string|null>;
@@ -171,20 +171,45 @@ const flow=async()=>{
     await until('the visitor sits',async()=>(await view(guest.page)).sitting);
     const seat=await pos(guest.page);assert(Math.abs(seat.x-nearest.x)<.05&&Math.abs(seat.y-nearest.y)<.05,`seated at the nearest spot ${nearest.x},${nearest.y}: ${seat.x},${seat.y}`);
     pass('standing on someone\'s mat, E sits down at the free spot nearest');
-    // The owner, standing on their own mat, is offered a seat on E; tapping the mat still opens their popover.
+    // 聚餐 (C5): sitting there, E eats the portion they took; it leaves the bag and fills them up.
+    const hungry=(acct:number)=>(db.prepare('select hunger from accounts where id=?').get(acct) as {hunger:number}).hunger;
+    const eatHere=async(p:Page,acct:number)=>{
+      assert.match(await prompt(p)??'',/吃一份清爽拌菜/);const before=hungry(acct),had=bag(acct).farm_salad??0;
+      const eating=sample(p,900);await act(p);const frames=await eating;
+      await until('eaten',()=>(bag(acct).farm_salad??0)===had-1);assert(hungry(acct)>before,'it fills them up');
+      assert(frames.some(f=>f.dining>0),'the dish goes up to their mouth');assert.match(await said(p),/吃了一份清爽拌菜/);
+    };
+    await eatHere(guest.page,fixture.visitor.acct);
+    pass('sitting on the mat, E eats the portion taken: it leaves the bag and fills them up');
+    // The owner sits on their own mat too (E there is a seat), eats the portion they kept, and both raise cups: a group photo.
     await walkTo(page,row.x-.6,row.y+.1);await pause(300);await until('the popover closes on the walk',async()=>!(await view(page)).ui.open,2000);
-    assert.match(await prompt(page)??'',/在野餐垫上坐一会儿/);
+    assert.match(await prompt(page)??'',/在野餐垫上坐一会儿/);await act(page);await until('the owner sits',async()=>(await view(page)).sitting);
+    await eatHere(page,who.acct);
+    assert.match(await prompt(guest.page)??'',/^.?举杯/);await act(guest.page);
+    assert.match(await prompt(page)??'',/举杯 · 大家一起举杯就合照/);
+    const shooting=sample(page,1500);await act(page);const shot2=await shooting;
+    await until('the photo is kept',()=>!!db.prepare('select 1 from campus_picnic_photos where mat=?').get(row.id));
+    const people=(JSON.parse((db.prepare('select people from campus_picnic_photos where mat=?').get(row.id) as {people:string}).people) as {acct:number}[]).map(p=>p.acct);
+    assert.deepEqual(people,[fixture.visitor.acct,who.acct],'the two who raised cups are in it');
+    assert(shot2.some(f=>f.dining>=2),'both cups go up together');
+    for(const p of [page,guest.page])await p.locator('.campus-picnic-print img').waitFor({timeout:4000});
+    await shot(page,'06-group-photo');
+    pass('both sit and raise cups within a few seconds: a group photo kept on the server, and a print of the screen for each');
+    // Still sitting, a tap on the mat opens the owner's popover.
     await hook(page,`window.__cziu.click(${row.x},${row.y})`);await popup(page).waitFor();
-    pass('on their own mat the owner may sit; a tap on the mat opens their popover');
+    pass('sitting on their own mat, a tap on the mat still opens the owner\'s popover');
     guestPage=guest;
   }
 
   await press(popup(page).locator('.campus-picnic-chip.in').first());await until('flower back',()=>JSON.parse(matRow(who.acct)!.flowers).length===0);
   assert.equal(bag(who.acct).crop_poppy??0,touch?1:2);
   await press(popup(page).getByRole('button',{name:/收起野餐垫/}));await until('folded',()=>matRow(who.acct)?.status==='folded');await pause(400);
-  assert.equal(bag(who.acct)[RULES.mat],1);assert.equal(bag(who.acct).farm_salad??0,3);
+  assert.equal(bag(who.acct)[RULES.mat],1);assert.equal(bag(who.acct).farm_salad??0,touch?3:2,'what was left comes back (the owner ate the one they kept)');
   v=await view(page);assert(!v.render.mats.some(m=>m.id===row.id),'gone from the lawn');assert.equal(v.ui.open,false);
-  if(!touch){await until('the visitor stands up as the mat is folded',async()=>!(await view(guestPage!.page)).sitting,3000);await guestPage!.context.close();}
+  if(!touch){
+    await until('the visitor stands up as the mat is folded',async()=>!(await view(guestPage!.page)).sitting,3000);await guestPage!.context.close();
+    await until('and so does the owner',async()=>!(await view(page)).sitting,3000);
+  }
   pass('taking the flower back and folding up return everything left; the mat is gone from the lawn');
 
   if(!touch){

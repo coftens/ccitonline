@@ -1,8 +1,8 @@
 /** Campus picnic mats: the mat, its food and its flowers are escrowed from the owner's bag; every change is one transaction. */
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
-import {CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,campusPicnicFlowerAllowed,campusPicnicFoodAllowed,campusPicnicSpotProblem,
-  type CampusPicnicEffect,type CampusPicnicMat,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
+import {CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,ITEM_BY_ID,campusPicnicFlowerAllowed,campusPicnicFoodAllowed,campusPicnicSpotProblem,
+  type CampusPicnicEffect,type CampusPicnicMat,type CampusPicnicPhoto,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
 import type {Game,Pos} from './game';
 
 interface MatRow {
@@ -22,6 +22,9 @@ const touch=(changes:CampusPicnicChanges,line:number,...owners:number[])=>{
 const flowerList=(row:MatRow)=>JSON.parse(row.flowers) as string[];
 
 export class CampusPicnic {
+  /** Cups raised on each mat in the last few seconds (who, when): two or more together make a group photo. */
+  private readonly toasts=new Map<string,{acct:number;name:string;at:number}[]>();
+  private readonly lastToast=new Map<number,number>();
   constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly world:World,private readonly site:{doors:readonly {x:number;y:number}[];plants:readonly CampusPlant[]},private readonly clock:()=>number=Date.now){
     db.exec(`
       create table if not exists campus_picnic_mats(
@@ -37,6 +40,9 @@ export class CampusPicnic {
       create index if not exists campus_picnic_expiry on campus_picnic_mats(expires_at) where status='active';
       create table if not exists campus_picnic_claims(mat text not null,round integer not null,acct integer not null,at integer not null,primary key(mat,round,acct));
       create table if not exists campus_picnic_requests(acct integer not null,rid text not null,at integer not null,primary key(acct,rid));
+      create table if not exists campus_picnic_photos(id text primary key,mat text not null,owner integer not null,line integer not null,x real not null,y real not null,at integer not null,people text not null);
+      create index if not exists campus_picnic_photos_mat on campus_picnic_photos(mat,at);
+      create table if not exists campus_picnic_photo_people(photo text not null,acct integer not null,primary key(photo,acct));
     `);
     db.prepare('delete from campus_picnic_requests where at<?').run(this.clock()-REQUEST_KEEP_MS);
   }
@@ -54,8 +60,14 @@ export class CampusPicnic {
     const claimed=viewer!==null&&row.food_remaining>0&&this.claimed(viewer,row);
     return {id:row.id,owner:row.owner,ownerName:row.owner_name??'',line:row.line,x:row.x,y:row.y,createdAt:row.created_at,expiresAt:row.expires_at,
       food:row.food_item&&row.food_remaining>0?{item:row.food_item,total:row.food_total,remaining:row.food_remaining,audience:row.food_audience??'everyone'}:null,
-      flowers:flowerList(row),mine:viewer===row.owner,claimed,canTake:viewer!==null&&!claimed&&this.canReceive(viewer,row)};
+      flowers:flowerList(row),mine:viewer===row.owner,claimed,canTake:viewer!==null&&!claimed&&this.canReceive(viewer,row),photo:this.lastPhoto(row.id)};
   }
+  private lastPhoto(mat:string):CampusPicnicPhoto|null{
+    const photo=this.db.prepare('select at,people from campus_picnic_photos where mat=? order by at desc limit 1').get(mat) as {at:number;people:string}|undefined;
+    return photo?{at:photo.at,people:JSON.parse(photo.people)}:null;
+  }
+  /** How many group photos a student has been in, on any mat. */
+  photosOf(acct:number){return (this.db.prepare('select count(*) n from campus_picnic_photo_people where acct=?').get(acct) as {n:number}).n;}
 
   /** Read-only: the mats of one public line, and the viewer's own mat wherever it is. */
   state(acct:number|null,line:number):CampusPicnicState{
@@ -95,7 +107,8 @@ export class CampusPicnic {
     });}catch(error){console.warn('[campus-picnic] expiry rolled back',error);return none();}
   }
 
-  handle(acct:number|null,m:CampusPicnicMsg,pos:Pos,line:number,allowedPublic:boolean):CampusPicnicResult{
+  /** seated: the student sits (the scene's own sitting); eating and raising a cup need it. */
+  handle(acct:number|null,m:CampusPicnicMsg,pos:Pos,line:number,allowedPublic:boolean,seated=false):CampusPicnicResult{
     const expired=this.expire(),now=this.clock(),reply=(accepted:boolean,reason?:string):CampusPicnicResult=>({...expired,accepted,...(reason?{reason}:{})});
     if(!m||m.t!=='campusPicnic')return reply(false,'野餐操作无效');
     if(m.op==='state')return reply(true);
@@ -129,6 +142,33 @@ export class CampusPicnic {
       if(row.line!==line)return reply(false,'请回到野餐垫所在的线路');
       if(Math.hypot(pos.x-row.x,pos.y-row.y)>RULES.reach)return reply(false,'走近野餐垫再操作');
       const mine=row.owner===me;
+
+      if(m.op==='eat'||m.op==='toast'){
+        if(!seated||Math.hypot(pos.x-row.x,pos.y-row.y)>RULES.seatReach)return reply(false,m.op==='eat'?'坐到野餐垫上再吃':'坐到野餐垫上再举杯');
+        if(m.op==='eat'){
+          const item=m.item;
+          if(!campusPicnicFoodAllowed(item)||!(ITEM_BY_ID[item]?.food??0))return reply(false,'野餐垫上只吃自种的果品和料理');
+          const before=this.game.count(me,item);if(before<1)return reply(false,'背包里没有这份了');
+          const said=this.game.use(me,item);
+          if(this.game.count(me,item)!==before-1)return reply(false,said);
+          return done(row,'eat',item,1);
+        }
+        const last=this.lastToast.get(me)??-Infinity;
+        if(now-last<RULES.toastGapMs)return reply(false,'刚举过杯，稍等一下');
+        this.lastToast.set(me,now);
+        const raised=(this.toasts.get(row.id)??[]).filter(t=>now-t.at<RULES.toastWindowMs&&t.acct!==me);
+        raised.push({acct:me,name:account.name,at:now});
+        const photo=this.lastPhoto(row.id);
+        if(raised.length>=2&&(!photo||now-photo.at>=RULES.photoGapMs)){
+          const people=raised.slice(-RULES.photoPeople).map(({acct:a,name})=>({acct:a,name})),id=randomUUID();
+          this.db.prepare('insert into campus_picnic_photos(id,mat,owner,line,x,y,at,people) values(?,?,?,?,?,?,?,?)').run(id,row.id,row.owner,row.line,row.x,row.y,now,JSON.stringify(people));
+          for(const p of people)this.db.prepare('insert into campus_picnic_photo_people(photo,acct) values(?,?)').run(id,p.acct);
+          this.toasts.delete(row.id);
+          const result=done(row,'photo');return {...result,effect:{...result.effect!,people}};
+        }
+        this.toasts.set(row.id,raised);
+        return done(row,'toast');
+      }
 
       if(m.op==='take'){
         if(mine)return reply(false,'这是你的野餐垫，可以收回剩下的食物');

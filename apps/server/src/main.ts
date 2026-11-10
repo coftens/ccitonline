@@ -831,8 +831,10 @@ function onText(p: Player, m: ClientMsg) {
       const rid=m.op==='state'?undefined:String(m.rid??'');
       if(now-(campusPicnicAt.get(p)??0)<200){if(rid)sendCampusPicnic(p,{rid,accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});return;}
       campusPicnicAt.set(p,now);
-      const allowed=!p.level&&!p.farmOwner&&p.bike<0&&!p.sitAt&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
-      const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed);
+      // Sitting on a mat (or beside it) is how people eat and raise cups there; only laying needs to stand.
+      const allowed=!p.level&&!p.farmOwner&&p.bike<0&&(!p.sitAt||m.op!=='lay')&&!wonders.runOf(p as WPlayer)&&!sports.active(p)&&!(p.account&&fishingOwners.has(p.account.id));
+      const result=campusPicnic.handle(p.account?.id??null,m,posOf(p),p.line,!!allowed,!!p.sitAt);
+      const buff=result.effect?.kind==='eat'&&p.account?ITEM_BY_ID[result.effect.item!]?.buff:undefined;if(buff)sem.buff(p.account!.id,buff);
       publishCampusPicnic(result,p,result,rid);
       return;
     }

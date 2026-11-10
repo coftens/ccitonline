@@ -25,9 +25,11 @@ export interface CampusPicnicHooks {
   sit(seat: CampusPicnicSeat, mat: string): void;
   /** Someone else is already sitting or standing at this spot. */
   occupied(x: number, y: number): boolean;
+  /** The mat this player sits on, if any. */
+  seatedOn(): string | null;
 }
 export type CampusPicnicSeat = { x: number; y: number; facing: 'down' | 'left' | 'right' };
-export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look' | 'sit'; id: string };
+export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look' | 'sit' | 'toast'; id: string } | { kind: 'eat'; id: string; item: string };
 /**
  * Where people sit on a mat: one behind the basket and vase (they stand in the middle), facing out over them, and one on
  * each short end facing in, clear of them. Offsets from the mat's centre, in metres.
@@ -78,6 +80,7 @@ export class CampusPicnicUI {
       if (state.accepted === false && state.reason) note(state.reason);
       const got = state.accepted && state.effect?.kind === 'take' ? state.mats.find(m => m.id === state.effect!.id) : null;
       if (got && state.effect?.item) note(`领到一份${name(state.effect.item)}`, `来自「${got.ownerName}」的野餐垫`);
+      if (state.accepted && state.effect?.kind === 'eat' && state.effect.item) note(`吃了一份${name(state.effect.item)}`, `饱腹 ${Math.round(this.hooks.self()?.hunger ?? 0)}`);
     }
     if (this.root && (!this.matId || !this.mat(this.matId)?.mine)) this.close();
     this.refresh();
@@ -103,6 +106,8 @@ export class CampusPicnicUI {
    */
   target(): CampusPicnicTarget | null {
     if (!this.available || this.destroyed) return null;
+    const seated = this.hooks.seatedOn();
+    if (seated) return this.atTable(seated);
     const p = this.hooks.pos(), near = this.mats().map(m => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) })).filter(x => x.d <= REACH).sort((a, b) => a.d - b.d)[0]?.m;
     if (near) {
       const on = Math.abs(p.x - near.x) <= RULES.half.x + .05 && Math.abs(p.y - near.y) <= RULES.half.y + .05;
@@ -115,6 +120,19 @@ export class CampusPicnicUI {
     return this.layProblem() ? null : { kind: 'lay' };
   }
 
+  /**
+   * Sitting on a mat, E is dining there: take a portion if one is waiting, eat the mat's dish if it is in the bag, and
+   * otherwise raise a cup (two or more cups together make the group photo).
+   */
+  private atTable(id: string): CampusPicnicTarget | null {
+    const m = this.mat(id), self = this.hooks.self();
+    if (!m || !self) return null;
+    if (!m.mine && m.canTake) return { kind: 'take', id };
+    const dish = m.food?.item ?? null;
+    if (dish && (self.bag[dish] ?? 0) > 0 && (ITEM_BY_ID[dish]?.food ?? 0) > 0) return { kind: 'eat', id, item: dish };
+    return { kind: 'toast', id };
+  }
+
   private layPoint() { const p = this.hooks.pos(), f = this.hooks.facing(); return campusPicnicPoint(p.x, p.y, f.dx, f.dy); }
   private layProblem() { const at = this.layPoint(); return campusPicnicSpotProblem(this.hooks.world(), at.x, at.y, { doors: this.hooks.doors(), plants: this.hooks.plants(), mats: this.mats() }); }
 
@@ -125,6 +143,8 @@ export class CampusPicnicUI {
     if (t.kind === 'own') return '我的野餐垫 · 摆食物、插花、收起';
     if (t.kind === 'sit') return m.mine ? '在野餐垫上坐一会儿' : `坐下歇会儿 · 「${m.ownerName}」的野餐垫`;
     if (t.kind === 'take') return `领一份${name(m.food!.item)} · 「${m.ownerName}」的野餐垫`;
+    if (t.kind === 'eat') return `吃一份${name(t.item)}`;
+    if (t.kind === 'toast') return this.seatedHere(m) > 1 ? '举杯 · 大家一起举杯就合照' : '举杯';
     return `「${m.ownerName}」的野餐垫 · ${this.why(m)}`;
   }
 
@@ -150,11 +170,34 @@ export class CampusPicnicUI {
     const m = this.mat(t.id);
     if (!m) return false;
     if (t.kind === 'take') { this.send({ op: 'take', id: m.id }); return true; }
+    if (t.kind === 'eat') { this.send({ op: 'eat', id: m.id, item: t.item }); return true; }
+    if (t.kind === 'toast') { this.send({ op: 'toast', id: m.id }); return true; }
     if (t.kind === 'sit') { const seat = this.seat(m); if (seat) this.hooks.sit(seat, m.id); return !!seat; }
     if (t.kind === 'look') { note(`「${m.ownerName}」的野餐垫`, this.why(m)); return true; }
     if (this.root && this.matId === m.id) { this.close(); return true; }
     this.open(m);
     return true;
+  }
+
+  /**
+   * The print of a group photo this player is in: the screen at the shutter, who was in it and where, with a link to
+   * save it. It slides away by itself; nothing stays on screen.
+   */
+  showPhoto(src: string, people: string[], mat: string) {
+    document.querySelector('.campus-picnic-print')?.remove();
+    const m = this.mat(mat), d = new Date(), p2 = (n: number) => String(n).padStart(2, '0');
+    const save = h('a.btn.campus-picnic-btn', { href: src, download: `像素常信-野餐合照-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png` }, '保存');
+    const print = h('figure.campus-picnic-print', { 'aria-label': '野餐合照' }, h('img', { src, alt: '野餐合照' }),
+      h('figcaption', null, h('b', null, people.join('、')), h('small', null, `${m ? `「${m.ownerName}」的野餐垫 · ` : ''}${p2(d.getHours())}:${p2(d.getMinutes())}`)), save);
+    for (const event of ['pointerdown', 'click']) print.addEventListener(event, ev => ev.stopPropagation());
+    document.body.append(print);
+    setTimeout(() => print.classList.add('away'), 9000);
+    setTimeout(() => print.remove(), 9600);
+  }
+
+  /** How many people sit at this mat's spots now, this player included. */
+  private seatedHere(m: CampusPicnicMat) {
+    return SEATS.filter(s => this.hooks.occupied(m.x + s.x, m.y + s.y)).length + (this.hooks.seatedOn() === m.id ? 1 : 0);
   }
 
   /** Whether a mat is still laid on this line (someone sitting on it stands up once it is folded or expires). */
@@ -171,7 +214,7 @@ export class CampusPicnicUI {
   tapMat(id: string): boolean {
     const t = this.target();
     if (!t || t.kind === 'lay' || t.id !== id) return false;
-    return this.use(t.kind === 'sit' && this.mat(id)?.mine ? { kind: 'own', id } : t);
+    return this.use(this.mat(id)?.mine && t.kind !== 'take' ? { kind: 'own', id } : t);
   }
 
   private send(fields: { op: string; [key: string]: unknown }) {

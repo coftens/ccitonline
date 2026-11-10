@@ -35,7 +35,10 @@ for(let y=180;y<700&&LAWNS.length<10;y+=7)for(let x=150;x<900&&LAWNS.length<10;x
 assert(LAWNS.length>=10,'ten legal lawns on the campus map');
 let lawnAt=0;const lawn=()=>{const [x,y]=LAWNS[lawnAt++%LAWNS.length];return{x,y};};
 const standBy=(spot:{x:number;y:number}):Pos=>({x:spot.x-RULES.ahead,y:spot.y,b:null});
-const send=(acct:number|null,m:Record<string,unknown>,pos:Pos,line=1,allowed=true,id=rid())=>picnic.handle(acct,{t:'campusPicnic',rid:id,...m} as CampusPicnicMsg,pos,line,allowed);
+const send=(acct:number|null,m:Record<string,unknown>,pos:Pos,line=1,allowed=true,id=rid(),seated=false)=>picnic.handle(acct,{t:'campusPicnic',rid:id,...m} as CampusPicnicMsg,pos,line,allowed,seated);
+/** Sitting on a mat: what eating and raising a cup need. */
+const sat=(acct:number,m:Record<string,unknown>,at:{x:number;y:number},id=rid())=>send(acct,m,{x:at.x,y:at.y-.45,b:null},1,true,id,true);
+const hunger=(acct:number)=>(store.db.prepare('select hunger from accounts where id=?').get(acct) as {hunger:number}).hunger;
 const lay=(acct:number,spot=lawn(),line=1)=>{const r=send(acct,{op:'lay',x:spot.x,y:spot.y},standBy(spot),line);assert(r.accepted,r.reason);return {spot,id:picnic.state(acct,line).mine!.id};};
 const check=(name:string,run:()=>void)=>{run();groups++;console.log(`PASS ${name}`);};
 const MAT=RULES.mat,FOOD='farm_salad',GOLD_FLOWER='crop_sunflower_gold',FLOWER='crop_poppy';
@@ -188,6 +191,44 @@ try{
     assert(send(owner,{op:'food',id,item:FOOD,quantity:2,audience:'everyone'},near).accepted);assert(send(x,{op:'take',id},near).accepted);
     store.db.close();store=new Store(file);game=new Game(store.db,meta,join(dir,'photos'));picnic=new CampusPicnic(store.db,game,world,{doors,plants},()=>now);
     assert.equal(picnic.state(owner,1).mine?.food?.remaining,1);assert.match(send(x,{op:'take',id},near).reason!,/领过一份/);
+  });
+
+  check('聚餐: eating on a mat needs a seat on it, takes one portion from the bag and fills the eater up',()=>{
+    const owner=account({[MAT]:1,[FOOD]:3}),guest=account(),{spot,id}=lay(owner);
+    assert(send(owner,{op:'food',id,item:FOOD,quantity:2,audience:'everyone'},standBy(spot)).accepted);
+    // Standing beside the mat, or sitting too far from it, is not dining at it.
+    const take=sat(guest,{op:'take',id},spot);assert(take.accepted,take.reason);assert.equal(bag(guest)[FOOD],1,'a seated student takes a portion');
+    assert.match(send(guest,{op:'eat',id,item:FOOD},standBy(spot)).reason!,/坐到野餐垫上再吃/);
+    assert.match(send(guest,{op:'eat',id,item:FOOD},{x:spot.x+2.4,y:spot.y,b:null},1,true,rid(),true).reason!,/坐到野餐垫上再吃/);
+    store.db.prepare('update accounts set hunger=20 where id=?').run(guest);
+    const ate=sat(guest,{op:'eat',id,item:FOOD},spot);assert(ate.accepted,ate.reason);
+    assert.equal(ate.effect?.kind,'eat');assert.equal(ate.effect?.actor,guest);assert.equal(bag(guest)[FOOD]??0,0,'the portion is eaten');
+    assert(hunger(guest)>20,'and fills them up');
+    // Nothing left, something not grown, or a replayed request: no change.
+    assert.match(sat(guest,{op:'eat',id,item:FOOD},spot).reason!,/没有这份/);
+    const other=account({crop_cabbage:2});assert.match(sat(other,{op:'eat',id,item:'crop_cabbage'},spot).reason!,/自种的果品和料理/);
+    const same=rid(),again=account({[FOOD]:2});store.db.prepare('update accounts set hunger=10 where id=?').run(again);
+    assert(sat(again,{op:'eat',id,item:FOOD},spot,same).accepted);assert(sat(again,{op:'eat',id,item:FOOD},spot,same).accepted);
+    assert.equal(bag(again)[FOOD],1,'the same request id eats once');
+  });
+
+  check('聚餐: two students raising cups on one mat within four seconds make one group photo; a lone cup does not',()=>{
+    const owner=account({[MAT]:1}),a=account(),b=account(),c=account(),{spot,id}=lay(owner);
+    assert.match(send(a,{op:'toast',id},standBy(spot)).reason!,/坐到野餐垫上再举杯/);
+    const first=sat(a,{op:'toast',id},spot);assert(first.accepted,first.reason);assert.equal(first.effect?.kind,'toast');
+    assert.match(sat(a,{op:'toast',id},spot).reason!,/刚举过杯/,'one cup at a time');
+    now+=1500;const second=sat(b,{op:'toast',id},spot);assert(second.accepted,second.reason);
+    assert.equal(second.effect?.kind,'photo');assert.deepEqual(second.effect?.people?.map(p=>p.acct),[a,b]);
+    const mat=picnic.state(c,1).mats.find(m=>m.id===id)!;assert.deepEqual(mat.photo?.people.map(p=>p.acct),[a,b]);
+    assert.equal(picnic.photosOf(a),1);assert.equal(picnic.photosOf(c),0);
+    // Within a minute of that photo, cups are only cups.
+    now+=3000;assert.equal(sat(c,{op:'toast',id},spot).effect?.kind,'toast');now+=1000;assert.equal(sat(a,{op:'toast',id},spot).effect?.kind,'toast');
+    // Cups raised too far apart do not count together.
+    now+=60_000;assert.equal(sat(b,{op:'toast',id},spot).effect?.kind,'toast');now+=5000;assert.equal(sat(c,{op:'toast',id},spot).effect?.kind,'toast');
+    now+=1000;const third=sat(a,{op:'toast',id},spot);assert.equal(third.effect?.kind,'photo');assert.deepEqual(third.effect?.people?.map(p=>p.acct),[c,a]);
+    assert.equal(picnic.photosOf(a),2);assert.equal(picnic.photosOf(c),1);
+    // A folded mat takes no more cups.
+    assert(send(owner,{op:'fold',id},standBy(spot)).accepted);assert.match(sat(b,{op:'toast',id},spot).reason!,/收起/);
   });
 
   check('two hundred random actions by four students never create or lose an item',()=>{
