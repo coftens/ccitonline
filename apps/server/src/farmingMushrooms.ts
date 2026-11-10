@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
-import {FARM_MUSHROOM_LOG_RULES,FARM_MUSHROOM_NAMES,FARM_WOOD_TREES,ITEM_BY_ID,farmCalendar,farmCellSpace,farmMushroomLogNeighbors,farmMushroomLogProgress,
+import {FARM_MUSHROOM_LOG_RULES,FARM_MUSHROOM_BASES,FARM_WOOD_TREES,ITEM_BY_ID,farmCalendar,farmCellSpace,farmMushroomLogNeighbors,farmMushroomLogProgress,
  type FarmMushroomBase,type FarmMushroomLogProduct,type FarmMushroomLogNeighbors,type FarmMushroomLogState,type FarmWoodTree} from '@cziu/shared';
 import type {Game} from './game';
 import type {FarmResult} from './farming';
@@ -64,4 +64,4 @@ export class FarmingMushrooms {
   return {changed:true,ownerChanged:row.owner,toast:'蘑菇木已收回，本批未完成进度已放弃'};
  }
 }
-function assertProduct(product:FarmMushroomLogProduct){if(!Object.hasOwn(FARM_MUSHROOM_NAMES,product.base)||!Object.hasOwn(ITEM_BY_ID,product.item)||!Number.isInteger(product.count)||product.count<1||product.count>5)throw Error('Invalid mushroom batch');}
+function assertProduct(product:FarmMushroomLogProduct){if(!FARM_MUSHROOM_BASES.includes(product.base)||!Object.hasOwn(ITEM_BY_ID,product.item)||!Number.isInteger(product.count)||product.count<1||product.count>5)throw Error('Invalid mushroom batch');}
