@@ -126,7 +126,7 @@ export function farmMachineInputPlan(kind:FarmFacilityKind,stock:Record<string,n
 }
 export function farmFacilityDescription(kind:FarmFacilityKind):string{
   if(kind==='soy_processor')return '选同品质黄豆2，10分钟得自种豆浆2和豆渣1；选豆浆2，5分钟得豆腐2。固定分钟、不接料斗，未领不续扣。';
-  if(kind==='compost_bin')return '秸秆2与豆渣2一起投入，20分钟得生长堆肥1，沿用10%加速。固定分钟、不接料斗，未领不续扣。';
+  if(kind==='compost_bin')return '秸秆2＋豆渣2，或水草2＋树液1，20分钟制成生长堆肥1。不接料斗，不自动续批。';
   if(kind==='heavy_furnace')return '1000点农耕精通解锁。25份同矿或5份普通石英加3煤，一批产5或6锭；选矿点炉投料，完成直接领取。固定校园分钟，不叠专精/匠心，不接料斗。';
   if(kind==='blessing_statue')return '2500点农耕精通解锁；每日近处触碰激活一种有限祝福，重复触碰不重洗，不累积离线次数。';
   if(kind==='harvester_hut')return '累计25000农耕经验解锁。露天3×2小站持续采收门口17×17范围；主人在线时工作，离线不补历史。每组电144株、最高288，36格收成仓，无自动收获经验。';

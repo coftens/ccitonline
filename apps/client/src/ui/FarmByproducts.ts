@@ -6,7 +6,7 @@ import './FarmByproducts.css';
 export const farmByproductPhase=(f:FarmFacility,now:number)=>f.byproduct?.batch&&Math.max(now,f.byproduct.at)>=f.byproduct.batch.readyAt?'ready':f.byproduct?.status??f.byproductAppearance?.status??'empty';
 export function farmByproductStatus(f:FarmFacility,now:number){
  const s=f.byproduct,phase=farmByproductPhase(f,now);
- if(phase==='empty')return f.kind==='compost_bin'?'空箱 · 秸秆与豆渣一起回田':'空机 · 黄豆磨浆，豆浆压豆腐';
+ if(phase==='empty')return f.kind==='compost_bin'?'空箱 · 等待园艺废料':'空机 · 黄豆磨浆，豆浆压豆腐';
  if(phase==='ready')return s?'加工完成':'完成了 · 等主人领取';
  const left=s?.batch?Math.ceil((s.batch.readyAt-Math.max(now,s.at))/60000):0;return left>0?`加工中 · 还需${left}分钟`:'加工中';
 }

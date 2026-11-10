@@ -6,6 +6,7 @@ export const FARM_BYPRODUCT_RECIPES:readonly FarmByproductRecipe[]=[
  {id:'soy_milk',kind:'soy_processor',name:'磨制豆浆',input:{crop_soybean:2},outputs:{farm_soymilk:2,farm_okara:1},minutes:10},
  {id:'soy_tofu',kind:'soy_processor',name:'压制豆腐',input:{farm_soymilk:2},outputs:{farm_tofu:2},minutes:5},
  {id:'compost',kind:'compost_bin',name:'发酵堆肥',input:{farm_straw:2,farm_okara:2},outputs:{farm_fertilizer:1},minutes:20},
+ {id:'aquatic_compost',kind:'compost_bin',name:'水草堆肥',input:{junk_algae:2,farm_sap:1},outputs:{farm_fertilizer:1},minutes:20},
 ];
 export const farmIsByproductFacility=(kind:unknown):kind is FarmByproductKind=>kind==='soy_processor'||kind==='compost_bin';
 export const farmByproductRecipe=(id:unknown)=>typeof id==='string'?FARM_BYPRODUCT_RECIPES.find(r=>r.id===id)??null:null;
