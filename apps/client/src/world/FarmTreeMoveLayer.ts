@@ -6,6 +6,7 @@ import {farmItemCanvas} from '../art/farmItemAtlas';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 import {farmWoodVisual} from './farmWoodVisual';
 import {PX_PER_M as S} from '../art/ground';
+import {avoidMoveHintClock} from './farmMoveHintPlacement';
 
 const FONT="'Fusion Pixel 12px Proportional SC',sans-serif";
 /** Preview only: the old tree remains rendered until an authoritative move snapshot arrives. */
@@ -51,7 +52,9 @@ export class FarmTreeMoveLayer {
   this.cells.lineStyle(1,valid?0xd4dda5:0xd38c73,.9).strokeRect(at.x*S-15,at.y*S-15,30,30);
   const camera=this.scene.cameras.main,z=camera.zoom,screen=camera.worldView,margin=8/z;
   this.label.setWordWrapWidth(Math.max(120,Math.min(240,screen.width*z-16))).setText(reason??(valid?`${name} · 点此移植`:'走近一点再放下')).setScale(1/z).setVisible(true);
-  const half=this.label.displayWidth/2;this.label.setPosition(Math.max(screen.x+half+margin,Math.min(screen.right-half-margin,at.x*S)),Math.max(screen.y+this.label.displayHeight+margin,at.y*S+4-height-7/z));this.shown={id:intent.id,c:aim.c,r:aim.r,valid,reason};
+  const half=this.label.displayWidth/2;this.label.setPosition(Math.max(screen.x+half+margin,Math.min(screen.right-half-margin,at.x*S)),Math.max(screen.y+this.label.displayHeight+margin,at.y*S+4-height-7/z));
+  avoidMoveHintClock(this.scene,this.label);
+  this.shown={id:intent.id,c:aim.c,r:aim.r,valid,reason};
  }
  inspect(){return{preview:this.shown,ghost:this.ghost.visible,texture:this.ghost.visible?this.ghost.texture.key:null,moss:this.moss.visible?this.moss.texture.key:null,product:this.product.visible?this.product.texture.key:null,tapper:this.tapper.visible,tapperPosition:this.tapper.visible?{x:this.tapper.x,y:this.tapper.y}:null,fruits:this.fruits.filter(f=>f.visible).length,label:this.label.visible?this.label.text:null};}
  destroy(){if(this.destroyed)return;this.destroyed=true;this.ghost.destroy();this.moss.destroy();this.product.destroy();this.tapper.destroy();this.fruits.forEach(f=>f.destroy());this.cells.destroy();this.label.destroy();for(const key of this.keys)removeStaticTexture(this.scene,key);this.keys.clear();}
