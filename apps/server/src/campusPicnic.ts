@@ -2,7 +2,7 @@
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
 import {CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,campusPicnicFlowerAllowed,campusPicnicFoodAllowed,campusPicnicSpotProblem,
-  type CampusPicnicEffect,type CampusPicnicMat,type CampusPicnicMsg,type CampusPicnicState,type FarmShareAudience,type World} from '@cziu/shared';
+  type CampusPicnicEffect,type CampusPicnicMat,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
 import type {Game,Pos} from './game';
 
 interface MatRow {
@@ -22,7 +22,7 @@ const touch=(changes:CampusPicnicChanges,line:number,...owners:number[])=>{
 const flowerList=(row:MatRow)=>JSON.parse(row.flowers) as string[];
 
 export class CampusPicnic {
-  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly world:World,private readonly doors:readonly {x:number;y:number}[],private readonly clock:()=>number=Date.now){
+  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly world:World,private readonly site:{doors:readonly {x:number;y:number}[];plants:readonly CampusPlant[]},private readonly clock:()=>number=Date.now){
     db.exec(`
       create table if not exists campus_picnic_mats(
         id text primary key,owner integer not null,line integer not null,x real not null,y real not null,
@@ -116,7 +116,7 @@ export class CampusPicnic {
         if(this.db.prepare("select 1 from campus_picnic_mats where owner=? and status='active'").get(me))return reply(false,'你已经铺着一块野餐垫，先收起它');
         if(this.game.count(me,RULES.mat)<1)return reply(false,'背包里没有野餐垫，可以去宿舍区超市买一块');
         const mats=this.db.prepare("select x,y from campus_picnic_mats where line=? and status='active'").all(line) as unknown as {x:number;y:number}[];
-        const problem=campusPicnicSpotProblem(this.world,m.x,m.y,{doors:this.doors,mats});if(problem)return reply(false,problem);
+        const problem=campusPicnicSpotProblem(this.world,m.x,m.y,{...this.site,mats});if(problem)return reply(false,problem);
         this.take(me,RULES.mat,1);
         const row={id:randomUUID(),line,owner:me,x:Math.round(m.x*100)/100,y:Math.round(m.y*100)/100};
         this.db.prepare('insert into campus_picnic_mats(id,owner,line,x,y,created_at,expires_at) values(?,?,?,?,?,?,?)').run(row.id,me,line,row.x,row.y,now,now+RULES.lifetimeMs);

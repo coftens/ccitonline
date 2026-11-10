@@ -17,8 +17,9 @@ const meta=JSON.parse(readFileSync(new URL('campus.json',C),'utf8')) as CampusMe
 const world=new World(meta,new Uint8Array(inflateSync(readFileSync(new URL('campus.bin',C)))));
 blockFishingHut(world);installFarmWorks(world);installFarmProcurement(world);installFarmSharing(world);
 const doors=campusPicnicDoors(new Interiors(JSON.parse(readFileSync(new URL('interiors.json',C),'utf8')) as InteriorsData));
+const plants=(JSON.parse(readFileSync(new URL('plants.json',C),'utf8')) as {plants:{t:string;x:number;y:number}[]}).plants;
 const LAWNS:{x:number;y:number}[]=[];
-for(let y=180;y<700&&LAWNS.length<8;y+=7)for(let x=150;x<900&&LAWNS.length<8;x+=11)if(!campusPicnicSpotProblem(world,x,y,{doors,mats:LAWNS}))LAWNS.push({x,y});
+for(let y=180;y<700&&LAWNS.length<8;y+=7)for(let x=150;x<900&&LAWNS.length<8;x+=11)if(!campusPicnicSpotProblem(world,x,y,{doors,plants,mats:LAWNS}))LAWNS.push({x,y});
 let lawnAt=0;const lawn=()=>LAWNS[lawnAt++];
 
 const dir=mkdtempSync(join(tmpdir(),'cziu-picnic-ws-')),file=join(dir,'test.db'),nonce=randomUUID().slice(0,7);
