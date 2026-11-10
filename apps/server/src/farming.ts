@@ -3,6 +3,7 @@ import {FarmingMastery} from './farmingMastery';
 import {FARM_GIANT_RULES,farmToolDuration,farmToolSpeed,farmToolChargeGrade,farmToolPower,farmToolWaterCost,farmEnchantedFootprint,farmToolEnchantment,type FarmUpgradeTool} from '@cziu/shared';
 import {FarmingVisits,type VisitActor} from './farmingVisits';
 import {FarmingHarvester} from './farmingHarvester';
+import {farmContinuousCell,farmContinuousPath} from '@cziu/shared';
 import {farmHarvesterPlacementProblem} from '@cziu/shared';
 import {Garden} from './garden';
 import {FarmingTruffleForaging} from './farmingTruffleForaging';
@@ -838,7 +839,16 @@ export class Farming {
           result=this.production.place(acct,m.kind,m.c,m.r,now);
         }else{
           if(!facility)return {toast:'这里没有可用的储物或加工设施'};
-          if(m.op==='facility-pick')result=this.production.pick(acct,facility);
+          if(m.op==='facility-pick'){
+            if(m.expectedId!==undefined&&m.expectedId!==facility.id||m.quick&&m.expectedId!==facility.id)return {toast:'设备已变化，请重新点击'};
+            if(m.quick){
+              const styled=facility as typeof facility&{chest_color?:string};
+              if(facility.name||styled.chest_color&&styled.chest_color!=='natural')return {toast:'这只箱子有自定义外观，请先在管理中恢复默认再回收'};
+              const view=this.layoutView(acct,this.posSpace(pos),now),block=farmSceneBlocker({...view,facilities:view.facilities?.filter(f=>f.id!==facility.id)});
+              if(!block.segmentFree(pos,farmCellCenter(m.c,m.r),0)||block.circleBlocked(pos.x,pos.y,PLAYER_RADIUS))return {toast:'请走到设备前的可达位置再收回'};
+            }
+            result=this.production.pick(acct,facility);if(m.quick&&result.changed)result.effect={tool:'pickaxe',cells:[[m.c,m.r]]};
+          }
           else if(m.op==='chest-deposit'||m.op==='chest-withdraw')result=this.production.transfer(acct,facility,m.item,m.quantity,m.op==='chest-deposit');
           else if(m.op==='chest-upgrade')result=this.production.upgrade(acct,facility);
           else if(m.op==='chest-rename')result=this.production.rename(acct,facility,m.name);
@@ -929,11 +939,13 @@ export class Farming {
           ...(watered.length?{effect:{tool:'water' as const,cells:watered}}:{})};
       }
       if(!current)return {toast:'这格没有可收回的设备'};
+      if(m.quick&&((current.fertilizerCount??0)>0||m.expectedId!==current.id))return {toast:'先取回设备余料，再重新选择这件设备'};
+      if(m.quick){const view=this.layoutView(acct,this.posSpace(pos),now);if(!farmContinuousPath(view,pos,m.c,m.r))return {toast:'请走到设备前的可达位置再收回'};}
       if(m.expectedId!==undefined&&m.expectedId!==current.id||current.kind==='scarecrow'&&farmScarecrowVariant(current)!=='normal'&&m.expectedId!==current.id)return {toast:'这件设备已变化，请重新点击后收回'};
       const def=FARM_DEVICES[current.kind];if(!def)throw new Error('Unknown persisted farm device');
       this.advance(acct,now,true);
       this.db.prepare('delete from farm_devices where owner=? and c=? and r=?').run(acct,m.c,m.r);
-      this.game.give(acct,farmDeviceItem(current));if(current.hat)this.game.give(acct,current.hat);this.returnDeviceContents(acct,current);this.bump(acct);return {changed:true,ownerChanged:acct,toast:`${farmDeviceName(current)}${current.hat?'和帽子':''}已完整收回背包`};
+      this.game.give(acct,farmDeviceItem(current));if(current.hat)this.game.give(acct,current.hat);this.returnDeviceContents(acct,current);this.bump(acct);return {changed:true,ownerChanged:acct,...(m.quick?{effect:{tool:'pickaxe' as const,cells:[[m.c,m.r]] as [number,number][]}}:{}),toast:`${farmDeviceName(current)}${current.hat?'和帽子':''}已完整收回背包`};
     }
     if(m.op==='tractor-buy'){
       if(owner!==null||!this.shop(pos,'machines'))return {toast:'请到农机灌溉店装配农机'};
@@ -1140,6 +1152,12 @@ export class Farming {
     const error=this.validTarget(acct,owner,pos,m.c,m.r,m.dir);if(error)return {toast:error};
     if(!['hoe','water','seed','harvest','axe','pickaxe','scythe'].includes(m.tool))return {toast:'请选择有效农具'};
     const mine=owner===acct,own=this.personal(acct);
+    if(m.continuous!==undefined&&typeof m.continuous!=='boolean')return {toast:'连续操作参数无效'};
+    if(m.continuous){
+      if(!mine||m.tool!=='seed'&&m.tool!=='harvest')return {toast:'连续手作只用于自己的播种和篮收'};
+      const view=this.layoutView(acct,this.posSpace(pos),now);
+      if(!farmContinuousCell(view,m.tool,m.c,m.r,now)||!farmContinuousPath(view,pos,m.c,m.r))return {toast:'这格暂时不能连续操作，请走近可达的空土或成熟蔬果'};
+    }
     if(m.tool==='hoe'||m.tool==='water'||m.tool==='axe'||m.tool==='pickaxe'){const problem=this.mastery.revisionProblem(acct,m.tool,m.toolRevision);if(problem)return {toast:problem};}
     if(m.tool!=='scythe'&&this.orchard.at(owner!,m.c,m.r))return {toast:'这一格是果树根部，请点击果树采摘或移回树苗'};
     if(!mine&&m.tool!=='water'&&m.tool!=='harvest'&&m.tool!=='scythe')return {toast:'只能在自己的农田开荒、耕种或清理'};
