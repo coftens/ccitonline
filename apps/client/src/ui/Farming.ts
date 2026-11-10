@@ -38,6 +38,8 @@ import { farmOrderBoxComplete, farmOrderDepositPlan, farmOrderItemCount, farmOrd
 import { farmCookRecipe } from '@cziu/shared';
 import { orderedFarmItems, farmInventoryName, farmInventoryImage } from './FarmInventory';
 import { farmProductionPanel } from './FarmProduction';
+import {inventoryChestPanel} from './InventoryChest';
+import type {InventoryController} from './InventoryController';
 import { farmMachinePopup,farmMachineInputHint } from './FarmMachine';
 import {farmSeedGroupDetail} from './FarmSeedGroups';
 import {farmSeedTradeDetail,farmQiTrialDetail,farmFiberSeedDetail} from './FarmSeedTrades';
@@ -80,6 +82,8 @@ export interface FarmingHooks {
   scarecrowsOnline?():boolean;
   scarecrowsNearby?():boolean;
   openInventory?():void;
+  inventory?:InventoryController;
+  chestNearby?(c:number,r:number):boolean;
   useItem?(id:string):void;
   deviceScreen?(c:number,r:number):FarmPopupAnchor|null;
   harvesterNearby?(c:number,r:number):boolean;
@@ -146,6 +150,7 @@ export class FarmingUI {
   private readonly slots:{button:HTMLButtonElement;count:HTMLElement;number:HTMLElement;image:HTMLElement;item:string|null;imageKey?:string}[]=[];
   private hotbarItems:(string|null)[]=[];
   private _selectedItem:string|null=null;
+  private _selectedStackId:string|null=null;
   private fertilizer:FarmFertilizerKind|null=null;
   private facility:FarmFacilityKind|null=null;
   private hold:Hold|null=null;
@@ -247,6 +252,7 @@ export class FarmingUI {
   resetScarecrows(){this.scarecrows.reset();}
   markScarecrowsDirty(){this.scarecrows.markDirty();}
   get selectedItem():string|null{return this._selectedItem;}
+  get selectedStackId():string|null{return this._selectedStackId;}
   get previewSeedSource():FarmSeedGroupId|null{return this.tool==='seed'&&this._selectedItem?farmSeedGroupForItem(this._selectedItem)?.id??null:null;}
   get previewSeedItem():string|null{return this._selectedItem&&(this.previewSeedSource||farmPlantableItemForCrop(this.crop,this._selectedItem))?this._selectedItem:null;}
   private hasSeed(item:string|null,group:FarmSeedGroupId|null=this.previewSeedSource,crop=this.crop):boolean{
@@ -367,7 +373,7 @@ export class FarmingUI {
     }
     if(oldOwner!==m.farm?.owner){
       this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool=m.farm?(m.farm.mine?'hoe':'harvest'):null;
-      this._selectedItem=m.farm?(m.farm.mine?'farm_tool_hoe':'farm_tool_harvest'):null;
+      this._selectedItem=m.farm?(m.farm.mine?'farm_tool_hoe':'farm_tool_harvest'):null;this._selectedStackId=null;
     }
     if(this.vehicle?.mounted&&!wasMounted){this.placement=null;this.tool=this.vehicle.tool;this.crop=this.vehicle.crop;this._selectedItem=this.vehicle.tool==='seed'?this.vehicle.seedItem??(this.vehicle.seedSource?FARM_SEED_GROUP_BY_ID[this.vehicle.seedSource]?.item:FARM_CROP_BY_ID[this.vehicle.crop]?.seed)??null:`farm_tool_${this.vehicle.tool}`;}
     if(m.farm&&!m.farm.mine&&this._selectedItem&&this.ownerOnly(this._selectedItem)){this.cancelHold();this.placement=null;this.fertilizer=null;this.facility=null;this.tool='harvest';this._selectedItem='farm_tool_harvest';}
@@ -407,15 +413,15 @@ export class FarmingUI {
     const focused=document.activeElement as HTMLElement|null;
     if(this.hooks.card.open||focused?.closest('input,select,textarea,[contenteditable=true],.sheet'))return;
     this.hooks.cancelGarden?.();
-    const id=orderedFarmItems(this.hooks.self(),this.personal)[index];
+    const id=orderedFarmItems(this.hooks.self(),this.personal)[index],stack=this.hooks.self()?.inventory?.slots[index];
     if(!id||!this.owns(id)){this.cancel();this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.showItemName(null);this.refreshHUD();return;}
     if(!this.view!.mine&&this.ownerOnly(id))return;
     if(this.vehicle?.mounted&&farmCropForSeedItem(id)?.trellis){note('棚架作物需要下车手播，记得留一格通道');return;}
     const scarecrow=farmScarecrowVariantForItem(id),device=scarecrow?'scarecrow':DEVICE_KINDS.find(k=>FARM_DEVICES[k].item===id),facility=FACILITY_KINDS.find(k=>FARM_FACILITIES[k].item===id),fertilizer=FERTILIZER_KINDS.find(k=>FARM_FERTILIZERS[k].item===id),attachment=ATTACHMENT_KINDS.find(k=>FARM_SPRINKLER_ATTACHMENTS[k].item===id),tree=farmSaplingIdentity(id)?.kind,wood=WOOD_KINDS.find(k=>FARM_WOOD_TREES[k].seed===id),tapper=TAPPER_KINDS.find(k=>FARM_TAPPERS[k].item===id),handOnly=!!farmDecorationFromItem(id)||!!farmFloorFromItem(id)||farmIsHatItem(id)||device||facility||fertilizer||attachment||tree||wood||tapper||id===FARM_WOODLAND_RULES.treeFertilizer.item||['farm_tool_axe','farm_tool_pickaxe','farm_tool_scythe','farm_tea_sapling','farm_garden_pot'].includes(id);
     if(this.vehicle?.mounted&&handOnly){note('先下车，再使用这件物品');return;}
     this.cancel();this.placement=null;this.tool=null;this.fertilizer=null;this.facility=null;
-    if(this._selectedItem===id){this._selectedItem=null;this.showItemName(null);this.refreshHUD();return;}
-    this._selectedItem=id;this.gateAxisOverride=null;
+    if(this._selectedItem===id&&(!stack||this._selectedStackId===stack.stackId)){this._selectedItem=null;this._selectedStackId=null;this.showItemName(null);this.refreshHUD();return;}
+    this._selectedItem=id;this._selectedStackId=stack?.stackId??null;this.gateAxisOverride=null;
     if(id==='farm_tool_hoe')this.tool='hoe';
     else if(id==='farm_tool_water')this.tool='water';
     else if(id==='farm_tool_harvest')this.tool='harvest';
@@ -641,7 +647,10 @@ export class FarmingUI {
   private refreshHUD(){
     const v=this.view;this.hud.hidden=!v;this.topControls.hidden=!v;document.body.classList.toggle('farming-active',!!v);
     if(!v){this.gateRotate.hidden=true;this.closeCornerMenu();this.closeDevice();return;}
+    const exact=this.hooks.self()?.inventory,hotbarStacks=exact?.slots.slice(0,this.hotbarCount);
     this.hotbarItems=orderedFarmItems(this.hooks.self(),this.personal).slice(0,this.hotbarCount);
+    if(!this._selectedItem)this._selectedStackId=null;else if(exact&&!this._selectedStackId)this._selectedStackId=hotbarStacks?.find(s=>s?.item===this._selectedItem&&s.count>0)?.stackId??null;
+    if(exact&&this._selectedStackId&&!hotbarStacks?.some(s=>s?.stackId===this._selectedStackId&&s.item===this._selectedItem&&s.count>0)){this.cancel();this._selectedItem=null;this._selectedStackId=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;}
     const mountedSeed=this.vehicle?.mounted&&this.vehicle.tool==='seed'&&this._selectedItem===(this.vehicle.seedItem??(this.vehicle.seedSource?FARM_SEED_GROUP_BY_ID[this.vehicle.seedSource]?.item:FARM_CROP_BY_ID[this.vehicle.crop]?.seed));
     if(this._selectedItem&&((!this.hotbarItems.includes(this._selectedItem)&&!mountedSeed)||!this.owns(this._selectedItem))){
       this.cancel();this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.showItemName(null);
@@ -651,17 +660,17 @@ export class FarmingUI {
       const id=this.hotbarItems[i]??null;
       const gradeTool=id?.slice('farm_tool_'.length) as FarmUpgradeTool,imageKey=id==='farm_tool_scythe'?`${id}:${this.scytheGrade}`:id&&gradeTool in UPGRADE_NAMES?`${id}:${this.personal[gradeTool]??0}`:id??'';
       if(slot.imageKey!==imageKey){slot.item=id;slot.imageKey=imageKey;slot.image.replaceChildren(...(id?[farmInventoryImage(id,32,this.personal)]:[]));}
-      const selected=id!==null&&id===this._selectedItem;
+      const selected=id!==null&&id===this._selectedItem&&(!exact||hotbarStacks?.[i]?.stackId===this._selectedStackId);
       slot.button.classList.toggle('on',selected);slot.button.setAttribute('aria-pressed',String(selected));
       slot.button.disabled=!!id&&(!this.owns(id)||(!v.mine&&this.ownerOnly(id)));
       slot.button.title=id==='farm_tool_scythe'?`${FARM_SCYTHE_GRADES[this.scytheGrade].name} · ${FARM_SCYTHE_GRADES[this.scytheGrade].shape} · ${this.scytheGrade===2?'成熟作物范围采收':'专收谷物、甘蓝与苋菜'}`:id?farmInventoryName(id,this.personal):'';
       slot.button.setAttribute('aria-label',id?`物品 ${i+1}：${farmInventoryName(id,this.personal)}`:`物品 ${i+1}：空`);
-      slot.button.dataset.item=id??'';
+      slot.button.dataset.item=id??'';slot.button.dataset.stackId=hotbarStacks?.[i]?.stackId??'';
       const upgradeTool=id?.slice('farm_tool_'.length) as FarmUpgradeTool;
-      slot.count.textContent=id==='farm_tool_water'?`${this.personal.waterLeft}`:id==='farm_tool_scythe'?['普通','金','铱'][this.scytheGrade]:id&&!id.startsWith('farm_tool_')?String(this.count(id)):id&&upgradeTool in UPGRADE_NAMES?`${FARM_TOOL_GRADE_NAMES[this.personal[upgradeTool]??0]}`:'';
+      slot.count.textContent=id==='farm_tool_water'?`${this.personal.waterLeft}`:id==='farm_tool_scythe'?['普通','金','铱'][this.scytheGrade]:id&&!id.startsWith('farm_tool_')?String(exact?hotbarStacks?.[i]?.count??0:this.count(id)):id&&upgradeTool in UPGRADE_NAMES?`${FARM_TOOL_GRADE_NAMES[this.personal[upgradeTool]??0]}`:'';
       slot.button.classList.toggle('water',id==='farm_tool_water');
     });
-    const selected=this.hotbarItems.indexOf(this._selectedItem);
+    const selected=exact?hotbarStacks?.findIndex(s=>s?.stackId===this._selectedStackId)??-1:this.hotbarItems.indexOf(this._selectedItem);
     this.chargeText.style.left=`${Math.max(0,selected)*46+24}px`;
   }
 
@@ -1073,6 +1082,12 @@ export class FarmingUI {
     this.cancel();this.closeCornerMenu();
     const space=this.view.space??'field',owner=this.view.owner,acct=this.hooks.self()?.acct;
     const current=()=>this.view?.mine&&this.view.owner===owner&&(this.view.space??'field')===space?this.view.facilities?.find(f=>f.id===facility.id):undefined;
+    if((facility.kind==='chest'||facility.kind==='big_chest')&&this.hooks.inventory){
+      const allowed=()=>!!current()&&this.hooks.self()?.acct===acct&&!!this.hooks.chestNearby?.(c,r)&&!this.vehicle?.mounted;
+      if(!allowed()){note('走近箱子再打开');return true;}
+      const panel=inventoryChestPanel({kind:'chest',id:facility.id,c,r,space},{inventory:this.hooks.inventory,self:()=>this.hooks.self(),personal:()=>this.personal,facility:current,nearby:()=>this.view?.facilities?.filter(f=>(f.kind==='chest'||f.kind==='big_chest')&&this.hooks.chestNearby?.(f.c,f.r))??[],allowed,context:()=>`${this.hooks.self()?.acct}:${this.view?.owner}:${this.view?.space??'field'}`,close:()=>this.hooks.card.hide(),pending:()=>this.pending,send:m=>{if(allowed())this.send(m);}});
+      this.refreshCurrent=panel.refresh;this.show(panel.root,FARM_FACILITIES[facility.kind].name,'个人储物');panel.refresh();return true;
+    }
     const panel=farmProductionPanel(facility,{facility:current,below:()=>current()?this.view?.facilities?.find(f=>f.c===c&&f.r===r+1):undefined,self:()=>this.hooks.self(),pending:()=>this.pending,now:()=>Date.now()+this.serverOffset,send:m=>{if(current()&&this.hooks.self()?.acct===acct)this.send(m);}});
     this.refreshCurrent=()=>{if(!current()||this.hooks.self()?.acct!==acct){this.hooks.card.hide();return;}panel.refresh();};this.show(panel.root,FARM_FACILITIES[facility.kind].name,facility.kind==='hopper'?'投料储藏':'个人储物');panel.refresh();return true;
   }

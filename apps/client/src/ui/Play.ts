@@ -10,8 +10,10 @@ import { note, para, row, type Card, type CardAction } from './Card';
 import { Sheet, btn, flash, h } from './Sheet';
 import { ticketPreview } from './Ticket';
 import { CanteenReviews } from './CanteenReviews';
-import { InventoryGrid } from './InventoryGrid';
-import { farmInventoryCount, farmInventoryDef, farmInventoryImage, farmInventoryName, orderedFarmItems, completeFarmOrder, reorderedInventory, notifyInventoryOrder } from './FarmInventory';
+import { InventoryGrid,InventoryGestureGroup } from './InventoryGrid';
+import {InventoryController,inventoryTotals} from './InventoryController';
+import type {InventoryMessage,InventoryStack,InventorySort} from '@cziu/shared';
+import { farmInventoryStacks, farmInventoryDef, farmInventoryImage, farmInventoryName, notifyInventoryOrder } from './FarmInventory';
 
 export interface PlayHooks {
   world: World;
@@ -28,6 +30,7 @@ export interface PlayHooks {
   /** my peer id on the server */
   myId(): number;
   online?():boolean;
+  inventoryContext?():string;
 }
 
 const QUEST_STEP = ['可以接', '去取件', '去送达', '已完成'];
@@ -43,7 +46,6 @@ export class Play {
   private readonly hudEl: HTMLElement;
   readonly bag: Sheet;
   private readonly canteenReviews: CanteenReviews;
-  private picked: string | null = null;
   private activeShop: string | null = null;
   private askEl: HTMLElement | null = null;
   /** 第九批: more buttons for an item in the bag (toys, notes, materials …) */
@@ -51,8 +53,12 @@ export class Play {
   farmPersonal:()=>FarmPersonal|null=()=>null;
   onItemSelected:(id:string|null)=>void=()=>{};
   private inventoryGrid:InventoryGrid|null=null;
+  private inventoryGesture:InventoryGestureGroup|null=null;
+  private pickedStack:string|null=null;
+  readonly inventory:InventoryController;
 
   constructor(private readonly h: PlayHooks) {
+    this.inventory=new InventoryController({self:()=>this.self,online:()=>h.online?.()??false,context:()=>h.inventoryContext?.()??String(this.self?.acct??''),send:m=>h.send(m),apply:(bag)=>{if(this.self)this.setSelf({...this.self,inventory:bag,bag:inventoryTotals(bag)});}});
     this.hudEl = h0('div', { id: 'hud-me' });
     document.querySelector('.hud-where')?.append(this.hudEl);
     this.bag = new Sheet('bag', '背包', ['物品', '跑腿', '物品图鉴', '关系'], (tab, body) => this.renderBag(tab, body));
@@ -78,7 +84,7 @@ export class Play {
     this.h.account.render();
     this.renderHud();
     // Keep a touch pick or drag alive while unrelated presence/hunger updates arrive.
-    const inventoryChanged=before?.acct!==s?.acct||JSON.stringify(before?.bag)!==JSON.stringify(s?.bag)||JSON.stringify(before?.inventoryOrder)!==JSON.stringify(s?.inventoryOrder);
+    const inventoryChanged=before?.acct!==s?.acct||JSON.stringify(before?.bag)!==JSON.stringify(s?.bag)||before?.inventory?.revision!==s?.inventory?.revision||JSON.stringify(before?.inventoryOrder)!==JSON.stringify(s?.inventoryOrder);
     if(this.bag.tab!=='物品'||inventoryChanged)void this.bag.refresh();
     else if(s&&this.bag.isOpen)this.bag.setTag(`校园币 ${s.coins} · 饱腹 ${Math.round(this.hunger())}`);
     if (this.activeShop && this.h.card.open && this.h.card.title === SHOPS[this.activeShop]?.name && document.querySelector('#card .shop-row')) this.shopCard(this.activeShop);
@@ -110,6 +116,7 @@ export class Play {
 
   /** Called a few times a second. */
   renderHud() {
+    this.inventory.update();
     const s = this.self;
     if (!s) {
       this.hudEl.replaceChildren(h0('span.dim', null, this.h.account.loggedIn ? '连接中……' : '游客（幽灵）· 别人看不到你 · 登录后积累声望'));
@@ -131,6 +138,7 @@ export class Play {
 
   private renderBag(tab: string, body: HTMLElement) {
     this.inventoryGrid?.destroy();this.inventoryGrid=null;
+    this.inventoryGesture?.destroy();this.inventoryGesture=null;
     const s = this.self;
     if (!s) {
       body.replaceChildren(para('登录账号后才有背包、跑腿任务、物品图鉴和关系。游客是「幽灵」：可以逛校园，但不能和玩家、小动物互动。', 'dim'),
@@ -147,16 +155,12 @@ export class Play {
 
   private renderItems(body: HTMLElement, s: SelfState) {
     const personal=this.farmPersonal();
-    const layout=completeFarmOrder(s,personal);
-    if(JSON.stringify(layout)!==JSON.stringify(s.inventoryOrder)&&this.h.online?.()!==false){
-      s.inventoryOrder=layout;this.h.send({t:'inventoryOrder',items:layout});notifyInventoryOrder();
-    }
-    const own=orderedFarmItems(s,personal);
+    const state=farmInventoryStacks(s,personal),own=state.slots;
     const detail = h0('div.item-detail');
-    const show = (id: string) => {
+    const show = (stack:InventoryStack) => {
+      const id=stack.item;this.pickedStack=stack.stackId;
       const d = farmInventoryDef(id,personal);
-      if(!d)return;
-      this.picked = id;
+      if(!d){detail.replaceChildren(h0('b',null,`${id} ×${stack.count}`),para('保留的旧物品，暂不可使用。','dim'));return;}
       const acts: Node[] = [];
       if (d.food) acts.push(btn(`吃掉（饱腹 +${d.food}）`, () => this.h.send({ t: 'use', item: id })));
       if (d.feeds) acts.push(h0('span.dim', null, `走到${d.feeds === 'cat' ? '猫咪' : '狗狗'}旁边按 E 选「喂食」`));
@@ -166,21 +170,19 @@ export class Play {
       if (id === 'wonders_ticket') acts.push(btn('使用门票 · 永久开放', () => { this.h.send({ t: 'use', item: id }); this.bag.close(); }));
       if(Object.hasOwn(ITEM_BY_ID,id))acts.push(...this.itemExtra(id));
       detail.classList.toggle('ticket-detail', id === 'wonders_ticket');
-      detail.replaceChildren(id === 'wonders_ticket' ? ticketPreview() : farmInventoryImage(id,48,personal), h0('div', null, h0('b', null, `${d.name}${id.startsWith('farm_tool_')?'':` ×${s.bag[id]??0}`}`), para(d.desc, 'dim'), h0('div.acts', null, ...acts)));
+      detail.replaceChildren(id === 'wonders_ticket' ? ticketPreview() : farmInventoryImage(id,48,personal), h0('div', null, h0('b', null, `${d.name}${id.startsWith('farm_tool_')?'':` ×${stack.count}`}`), para(d.desc, 'dim'), h0('div.acts', null, ...acts)));
     };
-    this.inventoryGrid=new InventoryGrid({ids:own,selected:this.picked,count:id=>farmInventoryCount(id,s,personal),name:id=>farmInventoryName(id,personal),image:(id,size)=>farmInventoryImage(id,size,personal),
-      onSelect:id=>{show(id);this.onItemSelected(id);},onDeselect:()=>this.onItemSelected(null),onReorder:ids=>{
-        if(this.h.online?.()===false){flash('连接恢复后才能整理背包');void this.bag.refresh();return;}
-        const order=reorderedInventory(s,ids);s.inventoryOrder=order;notifyInventoryOrder();
-        this.h.send({t:'inventoryOrder',items:order});
-      }});
-    if (this.picked && own.includes(this.picked)) show(this.picked);
+    this.inventoryGesture=new InventoryGestureGroup({allowed:()=>!!this.self?.inventory&&this.self.acct===s.acct&&this.h.online?.()!==false&&!this.inventory.busy,context:()=>this.h.inventoryContext?.()??String(this.self?.acct??''),submit:(source,target,quantity)=>{this.inventory.request(quantity===null?{t:'inventory',op:'swap',source,target}:{t:'inventory',op:'transfer',source,target,quantity});}});
+    this.inventoryGrid=new InventoryGrid({container:{kind:'bag'},state:()=>farmInventoryStacks(this.self,this.farmPersonal()),group:this.inventoryGesture,name:id=>farmInventoryName(id,personal),image:(id,size)=>farmInventoryImage(id,size,personal),onSelect:stack=>{if(stack)show(stack);else this.pickedStack=null;this.onItemSelected(stack?.item??null);}});
+    const picked=own.find(x=>x?.stackId===this.pickedStack);if(picked)show(picked);
     else detail.append(para(own.some(Boolean) ? '选择物品查看详情。' : '包里空空的。去食堂、商铺买点东西，或者接个跑腿任务。', 'dim'));
+    const sort=h0('details.inventory-sort'),summary=h0('summary',null,'整理'),choices=h0('div');sort.append(summary,choices);for(const[mode,label]of [['category','按类别'],['quantity','按数量'],['merge','合并同类']] as [InventorySort,string][]){choices.append(btn(label,()=>{const current=this.self?.inventory;if(current)this.inventory.request({t:'inventory',op:'sort',container:{kind:'bag'},revision:current.revision,mode,protectHotbar:true});}));}
     body.replaceChildren(
-      h0('div.hunger-row', null, h0('span', null, '饱腹度'), h0('span.hbar.big' + (this.hunger() < HUNGER.warn ? '.low' : ''), null, h0('i', { style: `width:${Math.round(this.hunger())}%` })), h0('span', null, `${Math.round(this.hunger())} / 100`)),
+      h0('div.hunger-row', null, h0('span', null, '饱腹度'), h0('span.hbar.big' + (this.hunger() < HUNGER.warn ? '.low' : ''), null, h0('i', { style: `width:${Math.round(this.hunger())}%` })), h0('span', null, `${Math.round(this.hunger())} / 100`),sort),
       this.inventoryGrid.el, detail,
     );
   }
+  receiveInventory(m:InventoryMessage){this.inventory.receive(m);}
 
   private renderQuests(body: HTMLElement, s: SelfState) {
     const meta = this.h.world.meta;

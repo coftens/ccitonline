@@ -4,6 +4,7 @@ import { FARM_FACILITIES,FARM_CROP_BY_ID,ITEM_BY_ID,farmBeeCoverage,farmBeeFlowe
 import { farmAtlasCrop } from '../art/farmAssets';
 import { FARM_CRAFTABLE_SPRITES,farmItemCanvas } from '../art/farmItemAtlas';
 import { farmMachineArt } from '../art/farmMachineArt';
+import {farmChestArt} from '../art/farmChestArt';
 import {farmResourceArt,FARM_RESOURCE_ART} from '../art/farmResourceArt';
 import {farmResourceDisplayStatus,farmResourceStatusText} from '../ui/FarmResources';
 import {farmMushroomLogProgress,farmMushroomLogStatus,farmMushroomLogYield} from '../ui/FarmMushroomLog';
@@ -76,8 +77,9 @@ export class FarmFacilitiesLayer {
     for(const [id,o]of this.objects)if(!ids.has(id)){o.image.destroy();o.label.destroy();o.readyIcon?.destroy();this.objects.delete(id);}
     for(const f of list){
       const p=farmCellCenter(f.c,f.r),position=facilityPosition(f),old=this.objects.get(f.id);
-      if(old){old.image.setTexture(`farm_facility_${f.kind}`).setScale(facilityScale(f.kind)).setPosition(position.x,position.y).setDepth(position.y).setName(view?.space==='greenhouse'?'in':'');old.facility=f;continue;}
-      const image=this.scene.add.image(position.x,position.y,`farm_facility_${f.kind}`).setOrigin(.5,1).setScale(facilityScale(f.kind)).setDepth(position.y).setName(view?.space==='greenhouse'?'in':'');
+      const texture=this.chestTexture(f);
+      if(old){old.image.setTexture(texture).setScale(facilityScale(f.kind)).setPosition(position.x,position.y).setDepth(position.y).setName(view?.space==='greenhouse'?'in':'');old.facility=f;continue;}
+      const image=this.scene.add.image(position.x,position.y,texture).setOrigin(.5,1).setScale(facilityScale(f.kind)).setDepth(position.y).setName(view?.space==='greenhouse'?'in':'');
       const label=this.scene.add.text(p.x*S,p.y*S-58,'',{fontFamily:FONT,fontSize:'12px',color:'#fff0c2',stroke:'#4a3825',strokeThickness:3,align:'center',lineSpacing:2}).setOrigin(.5,1).setDepth(1e6-18).setVisible(false);
       const readyIcon=this.scene.add.image(p.x*S,p.y*S-52,'farm_facility_farm_honey').setScale(.7).setDepth(1e6-17).setVisible(false);
       this.objects.set(f.id,{image,label,readyIcon,facility:f});
@@ -86,6 +88,10 @@ export class FarmFacilitiesLayer {
     this.preview.clear();this.ghost.setVisible(false);this.bees.clear();this.sourceLabel.setVisible(false);
   }
   setInspection(cell:{c:number;r:number}|null){this.inspection=cell?{...cell}:null;}
+  private chestTexture(f:FarmFacility){
+    if((f.kind!=='chest'&&f.kind!=='big_chest')||!f.chestColor||f.chestColor==='natural')return `farm_facility_${f.kind}`;
+    const key=`farm_facility_${f.kind}_${f.chestColor}`;if(!this.scene.textures.exists(key)){const source=farmChestArt(f.kind,f.chestColor);if(source){staticTexture(this.scene,key,source);this.keys.push(key);}}return key;
+  }
   /** Only called after an accepted harvest; the wooden body remains on the ground. */
   harvestMushroom(c:number,r:number){
     const facility=this.at(c,r),product=facility?.mushroomLog?.product;if(!this.view?.mine||facility?.kind!=='mushroom_log'||!product||facility.mushroomLog?.status!=='ready')return;

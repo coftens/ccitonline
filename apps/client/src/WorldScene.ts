@@ -614,7 +614,8 @@ export class WorldScene extends Phaser.Scene {
       follow: (id, name) => this.setFollow(id, name),
       following: () => this.follow?.id ?? null,
       myId: () => this.net.me?.id ?? 0,
-      online:()=>this.net.online,
+      online:()=>this.net?.online??false,
+      inventoryContext:()=>[this.play?.self?.acct,this.net?.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space].join(':'),
     });
     this.pets = new Pets({
       account: this.account, play: this.play, card: this.card, audio: this.audio, layer: this.animals,
@@ -670,6 +671,8 @@ export class WorldScene extends Phaser.Scene {
       },
     });
     this.farmingUI = new FarmingUI({card:this.card,self:()=>this.play.self,login:()=>this.account.toggle(true),aim:()=>this.farmAim(),
+      inventory:this.play.inventory,
+      chestNearby:(c,r)=>{const p=farmCellCenter(c,r);return this.net.online&&!this.level&&!this.editor.active&&Math.hypot(this.pos.x-p.x,this.pos.y-p.y)<=5;},
       deviceScreen:(c,r)=>this.farmManagedScreen(this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')?farmHarvesterDoor(c,r):this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='truffle_shelter')?farmTruffleDoor(c,r):farmCellCenter(c,r),this.farmTargetBounds(c,r),this.farmingUI.view?.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut')),
       harvesterNearby:(c,r)=>{const p=farmHarvesterDoor(c,r);return this.net.online&&!this.level&&!this.editor.active&&Math.hypot(this.pos.x-p.x,this.pos.y-p.y)<=FARM_TOOL_REACH;},
       giantScreen:id=>{const g=this.farmGiants.byId(id);return g&&this.farmingUI.active&&farmGiantDistance(g,this.pos)<=5?this.farmManagedScreen(this.farmGiants.edge(g,this.pos),this.farmGiants.bounds(id)):null;},
@@ -3168,6 +3171,7 @@ export class WorldScene extends Phaser.Scene {
               if (m.i === null && wasPassenger) note('已从后座下车');
               this.syncPlayer(); break;
             }
+            case 'inventory':this.play.receiveInventory(m);break;
             case 'self': {
               const prev = this.play.self;
               if(!m.s||prev?.acct!==m.s.acct)this.receiveFarm({t:'farm',farm:null,personal:{claimed:false,hoe:0,water:0,waterLeft:0,harvests:0},at:Date.now()});
