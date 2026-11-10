@@ -30,8 +30,8 @@ export function farmTrellisPopup(initial:FarmPlot,hooks:TrellisHooks):{root:HTML
     const mine=owner&&hooks.mine(),ready=farmStage(plot,hooks.now())===4,regrowing=(plot.harvestCount??0)>0;
     if(ready)confirming=false;
     status.textContent=ready?'果实已成熟':regrowing?'已采空 · 正在再生':'尚未成熟';
-    detail.textContent=ready?'选收获篮点根部，先收获，再拆架。':regrowing?'棚架会继续长出新果实，保持土壤湿润。':'棚架会挡路，留一格通道方便采收。';
-    warning.textContent=mine?(confirming?'确定移除整株和棚架？不返还种子，耕地与肥料保留。':'拆架会移除整株，不返种子；耕地与肥料保留。'):'这是主人的棚架，只能查看。';
+    detail.textContent=ready?'先收获再拆架':regrowing?'再生需保持湿润':'棚架占据通道';
+    warning.textContent=mine?(confirming?'移除整株和棚架 · 不返种 · 保留耕地与肥料':'拆架移除整株 · 不返种 · 保留耕地与肥料'):'仅主人可拆架';
     warning.classList.toggle('confirming',confirming);
     actions.hidden=!mine;remove.hidden=confirming;confirm.hidden=!confirming;cancel.hidden=!confirming;
     remove.disabled=confirm.disabled=!mine||ready||hooks.pending()||hooks.mounted();cancel.disabled=hooks.pending();

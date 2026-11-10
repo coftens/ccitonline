@@ -17,8 +17,8 @@ export function farmTapperManagement(hooks:TapperHooks){
  root.append(status,output,warning,h('div.farm-planter-actions',null,detach,confirm,cancel));
  const refresh=()=>{const t=hooks.tapper();root.hidden=!t;if(!t){confirming=null;return;}const ready=farmTapperReady(t,hooks.now());if(ready||confirming!==farmTapperKey(t))confirming=null;
   status.textContent=`${FARM_TAPPERS[t.kind].name} · ${ready?'已经装满':`约${remaining(t.readyAt-hooks.now())}后可领`}`;
-  output.textContent=`${ITEM_BY_ID[t.output]?.name??t.output} × ${t.count} · ${ready?'点桶领取，继续下一批':'本批完成后等待领取'}`;
-  warning.textContent=hooks.preserveBatch?.()?ready?'领取并卸下，下一批改为镰刀采收。':'卸下后本批仍在树上继续生长，完成后用镰刀采收。':confirming?'本批尚未完成，卸下会丢失本批进度，只返还采集器。':ready?'领取并卸下会一并取回成品与设备，不再续批。':'挂着采集器时暂不能修枝；卸下不会重置修枝冷却。';warning.classList.toggle('confirming',!!confirming);
+  output.textContent=`${ITEM_BY_ID[t.output]?.name??t.output} × ${t.count}`;
+  warning.textContent=hooks.preserveBatch?.()?ready?'下批改为镰刀采收':'本批继续生长 · 镰刀采收':confirming?'卸下丢失本批进度 · 仅返采集器':ready?'返还成品与设备 · 停止续批':'挂桶期间不能修枝 · 卸下不重置冷却';warning.classList.toggle('confirming',!!confirming);
   detach.textContent=ready?'领取并卸下':'卸下采集器';detach.hidden=!!confirming;confirm.hidden=cancel.hidden=!confirming;detach.disabled=confirm.disabled=cancel.disabled=hooks.locked();
  };refresh();return {root,refresh};
 }
@@ -40,13 +40,13 @@ export function farmWoodTreePopup(initial:FarmWoodTree,hooks:WoodHooks){
   if(confirmation!==fingerprint(tree)||hasTapper)confirmation=null;
   status.textContent=!mature?tree.blocked?'成长暂停 · 周围有遮挡':tree.matureExpectedAt?`成长中 · 约${remaining(tree.matureExpectedAt-now)}长成`:'成长中':hasTapper?'成熟 · 正在挂树采集':mine&&(tree.materialReadyAt??0)>now?`修枝恢复中 · 约${remaining(tree.materialReadyAt!-now)}`:'成熟 · 可以修枝采材';
   const prune=farmWoodPruneRecipe(tree.kind);
-  growth.textContent=!mature?`${tree.fertilized?'已施育林肥，之后成长更快。':'无需浇水；育林肥只对未成熟野树有效。'}${tree.blocked?'清开周围八格后继续。':'幼树周围八格需留空。'}`:!mine?'这是主人的育林树，访客不能修枝、施肥或领取挂件。':hasTapper?'点桶领取产物；要修枝请先卸下采集器。':`选斧头点树根，每次挥一斧。${tree.pruneProgress?`修枝 ${tree.pruneProgress}/${FARM_WOODLAND_RULES.work}。`:''}完成得${ITEM_BY_ID[prune.item]?.name??'木料'}${prune.count}、树液${prune.sap}，${Math.round(prune.cooldownMs/60000)}分钟恢复；树木保留。`;
-  if(mature&&mine&&tree.specialCycle){const cycle=tree.specialCycle,ready=cycle.readyAt<=now;status.textContent=hasTapper?'成熟 · 产物随树保留':ready?'本批已长成':`本批约${remaining(cycle.readyAt-now)}后可采`;growth.textContent=hasTapper?'装卸保留本批，只改变下一批。':`${ITEM_BY_ID[cycle.output]?.name??cycle.output} × ${cycle.count} · 选镰刀点树根采收。${tree.kind==='mushroom'?'普通、普通、红、普通、紫依次循环。':''}`;}
+  growth.textContent=!mature?`${tree.fertilized?'已施育林肥 · ':'免浇水 · '}${tree.blocked?'周围8格有遮挡':'周围8格需留空'}`:!mine?'仅主人可采材、施肥和领取产物':hasTapper?'挂桶期间不能修枝':`${tree.pruneProgress?`修枝 ${tree.pruneProgress}/${FARM_WOODLAND_RULES.work} · `:''}${ITEM_BY_ID[prune.item]?.name??'木料'} ×${prune.count}、树液 ×${prune.sap} · ${Math.round(prune.cooldownMs/60000)}分钟恢复`;
+  if(mature&&mine&&tree.specialCycle){const cycle=tree.specialCycle,ready=cycle.readyAt<=now;status.textContent=hasTapper?'成熟 · 产物随树保留':ready?'本批已长成':`本批约${remaining(cycle.readyAt-now)}后可采`;growth.textContent=hasTapper?'装卸保留本批':`${ITEM_BY_ID[cycle.output]?.name??cycle.output} × ${cycle.count} · 镰刀采收`;}
   if(mature&&!mine)status.textContent='成熟 · 主人的育林树';
-  moss.hidden=!tree.moss&&!tree.mossAppearance;if(tree.moss){const m=tree.moss,ready=m.ready||farmWoodMossProgress(m,now)>=m.requiredMs;moss.textContent=ready?`苔藓 × 2 已长好，用镰刀采集。${tree.kind==='green_rain'?'留苔时帮助附近树木长苔。':''}`:`苔藓正在生长${m.rate>1?' · 受到邻树促进':''}，约${remaining((m.requiredMs-farmWoodMossProgress(m,now))/m.rate)}后可采。`;}else if(tree.mossAppearance)moss.textContent=tree.mossAppearance.ready?'树干覆着成熟苔藓':'树干正在长苔';
-  seed.hidden=!mine||!tree.seedReadyAt;seed.textContent=farmWoodSeedReady(tree,now)?hasTapper?'已有1颗种子；卸下采集器后空手轻摇领取。':'已有1颗种子；空手点树轻摇领取。':tree.seedReadyAt?`约${remaining(tree.seedReadyAt-now)}后可摇落1颗种子。`:'';
-  if(mature&&tree.kind==='green_rain'&&!hasTapper)growth.textContent+=' 苔树不能挂采集器。';
+  moss.hidden=!tree.moss&&!tree.mossAppearance;if(tree.moss){const m=tree.moss,ready=m.ready||farmWoodMossProgress(m,now)>=m.requiredMs;moss.textContent=ready?`苔藓 ×2 · 已长好`:`苔藓生长中 · 约${remaining((m.requiredMs-farmWoodMossProgress(m,now))/m.rate)}`;}else if(tree.mossAppearance)moss.textContent=tree.mossAppearance.ready?'树干覆着成熟苔藓':'树干正在长苔';
+  seed.hidden=!mine||!tree.seedReadyAt;seed.textContent=farmWoodSeedReady(tree,now)?hasTapper?'种子 ×1 · 需先卸采集器':'种子 ×1 · 可摇落':tree.seedReadyAt?`种子 ×1 · 约${remaining(tree.seedReadyAt-now)}`:'';
+  if(mature&&tree.kind==='green_rain'&&!hasTapper)growth.textContent+=' · 不可挂采集器';
   tapper.refresh();actions.hidden=warning.hidden=!mine;move.hidden=!hooks.move||!!confirmation;move.disabled=locked();remove.disabled=locked()||hasTapper;confirm.disabled=locked()||hasTapper;cancel.disabled=hooks.pending();remove.hidden=!!confirmation;confirm.hidden=cancel.hidden=!confirmation;
-  warning.textContent=hasTapper?'移植保留采集器；移除整株前需先卸下。':confirmation?'移除不会获得木料，也不返种子；成长与育林肥都会消失。':'移植保留成长；移除整株不返种、不产木料。';warning.classList.toggle('confirming',!!confirmation);
+  warning.textContent=hasTapper?'移植保留采集器 · 移除需先卸下':confirmation?'移除不返种、不产木料 · 成长和育林肥丢失':'移植保留成长 · 移除不返种、不产木料';warning.classList.toggle('confirming',!!confirmation);
  };refresh();return {root,refresh};
 }

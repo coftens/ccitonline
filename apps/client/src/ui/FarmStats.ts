@@ -75,18 +75,18 @@ export class FarmStatsUI {
     const extras=h('p.farm-stats-extra'),content=h('div.farm-stats-content');root.append(scope,banner,notice,summary,extras,content);
     const field=this.spacePanel('露天农田'),greenhouse=this.spacePanel('温室');
     const places=h('div.farm-stats-spaces',null,field.root,greenhouse.root),mill=h('details.farm-stats-section'),millSummary=h('summary',null,h('span',null,'丰收磨坊'),h('small')),millBody=h('div.farm-stats-lines');mill.append(millSummary,millBody);
-    const stockSection=h('section.farm-stats-stock'),stockTitle=h('h3',null,'物品在哪里'),search=h('input',{type:'search',placeholder:'查找物品','aria-label':'查找农事物品',autocomplete:'off'}),stockHint=h('p.farm-stats-copy',null,'背包可直接使用；其他位置请到现场取回。'),stockList=h('div.farm-stats-items'),stockEmpty=h('p.farm-stats-copy');
+    const stockSection=h('section.farm-stats-stock'),stockTitle=h('h3',null,'物品在哪里'),search=h('input',{type:'search',placeholder:'查找物品','aria-label':'查找农事物品',autocomplete:'off'}),stockHint=h('p.farm-stats-copy',null,'背包外物品需到现场取回'),stockList=h('div.farm-stats-items'),stockEmpty=h('p.farm-stats-copy');
     const stockRows=new Map<string,{root:HTMLDetailsElement;summary:HTMLElement;counts:HTMLElement;body:HTMLElement;row:FarmStockRow}>();
-    const processing=h('details.farm-stats-section'),processingSummary=h('summary',null,h('span',null,'正在加工的物料'),h('small')),processingBody=h('div.farm-stats-processing'),processingHint=h('p.farm-stats-copy',null,'已投入的原料不能直接使用，预计产物尚未入库。');processing.append(processingSummary,processingHint,processingBody);
+    const processing=h('details.farm-stats-section'),processingSummary=h('summary',null,h('span',null,'正在加工的物料'),h('small')),processingBody=h('div.farm-stats-processing'),processingHint=h('p.farm-stats-copy',null,'原料已投入 · 产物未入库');processing.append(processingSummary,processingHint,processingBody);
     const dorm=h('section.farm-stats-section'),dormBody=h('div.farm-stats-lines');dorm.append(h('h3',null,'宿舍私人盆栽'),dormBody);
     const harvesters=h('section.farm-stats-section'),harvesterBody=h('div.farm-stats-lines');harvesters.append(h('h3',null,'连续收获小站'),harvesterBody);
     stockSection.append(stockTitle,search,stockHint,stockList,stockEmpty);content.append(places,dorm,harvesters,mill,stockSection,processing);
     let spacesShape='',millShape='',stockShape='',processingShape='';
-    const filter=()=>{const query=search.value.trim().toLocaleLowerCase();let shown=0;for(const [id,row]of stockRows){const visible=!query||itemName(id).toLocaleLowerCase().includes(query)||id.toLowerCase().includes(query);row.root.hidden=!visible;if(visible)shown++;}stockEmpty.hidden=shown>0;stockEmpty.textContent=query?'没有找到这个物品。':'还没有可查看的农耕物品或储藏物品。';};
+    const filter=()=>{const query=search.value.trim().toLocaleLowerCase();let shown=0;for(const [id,row]of stockRows){const visible=!query||itemName(id).toLocaleLowerCase().includes(query)||id.toLowerCase().includes(query);row.root.hidden=!visible;if(visible)shown++;}stockEmpty.hidden=shown>0;stockEmpty.textContent=query?'未找到物品':'暂无物品';};
     search.addEventListener('input',filter);
     const render=()=>{
       const state=this.state,available=!!state?.available;
-      notice.hidden=!this.issue&&!this.pending;notice.textContent=this.issue||(!state?'正在读取我的农事记录…':this.pending?'正在更新，以下保留上次记录。':'');notice.classList.toggle('warn',!!this.issue);
+      notice.hidden=!this.issue&&!this.pending;notice.textContent=this.issue||(!state?'正在读取农事…':this.pending?'更新中 · 当前为上次记录':'');notice.classList.toggle('warn',!!this.issue);
       updated.textContent=state?`更新于 ${time(state.at)}`:'尚未取得记录';refresh.disabled=!!this.pending||!this.hooks.online();
       summary.hidden=extras.hidden=content.hidden=!available;
       if(!state)return;
@@ -95,10 +95,10 @@ export class FarmStatsUI {
       const fruit=spaces.reduce((n,s)=>n+s.trees.readyTrees,0),fruitUnits=spaces.reduce((n,s)=>n+s.trees.fruitUnits,0),tea=spaces.reduce((n,s)=>n+s.tea.readyBushes,0),leaves=spaces.reduce((n,s)=>n+s.tea.leafUnits,0),bees=spaces.reduce((n,s)=>n+s.bees.ready,0),withered=spaces.reduce((n,s)=>n+s.plots.withered+s.pots.withered,0);
       const giants=spaces.reduce((n,s)=>n+(s.giants?.total??0),0);
       const woodReady=spaces.reduce((n,s)=>n+(s.woodland?.readyPrune??0),0),woodBlocked=spaces.reduce((n,s)=>n+(s.woodland?.blocked??0),0),tappersReady=spaces.reduce((n,s)=>n+(s.woodland?.tappersReady??0),0),resourcesReady=spaces.reduce((n,s)=>n+(s.resources?.ready??0),0);
-      const reminders=[giants?`${giants} 颗巨型作物待开采`:'',fruit?`果树 ${fruit} 棵可采，共 ${fruitUnits} 果`:'',tea?`茶丛 ${tea} 株可采，共 ${leaves} 叶`:'',bees?`${bees} 箱蜂蜜待收`:'',resourcesReady?`园艺资源 ${resourcesReady} 台待领`:'',tappersReady?`育林采集器 ${tappersReady} 台待领`:'',woodReady?`育林树 ${woodReady} 棵可修枝`:'',woodBlocked?`${woodBlocked} 棵育林幼树受阻`:'',withered?`${withered} 株枯萎待清理`:''].filter(Boolean);extras.textContent=reminders.length?reminders.join(' · '):ready||dry||machines?'按上方摘要回到场景照料。':'暂时没有急需处理的农事。';
+      const reminders=[giants?`${giants} 颗巨型作物待开采`:'',fruit?`果树 ${fruit} 棵可采，共 ${fruitUnits} 果`:'',tea?`茶丛 ${tea} 株可采，共 ${leaves} 叶`:'',bees?`${bees} 箱蜂蜜待收`:'',resourcesReady?`园艺资源 ${resourcesReady} 台待领`:'',tappersReady?`育林采集器 ${tappersReady} 台待领`:'',woodReady?`育林树 ${woodReady} 棵可修枝`:'',woodBlocked?`${woodBlocked} 棵育林幼树受阻`:'',withered?`${withered} 株枯萎待清理`:''].filter(Boolean);extras.textContent=reminders.join(' · ');extras.hidden=!extras.textContent;
       const shape=JSON.stringify([state.spaces,state.greenhouseOwned]);if(shape!==spacesShape){spacesShape=shape;field.render(state.spaces.field);greenhouse.render(state.greenhouseOwned?state.spaces.greenhouse:null);}
       const m=state.mill,mshape=JSON.stringify(m);if(mshape!==millShape){millShape=mshape;const small=millSummary.querySelector('small')!;small.textContent=!m?'暂无记录':m.state==='working'?'有一批加工中':m.state==='awaitingOutputSpace'?'待腾出成品仓':m.outputUsedSlots?`${m.outputUsedSlots} 格成品待领`:'空闲';millBody.replaceChildren();
-        if(m){this.line(millBody,'待加工仓',`${m.inputUsedSlots} / ${m.inputSlots} 格 · ${m.inputUnits} 份原料`);this.line(millBody,'成品仓',`${m.outputUsedSlots} / ${m.outputSlots} 格 · ${m.outputUnits} 份成品`);if(m.state!=='idle')this.line(millBody,'本批',`${m.batchInputUnits} 份已投入 → 预计 ${m.batchOutputUnits} 份`);millBody.append(h('p.farm-stats-copy',null,m.state==='awaitingOutputSpace'?'本批等待入仓，请到磨坊取出已有成品。':'到丰收加工坊存取，下一批不会自动开工。'));}
+        if(m){this.line(millBody,'待加工仓',`${m.inputUsedSlots} / ${m.inputSlots} 格 · ${m.inputUnits} 份原料`);this.line(millBody,'成品仓',`${m.outputUsedSlots} / ${m.outputSlots} 格 · ${m.outputUnits} 份成品`);if(m.state!=='idle')this.line(millBody,'本批',`${m.batchInputUnits} 份已投入 → 预计 ${m.batchOutputUnits} 份`);millBody.append(h('p.farm-stats-copy',null,m.state==='awaitingOutputSpace'?'成品仓已满 · 需领取成品':'不自动续批'));}
         else millBody.append(h('p.farm-stats-copy',null,'尚未取得磨坊记录。'));
       }
       const d=state.dorm;dorm.hidden=!d?.pots;dormBody.replaceChildren();if(d?.pots){this.line(dormBody,'桌沿盆栽',`${d.pots} 盆 · 空盆 ${d.empty} / 生长 ${d.growing} / 成熟 ${d.ready}`);this.line(dormBody,'照料',`干盆 ${d.dryGrowing} / 枯株 ${d.withered} · 茶叶 ${d.leafUnits} 片`);if(d.unavailable)this.line(dormBody,'待恢复',`${d.unavailable} 盆桌位暂不可用，可到本人实践园入口搬回`);for(const source of d.readySources)this.line(dormBody,'宿舍待采',`${itemName(source.item)}${source.count?` × ${source.count}`:''}`);}
@@ -121,14 +121,14 @@ export class FarmStatsUI {
     const root=h('details.farm-stats-section'),small=h('small'),summary=h('summary',null,h('span',null,title),small),body=h('div.farm-stats-lines');root.append(summary,body);
     return {root,render:(s:FarmSpaceStats|null)=>{
       body.replaceChildren();root.classList.toggle('unavailable',!s);
-      if(!s){small.textContent=title==='温室'?'尚未修复':'暂无记录';body.append(h('p.farm-stats-copy',null,title==='温室'?'温室修复后，这里会显示室内农事。':'先领取农具，开始经营自己的菜园。'));return;}
+      if(!s){small.textContent=title==='温室'?'尚未修复':'暂无记录';body.append(h('p.farm-stats-copy',null,title==='温室'?'温室尚未修复':'尚未开启农耕'));return;}
       const ready=s.plots.ready+s.pots.ready,dry=s.plots.dryGrowing+s.pots.dryGrowing;small.textContent=[ready?`${ready} 株可收`:'',dry?`${dry} 株缺水`:'',s.machines.ready?`${s.machines.ready} 台待领`:'',s.woodland?.tappersReady?`育林 ${s.woodland.tappersReady} 桶待领`:'',s.woodland?.readyPrune?`${s.woodland.readyPrune} 棵可修枝`:'',s.woodland?.blocked?`${s.woodland.blocked} 棵育林受阻`:''].filter(Boolean).join(' · ')||'暂无急事';
       this.line(body,'地种作物',`${number(s.plots.growing,'生长')} · ${number(s.plots.ready,'成熟')} · ${number(s.plots.withered,'枯萎')}`);
       this.line(body,'空耕地',`${s.plots.sowableEmpty} 格可播${s.plots.empty>s.plots.sowableEmpty?` · ${s.plots.empty-s.plots.sowableEmpty} 格被物件占用`:''}`);
       if(s.giants?.total)this.line(body,'巨型作物',`${s.giants.total} 颗 · 占 ${s.giants.occupiedCells} 格 · 已确定 ${s.giants.yieldUnits} 份，尚未入库`);
       if(s.pots.total)this.line(body,'花盆',`${s.pots.total} 盆 · 空 ${s.pots.empty} / 生长 ${s.pots.growing} / 成熟 ${s.pots.ready} / 枯萎 ${s.pots.withered} / 茶 ${s.pots.teaHosts}`);
       if(s.trees.total){this.line(body,'果树',`${s.trees.total} 棵 · ${s.trees.readyTrees} 棵可采，共 ${s.trees.fruitUnits} 果`);if(s.trees.blocked)this.line(body,'幼树受阻',`${s.trees.blocked} 棵，检查周围八格`);}
-      if(s.woodland?.total){const w=s.woodland;this.line(body,'育林树',`${w.total} 棵 · 生长 ${w.growing} / 成熟 ${w.mature} / 已施育林肥 ${w.fertilized}`);if(w.blocked)this.line(body,'育林受阻',`${w.blocked} 棵，清开幼树周围八格`);this.line(body,'成熟修枝',`${w.readyPrune} 棵可采材，挂件中的树不能修枝`);if(w.tappers)this.line(body,'育林采集器',`${w.tappers} 台 · ${w.tappersReady} 台待领；到树旁领取`);}
+      if(s.woodland?.total){const w=s.woodland;this.line(body,'育林树',`${w.total} 棵 · 生长 ${w.growing} / 成熟 ${w.mature} / 已施育林肥 ${w.fertilized}`);if(w.blocked)this.line(body,'育林受阻',`${w.blocked} 棵，清开幼树周围八格`);this.line(body,'成熟修枝',`${w.readyPrune} 棵可采材 · 挂桶期间不可修枝`);if(w.tappers)this.line(body,'育林采集器',`${w.tappers} 台 · ${w.tappersReady} 台待领`);}
       if(s.tea.total)this.line(body,'茶丛',`地种 ${s.tea.ground} / 盆栽 ${s.tea.potted} · ${s.tea.readyBushes} 株可采，共 ${s.tea.leafUnits} 叶`);
       if(s.woodland?.mossUnits||s.woodland?.seedUnits||s.woodland?.specialYieldUnits){const w=s.woodland;this.line(body,'树上待采',`苔藓 ${w.mossUnits} 份 · 种子 ${w.seedUnits} 颗 · 菇蕨 ${w.specialYieldUnits} 份`);}
       if(s.woodland?.total)this.line(body,'自然散种',s.woodland.naturalSeedingEnabled?`已开启 · ${s.woodland.nextSeedingAt?new Date(s.woodland.nextSeedingAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'等待下一轮'}`:'关闭');
@@ -141,8 +141,8 @@ export class FarmStatsUI {
       if(s.devices.sprinklers||s.devices.scarecrows)this.line(body,'田间设备',`${s.devices.sprinklers} 台喷灌 · ${s.devices.scarecrows} 个稻草人`);
       if(s.protection&&(s.devices.scarecrows||s.protection.protectedCrops||s.protection.unprotectedCrops)){
         const p=s.protection;this.line(body,'守田造型',`普通 ${p.normal} / 收藏 ${p.rare} / 豪华 ${p.deluxe}`);
-        this.line(body,'作物防护',s.space==='greenhouse'?'室内无需防鸟；稻草人仅作展示':`已保护 ${p.protectedCrops} 株 · 未覆盖 ${p.unprotectedCrops} 株，不含花盆`);
-        this.line(body,'本次摆放记录',`合计吓走 ${p.scaredCount} 次；收回后实例计数清零`);
+        this.line(body,'作物防护',s.space==='greenhouse'?'室内仅展示':`已保护 ${p.protectedCrops} 株 · 未覆盖 ${p.unprotectedCrops} 株，不含花盆`);
+        this.line(body,'本次摆放记录',`合计吓走 ${p.scaredCount} 次 · 收回清零`);
       }
       if(s.devices.enrichers)this.line(body,'施肥器',`${s.devices.enrichers} 台 · 余肥 ${s.devices.enricherUnits} 份${s.devices.emptyEnrichers?` · ${s.devices.emptyEnrichers} 台空仓`:''}`);
     }};

@@ -35,15 +35,15 @@ export function farmDevicePopup(initial:FarmDevice,hooks:DeviceHooks):{root:HTML
     const coverage=farmDeviceCoverage(d),indoors=hooks.indoors?.()??farmCellSpace(d.c,d.r)==='greenhouse',crow=d.kind==='scarecrow';
     range.textContent=`${crow?'覆盖':'浇灌'} ${coverage.length} 格`;
     protection.hidden=scared.hidden=!crow;
-    if(crow){const cells=new Set(coverage.map(([c,r])=>`${c},${r}`)),plants=(hooks.plots?.()??[]).filter(p=>p.crop&&!p.witheredAt&&!p.tutorial&&farmCellSpace(p.c,p.r)==='field'&&cells.has(`${p.c},${p.r}`)).length;protection.textContent=indoors?'室内无需防鸟，仅作展示':`当前保护 ${plants} 株露天作物 · 不含花盆`;scared.textContent=`本次摆放吓走 ${Math.max(0,d.scaredCount??0)} 次${indoors?' · 室内不增加':''}`;}
+    if(crow){const cells=new Set(coverage.map(([c,r])=>`${c},${r}`)),plants=(hooks.plots?.()??[]).filter(p=>p.crop&&!p.witheredAt&&!p.tutorial&&farmCellSpace(p.c,p.r)==='field'&&cells.has(`${p.c},${p.r}`)).length;protection.textContent=indoors?'室内仅展示':`保护 ${plants} 株 · 不含盆栽`;scared.textContent=`本次吓走 ${Math.max(0,d.scaredCount??0)} 次${indoors?'':''}`;}
     attachment.hidden=d.kind==='scarecrow';attachment.textContent=d.attachment?FARM_SPRINKLER_ATTACHMENTS[d.attachment].name:'未装附件';
     stock.hidden=!mine||d.attachment!=='enricher';
     stock.textContent=mine&&d.attachment==='enricher'?(d.fertilizer&&d.fertilizerCount?`${FARM_FERTILIZERS[d.fertilizer].name} · 余 ${d.fertilizerCount} 份`:'料仓为空'):'';
-    feeding.hidden=!mine||d.attachment!=='enricher';feeding.textContent=d.fertilizer==='retaining_deluxe'?'新播种的无肥耕地各用1份；长效保水仍需真实浇水激活。':'选任一种作物土肥点设备装料；仅新播种时用1份，盆栽不供肥。';
-    shownHat=d.hat??null;hat.hidden=d.kind!=='scarecrow'||d.scarecrowVariant!=='rare_3';hat.textContent=d.hat?`戴着${FARM_HATS[d.hat].name} · 换戴自动返还原帽`:'选草帽或礼帽，直接点它换装';unhat.hidden=!mine||!d.hat;unhat.disabled=locked;
+    feeding.hidden=!mine||d.attachment!=='enricher';feeding.textContent=d.fertilizer==='retaining_deluxe'?'新播无肥耕地每格1份 · 首次需浇水':'新播无肥耕地每格1份 · 不供盆栽';
+    shownHat=d.hat??null;hat.hidden=d.kind!=='scarecrow'||d.scarecrowVariant!=='rare_3'||!d.hat;hat.textContent=d.hat?`${FARM_HATS[d.hat].name} · 换装返还原帽`:'';unhat.hidden=!mine||!d.hat;unhat.disabled=locked;
     actions.hidden=!mine;unload.hidden=d.attachment!=='enricher'||!(d.fertilizerCount??0);detach.hidden=!d.attachment;
     unload.disabled=locked;detach.disabled=locked;pick.disabled=locked;
-    pick.title=crow?'收回原款式与帽子；本次吓鸦计数清零，永久收藏保留':'设备、附件和余料一并放回背包';detach.title='附件与余料一并放回背包';
+    pick.title=crow?'返还设备与帽子 · 吓鸦计数清零 · 收藏保留':'返还设备、附件与余料';detach.title='返还附件与余料';
   };
   return {root,refresh};
 }
