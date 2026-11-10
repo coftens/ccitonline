@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CAMPUS_PICNIC_RULES as RULES, type CampusPicnicEffect, type CampusPicnicMat, type CampusPicnicState } from '@cziu/shared';
 import {
-  CAMPUS_PICNIC_DUST, CAMPUS_PICNIC_MAT_H as H, CAMPUS_PICNIC_MAT_W as W, CAMPUS_PICNIC_SPARKLE, campusPicnicArtReady, campusPicnicBasketArt,
+  CAMPUS_PICNIC_DUST, CAMPUS_PICNIC_MAT_H as H, CAMPUS_PICNIC_MAT_W as W, CAMPUS_PICNIC_SPARKLE, campusPicnicArtReady, campusPicnicBasketArt, campusPicnicRibbonArt,
   campusPicnicFlowerArt, campusPicnicFlowerSpots, campusPicnicMatArt, campusPicnicPieceArt, campusPicnicRollArt, campusPicnicVariant,
   campusPicnicVaseBack, campusPicnicVaseFront, loadCampusPicnicArt,
 } from '../art/campusPicnic';
@@ -18,7 +18,7 @@ type Side = 'left' | 'right' | 'up' | 'down';
 type Shown = { food: { item: string; remaining: number } | null; flowers: string[] };
 type Sprites = {
   id: string; data: CampusPicnicMat; variant: number;
-  mat: Phaser.GameObjects.Image; roll: Phaser.GameObjects.Image; basket: Phaser.GameObjects.Image;
+  mat: Phaser.GameObjects.Image; roll: Phaser.GameObjects.Image; basket: Phaser.GameObjects.Image; ribbon: Phaser.GameObjects.Image;
   vaseBack: Phaser.GameObjects.Image; vaseFront: Phaser.GameObjects.Image; flowers: Phaser.GameObjects.Image[];
   count: Phaser.GameObjects.Text; name: Phaser.GameObjects.Text;
   basketKey: string; flowerKey: string;
@@ -107,6 +107,7 @@ export class CampusPicnicLayer {
       if (basketKey !== s.basketKey) { s.basket.setTexture(basketKey); s.basketKey = basketKey; }
       const squash = this.bumpOf(s.bump.basket, now);
       s.basket.setPosition(x + BASKET.x, y + BASKET.y).setScale(1 + squash * .5, 1 - squash).setDepth(y + BASKET.y).setTint(tint).setVisible(laid);
+      const ribbonTint=((Math.max(175,tint>>16)&255)<<16)|((Math.max(150,tint>>8&255)&255)<<8)|Math.max(145,tint&255);s.ribbon.setPosition(s.basket.x,s.basket.y).setScale(s.basket.scaleX,s.basket.scaleY).setDepth(s.basket.depth+.03).setTint(ribbonTint).setVisible(laid&&harvest);
       this.placeVase(s, x, y, now, laid);
       const label = food ? `${food.remaining} 份` : '';
       if (s.count.text !== label) s.count.setText(label);
@@ -174,6 +175,7 @@ export class CampusPicnicLayer {
       mat: this.scene.add.image(0, 0, matKey).setOrigin(0).setDepth(GROUND),
       roll: this.scene.add.image(0, 0, this.rollKey(variant, false)).setOrigin(0).setVisible(false),
       basket: this.scene.add.image(0, 0, '__WHITE').setOrigin(.5, 1),
+      ribbon:this.scene.add.image(0,0,this.texture('campus_picnic_ribbon',campusPicnicRibbonArt)).setOrigin(.5,1).setVisible(false),
       vaseBack: this.scene.add.image(0, 0, this.texture('campus_picnic_vase_back', campusPicnicVaseBack)).setOrigin(0),
       vaseFront: this.scene.add.image(0, 0, this.texture('campus_picnic_vase_front', campusPicnicVaseFront)).setOrigin(0),
       flowers: [],
@@ -185,7 +187,7 @@ export class CampusPicnicLayer {
     return s;
   }
 
-  private drop(s: Sprites) { for (const o of [s.mat, s.roll, s.basket, s.vaseBack, s.vaseFront, ...s.flowers, s.count, s.name]) o.destroy(); }
+  private drop(s: Sprites) { for (const o of [s.mat, s.roll, s.basket, s.ribbon, s.vaseBack, s.vaseFront, ...s.flowers, s.count, s.name]) o.destroy(); }
 
   private texture(key: string, draw: () => HTMLCanvasElement) {
     if (!this.textures.has(key)) { staticTexture(this.scene, key, draw()); this.textures.add(key); }
@@ -306,8 +308,8 @@ export class CampusPicnicLayer {
     const key = this.texture('campus_picnic_cup', () => farmAtlasCrop('objects', CUP.x, CUP.y, 16, 16)), hold = photo ? PHOTO_HOLD_MS : TOAST_MS;
     for (const [i, actor] of cups.entries()) {
       // Raised to face height and held out towards the mat's middle (the way they face), clear of the name over the head.
-      const reach = actor.dir === 1 ? -8 : actor.dir === 2 ? 8 : 6, x = Math.round(actor.x * S) + reach, y = Math.round(actor.y * S);
-      const cup = this.scene.add.image(x, y - 12, key).setScale(.75).setVisible(false);
+      const reach = actor.dir === 1 ? -10 : actor.dir === 2 ? 10 : 8, x = Math.round(actor.x * S) + reach, y = Math.round(actor.y * S);
+      const cup = this.scene.add.image(x, y - 12, key).setScale(1).setVisible(false);
       const glint = this.scene.add.image(x + Math.sign(reach) * 4, y - 30, this.texture('campus_picnic_sparkle1', () => campusPicnicPieceArt('sparkle1'))).setVisible(false);
       this.dining.add(cup); this.dining.add(glint);
       const start = at + i * 60;
@@ -317,8 +319,8 @@ export class CampusPicnicLayer {
         if (t >= hold || !this.alive) { cup.destroy(); glint.destroy(); this.dining.delete(cup); this.dining.delete(glint); return false; }
         const up = ease(clamp01(t / 220)), fade = t > hold - 200 ? (hold - t) / 200 : 1;
         // The clink: a quick tip towards the middle of the mat.
-        const tip = t > 260 && t < 420 ? (i % 2 ? -.35 : .35) : 0;
-        cup.setPosition(x, Math.round(y - 12 - up * 12)).setRotation(tip).setDepth(y + 60).setAlpha(fade).setTint(this.tint).setVisible(true);
+        const tip = t > 260 && t < 420 ? (i % 2 ? -2 : 2) : 0;
+        cup.setPosition(x + tip, Math.round(y - 12 - up * 12)).setDepth(y + 60).setAlpha(fade).setTint(this.tint).setVisible(true);
         const frame = Math.floor((t - 260) / DUST_FRAME_MS);
         if (frame >= 0 && frame < CAMPUS_PICNIC_SPARKLE.length) glint.setTexture(this.texture(`campus_picnic_${CAMPUS_PICNIC_SPARKLE[frame]}`, () => campusPicnicPieceArt(CAMPUS_PICNIC_SPARKLE[frame]))).setDepth(y + 61).setVisible(true);
         else glint.setVisible(false);
@@ -356,7 +358,7 @@ export class CampusPicnicLayer {
     const x = Math.round(s.data.x * S), y = Math.round(s.data.y * S), x0 = x - W / 2, y0 = y - H / 2, side = sideOf(s.data, actor);
     const hand = this.hand(actor, { x, y }, false);
     s.count.setVisible(false); s.name.setVisible(false);
-    const extras = [s.basket, s.vaseBack, s.vaseFront, ...s.flowers].filter(o => o.visible).map(o => ({ o, x: o.x, y: o.y }));
+    const extras = [s.basket, s.ribbon, s.vaseBack, s.vaseFront, ...s.flowers].filter(o => o.visible).map(o => ({ o, x: o.x, y: o.y }));
     this.dustAlong(x, y, side);
     let rollFrom: Point | null = null;
     this.anims.push(now => {
@@ -382,9 +384,9 @@ export class CampusPicnicLayer {
 
   inspect() {
     return {
-      flying: this.flying.size, held: this.held.size, dining: this.dining.size, anims: this.anims.length, reach: RULES.reach, ready: campusPicnicArtReady(),
+      flying: this.flying.size, held: this.held.size, dining: this.dining.size,cups:[...this.dining].filter((i):i is Phaser.GameObjects.Image=>i instanceof Phaser.GameObjects.Image&&i.texture.key==='campus_picnic_cup').map(i=>({scale:i.scaleX,rotation:i.rotation,x:i.x,y:i.y,visible:i.visible})), anims: this.anims.length, reach: RULES.reach, ready: campusPicnicArtReady(),
       mats: [...this.sprites.values()].map(s => ({
-        id: s.id, visible: s.mat.visible, x: s.mat.x, y: s.mat.y, depth: s.mat.depth, scaleX: s.mat.scaleX, tint: s.mat.tintTopLeft, basketTint: s.basket.tintTopLeft,
+        id: s.id, visible: s.mat.visible, x: s.mat.x, y: s.mat.y, depth: s.mat.depth, scaleX: s.mat.scaleX, tint: s.mat.tintTopLeft, basketTint: s.basket.tintTopLeft, ribbonTint:s.ribbon.tintTopLeft, ribbonVisible:s.ribbon.visible,
         variant: s.variant, laying: !!s.lay, rolling: s.roll.visible, count: s.count.visible ? s.count.text : null,
         vase: s.vaseBack.visible ? s.flowerKey : null, flowers: s.flowers.filter(f => f.visible).length, basket: s.basket.visible ? s.basketKey : null,
         name: s.name.visible ? s.name.text : null,

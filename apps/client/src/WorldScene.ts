@@ -1,3 +1,4 @@
+import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {farmToolSpeed,farmToolDuration} from '@cziu/shared';
 import Phaser from 'phaser';
 import { SportsExperience } from './world/Sports';
@@ -3002,17 +3003,19 @@ export class WorldScene extends Phaser.Scene {
    */
   private picnicPhoto(e:CampusPicnicEffect){
     this.audio.play('coin');
-    const inIt=(e.people??[]).some(p=>p.acct===this.play.self?.acct);
+    const account=this.play.self?.acct,line=this.net.line,inIt=(e.people??[]).some(p=>p.acct===account);
     this.time.delayedCall(450,()=>{
       const flash=()=>{this.audio.play('photo');const white=document.createElement('div');white.className='campus-picnic-flash';document.body.append(white);requestAnimationFrame(()=>white.classList.add('fade'));setTimeout(()=>white.remove(),600);};
+      if(this.play.self?.acct!==account||this.net.line!==line||!this.sharingPublic())return;
       if(!inIt){flash();return;}
       // The picture: a 4:3 frame of the game canvas centred on the mat, wide enough for the three seats and the cups.
-      const cam=this.cameras.main,w=Math.min(this.game.scale.width,Math.round(5.2*PX_PER_M*cam.zoom)),hgt=Math.min(this.game.scale.height,Math.round(w*3/4));
-      const cx=(e.x*PX_PER_M-cam.worldView.x)*cam.zoom,cy=(e.y*PX_PER_M-cam.worldView.y)*cam.zoom-hgt*.18;
-      const x=Math.round(Phaser.Math.Clamp(cx-w/2,0,this.game.scale.width-w)),y=Math.round(Phaser.Math.Clamp(cy-hgt/2,0,this.game.scale.height-hgt));
-      this.game.renderer.snapshotArea(x,y,w,hgt,image=>{
-        flash();
-        if(image instanceof HTMLImageElement)this.campusPicnicUI.showPhoto(image.src,(e.people??[]).map(p=>p.name),e.id);
+      if(this.play.self?.acct!==account||this.net.line!==line||!this.sharingPublic())return;
+      const cam=this.cameras.main,w=Math.round(5.2*PX_PER_M*cam.zoom),cx=(e.x*PX_PER_M-cam.worldView.x)*cam.zoom,cy=(e.y*PX_PER_M-cam.worldView.y)*cam.zoom-w*.75*.18;
+      const crop=campusPicnicPhotoCrop(cx,cy,w,this.game.scale.width,this.game.scale.height),names=(e.people??[]).map(p=>p.name);
+      if(!crop){const mat=this.campusPicnicUI.state?.mats.find(m=>m.id===e.id)??null,people=(e.people??[]).map(p=>({name:p.name,look:p.acct===account?this.look:this.remotes.peer(this.remotes.idOfAccount(p.acct)??-1)?.look??null}));flash();this.campusPicnicUI.showPhoto(campusPicnicKeepsake(mat,people),names,e.id,'纪念卡');return;}
+      this.game.renderer.snapshotArea(crop.x,crop.y,crop.w,crop.h,image=>{
+        if(this.play.self?.acct!==account||this.net.line!==line||!this.sharingPublic())return;flash();
+        if(image instanceof HTMLImageElement)this.campusPicnicUI.showPhoto(image.src,names,e.id);
       });
     });
   }
@@ -3058,6 +3061,7 @@ export class WorldScene extends Phaser.Scene {
     if(this.farmDeliveryUI.takeDismissTap()||this.canteenShiftUI.takeDismissTap()||this.farmOrderBoxUI.takeDismissTap()||this.farmCookUI.takeDismissTap()||this.campusPicnicUI.takeDismissTap())return;
     if(!this.frozen()&&this.farmDeliveryUI.pick(X,Y,PX_PER_M)){this.farmDeliveryUI.open();return;}
     if(this.sharingPublic()&&!this.frozen()){
+      const seated=this.remotes.pick(X,Y);if(seated&&this.remotes.avatarOf(seated.id)?.sitting)return this.showPlayerCard(seated);
       const share=this.farmSharingLayer.pick(X,Y);
       if(share&&this.farmSharingUI.use(share.station,share.slot))return;
       const mat=this.campusPicnicLayer.pick(X,Y);

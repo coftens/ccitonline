@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { CLUB_FLOWER_RULES as RULES, clubFlowerSpot, type ClubFlowerEffect, type ClubFlowerState } from '@cziu/shared';
-import { campusPicnicArtReady, campusPicnicFlowerArt, campusPicnicFlowerSpots, campusPicnicPieceArt, campusPicnicVaseBack, campusPicnicVaseFront, loadCampusPicnicArt } from '../art/campusPicnic';
+import { campusClubFlowerStandArt,campusPicnicArtReady, campusPicnicFlowerArt, campusPicnicFlowerSpots, campusPicnicPieceArt, campusPicnicVaseBack, campusPicnicVaseFront, loadCampusPicnicArt } from '../art/campusPicnic';
 import { PX_PER_M as S } from '../art/ground';
 import { removeStaticTexture, staticTexture } from '../rendering/texture';
 
 type Point = { x: number; y: number };
-type Vase = { back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; flowers: Phaser.GameObjects.Image[]; key: string; bump: number };
+type Vase = { stand:Phaser.GameObjects.Image;back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; flowers: Phaser.GameObjects.Image[]; key: string; bump: number };
 const FLIGHT_MS = 420, BUMP_MS = 220;
 
 /**
@@ -43,11 +43,12 @@ export class ClubFlowersLayer {
         v.key = key;
       }
       const x = Math.round(at.x * S) - 8, y = Math.round(at.y * S), lift = -Math.round(this.bumpOf(v.bump, now) * 3), spotsOf = campusPicnicFlowerSpots(flowers.length);
-      v.back.setPosition(x, y - 16 + lift).setDepth(y).setTint(tint).setVisible(true);
-      v.front.setPosition(x, y - 16 + lift).setDepth(y + .02).setTint(tint).setVisible(true);
+      v.stand.setPosition(x-3,y-30).setDepth(y-.01).setTint(tint).setVisible(true);
+      v.back.setPosition(x, y - 31 + lift).setDepth(y).setTint(tint).setVisible(true);
+      v.front.setPosition(x, y - 31 + lift).setDepth(y + .02).setTint(tint).setVisible(true);
       v.flowers.forEach((f, i) => {
         const sway = Math.round(Math.sin(now / 900 + i * 2.1 + at.x) * .9);
-        f.setPosition(x + spotsOf[i].x + sway, y - 16 + spotsOf[i].y + lift).setDepth(y + (spotsOf[i].back ? .005 : .01)).setTint(tint).setVisible(true);
+        f.setPosition(x + spotsOf[i].x + sway, y - 31 + spotsOf[i].y + lift).setDepth(y + (spotsOf[i].back ? .005 : .01)).setTint(tint).setVisible(true);
       });
     }
   }
@@ -56,7 +57,7 @@ export class ClubFlowersLayer {
   effect(e: ClubFlowerEffect, from: Point | null) {
     const spot = this.spots.get(e.stall);
     if (!spot || !this.alive) return;
-    const at = clubFlowerSpot(spot), to = { x: at.x * S, y: at.y * S - 18 }, start = from ? { x: from.x * S, y: from.y * S - 14 } : { x: to.x, y: to.y - 24 };
+    const at = clubFlowerSpot(spot), to = { x: at.x * S, y: at.y * S - 33 }, start = from ? { x: from.x * S, y: from.y * S - 14 } : { x: to.x, y: to.y - 24 };
     const icon = this.scene.add.image(start.x, start.y, this.texture(`club_flower_item_${e.item}`, () => campusPicnicFlowerArt(e.item) ?? campusPicnicPieceArt('sparkle0')));
     this.flying.add(icon);
     this.scene.tweens.addCounter({
@@ -70,6 +71,7 @@ export class ClubFlowersLayer {
 
   private create(id: string): Vase {
     const v: Vase = {
+      stand:this.scene.add.image(0,0,this.texture('club_flower_stand',campusClubFlowerStandArt)).setOrigin(0),
       back: this.scene.add.image(0, 0, this.texture('club_flower_vase_back', campusPicnicVaseBack)).setOrigin(0),
       front: this.scene.add.image(0, 0, this.texture('club_flower_vase_front', campusPicnicVaseFront)).setOrigin(0),
       flowers: [], key: '', bump: -1e9,
@@ -77,14 +79,14 @@ export class ClubFlowersLayer {
     this.vases.set(id, v);
     return v;
   }
-  private drop(v: Vase) { for (const o of [v.back, v.front, ...v.flowers]) o.destroy(); }
+  private drop(v: Vase) { for (const o of [v.stand, v.back, v.front, ...v.flowers]) o.destroy(); }
   private texture(key: string, draw: () => HTMLCanvasElement) {
     if (!this.textures.has(key)) { staticTexture(this.scene, key, draw()); this.textures.add(key); }
     return key;
   }
 
   inspect() {
-    return { flying: this.flying.size, vases: [...this.vases].map(([id, v]) => ({ id, flowers: v.flowers.length, visible: v.back.visible, key: v.key, tint: v.back.tintTopLeft })) };
+    return { flying: this.flying.size, vases: [...this.vases].map(([id, v]) => ({ id, flowers: v.flowers.length, visible: v.back.visible,x:v.back.x,y:v.back.y,standX:v.stand.x,standY:v.stand.y, key: v.key, tint: v.back.tintTopLeft })) };
   }
 
   destroy() {
