@@ -3,6 +3,7 @@ import { FARM_FACILITIES,FARM_STACK_MAX,ITEM_BY_ID,farmIsMachine,farmStorageCapa
 import { itemImg } from '../art/items';
 import { btn,h } from './Sheet';
 import { farmHopperInputPlan,farmMachineAcceptsItem } from './FarmMachine';
+import './FarmProduction.css';
 
 interface ProductionHooks {
   facility():FarmFacility|undefined;
@@ -23,7 +24,7 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
   const title=h('h3.farm-section-title'),capacityText=text(''),heroIcon=h('span.farm-storage-hero-icon');
   root.append(h('div.farm-detail-hero',null,heroIcon,h('div',null,title,capacityText)));
   const feed=h('div.farm-hopper-flow'),feedTarget=h('strong'),feedState=h('p');
-  if(hopper){feed.append(h('div',null,itemImg('farm_hopper',true,2),h('span',{'aria-hidden':'true'},'↓'),feedTarget),feedState);root.append(feed);}
+  if(hopper)feed.append(h('div',null,itemImg('farm_hopper',true,2),h('span',{'aria-hidden':'true'},'↓'),feedTarget),feedState);
   let mode:'deposit'|'withdraw'='deposit',selected='',shape='',heroKind='',detailKey='',nameTouched=false;
   const tabs=h('div.farm-tabs'),deposit=btn('从背包存入',()=>{mode='deposit';selected='';quantity.value='1';refresh();}),withdraw=btn(hopper?'从料斗取出':'从箱内取出',()=>{mode='withdraw';selected='';quantity.value='1';refresh();});
   deposit.classList.add('farm-tab');withdraw.classList.add('farm-tab');tabs.append(deposit,withdraw);
@@ -37,7 +38,9 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
   minus.setAttribute('aria-label','减少一份');plus.setAttribute('aria-label','增加一份');
   const action=btn('',()=>{const count=Number(quantity.value);if(selected&&Number.isSafeInteger(count)&&count>0&&count<=maxTransfer()&&!hooks.pending())hooks.send({t:'farm',op:mode==='deposit'?'chest-deposit':'chest-withdraw',c:initial.c,r:initial.r,item:selected,quantity:count,rid:rid()});});action.classList.add('farm-primary');
   quantity.addEventListener('input',()=>refresh());
-  root.append(tabs,grid,empty,h('div.farm-storage-controls',null,detail,h('div.farm-storage-transfer',null,h('span',null,'数量'),minus,quantity,plus,all),action,status));
+  const controls=h('div.farm-storage-controls',null,h('div.farm-storage-transfer',null,h('span',null,'数量'),minus,quantity,plus,all),action,status);
+  const detailScroll=h('div.farm-production-detail-scroll',{tabIndex:0,'aria-label':hopper?'料斗与物品详情':'储物与物品详情'},detail,...(hopper?[feed]:[]));
+  root.append(h('div.farm-production-workspace',null,h('div.farm-production-items',null,tabs,h('div.farm-production-grid-scroll',null,grid,empty)),h('div.farm-production-inspector',null,detailScroll,controls)));
   const management=h('details.farm-storage-management'),summary=h('summary',null,hopper?'料斗管理':'箱子管理'),tools=h('div.farm-storage-tools');management.append(summary,tools);
   const nameInput=h('input',{type:'text',maxLength:24,'aria-label':'箱子名称，最多12字',placeholder:'给箱子起个名字'}),nameCount=h('span.farm-storage-name-count'),nameNote=text('');
   const saveName=btn('保存名称',()=>{const value=nameInput.value.trim();if([...value].length<=12&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)&&!hooks.pending())hooks.send({t:'farm',op:'chest-rename',c:initial.c,r:initial.r,name:value,rid:rid()});});
@@ -47,7 +50,7 @@ export function farmProductionPanel(initial:FarmFacility,hooks:ProductionHooks):
   const upgradeHint=text('消耗大储物箱 ×1 · 保留物品与箱名 · 返还普通箱');
   const pick=btn(hopper?'收回料斗':'收回空箱',()=>{if(hooks.facility()&&!hooks.pending()&&!slotsFor(hooks.facility()).some(Boolean))hooks.send({t:'farm',op:'facility-pick',c:initial.c,r:initial.r,rid:rid()});});
   if(!hopper)tools.append(h('div.farm-storage-name',null,nameInput,nameCount,saveName),nameNote,h('div.farm-storage-manage-actions',null,sort,upgrade),upgradeHint);
-  tools.append(pick,text(hopper?'空料斗可收回':'空箱可收回'));root.append(management);
+  tools.append(pick,text(hopper?'空料斗可收回':'空箱可收回'));detailScroll.append(management);
   const refresh=()=>{
     const facility=hooks.facility(),kind=facility?.kind??initial.kind,capacity=farmStorageCapacity(kind),slots=slotsFor(facility),self=hooks.self(),bag=self?.bag??{},pending=hooks.pending();
     title.textContent=facility?.name||FARM_FACILITIES[kind].name;capacityText.textContent=`${slots.filter(Boolean).length} / ${capacity} 格已用 · 每格最多 ${FARM_STACK_MAX} 份`;
