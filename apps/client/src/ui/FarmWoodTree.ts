@@ -41,6 +41,7 @@ export function farmWoodTreePopup(initial:FarmWoodTree,hooks:WoodHooks){
   status.textContent=!mature?tree.blocked?'成长暂停 · 周围有遮挡':tree.matureExpectedAt?`成长中 · 约${remaining(tree.matureExpectedAt-now)}长成`:'成长中':hasTapper?'成熟 · 正在挂树采集':mine&&(tree.materialReadyAt??0)>now?`修枝恢复中 · 约${remaining(tree.materialReadyAt!-now)}`:'成熟 · 可以修枝采材';
   const prune=farmWoodPruneRecipe(tree.kind);
   growth.textContent=!mature?`${tree.fertilized?'已施育林肥 · ':'免浇水 · '}${tree.blocked?'周围8格有遮挡':'周围8格需留空'}`:!mine?'仅主人可采材、施肥和领取产物':hasTapper?'挂桶期间不能修枝':`${tree.pruneProgress?`修枝 ${tree.pruneProgress}/${FARM_WOODLAND_RULES.work} · `:''}${ITEM_BY_ID[prune.item]?.name??'木料'} ×${prune.count}、树液 ×${prune.sap} · ${Math.round(prune.cooldownMs/60000)}分钟恢复`;
+  growth.hidden=mature&&mine&&hasTapper&&!tree.specialCycle;
   if(mature&&mine&&tree.specialCycle){const cycle=tree.specialCycle,ready=cycle.readyAt<=now;status.textContent=hasTapper?'成熟 · 产物随树保留':ready?'本批已长成':`本批约${remaining(cycle.readyAt-now)}后可采`;growth.textContent=hasTapper?'装卸保留本批':`${ITEM_BY_ID[cycle.output]?.name??cycle.output} × ${cycle.count} · 镰刀采收`;}
   if(mature&&!mine)status.textContent='成熟 · 主人的育林树';
   moss.hidden=!tree.moss&&!tree.mossAppearance;if(tree.moss){const m=tree.moss,ready=m.ready||farmWoodMossProgress(m,now)>=m.requiredMs;moss.textContent=ready?`苔藓 ×2 · 已长好`:`苔藓生长中 · 约${remaining((m.requiredMs-farmWoodMossProgress(m,now))/m.rate)}`;}else if(tree.mossAppearance)moss.textContent=tree.mossAppearance.ready?'树干覆着成熟苔藓':'树干正在长苔';

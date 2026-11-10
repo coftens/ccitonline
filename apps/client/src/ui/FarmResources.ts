@@ -1,3 +1,4 @@
+import './FarmDevicePopover.css';
 import {FARM_FACILITIES,ITEM_BY_ID,farmIsResourceFacility,type FarmFacility,type FarmMsg,type FarmResourceState} from '@cziu/shared';
 import {itemImg} from '../art/items';
 import {btn,h} from './Sheet';
@@ -25,7 +26,7 @@ export function farmResourceStatusText(facility:FarmFacility,now:number):string{
 interface ResourceHooks {facility():FarmFacility|undefined;mine():boolean;pending():boolean;mounted():boolean;now():number;count(item:string):number;send(message:FarmMsg):void}
 /** Main actions stay on the machine. This nearby panel explains state and explicit recovery. */
 export function farmResourcePopup(initial:FarmFacility,hooks:ResourceHooks):{root:HTMLElement;refresh:()=>void}{
- const def=FARM_FACILITIES[initial.kind],root=h('section.farm-device-popup.farm-resource-popup',{'aria-label':def.name}),status=h('p.farm-machine-status',{'aria-live':'polite'}),meter=h('progress',{max:1,value:0,'aria-label':'本批资源进度'}),sample=h('div.farm-resource-sample'),copy=h('p.farm-machine-copy'),help=h('p.farm-machine-copy'),warning=h('p.farm-machine-copy');
+ const def=FARM_FACILITIES[initial.kind],root=h('section.farm-device-popup.farm-machine-popup.farm-resource-popup',{'aria-label':def.name}),status=h('p.farm-machine-status',{'aria-live':'polite'}),meter=h('progress',{max:1,value:0,'aria-label':'本批资源进度'}),sample=h('div.farm-resource-sample'),copy=h('p.farm-machine-copy'),help=h('p.farm-machine-copy'),warning=h('p.farm-machine-copy');
  let shownBatch='',shownReady=false,shownStatus='';
  let pressedRecovery:{batch:string;ready:boolean;status:string}|null=null;
  const current=()=>{const f=hooks.facility();return f?.id===initial.id&&f.c===initial.c&&f.r===initial.r&&farmIsResourceFacility(f.kind)?f:null;};
@@ -33,11 +34,11 @@ export function farmResourcePopup(initial:FarmFacility,hooks:ResourceHooks):{roo
  pick.addEventListener('pointerdown',()=>{pressedRecovery={batch:shownBatch,ready:shownReady,status:shownStatus};});
  pick.addEventListener('pointercancel',()=>{pressedRecovery=null;});
  pick.addEventListener('keydown',()=>{pressedRecovery=null;});
- root.append(h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name)),status,meter,sample,copy,help,warning,h('div.farm-machine-actions',null,pick));
+ root.append(h('div.farm-device-heading',null,itemImg(def.item,true,1.5),h('b',null,def.name),status),meter,sample,copy,help,warning,h('div.farm-machine-actions',null,pick));
  const refresh=()=>{const f=current();if(!f){root.hidden=true;return;}const state=f.resource,mine=hooks.mine(),now=hooks.now(),ready=farmResourceReady(state,now);shownBatch=state?.batchId??'';shownReady=ready;shownStatus=state?.status??'';status.textContent=farmResourceStatusText(f,now);meter.hidden=!mine||!state||state.status==='empty';if(state)meter.value=farmResourceProgress(state,now)/Math.max(1,state.requiredMs);
   sample.hidden=!mine||!state;sample.replaceChildren();if(mine&&state){if(state.sample)sample.append(h('span',null,itemImg(state.sample,true,1.5),h('span',null,'机内石英样本 × 1')));if(ready)sample.append(h('span',null,itemImg(state.output,true,1.5),h('span',null,`${ITEM_BY_ID[state.output].name} × 1 · 待领`)));}
   copy.textContent=!mine?'仅主人可领取':f.kind==='crystalarium'?state?.sample?'每40分钟复制1份 · 领取后续批':`石英样本需1份 · 背包 ${hooks.count('farm_quartz')}`:f.kind==='solar_panel'?'晴日08:00–16:00累计180分钟 → 蓄电池 ×1':'雨日12:00前放置 · 集能60分钟 → 蓄电池 ×1';
-  help.textContent=!mine||ready?'':f.kind==='crystalarium'?'仅普通石英可作样本':'按农事历结算 · 离线继续 · 仅存1批';help.hidden=!help.textContent;
+  help.textContent=!mine||ready?'':f.kind==='crystalarium'?state?.sample?'':'仅普通石英可作样本':'按农事历结算 · 离线继续 · 仅存1批';help.hidden=!help.textContent;
   pick.hidden=!mine||!state;pick.disabled=hooks.pending()||hooks.mounted();pick.textContent=ready?'领取并收回':state?.status==='working'||state?.progressMs?'收回并放弃本批进度':'收回设备';
   warning.hidden=!mine||!state;warning.textContent=ready?`返还本批成品、设备${state?.sample?'与石英样本 ×1':''}`:state?.sample?'返还设备、样本 · 本批进度丢失':state?.status==='working'||state?.progressMs?'返还设备 · 本批进度丢失':'返还设备，不返装配材料';
  };refresh();return{root,refresh};
