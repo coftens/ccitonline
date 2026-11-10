@@ -1,0 +1,230 @@
+import { CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
+  type CampusPicnicMat, type CampusPicnicMsg, type CampusPicnicState, type FarmShareAudience, type SelfState, type World } from '@cziu/shared';
+import { campusPicnicMatArt } from '../art/campusPicnic';
+import { itemImg } from '../art/items';
+import { note } from './Card';
+import { ScenePopover } from './ScenePopover';
+import { h } from './Sheet';
+import './CanteenShift.css';
+import './CampusPicnic.css';
+
+export interface CampusPicnicHooks {
+  self(): SelfState | null;
+  send(message: CampusPicnicMsg): void;
+  screen(x: number, y: number): { x: number; y: number } | null;
+  pos(): { x: number; y: number };
+  /** The way the player faces, as a vector. */
+  facing(): { dx: number; dy: number };
+  world(): World;
+  doors(): readonly { x: number; y: number }[];
+  /** The plantings drawn on the lawns, which a mat keeps off. */
+  plants(): readonly { t: string; x: number; y: number }[];
+  login(): void;
+}
+export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look'; id: string };
+/** Tighter than the server's reach, so latency can't turn a prompt into a refusal. */
+const REACH = RULES.reach - .3, STILL_MS = 600, REQUEST_TIMEOUT = 5000, SHOWN_FOODS = 8;
+const name = (id: string) => ITEM_BY_ID[id]?.name ?? id;
+
+/**
+ * Picnic mats on campus lawns. Laying, taking and opening one's own mat are scene actions on E; only the owner's
+ * arranging uses a small popover beside the mat, which closes on a step, an outside tap, Esc or a change of line.
+ */
+export class CampusPicnicUI {
+  private current: CampusPicnicState | null = null;
+  private readonly popover: ScenePopover;
+  private root: HTMLElement | null = null;
+  private key = '';
+  private matId: string | null = null;
+  private pending: { rid: string; until: number } | null = null;
+  private available = false;
+  private line = 0;
+  private acct: number | null = null;
+  private offset = 0;
+  private stillSince = 0;
+  private lastPos: { x: number; y: number } | null = null;
+  private choice: { item: string; quantity: number; audience: FarmShareAudience } = { item: '', quantity: 1, audience: 'everyone' };
+  private destroyed = false;
+
+  constructor(private readonly hooks: CampusPicnicHooks) {
+    this.popover = new ScenePopover(hooks, () => { this.root = null; this.key = ''; this.matId = null; });
+  }
+
+  get state() { return this.current; }
+  get active() { return !!this.root; }
+  private get now() { return Date.now() + this.offset; }
+  private get busy() { return !!this.pending && performance.now() < this.pending.until; }
+  private mats() { return this.current && this.current.line === this.line ? this.current.mats.filter(m => m.expiresAt > this.now) : []; }
+  private mat(id: string) { return this.mats().find(m => m.id === id) ?? null; }
+  takeDismissTap() { return this.popover.takeDismissTap(); }
+
+  receive(state: CampusPicnicState) {
+    if (this.destroyed) return;
+    this.current = state; this.offset = state.at - Date.now();
+    if (this.pending && state.rid === this.pending.rid) {
+      this.pending = null;
+      if (state.accepted === false && state.reason) note(state.reason);
+    }
+    if (this.root && (!this.matId || !this.mat(this.matId)?.mine)) this.close();
+    this.refresh();
+  }
+
+  update(available: boolean, line: number) {
+    if (this.destroyed) return;
+    const acct = this.hooks.self()?.acct ?? null;
+    if (acct !== this.acct || line !== this.line) { this.close(); this.pending = null; }
+    this.acct = acct; this.line = line; this.available = available;
+    if (this.pending && performance.now() >= this.pending.until) this.pending = null;
+    const p = this.hooks.pos();
+    if (!this.lastPos || Math.hypot(p.x - this.lastPos.x, p.y - this.lastPos.y) > .03) this.stillSince = performance.now();
+    this.lastPos = { ...p };
+    if (!this.root) return;
+    if (!available || !this.popover.holds(acct, line) || !this.matId || !this.mat(this.matId)?.mine) { this.close(); return; }
+    this.refresh();
+    this.popover.position();
+  }
+
+  /** What E means here: a mat in reach first (one's own, someone else's portion), then laying one's own. */
+  target(): CampusPicnicTarget | null {
+    if (!this.available || this.destroyed) return null;
+    const p = this.hooks.pos(), near = this.mats().map(m => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) })).filter(x => x.d <= REACH).sort((a, b) => a.d - b.d)[0]?.m;
+    if (near) return { kind: near.mine ? 'own' : near.canTake ? 'take' : 'look', id: near.id };
+    const self = this.hooks.self();
+    if (!self || (self.bag[RULES.mat] ?? 0) < 1 || this.current?.mine || performance.now() - this.stillSince < STILL_MS) return null;
+    return this.layProblem() ? null : { kind: 'lay' };
+  }
+
+  private layPoint() { const p = this.hooks.pos(), f = this.hooks.facing(); return campusPicnicPoint(p.x, p.y, f.dx, f.dy); }
+  private layProblem() { const at = this.layPoint(); return campusPicnicSpotProblem(this.hooks.world(), at.x, at.y, { doors: this.hooks.doors(), plants: this.hooks.plants(), mats: this.mats() }); }
+
+  prompt(t: CampusPicnicTarget): string {
+    if (t.kind === 'lay') return '铺开野餐垫';
+    const m = this.mat(t.id);
+    if (!m) return '野餐垫';
+    if (t.kind === 'own') return '我的野餐垫 · 摆食物、插花、收起';
+    if (t.kind === 'take') return `领一份${name(m.food!.item)} · 「${m.ownerName}」的野餐垫`;
+    return `「${m.ownerName}」的野餐垫 · ${this.why(m)}`;
+  }
+
+  private why(m: CampusPicnicMat) {
+    if (!this.hooks.self()) return '登录后可以领一份';
+    if (!m.food) return m.flowers.length ? '摆着花，篮子空着' : '篮子空着';
+    if (m.claimed) return '你已经领过一份了';
+    if (m.food.audience === 'relations') return '只给关系同学';
+    return '现在不能领';
+  }
+
+  use(t: CampusPicnicTarget): boolean {
+    if (this.destroyed || !this.available) return false;
+    if (!this.hooks.self()) { this.hooks.login(); return true; }
+    if (this.busy) return true;
+    if (t.kind === 'lay') {
+      const problem = this.layProblem();
+      if (problem) { note(problem); return true; }
+      const at = this.layPoint();
+      this.send({ op: 'lay', x: Math.round(at.x * 100) / 100, y: Math.round(at.y * 100) / 100 });
+      return true;
+    }
+    const m = this.mat(t.id);
+    if (!m) return false;
+    if (t.kind === 'take') { this.send({ op: 'take', id: m.id }); return true; }
+    if (t.kind === 'look') { note(`「${m.ownerName}」的野餐垫`, this.why(m)); return true; }
+    if (this.root && this.matId === m.id) { this.close(); return true; }
+    this.open(m);
+    return true;
+  }
+
+  private send(fields: { op: string; [key: string]: unknown }) {
+    if (this.busy) return;
+    const rid = crypto.randomUUID();
+    this.pending = { rid, until: performance.now() + REQUEST_TIMEOUT };
+    this.hooks.send({ t: 'campusPicnic', rid, ...fields } as CampusPicnicMsg);
+    this.refresh();
+  }
+
+  private open(m: CampusPicnicMat) {
+    const self = this.hooks.self();
+    if (!self) return;
+    this.root = this.popover.show('section.canteen-shift-popup.campus-picnic-popup', '我的野餐垫', self.acct, this.line, { ax: m.x, ay: m.y });
+    this.matId = m.id; this.key = '';
+    const foods = this.foods();
+    if (!foods.includes(this.choice.item)) this.choice = { ...this.choice, item: foods[0] ?? '', quantity: 1 };
+    this.refresh();
+    this.popover.position();
+  }
+
+  close() { this.popover.close(); }
+
+  private foods() { const bag = this.hooks.self()?.bag ?? {}; return Object.keys(bag).filter(id => bag[id] > 0 && campusPicnicFoodAllowed(id)).slice(0, SHOWN_FOODS); }
+  private flowersInBag() { const bag = this.hooks.self()?.bag ?? {}; return Object.keys(bag).filter(id => bag[id] > 0 && campusPicnicFlowerAllowed(id)); }
+
+  private refresh() {
+    const root = this.root, m = this.matId ? this.mat(this.matId) : null;
+    if (!root || !m) return;
+    const bag = this.hooks.self()?.bag ?? {};
+    const key = JSON.stringify([m.food, m.flowers, this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
+    if (key === this.key) return;
+    this.key = key;
+    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), this.foldButton(m));
+    this.popover.position();
+  }
+
+  private heading(m: CampusPicnicMat) {
+    const close = h('button.btn.canteen-close', { type: 'button', 'aria-label': '关闭' }, '×');
+    close.addEventListener('click', () => this.close());
+    const icon = campusPicnicMatArt(); icon.className = 'canteen-icon campus-picnic-icon'; icon.setAttribute('aria-hidden', 'true');
+    const minutes = Math.max(1, Math.ceil((m.expiresAt - this.now) / 60_000));
+    return h('div.canteen-heading', null, icon, h('div.canteen-title', null, h('b', null, '我的野餐垫'), h('small', null, `约 ${minutes} 分钟后自动收起`)), close);
+  }
+
+  private foodSection(m: CampusPicnicMat): Node[] {
+    if (m.food) {
+      const back = this.button(`收回剩下的 ${m.food.remaining} 份`, () => this.send({ op: 'unfood', id: m.id }));
+      return [h('div.campus-picnic-food', null, itemImg(m.food.item, true, 2), h('div', null, h('b', null, name(m.food.item)),
+        h('small', null, `剩 ${m.food.remaining}/${m.food.total} 份 · ${m.food.audience === 'everyone' ? '所有同学' : '关系同学'}每人一份`))), back];
+    }
+    const foods = this.foods(), bag = this.hooks.self()?.bag ?? {};
+    if (!foods.length) return [h('p.canteen-caption', null, '背包里还没有自种的果品或料理。')];
+    const chips = h('div.campus-picnic-chips', null, ...foods.map(id => {
+      const chip = h(`button.campus-picnic-chip${id === this.choice.item ? '.on' : ''}`, { type: 'button', 'aria-pressed': id === this.choice.item, title: name(id) }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement;
+      chip.disabled = this.busy;
+      chip.addEventListener('click', () => { this.choice = { ...this.choice, item: id, quantity: Math.min(this.choice.quantity, bag[id]) }; this.key = ''; this.refresh(); });
+      return chip;
+    }));
+    const max = Math.min(RULES.maxPortions, bag[this.choice.item] ?? 0), q = Math.max(1, Math.min(this.choice.quantity, max));
+    const step = (d: number) => { this.choice = { ...this.choice, quantity: Math.max(1, Math.min(max, q + d)) }; this.key = ''; this.refresh(); };
+    const minus = this.button('−', () => step(-1), q <= 1), plus = this.button('+', () => step(1), q >= max);
+    const who = (a: FarmShareAudience, label: string) => { const b = this.button(label, () => { this.choice = { ...this.choice, audience: a }; this.key = ''; this.refresh(); }); b.classList.toggle('on', this.choice.audience === a); b.setAttribute('aria-pressed', String(this.choice.audience === a)); return b; };
+    const put = this.button(`摆上 ${q} 份${name(this.choice.item)}`, () => this.send({ op: 'food', id: m.id, item: this.choice.item, quantity: q, audience: this.choice.audience }), !max);
+    put.classList.add('primary');
+    return [chips, h('div.campus-picnic-row', null, minus, h('b.campus-picnic-qty', null, String(q)), plus, who('everyone', '所有同学'), who('relations', '关系同学')), put];
+  }
+
+  private flowerSection(m: CampusPicnicMat): Node[] {
+    const placed = m.flowers.map((id, index) => { const b = h('button.campus-picnic-chip.in', { type: 'button', title: `取回${name(id)}` }, itemImg(id, true, 2), h('small', null, '取回')) as HTMLButtonElement; b.disabled = this.busy; b.addEventListener('click', () => this.send({ op: 'unflower', id: m.id, index })); return b; });
+    const room = m.flowers.length < RULES.maxFlowers ? this.flowersInBag() : [];
+    const bag = this.hooks.self()?.bag ?? {};
+    const add = room.map(id => { const b = h('button.campus-picnic-chip', { type: 'button', title: `插上${name(id)}` }, itemImg(id, true, 2), h('small', null, String(bag[id]))) as HTMLButtonElement; b.disabled = this.busy; b.addEventListener('click', () => this.send({ op: 'flower', id: m.id, item: id })); return b; });
+    const caption = `花瓶 ${m.flowers.length}/${RULES.maxFlowers}${!placed.length && !add.length ? ' · 背包里没有自种的花' : ''}`;
+    return [h('p.canteen-caption.campus-picnic-label', null, caption), ...(placed.length || add.length ? [h('div.campus-picnic-chips', null, ...placed, ...add)] : [])];
+  }
+
+  private foldButton(m: CampusPicnicMat) {
+    const left = (m.food?.remaining ?? 0) + m.flowers.length;
+    return this.button(left ? `收起野餐垫 · ${left} 件回背包` : '收起野餐垫', () => this.send({ op: 'fold', id: m.id }));
+  }
+
+  private button(label: string, run: () => void, disabled = false) {
+    const b = h('button.btn.campus-picnic-btn', { type: 'button' }, label) as HTMLButtonElement;
+    b.disabled = disabled || this.busy;
+    b.addEventListener('click', run);
+    return b;
+  }
+
+  inspect() {
+    const t = this.target();
+    return { open: this.active, mat: this.matId, pending: this.busy, line: this.line, mats: this.mats().length, mine: this.current?.mine?.id ?? null, target: t, problem: this.layProblem(), still: performance.now() - this.stillSince };
+  }
+
+  destroy() { if (this.destroyed) return; this.destroyed = true; this.popover.destroy(); }
+}
