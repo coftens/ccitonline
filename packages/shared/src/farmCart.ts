@@ -41,7 +41,8 @@ export function farmCartSideCells(x:number,y:number,dir:number):[number,number][
 }
 /** What the cart will pick: a ripe, unwithered crop that a basket can take. Scythe crops stay with the scythe or the machine. */
 export function farmCartPickable(plot:FarmPlot|undefined,now:number):boolean{
-  if(!plot?.crop||plot.witheredAt)return false;
+  // farmStage reports a withered crop as stage 5, so it never counts as ripe here.
+  if(!plot?.crop)return false;
   const crop=FARM_PLANT_BY_ID[plot.crop];
   return !!crop&&crop.harvestMethod!=='scythe'&&farmStage(plot,now)===4;
 }
