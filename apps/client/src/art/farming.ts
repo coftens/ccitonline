@@ -1,3 +1,4 @@
+import {farmSoybeanCropArt,farmByproductItemArt} from './farmByproductArt';
 import { farmHeldToolArt } from './farmToolAtlas';
 import { farmAtlas, type FarmAtlasName } from './farmAssets';
 import { farmAttachmentArt } from './farmAttachmentArt';
@@ -98,6 +99,7 @@ export function farmMeadowArt(season='spring'):HTMLCanvasElement {
 
 /** Growing forms are rooted at (16,59); whole harvested produce uses farmHarvestArt instead. */
 export function farmCropArt(kind:string,stage:number,regrowing=false,season:FarmSeason='summer'):HTMLCanvasElement {
+  if(kind==='soybean')return farmSoybeanCropArt(stage,FARM_CROP_FOOT_Y);
   const remaining=farmRemainingCropArt(kind,stage,regrowing,season,FARM_CROP_FOOT_Y);if(remaining)return remaining;
   const wild=farmWildCropArt(kind,stage,FARM_CROP_FOOT_Y);if(wild)return wild;
   if(kind==='rice')return farmRiceArt(stage,FARM_CROP_FOOT_Y);
@@ -118,6 +120,7 @@ export function farmCropArt(kind:string,stage:number,regrowing=false,season:Farm
 }
 
 export function farmHarvestArt(kind:string):HTMLCanvasElement {
+  if(kind==='soybean'){const {cv,c}=canvas(20,20);c.drawImage(farmByproductItemArt('crop_soybean')!,2,2);return cv;}
   const remaining=farmRemainingCropHarvestArt(kind);if(remaining)return remaining;
   const wild=farmWildHarvestArt(kind);if(wild)return wild;
   if(kind==='rice'){const {cv,c}=canvas(20,20),grain=farmPaddyItemArt('crop_rice');if(grain)c.drawImage(grain,2,2);return cv;}

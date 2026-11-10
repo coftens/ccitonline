@@ -41,8 +41,8 @@ export const FARM_COOK_ORDER_HINT='先放油，再放香料、底料、主料，
 const OIL=new Set(['farm_oil','farm_truffle_oil']),AROMA=new Set(['crop_garlic','crop_hotpepper']),BASE=new Set(['farm_flour','farm_rice','farm_bread']),SWEET=new Set(['farm_sugar','farm_honey','farm_maple_syrup','farm_mystic_syrup']);
 export const farmCookStage=(item:string)=>OIL.has(item)?0:AROMA.has(item)?1:BASE.has(item)?2:SWEET.has(item)?4:3;
 
-const BAKED=new Set(['farm_bread','farm_maple_bread','farm_honey_bread','farm_sweet_bread','farm_raisin_bread','farm_roasted_roots','farm_baked_potato','farm_corn_cup','farm_truffle_potato','farm_truffle_toast']);
-const SIMMERED=new Set(['farm_rice_bowl','farm_fruit_compote','farm_pumpkin_soup','farm_green_tea']);
+const BAKED=new Set(['farm_okara_pancake','farm_bread','farm_maple_bread','farm_honey_bread','farm_sweet_bread','farm_raisin_bread','farm_roasted_roots','farm_baked_potato','farm_corn_cup','farm_truffle_potato','farm_truffle_toast']);
+const SIMMERED=new Set(['farm_tofu_rice','farm_rice_bowl','farm_fruit_compote','farm_pumpkin_soup','farm_green_tea']);
 export function farmCookMethod(recipe:FarmRecipe):FarmCookMethod{
   if(BAKED.has(recipe.output))return 'bake';
   if(Object.keys(recipe.input).some(id=>OIL.has(id)))return 'fry';

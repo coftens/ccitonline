@@ -1,3 +1,4 @@
+import {farmIsByproductFacility} from '@cziu/shared';
 import {FarmingBlessings} from './farmingBlessings';
 import {FarmingMastery} from './farmingMastery';
 import {FARM_GIANT_RULES,farmToolDuration,farmToolSpeed,farmToolChargeGrade,farmToolPower,farmToolWaterCost,farmEnchantedFootprint,farmToolEnchantment,type FarmUpgradeTool} from '@cziu/shared';
@@ -461,6 +462,11 @@ export class Farming {
       // One stable daily identity prevents changing stock or equipment from rerolling a second orchard reward.
       if(candidates.length){const options=candidates[orderDay%candidates.length],choice=options[Math.floor(orderDay/candidates.length)%options.length];offers.push({id:orchardId,tpl:'orchard',...choice,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
     }
+    const soyId=`${this.today()}:soy`;
+    if(this.personal(acct).claimed&&!existing.has(soyId)){
+      const options=[{item:'farm_soymilk',name:'自种豆浆',count:2,coins:12},{item:'farm_tofu',name:'自制豆腐',count:2,coins:14},{item:'farm_tofu_rice',name:'豆腐菜饭',count:2,coins:18},{item:'farm_okara_pancake',name:'豆渣饼',count:2,coins:14}].filter(o=>this.game.count(acct,o.item)>=o.count);
+      if(options.length){const choice=options[orderDay%options.length];offers.push({id:soyId,tpl:'soy',title:'食堂豆制品补货 · '+choice.name,input:{[choice.item]:choice.count},coins:choice.coins,rep:2,place:orderDay%2?'canteen2':'canteen1',status:'offer'});}
+    }
     const fungiId=`${this.today()}:fungi`;
     if(this.personal(acct).claimed&&!existing.has(fungiId)){
       const inventory=this.db.prepare('select bag,found from accounts where id=?').get(acct) as {bag:string;found:string},stock=JSON.parse(inventory.bag) as Record<string,number>,found=JSON.parse(inventory.found||'{}') as Record<string,number>;
@@ -675,6 +681,11 @@ export class Farming {
       if(!['hoe','water','axe','pickaxe'].includes(m.tool))return {toast:'请选择可调校的农具'};
       const result=this.mastery.install(acct,m.tool,m.effect,m.expectedRevision,m.expectedGrade,this.row(acct)![m.tool]);
       if(result.changed){this.charges.delete(acct);this.truffle.cancelDig(acct);this.bump(acct);}return result;
+    }
+    if(m.op==='byproduct-start'||m.op==='byproduct-collect'||m.op==='byproduct-pick'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作设备'};
+      const error=this.gardenTarget(acct,m.c,m.r,pos);if(error)return {toast:error};const f=this.production.at(acct,m.c,m.r);if(!f||!farmIsByproductFacility(f.kind)||f.id!==m.id)return {toast:'这件设备已不在原位'};
+      const result=m.op==='byproduct-start'?this.production.byproducts.start(f,m.expectedRevision,m.recipe,m.expectedInputs,now):m.op==='byproduct-collect'?this.production.byproducts.collect(f,m.expectedRevision,m.expectedBatchId,now):this.production.byproducts.pick(f,m.expectedRevision);if(result.ownerChanged)this.bump(acct);return result;
     }
     if(m.op==='magma-bed-start'||m.op==='magma-bed-collect'||m.op==='magma-bed-pick'){
       if(owner!==acct||this.vehicles.has(acct)||this.posSpace(pos)!=='greenhouse'||!this.personal(acct).greenhouseOwned)return {toast:'请在本人已修复的温室内下车后照料菌床'};

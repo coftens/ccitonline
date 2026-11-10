@@ -1,0 +1,7 @@
+.farm-byproduct-popup{width:252px;max-width:calc(100vw - 16px)}
+.farm-byproduct-recipes{display:grid;gap:8px}
+.farm-byproduct-recipe{display:grid;grid-template-columns:1fr auto;gap:3px 6px;padding:7px 8px;background:#ead4a6;border:1px solid #ad8553;box-shadow:inset 1px 1px #fff0c6;font-size:12px}
+.farm-byproduct-time{color:#755d40}
+.farm-byproduct-item{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-height:20px}
+.farm-byproduct-item small{margin-left:auto;color:#755d40;font-size:12px}
+.farm-byproduct-arrow{grid-column:1/-1;text-align:center;color:#93713d;line-height:12px}

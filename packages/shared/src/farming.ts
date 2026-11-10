@@ -1,3 +1,4 @@
+import {FARM_BYPRODUCT_ITEMS,type FarmByproductMsg} from './farmByproducts';
 import type {FarmBlessingState,FarmBlessingMsg} from './farmBlessings';
 import type {FarmMasteryState,FarmMasteryMsg} from './farmMastery';
 import type {FarmEnchantmentState,FarmEnchantmentMsg,FarmEnchantment} from './farmEnchantments';
@@ -102,7 +103,9 @@ export const FARM_TOOL_GRADE_NAMES=['普通','铜制','钢制','金制','铱制'
 export const farmWaterCapacity=(level:number)=>40+Math.max(0,Math.min(4,level))*15;
 export const farmWaterCost=(grade:number)=>Math.max(1,Math.min(5,grade+1));
 export interface FarmRecipe { id:string; name:string; input:Record<string,number>; output:string; count:number; level?:number }
-export const FARM_RECIPES:FarmRecipe[]=[...FARM_TRUFFLE_COOKING,...FARM_MUSHROOM_COOKING,
+export const FARM_RECIPES:FarmRecipe[]=[
+ {id:'tofu_rice',name:'豆腐菜饭',input:{farm_tofu:2,farm_rice:1},output:'farm_tofu_rice',count:3,level:2},
+ {id:'okara_pancake',name:'豆渣饼',input:{farm_okara:1,farm_flour:1},output:'farm_okara_pancake',count:2,level:2},...FARM_TRUFFLE_COOKING,...FARM_MUSHROOM_COOKING,
  ...FARM_SPECIAL_WOOD_COOKING,
  {id:'carrot_roast',name:'烤胡萝卜',input:{crop_carrot:2},output:'farm_roasted_roots',count:2},
  {id:'squash_stir_fry',name:'清炒夏南瓜',input:{crop_summersquash:2,farm_oil:1},output:'farm_stir_fry',count:2},
@@ -151,6 +154,7 @@ export const FARM_RECIPES:FarmRecipe[]=[...FARM_TRUFFLE_COOKING,...FARM_MUSHROOM
 ];
 export const FARM_SMELTING:FarmRecipe[]=[...['copper','iron','gold','iridium'].map((metal,i)=>({id:metal,name:['铜锭','铁锭','金锭','铱锭'][i],input:{['farm_'+metal+'_ore']:5,farm_coal:1},output:'farm_'+metal+'_bar',count:1})),FARM_QUARTZ_REFINING];
 export const FARM_CRAFTING:(FarmRecipe&{level:number})[]=[
+  {id:'flower_arrangement',name:'向日葵插花',input:{farm_sunflower_material:2},output:'farm_flower_arrangement',count:1,level:1},
   {id:'fiber_seed',name:'纤维种',input:{seed_mixed:1,farm_sap:5,farm_wood:1},output:'seed_fiber',count:4,level:2},
   {id:'deluxe_scarecrow',name:'豪华稻草人',input:{farm_wood:50,farm_fiber:40,farm_iridium_ore:1},output:'farm_deluxe_scarecrow',count:1,level:0},
   {id:'tree_fertilizer',name:'育林肥',input:{farm_fiber:5,farm_stone:5},output:'farm_tree_fertilizer',count:1,level:4},
@@ -172,7 +176,7 @@ export const FARM_CRAFTING:(FarmRecipe&{level:number})[]=[
 ];
 /** Store minerals supplement finite debris so equipment progression cannot dead-end. */
 export const FARM_MATERIAL_SHOP:Record<string,number>={farm_copper_ore:1,farm_iron_ore:2,farm_gold_ore:4,farm_iridium_ore:7,farm_coal:2,farm_quartz:6};
-export const FARM_ITEMS:ItemDef[]=[...farmTruffleItems(),...farmMushroomItems(),
+export const FARM_ITEMS:ItemDef[]=[...FARM_BYPRODUCT_ITEMS,...farmTruffleItems(),...farmMushroomItems(),
   ...farmDecorationItems(),
   ...farmResourceItems(),
   ...farmSeedGroupItems(),...farmForageItems(),
@@ -210,7 +214,7 @@ export interface FarmPersonal {blessing?:FarmBlessingState;mastery?:FarmMasteryS
 export interface FarmView {harvesterAppearance?:import('./farmHarvester').FarmHarvesterAppearance[];truffleAppearance?:FarmTruffleAppearance|null;decorations?:FarmDecoration[];decorationCapacity?:{total:number;lamps:number};flooring?:FarmFlooring[];woodTrees?:FarmWoodTree[]; owner:number;ownerName:string;mine:boolean;now:number;revision:number;plots:FarmPlot[];tools:FarmPersonal;open:boolean;visitorRemaining:number;devices?:FarmDevice[];vehicle?:FarmVehicle|null;calendar?:FarmCalendar;debris?:FarmDebris[];facilities?:FarmFacility[];trees?:FarmFruitTree[];pots?:FarmPotView[];tea?:FarmTeaView[];giants?:FarmGiantView[];restoration?:FarmRestorationState;space?:FarmSpace;area?:{x:number;y:number;cols:number;rows:number;cell:number;c?:number;r?:number} }
 export interface FarmEffect {toolEffect?:FarmEnchantment|null;toolRevision?:number;durationScale?:number;truffle?:{outingId:string;index:number;dir:number};planterMove?:{kind:'pot'|'tea';id:string;fromSpace:FarmSpace;fromC:number;fromR:number;toSpace:FarmSpace;c:number;r:number};treeMove?:{id:string;kind:'wood'|'fruit';fromC:number;fromR:number;c:number;r:number};wood?:{id:string;op:'plant'|'fertilize'|'prune'|'attach'|'collect'|'detach'|'uproot'|'moss'|'shake'|'seed-recover'|'move'|'spread'}; tool:FarmTool;cells:[number,number][];item?:string;count?:number;drops?:{c:number;r:number;item:string;count:number}[];repair?:FarmRestorationEffect;giant?:FarmGiantEffect }
 export interface FarmMessage {t:'farm';farm:FarmView|null;personal:FarmPersonal;at:number;effect?:FarmEffect;orders?:FarmOrderState;vehicle?:FarmVehicle|null;calendar?:FarmCalendar;space?:FarmSpace}
-export type FarmMsg=import('./farmHarvester').FarmHarvesterMsg|FarmBlessingMsg|FarmMasteryMsg|FarmEnchantmentMsg|FarmMagmaBedMsg|FarmTruffleMsg|FarmMushroomLogMsg|FarmPlanterMoveMsg|FarmSpecialWoodlandMsg|FarmDecorationMsg|FarmResourceMsg|FarmSeedTradeMsg|FarmSeedGroupMsg|FarmScarecrowMsg|FarmWoodlandMsg|{t:'farm';op:'fertilizer-buy';kind:FarmFertilizerKind;quantity:number;rid:string}|FarmProgressionMsg|FarmOrchardMsg|FarmRestorationMsg|FarmTeaMsg|FarmPotMsg|FarmGiantMsg|FarmScytheMsg
+export type FarmMsg=FarmByproductMsg|import('./farmHarvester').FarmHarvesterMsg|FarmBlessingMsg|FarmMasteryMsg|FarmEnchantmentMsg|FarmMagmaBedMsg|FarmTruffleMsg|FarmMushroomLogMsg|FarmPlanterMoveMsg|FarmSpecialWoodlandMsg|FarmDecorationMsg|FarmResourceMsg|FarmSeedTradeMsg|FarmSeedGroupMsg|FarmScarecrowMsg|FarmWoodlandMsg|{t:'farm';op:'fertilizer-buy';kind:FarmFertilizerKind;quantity:number;rid:string}|FarmProgressionMsg|FarmOrchardMsg|FarmRestorationMsg|FarmTeaMsg|FarmPotMsg|FarmGiantMsg|FarmScytheMsg
   | {t:'farm';op:'claim'|'leave'|'state'|'cancel'|'refill'|'restock';rid?:string}
   | {t:'farm';op:'enter';owner?:number;rid?:string}
   | {t:'farm';op:'start';toolRevision?:number;tool:'hoe'|'water';c:number;r:number;dir:number}

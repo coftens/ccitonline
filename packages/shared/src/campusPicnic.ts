@@ -44,8 +44,8 @@ export const CAMPUS_PICNIC_RULES={
 
 const FLOWER_BASES=['crop_bluejazz','crop_poppy','crop_fairyrose','crop_sunflower'];
 let flowers:Set<string>|null=null;
-/** The four flower crops in any quality: what the vase holds. */
-export const campusPicnicFlowerAllowed=(item:unknown):item is string=>typeof item==='string'&&(flowers??=new Set(FLOWER_BASES.flatMap(id=>farmCropVariants(id)))).has(item);
+/** Four original flower crops in any quality, plus the crafted S05 arrangement. */
+export const campusPicnicFlowerAllowed=(item:unknown):item is string=>typeof item==='string'&&(flowers??=new Set([...FLOWER_BASES.flatMap(id=>farmCropVariants(id)),'farm_flower_arrangement'])).has(item);
 export const campusPicnicFoodAllowed=farmShareItemAllowed;
 
 /** Every enterable building's outdoor door, for the doorway clearance. */
