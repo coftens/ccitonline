@@ -36,12 +36,12 @@ body.farming-active:not(.chatting) #chat-log { display:none; }
 #card.farm-card #card-body { min-height:0;max-height:calc(85dvh - 74px);overscroll-behavior:contain; }
 #card.farm-card #card-actions { position:absolute;top:10px;right:10px;margin:0; }
 #card.farm-card #card-actions .btn { width:36px;min-width:36px;height:36px;min-height:36px;padding:0;font:24px/30px var(--pixel); }
-#card.farm-card:has(.farm-shop-panel .farm-catalogue),#card.farm-card:has(.farm-order-panel .farm-catalogue) { height:min(580px,calc(100dvh - 48px)); }
-#card.farm-card:has(.farm-shop-panel .farm-catalogue) #card-body,#card.farm-card:has(.farm-order-panel .farm-catalogue) #card-body { flex:1;display:flex;overflow:hidden;max-height:none; }
-.farm-card-body.farm-shop-panel,.farm-card-body.farm-order-panel { width:100%;min-height:0;display:flex;flex-direction:column;gap:8px; }
+#card.farm-card:has(.farm-catalogue-panel) { height:min(580px,calc(100dvh - 48px)); }
+#card.farm-card:has(.farm-catalogue-panel) #card-body { flex:1;display:flex;overflow:hidden;max-height:none; }
+.farm-card-body.farm-shop-panel,.farm-card-body.farm-order-panel,.farm-card-body.farm-catalogue-panel { width:100%;min-height:0;display:flex;flex-direction:column;gap:8px; }
 .farm-catalogue-host { min-height:0;min-width:0; }
-.farm-shop-panel>.farm-catalogue-host,.farm-order-panel>.farm-catalogue-host { flex:1;display:flex; }
-.farm-shop-panel>.farm-catalogue-host>.farm-catalogue,.farm-order-panel>.farm-catalogue-host>.farm-catalogue { flex:1; }
+.farm-catalogue-panel>.farm-catalogue-host { flex:1;display:flex; }
+.farm-catalogue-panel>.farm-catalogue-host>.farm-catalogue { flex:1; }
 .farm-card-body { display:grid; gap:10px; min-width:0; }
 #card-body .farm-card-body p { margin:0; text-indent:0; }
 .farm-copy { font-size:12px; line-height:20px; }
@@ -381,7 +381,7 @@ body.farming-active:has(.farm-device-popup) #flash { visibility:hidden; }
 }
 @media(max-width:700px) and (orientation:portrait) {
   #card.farm-card { width:calc(100vw - 12px);padding:10px;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  #card.farm-card:has(.farm-shop-panel .farm-catalogue),#card.farm-card:has(.farm-order-panel .farm-catalogue) { height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  #card.farm-card:has(.farm-catalogue-panel) { height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   #card.farm-card .card-head { min-height:44px;padding-right:44px;margin-bottom:4px; }
   #card.farm-card .card-title { font:24px/30px var(--pixel); }
   #card.farm-card #card-actions { top:8px;right:8px; }
@@ -441,13 +441,13 @@ body.farming-active:has(.farm-device-popup) #flash { visibility:hidden; }
 
 @media (orientation:landscape) and (max-height:600px) {
   #card.farm-card { width:min(920px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:8px 10px;max-height:calc(100dvh - 16px); }
-  #card.farm-card:has(.farm-shop-panel .farm-catalogue),#card.farm-card:has(.farm-order-panel .farm-catalogue) { height:calc(100dvh - 16px); }
+  #card.farm-card:has(.farm-catalogue-panel) { height:calc(100dvh - 16px); }
   #card.farm-card .card-head { min-height:32px;margin-bottom:4px; }
   #card.farm-card .card-title { font:24px/28px var(--pixel); }
   #card.farm-card #card-actions { top:6px;right:8px; }
   .farm-catalogue { grid-template-columns:190px minmax(0,1fr); }
   .farm-shop-controls .farm-tab { min-height:40px;padding:4px 6px; }
-  .farm-shop-panel,.farm-order-panel { gap:4px!important; }
+  .farm-shop-panel,.farm-order-panel,.farm-catalogue-panel { gap:4px!important; }
   .farm-shop-controls .farm-wallet { font-size:12px; }
   .farm-detail-scroll { padding:8px; }
   .farm-detail-dock { padding:5px 8px;grid-template-columns:auto minmax(0,1fr) minmax(150px,1fr);gap:3px 8px; }
@@ -463,4 +463,6 @@ body.farming-active:has(.farm-device-popup) #flash { visibility:hidden; }
 @media (pointer:coarse) {
   #card.farm-card #card-actions .btn { min-width:44px;min-height:44px; }
   .farm-catalogue .farm-stepper .btn,.farm-catalogue .farm-stepper input,.farm-catalogue .farm-primary { min-height:44px; }
+  .farm-shop-controls .farm-tab { min-height:44px;min-width:44px; }
+  .farm-catalogue .farm-stepper .btn { min-width:44px; }
 }

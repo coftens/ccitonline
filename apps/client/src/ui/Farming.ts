@@ -698,7 +698,7 @@ export class FarmingUI {
 
   private show(root:HTMLElement,title:string,tag:string,closeLabel='关闭'){
     this.closeDevice();
-    this.viewRoot=root;this.isolate(root);
+    this.viewRoot=root;this.isolate(root);root.classList.toggle('farm-catalogue-panel',!!root.querySelector('.farm-catalogue'));
     document.getElementById('card')?.classList.add('farm-card');
     this.hooks.card.show({title,tag,pages:[[root]],actions:[{label:'×',run:()=>this.cancel()}]});
     const close=document.querySelector<HTMLButtonElement>('#card-actions button');
@@ -1163,7 +1163,7 @@ export class FarmingUI {
         if(!this.personal.claimed){this.send({t:'farm',op:'claim',rid:requestId()});return;}
         this.hooks.card.hide();if(!this.view?.mine)this.hooks.send({t:'farm',op:'enter',owner:self.acct,rid:requestId()});
       });start.classList.add('farm-primary');
-      pane.append(h('div.farm-menu-hero',null,farmUiIcon('hoe',48),h('div',null,sectionTitle(inside?'校园实验温室':'一整片土地，自己安排'),caption(inside?'12×10耕地 · 全年种植 · 木边可放喷灌器':'自由开垦 · 离线成长 · 换季需留意作物'))),season,progress,status,conditions,start);
+      pane.append(h('div.farm-menu-hero',null,farmUiIcon('hoe',48),h('div',null,sectionTitle(inside?'校园实验温室':'我的菜园'),caption(inside?'120格 · 四季适种':'私人农田'))),season,progress,status,conditions,start);
       const short=h('div.farm-menu-shortcuts');
       const refill=this.iconButton('water',inside?'水槽补水':'入口补水',()=>this.send({t:'farm',op:'refill',rid:requestId()}));
       const orders=this.iconButton('orders','采购单',()=>this.openOrders());
@@ -1178,16 +1178,16 @@ export class FarmingUI {
       const overview=btn('我的农事概览',()=>this.openStats());
       const visits=btn('访园记录',()=>{this.hooks.card.hide();this.hooks.openVisits?.();});visits.hidden=!this.view?.mine;visits.disabled=!this.hooks.visitsNearby?.();visits.title=visits.disabled?'到本人菜园入口查看':'仅自己可见的采收记录';
       lower.append(overview,visits,restock,gate,returnField,leave);pane.append(lower,...(this.hooks.gardenRecovery?.()??[]));
-      if(inside)pane.append(caption('返回农田前，请先走到温室南侧出口。'));
+
       refresh=()=>{
         const cal=this.calendar,lv=this.personal.level??0,xp=this.personal.xp??0,next=FARM_XP_LEVELS[lv+1],floor=FARM_XP_LEVELS[lv]??0;
         const weatherName={sun:'晴',rain:'雨',snow:'雪'},weather=cal?weatherName[cal.weather]:'';
-        season.replaceChildren(...(inside?[h('strong',null,'室内种植 · 全年适种'),caption('作物与肥料不因换季消失；室内无乌鸦，雨天也需要浇水。')]:cal?[h('strong',null,`${cal.seasonName}季 · 第 ${cal.day} / ${cal.daysPerSeason} 天`),h('span',null,`今天${weather} · 明天${weatherName[cal.tomorrow]}`),caption(`距换季 ${timeLeft(cal.nextSeasonAt-Date.now())}；跨季不适生的作物会枯萎。`)]:[caption('正在读取季节与天气…')]));
+        season.replaceChildren(...(inside?[h('strong',null,'室内种植 · 全年适种'),caption('雨天仍需浇水')]:cal?[h('strong',null,`${cal.seasonName}季 · 第 ${cal.day} / ${cal.daysPerSeason} 天`),h('span',null,`今天${weather} · 明天${weatherName[cal.tomorrow]}`),caption(`距换季 ${timeLeft(cal.nextSeasonAt-Date.now()-this.serverOffset)}`)]:[caption('正在读取季节与天气…')]));
         const meter=h('span.farm-xp-track',{role:'progressbar','aria-label':'农耕经验','aria-valuemin':floor,'aria-valuemax':next??xp,'aria-valuenow':xp},h('i',{style:`width:${next?Math.min(100,Math.max(0,(xp-floor)/(next-floor)*100)):100}%`}));
         progress.replaceChildren(h('b',null,`农耕 ${lv} 级`),meter,h('small',null,next?`${xp} / ${next} 经验`:'已达最高级'));
-        status.replaceChildren(h('span',null,`水量 ${this.personal.waterLeft}/${farmWaterCapacity(this.personal.water)}`),h('span',null,`收获 ${this.personal.harvests} 次`));
+        status.replaceChildren(h('span',null,`水量 ${this.toolEffect('water')==='bottomless'?'∞':`${this.personal.waterLeft}/${farmWaterCapacity(this.personal.water)}`}`),h('span',null,`收获 ${this.personal.harvests} 次`));
         const now=Date.now()+this.serverOffset,plots=this.view?.mine?this.view.plots:[],withered=plots.filter(p=>p.witheredAt).length,dry=plots.filter(p=>p.crop&&!p.witheredAt&&farmPlantRequiresWater(FARM_PLANT_BY_ID[p.crop],{space:this.view?.space??'field',medium:'ground',c:p.c,r:p.r})&&!farmSoilWet(p,now)&&(!p.readyAt||p.readyAt>now)).length;
-        conditions.textContent=withered?`${withered} 株已枯萎，用镰刀清理后可重新种植。`:dry?`${dry} 格作物需要浇水，缺水期间暂停生长。`:inside?'每天浇水或使用喷灌器；北墙水槽可以补充水壶。':'每天浇水或使用喷灌器；雨天土地自动湿润。';
+        conditions.textContent=withered?`${withered}株枯萎，镰刀可清理`:dry?`${dry}格缺水，生长暂停`:'';conditions.hidden=!withered&&!dry;
         conditions.classList.toggle('warn',withered>0||dry>0);
         start.textContent=this.personal.claimed?(this.view?.mine?(inside?'继续温室耕种':'继续耕种'):'进入我的农田'):'领取农具与种子';start.disabled=this.pending;
         const full=this.toolEffect('water')==='bottomless'||this.personal.waterLeft>=farmWaterCapacity(this.personal.water);
@@ -1197,6 +1197,7 @@ export class FarmingUI {
         gate.hidden=!this.view?.mine;gate.textContent=this.view?.open?'暂时关门':'开放好友来访';gate.disabled=this.pending;leave.hidden=!this.active;
       };
     }else if(this.gateTab==='devices'){
+      pane.classList.add('farm-catalogue-host');
       const catalogue:CatalogueEntry[]=[
         ...DEVICE_KINDS.map(k=>({id:k,title:FARM_DEVICES[k].name,subtitle:FARM_DEVICES[k].range,icon:()=>farmUiIcon(k,34)})),
         {id:'remove',title:'收回设备',subtitle:'完整放回背包',icon:()=>farmUiIcon('remove',34)},
@@ -1207,14 +1208,14 @@ export class FarmingUI {
     }else if(this.gateTab==='growth'){
       const greenhouse=this.greenhouseDetail(),profession=this.professionDetail(),seeding=farmNaturalSeedingPanel(this.specialWoodHooks());pane.append(greenhouse.root,profession.root,seeding.root);refresh=()=>{greenhouse.refresh();profession.refresh();seeding.refresh();};
     }else{
-      pane.append(caption('已有关系即可直接拜访，主人离线也能串门。'));
+      pane.append(caption('好友离线也可拜访'));
       const visitors=h('div.farm-friends');
       for(const friend of self.rels){
         const visit=btn('拜访',()=>{this.cancel();this.hooks.card.hide();this.hooks.send({t:'farm',op:'enter',owner:friend.acct,rid:requestId()});});
         visitors.append(h('div.farm-friend',null,farmUiIcon('seed',28),h('div',null,h('strong',null,friend.name),caption(REL_NAME[friend.kind]??'好友')),visit));
       }
-      if(!self.rels.length)visitors.append(h('div.farm-empty',null,description('还没有关系好友。'),caption('在同学名片中建立朋友、室友或饭搭子关系后，这里会出现TA的菜园。')));
-      pane.append(visitors,caption('每茬好友合计最多摘走20%；单人对同一主人24小时最多2份，跨菜园最多6份。'));
+      if(!self.rels.length)visitors.append(h('div.farm-empty',null,description('还没有关系好友。'),caption('在同学名片中建立关系后可拜访')));
+      pane.append(visitors,caption('每日摘菜：每位好友2份，合计6份；每茬总上限20%'));
     }
     let lastClaim=this.personal.claimed;
     this.refreshCurrent=()=>{if(lastClaim!==this.personal.claimed||inside!==(this.view?.space==='greenhouse')){lastClaim=this.personal.claimed;this.renderGate();return;}refresh();};
@@ -1227,7 +1228,7 @@ export class FarmingUI {
       const title=sectionTitle(FARM_TRACTOR.name),status=description(''),action=btn('',()=>{
         this.send({t:'farm',op:this.vehicle?.mounted?'tractor-dismount':'tractor-mount',rid:requestId()});
       });action.classList.add('farm-primary');
-      root.append(h('div.farm-detail-hero',null,farmUiIcon('tractor',64),h('div',null,title,caption('本人菜园 · 入口停放位'))),status,description('上车后点选物品栏里的农具或种子开始作业，再点一次即可停工。离开页面会停工。'),action);
+      root.append(h('div.farm-detail-hero',null,farmUiIcon('tractor',64),h('div',null,title,caption('本人菜园 · 入口停放位'))),status,description('连续三格作业'),action);
       const refresh=()=>{status.textContent=this.personal.tractorOwned?(this.vehicle?.mounted?'已上车 · 用方向键或摇杆驾驶':'农机已拥有，请站到入口停放位附近上车。'):'尚未拥有，到北门西侧农机灌溉店购买。';action.textContent=this.vehicle?.mounted?'下车':'上车';action.disabled=!this.view?.mine||!this.personal.tractorOwned||this.pending;};
       return {root,refresh};
     }
@@ -1238,8 +1239,8 @@ export class FarmingUI {
       this.cancel();this.placement='remove';this.fertilizer=null;this.facility=null;this._selectedItem=null;this.tool=null;this.hooks.card.hide();this.refreshHUD();
     });action.classList.add('farm-primary');
     root.append(h('div.farm-detail-hero',null,farmUiIcon(remove?'remove':kind,64),h('div',null,sectionTitle(title),caption(remove?'不损耗设备':kind==='scarecrow'?'保护作物免受乌鸦啄食':'每天自动浇灌覆盖范围'))),
-      remove?description('在田里点一下已摆放的设备，设备会完整返回背包。'):this.coverage(kind),
-      status,action,caption(remove?'走近设备，点选即可完整收回。':'从物品栏选中设备，再点田地摆放。'));
+      remove?description('设备完整退回背包'):this.coverage(kind),
+      status,action);
     return {root,refresh:()=>{status.textContent=remove?`已摆放 ${this.view?.devices?.length??0} 台`:`背包里有 ${this.count(FARM_DEVICES[kind].item)} 台`;action.disabled=!this.view?.mine||!!this.vehicle?.mounted||this.pending||(!remove&&this.count(FARM_DEVICES[kind].item)<1);}};
   }
 
