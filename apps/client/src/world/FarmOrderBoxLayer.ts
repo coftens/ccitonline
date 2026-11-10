@@ -124,11 +124,13 @@ export class FarmOrderBoxLayer {
       need += farmOrderItemCount(order.input);
       for (const [item, n] of Object.entries(order.box ?? {})) items[item] = (items[item] ?? 0) + n;
     }
-    const first=stall.place==='canteen1'&&!orders.length?this.firstSupply:undefined;
-    if(first?.delivered)items.crop_cabbage=4;
+    const first=stall.place==='canteen1'&&!this.firstSupply?.mealMade?this.firstSupply:undefined;
+    const orderStored=farmOrderItemCount(items);
+    if(first?.delivered)items.crop_cabbage=(items.crop_cabbage??0)+4;
     const stored = farmOrderItemCount(items), key = JSON.stringify(Object.entries(items).sort());
     stall.pieces = stored;
-    const label = orders.length ? `${stored}/${need}` : first?.delivered?'备菜已补齐':first?'备菜缺4份':'';
+    const supplyLabel=first?.delivered?'待拌试吃餐':first?'备菜缺4份':'';
+    const label = [supplyLabel,orders.length?`采购 ${orderStored}/${need}`:''].filter(Boolean).join('\n');
     if (stall.tag.text !== label) stall.tag.setText(label);
     if (key === stall.pileKey) return;
     stall.pileKey = key;

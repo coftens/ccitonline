@@ -9,6 +9,7 @@ import {farmPopupPlacement,type FarmPopupRect} from './FarmPopupPlacement';
 import {farmActionSnapshot} from './FarmMaterialTrade';
 import './CanteenShift.css';
 import './CampusPicnic.css';
+import { setCanteenPanelContent } from './CanteenPanel';
 
 export interface CampusPicnicHooks {
   self(): SelfState | null;
@@ -261,7 +262,7 @@ export class CampusPicnicUI {
     const key = JSON.stringify([m.food, m.flowers, this.current?.looks, Object.keys(CAMPUS_PICNIC_LOOKS.harvest_basket.cost).map(id => farmIngredientCount(bag, id)), this.choice, this.busy, this.foods().map(id => [id, bag[id]]), this.flowersInBag().map(id => [id, bag[id]]), Math.ceil((m.expiresAt - this.now) / 60_000)]);
     if (key === this.key) return;
     this.key = key;
-    root.replaceChildren(this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), ...this.lookSection(), this.foldButton(m));
+    setCanteenPanelContent(root, [this.heading(m), ...this.foodSection(m), ...this.flowerSection(m), ...this.lookSection(), this.foldButton(m)]);
     this.popover.position();
   }
 

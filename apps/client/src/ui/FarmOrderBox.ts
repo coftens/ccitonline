@@ -11,6 +11,7 @@ import { h } from './Sheet';
 import './CanteenShift.css';
 import './FarmOrderBox.css';
 import {farmFirstSupplyPanel} from './FarmFirstSupply';
+import { setCanteenPanelContent } from './CanteenPanel';
 
 export interface FarmOrderBoxHooks {
   self(): SelfState | null;
@@ -62,7 +63,7 @@ export class FarmOrderBoxUI {
 
   prompt(place: string) {
     const orders = this.here(place);
-    const first=this.hooks.self()?.farmOrders?.firstSupply;if(place==='canteen1'&&!orders.length&&first&&!first.mealMade)return first.delivered?'留2份白菜 · 拌试吃餐':'备菜架 · 缺4份白菜';
+    const first=this.hooks.self()?.farmOrders?.firstSupply;if(place==='canteen1'&&first&&!first.mealMade)return orders.length?`首次备菜 / ${orders.length} 张日常单`:first.delivered?'留2份白菜 · 拌试吃餐':'备菜架 · 缺4份白菜';
     if (!orders.length) return '食堂采购 · 接单 / 交付';
     if (orders.length > 1) return `订单箱 · ${orders.length} 张采购单`;
     return `订单箱 · 已存 ${farmOrderItemCount(orders[0].box ?? {})}/${farmOrderItemCount(orders[0].input)}`;
@@ -72,7 +73,7 @@ export class FarmOrderBoxUI {
   use(place: string) {
     if (this.destroyed) return;
     const self = this.hooks.self(), point = FARM_DELIVERY_POINTS.find(p => p.place === place);
-    this.firstSupply=place==='canteen1'&&!!self?.farmOrders?.firstSupply&&!self.farmOrders.firstSupply.mealMade&&!this.here(place).length;
+    this.firstSupply=place==='canteen1'&&!!self?.farmOrders?.firstSupply&&!self.farmOrders.firstSupply.mealMade;
     if (!self || !point || !this.here(place).length&&!this.firstSupply) { this.close(); this.hooks.catalogue(place); return; }
     if (this.place === place) { this.close(); return; }
     this.popover.show('section.canteen-shift-popup.farm-box-popup', '订单箱', self.acct, this.line, { ax: point.x - 2 / PX_PER_M, ay: point.y - 13 / PX_PER_M, width: FARM_ORDER_PILE_W, height: FARM_ORDER_PILE_H });
@@ -107,19 +108,22 @@ export class FarmOrderBoxUI {
     const root = this.popover.root, place = this.place, self = this.hooks.self(), state = self?.farmOrders;
     if (!root || !place || !self || !state) return;
     if(this.firstSupply&&state.firstSupply){
-      const signature=JSON.stringify([state.firstSupply,self.bag,this.busy]);if(signature===this.key)return;this.key=signature;
+      const signature=JSON.stringify([state.firstSupply,self.bag,this.busy,state.active]);if(signature===this.key)return;this.key=signature;
       const send=(op:'first-supply-deliver'|'first-supply-mix')=>{if(this.busy)return;this.pendingUntil=performance.now()+REQUEST_TIMEOUT;this.pendingBoxes=this.boxes();this.hooks.send({t:'farm',op,rid:crypto.randomUUID()});this.render();};
-      root.replaceChildren(...farmFirstSupplyPanel(state.firstSupply,self.bag,this.busy,{talk:()=>{const lines=firstSupplyStory(state.firstSupply!);this.close();this.onStory?.(lines);},deliver:()=>send('first-supply-deliver'),mix:()=>send('first-supply-mix'),garden:()=>{this.close();this.hooks.garden?.();},orders:()=>{this.close();this.hooks.catalogue(place);},eat:()=>this.hooks.eatFirstMeal?.(),close:()=>this.close()}));this.popover.position();return;
+      const orders=this.here(place),parts=farmFirstSupplyPanel(state.firstSupply,self.bag,this.busy,{talk:()=>{const lines=firstSupplyStory(state.firstSupply!);this.close();this.onStory?.(lines);},deliver:()=>send('first-supply-deliver'),mix:()=>send('first-supply-mix'),garden:()=>{this.close();this.hooks.garden?.();},orders:orders.length?undefined:()=>{this.close();this.hooks.catalogue(place);},eat:()=>this.hooks.eatFirstMeal?.(),close:()=>this.close()});
+      if(orders.length)parts.splice(1,0,this.sectionTabs(orders.length));
+      setCanteenPanelContent(root,parts);this.popover.position();return;
     }
     const orders = this.here(place), order = orders.find(o => o.id === this.chosen) ?? orders[0];
     if (!order) return;
     this.chosen = order.id;
     const personal = this.hooks.personal(), bag = self.bag;
     const counts = orders.flatMap(o => Object.keys(o.input).flatMap(base => farmIngredientVariants(base).map(id => bag[id] ?? 0)));
-    const key = JSON.stringify([orders, order.id, counts, state.completedToday, state.limit, this.busy, personal.profession, personal.level]);
+    const key = JSON.stringify([orders, order.id, counts, state.completedToday, state.limit, this.busy, personal.profession, personal.level,state.firstSupply]);
     if (key === this.key) return;
     this.key = key;
     const held = order.box ?? {}, parts: Node[] = [this.heading(orders.length > 1 ? '订单箱' : order.title, order, state)];
+    if(place==='canteen1'&&state.firstSupply&&!state.firstSupply.mealMade)parts.push(this.sectionTabs(orders.length));
     if (orders.length > 1) {
       parts.push(h('div.canteen-tabs', null, ...orders.map(o => {
         const tab = h('button.canteen-tab', { type: 'button', 'aria-pressed': o.id === order.id }, o.title);
@@ -132,8 +136,15 @@ export class FarmOrderBoxUI {
     const choices = [this.primary(order, bag, state.completedToday >= state.limit)];
     if (farmOrderItemCount(held)) choices.push(this.choice('取回存料', `原样退回 ${farmOrderItemCount(held)} 份，单子保留`, `退回 ${farmOrderItemCount(held)} 份 单子保留`, () => this.send('order-withdraw', order.id)));
     parts.push(h('div.canteen-choices', null, ...choices));
-    root.replaceChildren(...parts);
+    setCanteenPanelContent(root, parts);
     this.popover.position();
+  }
+
+  private sectionTabs(count:number){
+    return h('div.canteen-tabs.farm-box-sections',{'aria-label':'备菜与采购'},...[[true,'首次备菜'],[false,`日常订单 (${count})`]].map(([first,label])=>{
+      const tab=h('button.canteen-tab',{type:'button','aria-pressed':this.firstSupply===first},String(label));
+      tab.addEventListener('click',()=>{this.firstSupply=first===true;this.key='';this.render();});return tab;
+    }));
   }
 
   private heading(title: string, order: FarmOrder, state: NonNullable<SelfState['farmOrders']>) {

@@ -47,3 +47,6 @@
   .farm-cook-popup .canteen-status { padding:2px 4px;line-height:16px; }
   .farm-cook-batch b { font:12px/18px var(--pixel)!important; }
 }
+@media(pointer:coarse),(max-width:759px),(max-height:500px) {
+  .farm-cook-bar { height:44px; }
+}

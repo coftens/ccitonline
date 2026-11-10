@@ -3,7 +3,8 @@ import { FARM_SHARE_RULES,FARM_SHARE_STATIONS,ITEM_BY_ID,farmShareItemAllowed,fa
 import { itemImg } from '../art/items';
 import { farmBasketArt } from '../art/farming';
 import { note } from './Card';
-import { h,keepKeys } from './Sheet';
+import { h } from './Sheet';
+import { ScenePopover } from './ScenePopover';
 import './FarmSharing.css';
 
 export interface FarmSharingHooks {
@@ -22,18 +23,15 @@ export class FarmSharingUI {
   private available=false;
   private line=0;
   private offset=0;
-  private openedAt=0;
+  private readonly popover:ScenePopover;
   private pending:{rid:string;until:number}|null=null;
   private destroyed=false;
-  constructor(private readonly hooks:FarmSharingHooks){document.addEventListener('pointerdown',this.outside);document.addEventListener('keydown',this.escape,true);window.addEventListener('blur',this.blur);}
+  constructor(private readonly hooks:FarmSharingHooks){this.popover=new ScenePopover(hooks,()=>{this.popup=null;});}
   get state(){return this.current;}
   get active(){return !!this.popup;}
   private get now(){return Date.now()+this.offset;}
   private get busy(){return !!this.pending&&performance.now()<this.pending.until;}
   private basket(station:FarmShareStationId,slot:number){return this.current?.baskets.find(b=>b.station===station&&b.slot===slot&&b.expiresAt>this.now&&b.remaining>0);}
-  private readonly outside=(event:PointerEvent)=>{if(this.popup&&!this.popup.root.contains(event.target as Node)&&event.timeStamp>this.openedAt+1)this.close();};
-  private readonly escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&this.popup){event.preventDefault();this.close();}};
-  private readonly blur=()=>this.close();
   receive(state:FarmShareState){
     if(this.destroyed)return;if(this.current&&this.current.line!==state.line)this.close();this.current=state;this.offset=state.at-Date.now();
     if(this.pending&&state.rid===this.pending.rid){this.pending=null;if(state.accepted)this.close();else if(state.reason)note(state.reason);}
@@ -60,13 +58,14 @@ export class FarmSharingUI {
       this.send({t:'farmShare',op:'take',id:basket.id,rid:crypto.randomUUID()});return true;
     }
     if(!basket&&this.current.mine?.owner===self.acct&&this.current.mine.expiresAt>this.now){const mine=this.current.mine,name=FARM_SHARE_STATIONS.find(s=>s.id===mine.station)?.name??'丰收桌';note(`你在${name}已有分享篮`,mine.line===this.line?'先收回或等大家领完，再摆新篮。':`在${mine.line}号线路，先回去收回或等待领完。`);return true;}
-    this.close();const root=h('section.farm-sharing-popup',{'aria-label':basket?'我的分享篮':'摆放分享篮'});
+    this.close();const root=this.popover.show('section.farm-sharing-popup',basket?'我的分享篮':'摆放分享篮',self.acct,this.line,{ax:point.x,ay:point.y,width:36,height:42});
     const close=h('button.btn.farm-sharing-close',{type:'button','aria-label':'关闭'},'×');close.addEventListener('click',()=>this.close());
     const icon=farmBasketArt();icon.className='farm-sharing-basket-icon';icon.setAttribute('aria-hidden','true');
     root.append(h('div.farm-sharing-heading',null,icon,h('div.farm-sharing-title',null,h('b',null,basket?'我的分享篮':'丰收分享'),h('small',null,basket?'收获留在这里，与同学分享':'选好食物，摆进篮子里')),close));
-    const refresh=basket?this.ownerForm(root,basket):this.placeForm(root,station,slot);
-    this.popup={root,station,slot,basketId:basket?.id??null,acct:self.acct,line:this.line,...pos,refresh};this.openedAt=performance.now();
-    for(const event of ['pointerdown','pointerup','click','dblclick','wheel'])root.addEventListener(event,e=>e.stopPropagation());keepKeys(root);document.body.append(root);refresh();this.position();return true;
+    const body=h('div.scene-popover-body');root.append(body);
+    const refresh=basket?this.ownerForm(body,basket):this.placeForm(body,station,slot);
+    this.popup={root,station,slot,basketId:basket?.id??null,acct:self.acct,line:this.line,...pos,refresh};
+    refresh();this.position();return true;
   }
   private ownerForm(root:HTMLElement,initial:FarmShareBasket):()=>void{
     const name=h('b',null,ITEM_BY_ID[initial.item]?.name??'食物'),remaining=h('p'),audience=h('p.farm-sharing-caption'),expiry=h('p.farm-sharing-caption');
@@ -98,20 +97,8 @@ export class FarmSharingUI {
     return refresh;
   }
   private send(message:Exclude<FarmShareMsg,{op:'state'}>){if(this.busy)return;this.pending={rid:message.rid,until:performance.now()+5000};this.hooks.send(message);this.popup?.refresh();}
-  private position(){
-    const popup=this.popup;if(!popup)return;const p=farmShareSlotPoint(popup.station,popup.slot);if(!p)return;
-    const at=this.hooks.screen(p.x,p.y-3.2);if(!at||!Number.isFinite(at.x)||!Number.isFinite(at.y)||at.x<0||at.x>innerWidth||at.y<0||at.y>innerHeight){this.close();return;}
-    const base=this.hooks.screen(p.x,p.y+.8),top=innerWidth>=760?190:72,bottom=innerHeight-64;
-    popup.root.style.maxHeight=`${Math.max(220,bottom-top)}px`;
-    const w=popup.root.offsetWidth,height=popup.root.offsetHeight,station=FARM_SHARE_STATIONS.find(s=>s.id===popup.station)!;
-    const leftEdge=this.hooks.screen(station.x-5.2,station.y),rightEdge=this.hooks.screen(station.x+5.2,station.y);
-    let x=at.x-w/2,y=(base?.y??at.y+80)+12;
-    if(innerWidth>=760&&rightEdge&&rightEdge.x+w+12<innerWidth){x=rightEdge.x+8;y=at.y;}
-    else if(innerWidth>=760&&leftEdge&&leftEdge.x-w-12>0){x=leftEdge.x-w-8;y=at.y;}
-    else if(at.y-height-10>=top)y=at.y-height-10;
-    popup.root.style.left=`${Math.round(Math.max(12,Math.min(x,innerWidth-w-12)))}px`;popup.root.style.top=`${Math.round(Math.max(top,Math.min(y,bottom-height)))}px`;
-  }
-  close(){this.popup?.root.remove();this.popup=null;}
+  private position(){this.popover.position();}
+  close(){this.popover.close();}
   inspect(){return {active:this.active,available:this.available,line:this.line,stateLine:this.current?.line??null,pending:this.busy,slot:this.popup?{station:this.popup.station,slot:this.popup.slot,basketId:this.popup.basketId}:null,baskets:this.current?.baskets.length??0};}
-  destroy(){if(this.destroyed)return;this.destroyed=true;this.close();document.removeEventListener('pointerdown',this.outside);document.removeEventListener('keydown',this.escape,true);window.removeEventListener('blur',this.blur);}
+  destroy(){if(this.destroyed)return;this.destroyed=true;this.popover.destroy();}
 }

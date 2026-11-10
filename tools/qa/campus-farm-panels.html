@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校园农耕业务面板验收</title></head><body>
+<div id="scene"></div><div id="actor">人物与场景操作区域</div><div id="toolbar">校园功能栏</div><div id="stick">移动</div><div id="hud-left">校园时钟</div><div id="minimap">地图</div>
+<div id="card" class="panel" hidden><div class="card-head"><span class="card-title" id="card-title"></span><span id="card-cat"></span></div><div id="card-body"></div><div id="card-actions"></div><div class="card-foot"></div><div id="card-pager"><button id="card-prev">前页</button><span id="card-page"></span><button id="card-next">后页</button></div></div><div id="note" hidden></div>
+<script type="module">
+import '/src/style.css';import '/src/farming.css';import '@fontsource/fusion-pixel-12px-proportional-sc';
+import {CanteenShiftUI} from '/src/ui/CanteenShift.ts';import {FarmOrderBoxUI} from '/src/ui/FarmOrderBox.ts';import {FarmCookUI} from '/src/ui/FarmCooking.ts';import {FarmDeliveryUI} from '/src/ui/FarmDelivery.ts';import {FarmSharingUI} from '/src/ui/FarmSharing.ts';import {CampusPicnicUI} from '/src/ui/CampusPicnic.ts';import {clubGardenTalk} from '/src/ui/ClubGardenTalk.ts';import {Card} from '/src/ui/Card.ts';
+import {loadFarmAssets} from '/src/art/farmAssets.ts';import {loadCampusPicnicArt} from '/src/art/campusPicnic.ts';
+import {FARM_DELIVERY_POINTS,FARM_DELIVERY_RULES,FARM_COOK_STATION,CANTEEN_SHIFT_SITES,farmShareSlotPoint,farmCookRecipe} from '@cziu/shared';
+await loadFarmAssets();await loadCampusPicnicArt();await document.fonts.ready;
+document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);
+const now=Date.now(),sent=[],card=new Card();let ui,tick,position={x:0,y:0},self,kind='';
+const bag={crop_cabbage:26,crop_cabbage_silver:11,crop_cabbage_gold:9,crop_cabbage_iridium:6,crop_tomato:22,crop_wheat:14,crop_potato:9,crop_radish:8,farm_salad:12,farm_bread:8,fruit_apricot_gold:3,crop_poppy:4,crop_bluejazz:5,crop_fairyrose:4,crop_sunflower_gold:7,farm_flower_arrangement:2,farm_flour:10,farm_rice:12};
+const order=(id,input={crop_cabbage:20,crop_tomato:12})=>({id,title:id==='daily-1'?'食堂鲜蔬补给':'园艺社茶歇备料',place:'canteen1',input,box:{},coins:18,rep:2,status:'active'});
+const screen=(x,y)=>({x:innerWidth*.5+(x-position.x)*16,y:innerHeight*.52+(y-position.y)*16});
+const base=()=>({self:()=>self,pos:()=>position,screen,send:m=>sent.push(m),login(){}});
+function clear(){clearInterval(tick);ui?.destroy?.();ui=null;card.hide();document.querySelectorAll('.farm-cook-scene-target').forEach(e=>e.remove());}
+function show(next){clear();kind=next;self={acct:1,coins:30,bag:{...bag},farmOrders:{active:[order('daily-1'),order('daily-2',{crop_wheat:12,crop_radish:6})],offers:[],limit:3,completedToday:1,firstSupply:{claimed:true,delivered:false,mealMade:false}}};
+ if(kind==='canteen'||kind==='plate'){
+  const site=CANTEEN_SHIFT_SITES.canteen1;position={...(kind==='plate'?site.bench:site.board)};
+  const dishes=[{id:'main',title:'小白菜番茄特色套餐',input:{crop_cabbage:3,crop_tomato:2},coins:20},{id:'alt',title:'土豆替代套餐',input:{crop_potato:5},coins:20}];
+  self.canteenShift={active:kind==='plate'?{id:'shift',place:'canteen1',dish:dishes[0],phase:'working',path:'own',step:'plate',round:2,ticket:{side:'rice',window:1},reserved:{},readyAt:0,mistakes:0,settled:true,cutting:false}:null,dishes,doneToday:0,limit:2,questsLeft:3,at:now};
+  ui=new CanteenShiftUI({...base(),job(){},effect(){},chop(){}});ui.update('canteen1',true,1);ui.use(kind==='plate'?'bench':'board');tick=setInterval(()=>ui.update('canteen1',true,1),100);
+ }else if(kind==='orders'||kind==='first'){
+  position={...FARM_DELIVERY_POINTS[0]};if(kind==='orders')self.farmOrders.firstSupply.mealMade=true;
+  ui=new FarmOrderBoxUI({...base(),catalogue:p=>sent.push({catalogue:p}),personal:()=>({level:3,profession:null}),garden(){},eatFirstMeal(){}});ui.update(true,1);ui.use('canteen1');tick=setInterval(()=>ui.update(true,1),100);
+ }else if(kind.startsWith('cook')){
+  position={...FARM_COOK_STATION};self.farmCook={active:null,mastery:{salad:8},bonusToday:0,bonusLimit:5,at:now};
+  ui=new FarmCookUI({...base(),walking:()=>false,walk(){},effect(){}});ui.update(true,1);ui.start('salad');
+  if(kind!=='cook-choice'){const recipe=farmCookRecipe('salad'),step=kind.slice(5);self.farmCook.active={id:'pot',recipe:'salad',batch:1,step,stepAt:now,attempt:0,picked:[],mistakes:0,inputs:recipe.input};ui.mine='pot';ui.choosing=null;ui.key='';ui.refresh();}
+  tick=setInterval(()=>ui.update(true,1),100);
+ }else if(kind==='delivery'||kind==='delivery-locked'){
+  position={...FARM_DELIVERY_RULES.home};const bike={...position,id:1000001,rider:null,delivery:{owner:1,line:1}};
+  const state={owner:1,unlocked:kind!=='delivery-locked',harvests:kind==='delivery'?20:4,revision:2,bikeId:bike.id,...position,line:1,cargo:null};
+  ui=new FarmDeliveryUI({...base(),line:()=>1,allowed:()=>true,online:()=>true,riding:()=>false,bikes:()=>[bike],mount(){},sound(){},send:m=>{sent.push(m);if(m.op==='state')queueMicrotask(()=>ui.receive({t:'farmDelivery',rid:m.rid,accepted:true,state}));}});ui.update();ui.open();tick=setInterval(()=>ui.update(),100);
+ }else if(kind==='sharing'||kind==='sharing-owner'){
+  position={...farmShareSlotPoint('garden',1),y:211};ui=new FarmSharingUI(base());ui.update(true,1);
+  const mine=kind==='sharing-owner'?{id:'basket',owner:1,ownerName:'同学',station:'garden',slot:1,line:1,item:'farm_salad',total:12,remaining:8,audience:'everyone',createdAt:now,expiresAt:now+3600000,mine:true,canTake:false,claimed:false}:null;
+  ui.receive({t:'farmShare',at:now,line:1,baskets:mine?[mine]:[],mine});ui.use('garden',1);tick=setInterval(()=>ui.update(true,1),100);
+ }else if(kind==='picnic'){
+  position={x:400,y:300};const mat={id:'mat',owner:1,ownerName:'同学',line:1,x:401,y:300,createdAt:now,expiresAt:now+3600000,food:null,flowers:['crop_poppy'],mine:true,claimed:false,canTake:false,photo:null,look:null};
+  ui=new CampusPicnicUI({...base(),facing:()=>({dx:1,dy:0}),world:()=>({}),doors:()=>[],plants:()=>[],sit(){},occupied:()=>false,seatedOn:()=>null});ui.update(true,1);ui.receive({t:'campusPicnic',at:now,line:1,mats:[mat],mine:mat,looks:[]});ui.use({kind:'own',id:'mat'});tick=setInterval(()=>ui.update(true,1),100);
+ }else if(kind==='flowers'){
+  position={x:0,y:0};const view=clubGardenTalk({state:()=>({mine:false,flowers:[],today:0}),bag:()=>self.bag,loggedIn:()=>true,give:item=>sent.push({t:'clubFlowers',item})});card.show({title:'社团花瓶',tag:'社团',pages:[[view.root]],actions:[{label:'关闭',run:()=>card.hide()}]});
+ }
+}
+window.panelsQA={ready:true,show,clear,sent,move(){position={...position,x:position.x+1};},get kind(){return kind;}};
+</script><style>
+#scene{position:fixed;inset:0;background:#607944;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:32px 32px}#actor{position:fixed;left:calc(50% - 22px);top:calc(52% - 48px);width:44px;height:48px;font:12px/16px var(--pixel);background:#b4b47b;border:2px solid #574629;color:#302d1b}#toolbar{position:fixed;bottom:8px;left:calc(50% - 90px);width:180px;height:44px;background:#efd3a0;text-align:center;font:12px/44px var(--pixel)}#stick{display:none}body.touch #stick{display:block;position:fixed;left:8px;bottom:68px;width:88px;height:88px;border:2px solid #fff5;background:#fff2;font:12px/88px var(--pixel);text-align:center}#hud-left{position:fixed;top:8px;left:8px;width:130px;height:66px;background:#d6ae72;font:12px/24px var(--pixel)}#minimap{position:fixed;right:8px;top:8px;width:120px;height:88px;background:#d6ae72;font:12px/24px var(--pixel)}#card:has(.club-garden-talk){transform:none;top:12px;bottom:auto;left:12px;right:auto;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 80px)}
+</style></body></html>
