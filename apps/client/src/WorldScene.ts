@@ -2174,7 +2174,7 @@ export class WorldScene extends Phaser.Scene {
     if(target.kind==='wood'||target.kind==='wood-tapper')return this.farmingUI.woodTargetKey(target.id);
     if(target.kind==='facility'&&view.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='truffle_shelter'))return this.farmingUI.truffleShelterKey(c,r);
     if(target.kind==='facility'&&view.facilities?.some(f=>f.c===c&&f.r===r&&f.kind==='harvester_hut'))return this.farmingUI.harvesterKey(c,r);
-    if(target.kind==='facility'){const key=this.farmingUI.byproductKey(c,r);if(key)return key;}
+    if(target.kind==='facility'){const key=this.farmingUI.furnaceKey(c,r)??this.farmingUI.byproductKey(c,r);if(key)return key;}
     if(target.kind==='facility'){const f=view.facilities?.find(f=>f.c===c&&f.r===r&&f.kind==='magma_bed');if(f)return farmMagmaBedKey(f);}
     if(target.kind==='facility'){const f=view.facilities?.find(f=>f.c===c&&f.r===r);return f?JSON.stringify([f.id,f.kind,f.job?.startedAt,f.job?.output,f.resource?.batchId,f.resource?.sample,f.resource?.status,f.mushroomLog?.batchId,f.mushroomLog?.status,f.mushroomLog?.product?.item,f.mushroomLog?.product?.count,f.mushroomLogAppearance?.status]):null;}
     if(target.kind==='device'){const d=view.devices?.find(d=>d.c===c&&d.r===r);return d?JSON.stringify([d.id,d.kind,d.scarecrowVariant,d.hat,d.attachment,d.fertilizer,d.fertilizerCount]):null;}

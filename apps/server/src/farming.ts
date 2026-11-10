@@ -155,7 +155,7 @@ export class Farming {
     this.restoration=new FarmingRestoration(db,this.game);this.restoration.firstSupplyComplete=acct=>this.firstSupply.state(acct).delivered;
     this.simulation=new FarmSimulation(db);this.simulation.companionCells=owner=>{const outing=this.truffle.state(owner).outing;return outing?[farmCellAt(outing.pig.x,outing.pig.y),...outing.points.filter(p=>p.status!=='collected')]:[];};
     this.simulation.onDayBoundary=(owner,plots,at)=>this.formGiants(owner,plots,at);
-    this.mastery=new FarmingMastery(db,game);
+    this.mastery=new FarmingMastery(db,game);this.production.furnaceEligible=acct=>this.mastery.state(acct).points>=1000;
     this.blessings=new FarmingBlessings(db,clock);this.blessings.qualified=owner=>this.mastery.state(owner).points>=2500;
     this.production.blessingEligible=owner=>this.blessings.qualified(owner);this.production.machineBlessing=(owner,at)=>this.blessings.machineBonus(owner,at);
     this.pots.harvestBonus=(owner,crop,amount,at)=>this.blessings.harvestBonus(owner,crop,amount,at);this.woodland.woodlandBonus=(owner,at)=>this.blessings.woodlandBonus(owner,at);
@@ -684,6 +684,12 @@ export class Farming {
       if(!['hoe','water','axe','pickaxe'].includes(m.tool))return {toast:'请选择可调校的农具'};
       const result=this.mastery.install(acct,m.tool,m.effect,m.expectedRevision,m.expectedGrade,this.row(acct)![m.tool]);
       if(result.changed){this.charges.delete(acct);this.truffle.cancelDig(acct);this.bump(acct);}return result;
+    }
+    if(m.op==='furnace-start'||m.op==='furnace-collect'||m.op==='furnace-pick'){
+      if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作熔炉'};
+      const problem=this.gardenTarget(acct,m.c,m.r,pos);if(problem)return {toast:problem};const f=this.production.at(acct,m.c,m.r);if(!f||f.kind!=='heavy_furnace'||f.id!==m.id)return {toast:'熔炉已不在原位'};
+      const view=this.sceneSnapshot(acct,this.posSpace(pos)),block=farmSceneBlocker({...view,facilities:view.facilities.filter(q=>q.id!==f.id)});if(this.blocker(acct,this.posSpace(pos)).circleBlocked(pos.x,pos.y,PLAYER_RADIUS)||!block.segmentFree(pos,farmCellCenter(m.c,m.r),0))return {toast:'熔炉前通道不通，请走近后再操作'};
+      const result=m.op==='furnace-start'?this.production.furnace.start(f,m.expectedRevision,m.recipe,m.expectedInputs,now):m.op==='furnace-collect'?this.production.furnace.collect(f,m.expectedRevision,m.expectedBatchId,now):this.production.furnace.pick(f,m.expectedRevision);if(result.ownerChanged)this.bump(acct);return result;
     }
     if(m.op==='byproduct-start'||m.op==='byproduct-collect'||m.op==='byproduct-pick'){
       if(owner!==acct||this.vehicles.has(acct))return {toast:'请在本人菜园下车后操作设备'};

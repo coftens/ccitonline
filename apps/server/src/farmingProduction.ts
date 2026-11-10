@@ -1,3 +1,4 @@
+import {FarmingFurnace} from './farmingFurnace';
 import {FarmingByproducts} from './farmingByproducts';
 import {farmIsByproductFacility} from '@cziu/shared';
 import type {FarmBlessingJob} from '@cziu/shared';
@@ -29,11 +30,13 @@ export class FarmingProduction {
   readonly mushrooms:FarmingMushrooms;
   readonly magmaBeds:FarmingMagmaBeds;
   readonly byproducts:FarmingByproducts;
+  readonly furnace:FarmingFurnace;
+  furnaceEligible:(owner:number)=>boolean=()=>false;
   constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
     db.exec(`create table if not exists farm_facilities(owner integer not null,id text not null unique,kind text not null,c integer not null,r integer not null,slots text not null default '[]',job text,primary key(owner,c,r))`);
     if(!(db.prepare('pragma table_info(farm_facilities)').all() as {name:string}[]).some(c=>c.name==='name'))db.exec("alter table farm_facilities add column name text not null default ''");
     initializeChestInventory(db);
-    this.bees=new FarmingBees(db);this.byproducts=new FarmingByproducts(db,game,clock);
+    this.bees=new FarmingBees(db);this.byproducts=new FarmingByproducts(db,game,clock);this.furnace=new FarmingFurnace(db,game,clock);
     this.resources=new FarmingResources(db,game,clock);this.mushrooms=new FarmingMushrooms(db,game,clock);this.magmaBeds=new FarmingMagmaBeds(db,game,clock);
   }
   at(owner:number,c:number,r:number):FacilityRow|undefined{return this.db.prepare("select * from farm_facilities where owner=? and ((c=? and r=?) or (kind='truffle_shelter' and ? between c and c+1 and ? between r and r+1) or (kind='harvester_hut' and ? between c and c+2 and ? between r and r+1))").get(owner,c,r,c,r,c,r) as FacilityRow|undefined;}
@@ -42,9 +45,9 @@ export class FarmingProduction {
     const rows=this.db.prepare('select * from farm_facilities where owner=? order by r,c').all(owner) as unknown as FacilityRow[];
     const hasBees=rows.some(r=>r.kind==='bee_house'),flowers=hasBees?flowerSources?.plots??this.flowerPlots(owner):[],pots=hasBees?flowerSources?.pots??this.potFlowers(owner,now):[];
     return rows.map(r=>({id:r.id,kind:r.kind,c:r.c,r:r.r,...(farmIsChest(r.kind)?{name:r.name,chestColor:r.chest_color}:{}),
-      ...(farmIsByproductFacility(r.kind)?privateContents?{byproduct:this.byproducts.state(r,now)}:{byproductAppearance:{status:this.byproducts.state(r,now).status}}:r.kind==='magma_bed'?privateContents?{magmaBed:this.magmaBeds.state(r,now)}:{magmaBedAppearance:{status:this.magmaBeds.state(r,now).status}}:r.kind==='mushroom_log'?privateContents?{mushroomLog:this.mushrooms.state(r,now)}:{mushroomLogAppearance:{status:this.mushrooms.state(r,now).status}}:farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{storageRevision:r.storage_revision}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
+      ...(r.kind==='heavy_furnace'?privateContents?{furnace:this.furnace.state(r,now)}:{furnaceAppearance:{status:this.furnace.state(r,now).status}}:farmIsByproductFacility(r.kind)?privateContents?{byproduct:this.byproducts.state(r,now)}:{byproductAppearance:{status:this.byproducts.state(r,now).status}}:r.kind==='magma_bed'?privateContents?{magmaBed:this.magmaBeds.state(r,now)}:{magmaBedAppearance:{status:this.magmaBeds.state(r,now).status}}:r.kind==='mushroom_log'?privateContents?{mushroomLog:this.mushrooms.state(r,now)}:{mushroomLogAppearance:{status:this.mushrooms.state(r,now).status}}:farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{storageRevision:r.storage_revision}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
   }
-  advance(owner:number,now:number){const bees=this.bees.advance(owner,now),resources=this.resources.advance(owner,now);const mushrooms=this.mushrooms.advance(owner,now);const magma=this.magmaBeds.advance(owner,now);const byproducts=this.byproducts.advance(owner,now);return bees||resources||mushrooms||magma||byproducts;}
+  advance(owner:number,now:number){const bees=this.bees.advance(owner,now),resources=this.resources.advance(owner,now);const mushrooms=this.mushrooms.advance(owner,now);const magma=this.magmaBeds.advance(owner,now);const byproducts=this.byproducts.advance(owner,now);const furnace=this.furnace.advance(owner,now);return bees||resources||mushrooms||magma||byproducts||furnace;}
   private flowerPlots(owner:number):FarmPlot[]{
     return (this.db.prepare('select c,r,crop,ready_at,growth_ms,growth_target_ms,withered_at from farm_plots where owner=? and crop is not null').all(owner) as {c:number;r:number;crop:string;ready_at:number;growth_ms:number;growth_target_ms:number;withered_at:number}[])
       .filter(p=>FARM_CROP_BY_ID[p.crop]?.produceType==='flower')
@@ -83,6 +86,7 @@ export class FarmingProduction {
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
     if(kind==='truffle_shelter'&&(this.truffleHasQualification(acct)||this.atShelter(acct)||this.game.count(acct,'farm_truffle_shelter')>0))return {toast:'每位同学只有一位采菌伙伴，已制作的小棚可从背包或箱子取出'};
     if(kind==='magma_bed'&&!this.db.prepare('select 1 from farm_accounts where acct=? and greenhouse_owned=1').get(acct))return {toast:'先修复自己的温室，再装配温育菌床'};
+    if(kind==='heavy_furnace'&&!this.furnaceEligible(acct))return {toast:'达到1000点农耕精通后解锁重型熔炉'};
     if(kind==='blessing_statue'&&!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后解锁祝福雕像'};
     if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验解锁收获小站'};
     const d=FARM_FACILITIES[kind];if(level<d.level)return {toast:`农耕${d.level}级解锁${d.name}`};
@@ -92,6 +96,7 @@ export class FarmingProduction {
   }
   place(acct:number,kind:FarmFacilityKind,c:number,r:number,now=this.clock()):FarmResult{
     if(typeof kind!=='string'||!Object.hasOwn(FARM_FACILITIES,kind))return {toast:'请选择有效设施'};
+    if(kind==='heavy_furnace'&&!this.furnaceEligible(acct))return {toast:'达到1000点农耕精通后才能摆放重型熔炉'};
     if(kind==='blessing_statue'){if(!this.blessingEligible(acct))return {toast:'达到2500点农耕精通后可摆放祝福雕像'};if(this.db.prepare("select 1 from farm_facilities where owner=? and kind='blessing_statue'").get(acct))return {toast:'每个菜园只摆放一座祝福雕像'};}
     if(kind==='truffle_shelter'&&this.atShelter(acct))return {toast:'每个菜园只放一座采菌小棚'};
     if(kind==='harvester_hut'&&Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0)<25000)return {toast:'累计25000农耕经验后才能使用收获小站'};
@@ -103,10 +108,11 @@ export class FarmingProduction {
     if(farmIsByproductFacility(kind)&&farmLevel(Number(this.db.prepare('select xp from farm_accounts where acct=?').get(acct)?.xp??0))<FARM_FACILITIES[kind].level)return {toast:`农耕${FARM_FACILITIES[kind].level}级可放置该设备`};
     const d=FARM_FACILITIES[kind];if(!this.game.take(acct,d.item))return {toast:'背包里没有这件设施'};
     this.db.prepare('insert into farm_facilities(owner,id,kind,c,r,slots,bee_at) values(?,?,?,?,?,?,?)').run(acct,randomUUID(),kind,c,r,JSON.stringify(Array(farmStorageCapacity(kind)).fill(null)),kind==='bee_house'?now:0);
-    const placed=this.at(acct,c,r)!;if(farmIsByproductFacility(kind))this.byproducts.initialize(placed,now);else if(kind==='harvester_hut')this.harvesterInitialize(acct,placed.id,now);else if(kind==='truffle_shelter')this.truffleQualify(acct);else if(kind==='magma_bed')this.magmaBeds.initialize(placed,now);else if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
+    const placed=this.at(acct,c,r)!;if(kind==='heavy_furnace')this.furnace.initialize(placed,now);else if(farmIsByproductFacility(kind))this.byproducts.initialize(placed,now);else if(kind==='harvester_hut')this.harvesterInitialize(acct,placed.id,now);else if(kind==='truffle_shelter')this.truffleQualify(acct);else if(kind==='magma_bed')this.magmaBeds.initialize(placed,now);else if(kind==='mushroom_log')this.mushrooms.initialize(placed,now);else if(farmIsResourceFacility(kind))this.resources.initialize(placed,now);else if(kind==='hopper')this.feedBelow(placed,now);else this.feed(placed,now);
     return {changed:true,ownerChanged:acct,toast:kind==='bee_house'?(c>=100?'蜂箱已放好，室内不产蜜，可随时收回':'蜂箱已放好，非冬季自动产蜜，成熟花留在地里可酿花蜜'):kind==='crystalarium'?'晶种机已放好，拿1枚普通石英直接点机装入样本':farmIsResourceFacility(kind)?`${d.name}已放好，按本园气象自动积累，完成后点设备领取`:`${d.name}已放好，走近后打开使用`};
   }
   pick(acct:number,row:FacilityRow):FarmResult{
+    if(row.kind==='heavy_furnace')return {toast:'请在炉旁收回空炉，有一批金属须先领完'};
     if(farmIsByproductFacility(row.kind))return {toast:'请在设备近处收回；有一批材料时须先完成并领取'};
     if(row.kind==='harvester_hut')return {toast:'请在小站入口收回；须关机、空仓并用完电量与葡萄干'};
     if(row.kind==='magma_bed')return {toast:'请在菌床近处收回；有未完成批次须明确确认，成熟时先收菌菇'};
