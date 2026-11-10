@@ -2,7 +2,7 @@ import type { FarmSeason } from '@cziu/shared';
 import { farmAtlasCrop } from './farmAssets';
 
 export const FARM_HARVESTER_HUT_ART = { width:48, height:64, top:2, scale:2, footX:24, footY:64 } as const;
-export const FARM_HARVESTER_HELPER_ART = { width:16, height:16, scale:2, footX:8, footY:15 } as const;
+export const FARM_HARVESTER_HELPER_ART = { width:16, height:16, scale:1, footX:8, footY:15 } as const;
 export type FarmHarvesterPose = 'idle' | 'walk' | 'harvest' | 'carry';
 const frameIndex=(frame:number)=>((Math.floor(Number.isFinite(frame)?frame:0)%4)+4)%4;
 const blank=(w:number,h:number)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d')!.imageSmoothingEnabled=false;return cv;};

@@ -1,0 +1,1 @@
+async page=>{await page.waitForFunction(()=>__cziu.farmHarvester().state?.stations[0]?.helpers.some(h=>h.phase==='walking'));const before=await page.evaluate(()=>({s:__cziu.farmHarvester().state.stations[0],bag:__cziu.self().bag}));await page.goto('about:blank');return{leftDuringWalking:true,before};}
