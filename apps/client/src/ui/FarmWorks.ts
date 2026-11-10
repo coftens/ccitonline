@@ -11,12 +11,12 @@ export class FarmWorksUI {
   open(shop:FarmWork){
     if (this.onService?.(shop)) return;
     const intro=para(shop.service);
-    const state=para('展厅与试用台已开放。种子、升级及加工服务正在备货。','dim');
+    const state=para('种子、工具升级、设备装配与加工服务已开放。','dim');
     const pages:Node[][]=[[row('店主',`${shop.owner.name} · ${shop.owner.role}`),para(`“${shop.owner.greeting}”`),intro,...shop.details.map((d,i)=>row(`设施 ${i+1}`,d)),state]];
     if(shop.kind==='forge') pages.push([para('升级方向'),...FARM_HOE_GRADES.map(g=>row(g.name,`${g.w} × ${g.h} · ${g.w*g.h} 格`)),para('升级计划使用金属部件与校园币。正式农具开放后在这里装配；现在可以先试试不同范围。','dim')]);
     if(shop.kind==='seeds') pages.push([para('种植样本'),row('快收菜','小白菜 · 番茄'),row('谷物与豆类','小麦 · 玉米 · 黄豆'),row('慢种与展示','土豆 · 草莓 · 向日葵'),para('连续土地由你安排；种子铺不会出售一块块锁住的田。','dim')]);
-    if(shop.kind==='machines') pages.push([para('从手作到机械'),row('灌溉','储水箱 → 小喷头 → 扩大覆盖'),row('小农机','更换耕地、播种、喷水、收获附件'),row('驾驶方式','沿自己安排的田垄行驶，转弯与掉头由自己操作'),para('车与附件是展示样机，尚不能购买或开走。','dim')]);
-    if(shop.kind==='kitchen') pages.push([para('收获之后'),row('小麦','磨粉 → 面包 → 早餐供货'),row('黄豆','豆浆 → 共享早餐'),row('草莓与番茄','果酱、烩菜与茶歇'),row('食堂订单','以后可在供货箱交付自产食材'),para('加工和交付尚未开放；展示不会扣除背包物品。','dim')]);
+    if(shop.kind==='machines') pages.push([para('从手作到机械'),row('灌溉','储水箱 → 小喷头 → 扩大覆盖'),row('小农机','更换耕地、播种、喷水、收获附件'),row('驾驶方式','沿自己安排的田垄行驶，转弯与掉头由自己操作'),para('可装配电动农机、喷灌器、豆制机与堆肥箱。','dim')]);
+    if(shop.kind==='kitchen') pages.push([para('收获之后'),row('小麦','磨粉 → 面包 → 早餐供货'),row('黄豆','豆浆与豆渣 → 豆腐菜饭 / 豆渣饼'),row('草莓与番茄','果酱、烩菜与茶歇'),row('食堂订单','可在供货箱交付自产食材'),para('种菜、加工与食堂供货已打通；豆渣还可做饼或回田堆肥。','dim')]);
     this.card.show({title:shop.name,tag:shop.alias,pages,actions:shop.kind==='forge'?[{label:'农具试用台',keep:true,run:()=>this.demo(shop)}]:
       [{label:'设备演示',keep:true,run:()=>{this.sound(shop.kind==='machines'?'machine':shop.kind==='seeds'?'water':'hoe');this.card.show({title:shop.name,tag:'设备展示',pages:[pages[1] ?? pages[0]],actions:[{label:'返回',keep:true,run:()=>this.open(shop)}]});}}]});
   }

@@ -15,7 +15,6 @@ export interface CropDef {
 }
 export const FARM_STARTER_CROP_IDS=['cabbage','tomato','wheat','potato','radish'] as const;
 export const FARM_CROPS:CropDef[]=[
-  {id:'soybean',name:'黄豆',seed:'seed_soybean',item:'crop_soybean',minutes:240,yield:8,price:4,color:'#d6bb69',seasons:['summer','autumn'],xp:14,produceType:'grain',processingProfile:'none',shopLevel:2,supplyLevel:2,use:'低矮豆株；豆制机磨豆浆、压豆腐，豆渣可做饼或回田堆肥'},
   {id:'cabbage',name:'小白菜',seed:'seed_cabbage',item:'crop_cabbage',minutes:20,yield:6,price:1,color:'#81ad52',seasons:['spring','autumn','winter'],xp:8,produceType:'vegetable',processingProfile:'vegetable',use:'食堂鲜蔬、清爽拌菜、腌菜'},
   {id:'tomato',name:'番茄',seed:'seed_tomato',item:'crop_tomato',minutes:90,yield:8,price:3,color:'#d96b48',seasons:['summer'],xp:12,regrowMinutes:60,produceType:'vegetable',processingProfile:'vegetable',use:'清爽拌菜、腌菜、番茄饮'},
   {id:'wheat',name:'小麦',seed:'seed_wheat',item:'crop_wheat',minutes:120,yield:8,price:2,color:'#d8b45f',seasons:['summer','autumn'],xp:10,produceType:'grain',processingProfile:'vegetable',harvestMethod:'scythe',use:'镰刀收割后磨面粉、烤面包、供食堂主食'},
@@ -29,6 +28,7 @@ export const FARM_CROPS:CropDef[]=[
   {id:'fairyrose',name:'玫瑰仙子',seed:'seed_fairyrose',item:'crop_fairyrose',minutes:100,yield:5,price:4,color:'#d58fbb',seasons:['autumn'],xp:14,produceType:'flower',processingProfile:'flower',use:'保留成熟花为蜂箱提供花源；摘下后可留种或交社团花艺单'},
   {id:'kale',name:'羽衣甘蓝',seed:'seed_kale',item:'crop_kale',minutes:75,yield:5,price:3,color:'#6c9e53',seasons:['spring'],xp:12,produceType:'vegetable',processingProfile:'vegetable',harvestMethod:'scythe',use:'镰刀成排收割；时蔬拌菜、腌菜、食堂采购'},
   {id:'greenbean',name:'四季豆',seed:'seed_greenbean',item:'crop_greenbean',minutes:120,yield:5,price:3,color:'#7baa5a',seasons:['spring'],xp:12,regrowMinutes:60,produceType:'vegetable',processingProfile:'vegetable',trellis:true,use:'棚架留出通道；采空后继续结荚，可做时蔬拌菜、腌菜或交食堂采购'},
+  {id:'soybean',name:'黄豆',seed:'seed_soybean',item:'crop_soybean',minutes:240,yield:8,price:4,color:'#d6bb69',seasons:['summer','autumn'],xp:14,produceType:'grain',processingProfile:'none',shopLevel:2,supplyLevel:2,use:'低矮豆株；豆制机磨豆浆、压豆腐，豆渣可做饼或回田堆肥'},
   {id:'rice',name:'稻谷',seed:'seed_rice',item:'crop_rice',minutes:120,yield:5,price:3,color:'#a5b66e',seasons:['spring'],xp:12,produceType:'grain',processingProfile:'vegetable',harvestMethod:'scythe',use:'镰刀收割；生态沟三格内免浇水且90分钟成熟，磨坊碾米后做菜饭'},
   {id:'beet',name:'甜菜',seed:'seed_beet',item:'crop_beet',minutes:120,yield:5,price:3,color:'#b85d73',seasons:['autumn'],xp:12,produceType:'vegetable',processingProfile:'vegetable',use:'磨坊制糖、甜面包、腌菜和当季食堂采购'},
   {id:'cauliflower',name:'花椰菜',seed:'seed_cauliflower',item:'crop_cauliflower',minutes:180,yield:5,price:4,color:'#c8d6a3',seasons:['spring'],xp:18,produceType:'vegetable',processingProfile:'vegetable',use:'时蔬拌菜、腌菜与食堂采购；露天成熟湿润3×3有机会长成巨型'},
