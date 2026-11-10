@@ -140,6 +140,7 @@ export class Sound {
     if (save) try { localStorage.setItem(KEY, JSON.stringify(this.prefs)); } catch { /* private mode */ }
     this.renderMusic();
     if (!this.ctx) return;
+    if(this.prefs.mute||this.prefs.sfx<=0)this.clearFarmSounds();
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.prefs.mute ? 0 : 1, t, 0.05);
     this.bus.music.gain.setTargetAtTime(this.story ? 0 : (this.prefs.music / 100) ** 2 * 0.5, t, 0.05);
@@ -175,7 +176,7 @@ export class Sound {
     this.apply(false);
     // browsers suspend audio in background tabs; resume when visible again
     this.updateBand(this.bandPosition.x, this.bandPosition.y, this.bandPosition.outdoors);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) void ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if(document.hidden)this.clearFarmSounds();else void ctx.resume().catch(()=>undefined); });
   }
 
   private renderMusic() {
@@ -191,7 +192,7 @@ export class Sound {
   // ------------------------------------------------------------------------------------------ building blocks
 
   /** A burst of filtered noise. */
-  private hiss(bus: Bus, at: number, dur: number, gain: number, type: BiquadFilterType, freq: number, q = 1) {
+  private hiss(bus: Bus | AudioNode, at: number, dur: number, gain: number, type: BiquadFilterType, freq: number, q = 1) {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -203,7 +204,7 @@ export class Sound {
     g.gain.setValueAtTime(0.0001, at);
     g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    src.connect(f).connect(g).connect(this.bus[bus]);
+    src.connect(f).connect(g).connect(typeof bus==='string'?this.bus[bus]:bus);
     src.start(at, Math.random() * Math.max(0, this.noise.duration - dur - 0.05), dur + 0.05);
   }
 
@@ -228,9 +229,13 @@ export class Sound {
 
   private farmAt = new Map<FarmSound, number>();
   private farmWindow: number[] = [];
+  private farmGroups = new Set<GainNode>();
   private farmHistory: {cue:FarmSound;at:number;played:boolean;reason:string;distance:number;voices:number}[] = [];
 
-  farmAudioState() { return {context:this.ctx?.state??'locked',mute:this.prefs.mute,volume:this.volume('sfx'),recent:this.farmHistory.map(e=>({...e}))}; }
+  farmAudioState() { return {context:this.ctx?.state??'locked',mute:this.prefs.mute,volume:this.volume('sfx'),activeGroups:this.farmGroups.size,recent:this.farmHistory.map(e=>({...e}))}; }
+
+  /** Disconnect the whole cue, including not-yet-started segments; unmute must not revive its tail. */
+  private clearFarmSounds(){for(const group of this.farmGroups)group.disconnect();this.farmGroups.clear();}
 
   /** One bounded cue per confirmed action, with a short overlap cap for continuous harvesting and nearby players. */
   farm(cue: FarmSound, grade = 0, distance = 0) {
@@ -242,7 +247,9 @@ export class Sound {
     if (!reason && ctx) {
       const t = ctx.currentTime, gain = Math.max(0, 1-Math.max(0,distance)/12)**2;
       this.farmAt.set(cue, now); this.farmWindow.push(now);
-      playFarmSound({tone:(d,f,len,g,w,a,end)=>{voices++;this.tone('sfx',t+d,f,len,g*gain,w,a,end);},noise:(d,len,g,filter,f,q)=>{voices++;this.hiss('sfx',t+d,len,g*gain,filter,f,q);}}, cue, grade);
+      const group=ctx.createGain();group.connect(this.bus.sfx);this.farmGroups.add(group);let finish=0;
+      playFarmSound({tone:(d,f,len,g,w,a,end)=>{voices++;finish=Math.max(finish,d+len+.05);this.tone(group,t+d,f,len,g*gain,w,a,end);},noise:(d,len,g,filter,f,q)=>{voices++;finish=Math.max(finish,d+len+.05);this.hiss(group,t+d,len,g*gain,filter,f,q);}}, cue, grade);
+      setTimeout(()=>{group.disconnect();this.farmGroups.delete(group);},Math.ceil(finish*1000)+30);
     }
     if (import.meta.env.DEV) { this.farmHistory.push({cue,at:Math.round(now),played:!reason,reason,distance,voices}); if(this.farmHistory.length>64)this.farmHistory.shift(); }
   }
