@@ -163,7 +163,7 @@ export function farmProgressionItems(crops:Pick<CropDef,'id'|'name'|'item'|'prod
 export type FarmProgressionMsg=
   | {t:'farm';op:'facility-buy';kind:FarmFacilityKind;rid:string}
   | {t:'farm';op:'facility-place';kind:FarmFacilityKind;c:number;r:number;rid:string}
-  | {t:'farm';op:'facility-pick';c:number;r:number;rid:string}
+  | {t:'farm';op:'facility-pick';quick?:boolean;expectedId?:string;c:number;r:number;rid:string}
   | {t:'farm';op:'chest-deposit'|'chest-withdraw';c:number;r:number;item:string;quantity:number;rid:string}
   | {t:'farm';op:'machine-start';c:number;r:number;crop?:string;item?:string;rid:string}
   | {t:'farm';op:'machine-collect';c:number;r:number;rid:string}

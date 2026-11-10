@@ -81,3 +81,4 @@ export * from './farmHarvester';
 export * from './farmHarvesterPlacement';
 
 export * from './farmVisits';
+export * from './farmContinuous';

@@ -214,7 +214,7 @@ export type FarmMsg=import('./farmHarvester').FarmHarvesterMsg|FarmBlessingMsg|F
   | {t:'farm';op:'claim'|'leave'|'state'|'cancel'|'refill'|'restock';rid?:string}
   | {t:'farm';op:'enter';owner?:number;rid?:string}
   | {t:'farm';op:'start';toolRevision?:number;tool:'hoe'|'water';c:number;r:number;dir:number}
-  | {t:'farm';op:'act';toolRevision?:number;tool:FarmTool;c:number;r:number;dir:number;crop?:string;item?:string;seedSource?:FarmSeedGroupId;rid:string}
+  | {t:'farm';op:'act';continuous?:boolean;toolRevision?:number;tool:FarmTool;c:number;r:number;dir:number;crop?:string;item?:string;seedSource?:FarmSeedGroupId;rid:string}
   | {t:'farm';op:'seed-exchange';kind:'ancientfruit';item?:string;rid:string}
   | {t:'farm';op:'buy';crop:string;quantity:number;rid:string}
   | {t:'farm';op:'upgrade';tool:FarmUpgradeTool;expected:number;rid:string}
@@ -225,7 +225,7 @@ export type FarmMsg=import('./farmHarvester').FarmHarvesterMsg|FarmBlessingMsg|F
   | {t:'farm';op:'fertilize';expectedCycle?:string|null;c:number;r:number;kind?:FarmFertilizerKind;rid:string}
   | {t:'farm';op:'device-buy';kind:FarmDeviceKind;rid:string}
   | {t:'farm';op:'device-place';kind:FarmDeviceKind;scarecrowVariant?:FarmScarecrowVariant;c:number;r:number;rid:string}
-  | {t:'farm';op:'device-pick';expectedId?:string;c:number;r:number;rid:string}
+  | {t:'farm';op:'device-pick';quick?:boolean;expectedId?:string;c:number;r:number;rid:string}
   | {t:'farm';op:'attachment-buy';kind:FarmSprinklerAttachment;rid:string}
   | {t:'farm';op:'device-attach';c:number;r:number;kind:FarmSprinklerAttachment;rid:string}
   | {t:'farm';op:'device-detach'|'device-unload';c:number;r:number;rid:string}

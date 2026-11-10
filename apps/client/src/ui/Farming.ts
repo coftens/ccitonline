@@ -92,6 +92,7 @@ export interface FarmingHooks {
   woodScreen?(id:string):FarmPopupAnchor|null;
   openCampusTappers?():void;
   cancelTruffle?():void;
+  cancelContinuous?():void;
   /** 上灶 (C3/S04): the hands-on route beside quick cooking, for recipes that allow it. */
   stove?(recipe:string):void;
   moveGardenPot?(pot:FarmPotView):void;
@@ -542,7 +543,9 @@ export class FarmingUI {
     this.refreshHUD();return true;
   }
 
-  release():boolean{
+  continuousAct(c:number,r:number,dir:number):boolean{if(this.tool!=='seed'&&this.tool!=='harvest'||!this.view?.mine)return false;return this.begin(c,r,dir)&&this.release(true);}
+
+  release(continuous=false):boolean{
     if(this.treeMove.charging)return this.treeMove.release();
     if(this.planterMove.charging)return this.planterMove.release();
     const decor=this.decorationHold;if(decor){this.decorationHold=null;if(!this.active||this.hooks.card.open||this.vehicle?.mounted||decor.acct!==this.hooks.self()?.acct||decor.owner!==this.view?.owner||decor.space!==(this.view?.space??'field')||decor.item!==this._selectedItem||decor.key!==this.decorationTargetKey(decor.c,decor.r,decor.dir))return false;return this.useDecoration(decor.c,decor.r,decor.dir,decor.key);}
@@ -581,7 +584,7 @@ export class FarmingUI {
     else if(a.fertilizer)this.hooks.send({t:'farm',op:'fertilize',kind:a.fertilizer,c:a.c,r:a.r,expectedCycle:a.fertilizerTarget!.cycle,rid:requestId()});
     else if(a.placement==='remove')this.hooks.send({t:'farm',op:'device-pick',expectedId:a.deviceTarget!.expectedId!,c:a.c,r:a.r,rid:requestId()});
     else if(a.placement)this.hooks.send({t:'farm',op:'device-place',kind:a.placement,...(a.placement==='scarecrow'?{scarecrowVariant:a.scarecrowVariant??'normal'}:{}),c:a.c,r:a.r,rid:requestId()});
-    else if(a.tool)this.hooks.send({t:'farm',op:'act',tool:a.tool,toolRevision:a.toolRevision,c:a.c,r:a.r,dir:a.dir,...(a.tool==='seed'?{...(a.seedSource?{seedSource:a.seedSource}:{crop:a.crop}),item:a.seedItem!}:{}),rid:requestId()});
+    else if(a.tool)this.hooks.send({t:'farm',op:'act',...(continuous?{continuous:true}:{}),tool:a.tool,toolRevision:a.toolRevision,c:a.c,r:a.r,dir:a.dir,...(a.tool==='seed'?{...(a.seedSource?{seedSource:a.seedSource}:{crop:a.crop}),item:a.seedItem!}:{}),rid:requestId()});
     return true;
   }
 
@@ -601,6 +604,7 @@ export class FarmingUI {
     if(a&&!a.placement&&(a.tool==='hoe'||a.tool==='water'))this.hooks.send({t:'farm',op:'cancel'});
   }
   cancel(preserveLivingMove=false){
+    this.hooks.cancelContinuous?.();
     this.hooks.cancelTruffle?.();
     this.cancelHold();if(!preserveLivingMove){this.treeMove.cancel();this.planterMove.cancel();}
     if(this.vehicle?.mounted&&this.vehicle.working&&performance.now()-this.stopSentAt>250){
@@ -987,6 +991,7 @@ export class FarmingUI {
     this.devicePopup={...popup,acct:this.hooks.self()!.acct,owner,space,id:d.id,c,r,kind:'decoration'};this.isolate(popup.root,true);document.body.append(popup.root);this.refreshDevice();return true;
   }
   useDeviceItem(c:number,r:number):boolean{
+    if(this.tool==='pickaxe'&&this.view?.mine){const d=this.view.devices?.find(d=>d.c===c&&d.r===r);if(!d)return false;if((d.fertilizerCount??0)>0){note('先取回施肥器余料，再用镐子收回设备');return true;}if(!this.pending&&!this.vehicle?.mounted){this.closeDevice();this.send({t:'farm',op:'device-pick',quick:true,expectedId:d.id,c,r,rid:requestId()});}return true;}
     if(this._selectedItem&&farmIsHatItem(this._selectedItem)){const d=this.view?.devices?.find(d=>d.c===c&&d.r===r);if(!d)return false;if(!this.view?.mine||d.kind!=='scarecrow'||d.scarecrowVariant!=='rare_3'){note('这顶帽子可以给自己的外星稻草人戴');return true;}if(this.count(this._selectedItem)<1||this.pending||this.vehicle?.mounted)return true;if(d.hat===this._selectedItem){this.showTransientName('已经戴着这顶帽子');return true;}this.closeDevice();this.send({t:'farm',op:'scarecrow-hat',id:d.id,c,r,item:this._selectedItem,expectedHat:d.hat??null,rid:requestId()});return true;}
     if(this.previewAttachment)return false;
     const kind=this.fertilizer,device=this.view?.devices?.find(d=>d.c===c&&d.r===r);
@@ -1004,6 +1009,12 @@ export class FarmingUI {
   }
   useFacilityItem(c:number,r:number):boolean{
     const facility=this.view?.facilities?.find(f=>farmFacilityContains(f,c,r));
+    if(facility&&this.tool==='pickaxe'&&this.view?.mine&&(farmIsMachine(facility.kind)||['chest','big_chest','hopper'].includes(facility.kind))){
+      if(facility.slots?.some(Boolean)){note('先取出箱内物品，再用镐子收回');return true;}
+      if(facility.job){note('先领完成品，再用镐子收回加工机');return true;}
+      const styled=facility as typeof facility&{chestColor?:string};if(facility.name||styled.chestColor&&styled.chestColor!=='natural'){note('这只箱子有自定义名称或颜色','现有回收会还原外观；若要回收，先在箱子管理中恢复默认。');return true;}
+      if(!this.pending&&!this.vehicle?.mounted){this.closeDevice();this.send({t:'farm',op:'facility-pick',quick:true,expectedId:facility.id,c:facility.c,r:facility.r,rid:requestId()});}return true;
+    }
     if(facility?.kind==='harvester_hut'){
       const hooks=this.harvesterHooks(c,r),s=hooks?.station(),item=this._selectedItem;if(this.view?.mine&&(item==='farm_battery_pack'||item==='farm_raisins')){if(hooks?.allowed()&&s&&!this.pending&&this.count(item)>0){this.closeDevice();hooks.send({t:'farm',op:item==='farm_battery_pack'?'harvester-charge':'harvester-raisins',id:s.id,c:s.c,r:s.r,expectedRevision:s.revision,rid:requestId()});}return true;}return this.openHarvester(c,r);
     }
