@@ -1,4 +1,4 @@
-import {FARM_DELIVERY_RULES as R,FARM_DELIVERY_POINTS,ITEM_BY_ID,farmOrderDepositPlan,farmOrderItemCount,type FarmDeliveryMessage,type FarmDeliveryState,type FarmDeliveryMsg,type SelfState} from '@cziu/shared';
+import {FARM_DELIVERY_RULES as R,FARM_DELIVERY_POINTS,FARM_PRIVATE_LINE,ITEM_BY_ID,farmOrderDepositPlan,farmOrderItemCount,type FarmDeliveryMessage,type FarmDeliveryState,type FarmDeliveryMsg,type SelfState} from '@cziu/shared';
 import {ScenePopover} from './ScenePopover';import {btn,h} from './Sheet';import {note} from './Card';import {itemImg} from '../art/items';import type {Bike} from '../world/PropLayer';
 interface Hooks {self():SelfState|null;line():number;pos():{x:number;y:number};allowed():boolean;online():boolean;riding():boolean;bikes():readonly Bike[];screen(x:number,y:number):{x:number;y:number}|null;send(m:FarmDeliveryMsg):void;mount(b:Bike):void;sound(kind:'load'|'unload'|'return'|'recall'):void;cargoEffect?(kind:'load'|'unload'|'return',state:FarmDeliveryState):void}
 export class FarmDeliveryUI{
@@ -14,7 +14,7 @@ export class FarmDeliveryUI{
  open(){if(!this.target())return;this.shown=true;this.request({t:'farmDelivery',op:'state',rid:crypto.randomUUID()});this.render();}
  close(){this.popover.close();}
  takeDismissTap(){return this.popover.takeDismissTap();}
- private request(m:FarmDeliveryMsg){if(!this.hooks.online()||this.pending&&performance.now()<this.until)return;this.pending=m.rid;this.until=performance.now()+2500;this.hooks.send(m);}
+ private request(m:FarmDeliveryMsg){if(!this.hooks.online()||this.hooks.line()>=FARM_PRIVATE_LINE||this.pending&&performance.now()<this.until)return;this.pending=m.rid;this.until=performance.now()+2500;this.hooks.send(m);}
  receive(m:FarmDeliveryMessage){if(m.rid&&m.rid!==this.pending)return;if(m.state?.owner!==this.hooks.self()?.acct)return;const before=this.state;this.pending='';this.state=m.state;if(!m.accepted&&m.reason)note(m.reason);if(m.accepted&&m.effect){this.hooks.sound(m.effect);const cargoState=m.effect==='load'?m.state:before;if(m.effect!=='recall'&&cargoState?.cargo)this.hooks.cargoEffect?.(m.effect,cargoState);}if(this.shown)this.render();}
  update(){const a=this.hooks.self()?.acct??null,line=this.hooks.line(),online=this.hooks.online();if(a!==this.account||line!==this.line||online&&!this.wasOnline){this.account=a;this.line=line;this.state=null;this.pending='';this.close();if(a&&online)this.request({t:'farmDelivery',op:'state',rid:crypto.randomUUID()});}this.wasOnline=online;if(!online){this.pending='';this.close();}if(this.popover.isOpen){if(!this.hooks.allowed()||this.hooks.riding()||!this.popover.holds(a,line))this.close();else this.popover.position();}if(this.pending&&performance.now()>this.until){this.pending='';if(this.shown)this.render();}}
  private render(){
