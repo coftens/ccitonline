@@ -25,6 +25,8 @@ type Pending = { rid: string; op: string; until: number };
 type Hold = { start: number; pointer: number | null };
 /** Tighter than the server's reach, so latency can't turn an open popover into a refusal. */
 const REACH = RULES.reach - .2, REQUEST_TIMEOUT = 4000, WALK_MS = 20_000, SPILL = 1.08;
+/** The server takes one cooking request per 100 ms from a window; a quicker one waits its turn rather than being refused. */
+const SEND_GAP = 120;
 const hash = (text: string) => { let v = 2166136261; for (let i = 0; i < text.length; i++) { v ^= text.charCodeAt(i); v = Math.imul(v, 16777619); } return v >>> 0; };
 const name = (id: string) => ITEM_BY_ID[id]?.name ?? id;
 
@@ -52,6 +54,7 @@ export class FarmCookUI {
   private line = 0;
   private clockOffset = 0;
   private lastAt = 0;
+  private lastSend = -Infinity;
   private destroyed = false;
 
   constructor(private readonly hooks: FarmCookHooks) {
@@ -224,7 +227,10 @@ export class FarmCookUI {
     if (this.busy) return;
     const rid = crypto.randomUUID();
     this.pending = { rid, op: fields.op, until: performance.now() + REQUEST_TIMEOUT };
-    this.hooks.send({ t: 'farmCook', rid, ...fields } as FarmCookMsg);
+    // Timings were measured before this wait, and the server allows for that much delay.
+    const go = () => { if (this.destroyed) return; this.lastSend = performance.now(); this.hooks.send({ t: 'farmCook', rid, ...fields } as FarmCookMsg); };
+    const wait = this.lastSend + SEND_GAP - performance.now();
+    if (wait > 0) setTimeout(go, wait); else go();
     this.refresh();
   }
 
