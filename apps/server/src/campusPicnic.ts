@@ -1,7 +1,7 @@
 /** Campus picnic mats: the mat, its food and its flowers are escrowed from the owner's bag; every change is one transaction. */
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
-import {CAMPUS_PICNIC_LOOKS,CAMPUS_PICNIC_RULES as RULES,FARM_SHARE_RULES,ITEM_BY_ID,campusPicnicFlowerAllowed,campusPicnicLookAllowed,campusPicnicLookPlan,campusPicnicFoodAllowed,campusPicnicSpotProblem,
+import {CAMPUS_PICNIC_LOOKS,CAMPUS_PICNIC_RULES as RULES,CAMPUS_PICNIC_SEATS,FARM_SHARE_RULES,ITEM_BY_ID,campusPicnicFlowerAllowed,campusPicnicLookAllowed,campusPicnicLookPlan,campusPicnicFoodAllowed,campusPicnicSpotProblem,
   type CampusPicnicEffect,type CampusPicnicLook,type CampusPicnicMat,type CampusPicnicPhoto,type CampusPicnicMsg,type CampusPicnicState,type CampusPlant,type FarmShareAudience,type World} from '@cziu/shared';
 import {farmCropVariants} from '@cziu/shared';
 import type {Game,Pos} from './game';
@@ -87,6 +87,19 @@ export class CampusPicnic {
     const own=viewer===null?undefined:this.db.prepare(`select m.*,a.name owner_name from campus_picnic_mats m join accounts a on a.id=m.owner
       where m.owner=? and m.status='active' and m.expires_at>?`).get(viewer,now) as MatRow|undefined;
     return {t:'campusPicnic',at:now,line,mats:rows.map(r=>this.view(r,viewer)),mine:own?this.view(own,viewer):null,looks:viewer===null?[]:this.looks(viewer)};
+  }
+
+  /** A live seat at this position; onMove owns the in-memory player occupancy atomically. */
+  seatAt(line:number,x:number,y:number){
+    if(!publicLine(line)||!Number.isFinite(x)||!Number.isFinite(y))return null;
+    const reach=RULES.seatReach+.45;
+    const rows=this.db.prepare("select x,y from campus_picnic_mats where line=? and status='active' and expires_at>? and x between ? and ? and y between ? and ?")
+      .all(line,this.clock(),x-reach,x+reach,y-reach,y+reach) as unknown as {x:number;y:number}[];
+    for(const mat of rows)for(const seat of CAMPUS_PICNIC_SEATS){
+      const at={x:mat.x+seat.x,y:mat.y+seat.y};
+      if(Math.hypot(x-at.x,y-at.y)<.45)return at;
+    }
+    return null;
   }
 
   /** Game.give ignores bad ids silently; escrow must not, or a refund could vanish. */

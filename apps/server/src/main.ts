@@ -1298,6 +1298,16 @@ function onMove(p: Player, x: number, y: number, state: number) {
     if(Math.hypot(dx,dy)>driveBudget.metres+1e-6)return send(p,{t:'fix',x:p.x,y:p.y});
   }
   const wasSeated = SIT_POSES.has(unpackState(p.state).pose), seated = SIT_POSES.has(unpackState(state).pose);
+  // Resolve simultaneous picnic seating before accepting either the pose or position.
+  // The first synchronous onMove wins; snapshots and client interpolation cannot reserve a seat.
+  if(seated&&!p.level&&!p.farmOwner&&(!wasSeated||Math.hypot(dx,dy)>.02)){
+    const seat=campusPicnic.seatAt(p.line,x,y);
+    if(seat&&[...players.values()].some(q=>q!==p&&seen(q)&&q.line===p.line&&!q.level&&!q.farmOwner&&SIT_POSES.has(unpackState(q.state).pose)&&Math.hypot(q.x-seat.x,q.y-seat.y)<.45)){
+      p.state&=15;p.sitAt=0;p.movedAt=now;
+      send(p,{t:'fix',x:p.x,y:p.y});
+      return toast(p,'这个位置有人坐了，旁边还有空位可以坐');
+    }
+  }
   p.movedAt = now;
   p.state = state;
   if (seated && !wasSeated) p.sitAt = now;

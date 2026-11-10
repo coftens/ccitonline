@@ -1,5 +1,5 @@
-import { CAMPUS_PICNIC_LOOKS, CAMPUS_PICNIC_RULES as RULES, ITEM_BY_ID, campusPicnicLookPlan, farmIngredientCount, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
-  type CampusPicnicMat, type CampusPicnicMsg, type CampusPicnicState, type FarmShareAudience, type SelfState, type World } from '@cziu/shared';
+import { CAMPUS_PICNIC_LOOKS, CAMPUS_PICNIC_RULES as RULES, CAMPUS_PICNIC_SEATS as SEATS, ITEM_BY_ID, campusPicnicLookPlan, farmIngredientCount, campusPicnicFlowerAllowed, campusPicnicFoodAllowed, campusPicnicPoint, campusPicnicSpotProblem,
+  type CampusPicnicSeat, type CampusPicnicMat, type CampusPicnicMsg, type CampusPicnicState, type FarmShareAudience, type SelfState, type World } from '@cziu/shared';
 import { campusPicnicBasketArt, campusPicnicMatArt, campusPicnicVariant } from '../art/campusPicnic';
 import { itemImg } from '../art/items';
 import { note } from './Card';
@@ -29,13 +29,8 @@ export interface CampusPicnicHooks {
   /** The mat this player sits on, if any. */
   seatedOn(): string | null;
 }
-export type CampusPicnicSeat = { x: number; y: number; facing: 'down' | 'left' | 'right' };
+export type { CampusPicnicSeat } from '@cziu/shared';
 export type CampusPicnicTarget = { kind: 'lay' } | { kind: 'own' | 'take' | 'look' | 'sit' | 'toast'; id: string } | { kind: 'eat'; id: string; item: string };
-/**
- * Where people sit on a mat: one behind the basket and vase (they stand in the middle), facing out over them, and one on
- * each short end facing in, clear of them. Offsets from the mat's centre, in metres.
- */
-const SEATS: readonly CampusPicnicSeat[] = [{ x: 0, y: -.45, facing: 'down' }, { x: -1.45, y: .1, facing: 'right' }, { x: 1.45, y: .1, facing: 'left' }];
 /** Tighter than the server's reach, so latency can't turn a prompt into a refusal. */
 const REACH = RULES.reach - .3, STILL_MS = 600, REQUEST_TIMEOUT = 5000, SHOWN_FOODS = 8;
 const name = (id: string) => ITEM_BY_ID[id]?.name ?? id;
