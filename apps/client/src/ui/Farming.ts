@@ -41,7 +41,7 @@ import {farmSeedTradeDetail,farmQiTrialDetail,farmFiberSeedDetail} from './FarmS
 import {farmResourcePopup,farmResourceReady} from './FarmResources';
 import {farmMushroomLogPopup,farmMushroomLogReady} from './FarmMushroomLog';
 import {farmTrufflePopup,farmTruffleFeedRecipe} from './FarmTruffle';
-import {farmFacilityContains,farmTruffleShelterPlacementProblem,FARM_TRUFFLE_FEED_RECIPES,type FarmTruffleMessage} from '@cziu/shared';
+import {farmFacilityContains,farmTruffleShelterPlacementProblem,FARM_TRUFFLE_FEED_RECIPES,type FarmTruffleMessage,type FarmPotView} from '@cziu/shared';
 import {farmAlternativeRecipe,farmQuartzRefining} from './FarmResourceRecipes';
 import { farmDevicePopup } from './FarmDevice';
 import { farmBeePopup } from './FarmBee';
@@ -81,6 +81,9 @@ export interface FarmingHooks {
   woodScreen?(id:string):FarmPopupAnchor|null;
   openCampusTappers?():void;
   cancelTruffle?():void;
+  moveGardenPot?(pot:FarmPotView):void;
+  cancelGarden?():void;
+  gardenRecovery?():HTMLElement[];
   sound(cue: 'charge' | 'hoe' | 'water' | 'seed' | 'harvest', grade?: number): void;
 }
 
@@ -380,6 +383,7 @@ export class FarmingUI {
     if(!Number.isInteger(index)||index<0||index>=this.hotbarCount||!this.active||!this.authenticated)return;
     const focused=document.activeElement as HTMLElement|null;
     if(this.hooks.card.open||focused?.closest('input,select,textarea,[contenteditable=true],.sheet'))return;
+    this.hooks.cancelGarden?.();
     const id=orderedFarmItems(this.hooks.self(),this.personal)[index];
     if(!id||!this.owns(id)){this.cancel();this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.showItemName(null);this.refreshHUD();return;}
     if(!this.view!.mine&&this.ownerOnly(id))return;
@@ -792,10 +796,13 @@ export class FarmingUI {
   }
   private startPlanterMove(kind:'pot'|'tea',id:string,expectedRevision:number){
     if(!this.view?.mine||this.pending||this.vehicle?.mounted||this.hooks.statsOnline?.()===false)return;
+    const pot=kind==='pot'?this.view.pots?.find(p=>p.id===id):this.view.pots?.find(p=>p.tea?.id===id);
+    if(pot&&this.hooks.moveGardenPot){this.hooks.moveGardenPot(pot);return;}
     this.cancel();this.closeDevice();this.closeCornerMenu();
     this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;
     this.pendingUntil=performance.now()+1100;this.hooks.send({t:'farm',op:'planter-move-begin',kind,id,expectedRevision,rid:requestId()});this.refreshHUD();
   }
+  prepareGardenMove(){this.cancel();this.closeDevice();this.closeCornerMenu();this._selectedItem=null;this.tool=null;this.placement=null;this.fertilizer=null;this.facility=null;this.refreshHUD();}
   useTrellis(c:number,r:number):boolean{
     const plot=this.view?.plots.find(p=>p.c===c&&p.r===r);
     if(!plot||!this.view||!farmLiveTrellis(plot))return false;
@@ -1040,7 +1047,7 @@ export class FarmingUI {
       const returnField=btn('返回农田',()=>{this.cancel(true);this.hooks.card.hide();this.hooks.send({t:'farm',op:'greenhouse-leave',rid:requestId()});},{title:'走到温室南侧出口后返回农田'});returnField.hidden=!inside;
       const leave=btn('返回校园',()=>{this.cancel();this.hooks.card.hide();this.hooks.send({t:'farm',op:'leave',rid:requestId()});});
       const overview=btn('我的农事概览',()=>this.openStats());
-      lower.append(overview,restock,gate,returnField,leave);pane.append(lower);
+      lower.append(overview,restock,gate,returnField,leave);pane.append(lower,...(this.hooks.gardenRecovery?.()??[]));
       if(inside)pane.append(caption('返回农田前，请先走到温室南侧出口。'));
       refresh=()=>{
         const cal=this.calendar,lv=this.personal.level??0,xp=this.personal.xp??0,next=FARM_XP_LEVELS[lv+1],floor=FARM_XP_LEVELS[lv]??0;
