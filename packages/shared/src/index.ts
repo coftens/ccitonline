@@ -69,3 +69,4 @@ export * from './farmTruffleForaging';
 export * from './farmFacilityFootprint';
 export * from './farmTrufflePlacement';
 export * from './dormGardenAnchors';
+export * from './garden';
