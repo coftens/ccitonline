@@ -1,0 +1,6 @@
+.farm-device-popup.farm-harvester-popup{gap:2px;padding:6px}
+.farm-harvester-popup .farm-device-heading{gap:5px;flex-wrap:wrap}
+.farm-harvester-popup .farm-device-heading img{width:16px;height:20px}
+.farm-harvester-popup .farm-device-heading .farm-machine-status{margin-left:auto}
+.farm-harvester-popup .farm-machine-actions{display:flex;flex-wrap:nowrap;gap:4px}
+.farm-harvester-popup .farm-machine-actions .btn{flex:1;min-width:0;min-height:44px;padding:4px;font:12px/18px var(--pixel);white-space:nowrap}
