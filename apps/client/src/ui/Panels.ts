@@ -1,5 +1,5 @@
 /** The HUD shares one foreground surface; opening a feature replaces the previous one. */
-const SURFACES = '#card, #map, #book, #login, #feedback, #pass-panel, #hud-help, #chat-box, .sheet, .pop';
+const SURFACES = '#card, #map, #book, #login, #feedback, #pass-panel, #hud-help, #chat-box, .sheet, .pop, .story-dialogue';
 
 export function closePanels(except?: HTMLElement) {
   for (const el of document.querySelectorAll<HTMLElement>(SURFACES)) {
