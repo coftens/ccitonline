@@ -90,8 +90,15 @@ const walk=async(page:Page,place:CanteenShiftPlace,kind:CanteenStationKind,index
 };
 const enter=async(page:Page,place:CanteenShiftPlace='canteen1')=>{
   const d=interiors.get(place)!.plan.doors[0];
-  await hook(page,`window.__cziu.teleport(${d.x-1.2},${d.y})`);await pause(700);
-  const text=await prompt(page);assert.match(text??'',/进入/,`door prompt: ${text}`);
+  // Students heading to a meal can stand at the door, and talking to them takes priority over the door: try it from
+  // another side, then give them time to move on.
+  const spots=[[d.x-1.2,d.y],[d.x+1.2,d.y],[d.x,d.y+1.2],[d.x,d.y-1.2]],end=Date.now()+30_000;
+  for(let i=0;;i++){
+    const [x,y]=spots[i%spots.length];
+    await hook(page,`window.__cziu.teleport(${x},${y})`);await pause(700);
+    const text=await prompt(page);if(/进入/.test(text??''))break;
+    assert(Date.now()<end,`door prompt: ${text}`);
+  }
   await act(page);await pause(600);
 };
 const serveRound=async(page:Page,place:CanteenShiftPlace,mistakes=false)=>{
