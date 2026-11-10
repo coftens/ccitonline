@@ -114,7 +114,7 @@ check('repeated topology relocation preserves found quality and makes each previ
   }
 });
 check('visitors receive only current physical route and no item, quality, quota or future point identities', () => {
-  const a = setup(), visitor = account(); game.relate(a, visitor, 'friend'); const p = ready(a), view = farm.view(visitor, a), appearance = farm.truffle.appearance(a)!;
+  const visitor = account(), a = setup(); game.relate(a, visitor, 'friend'); const p = ready(a), view = farm.view(visitor, a), appearance = farm.truffle.appearance(a)!;
   assert.equal(view.tools.truffle, undefined); assert.deepEqual(Object.keys(appearance).sort(), ['active', 'pig']); assert.deepEqual(Object.keys(appearance.pig).sort(), ['phase', 'route', 'routeRemainingMs', 'target', 'x', 'y']);
   const json = JSON.stringify(appearance); for (const secret of ['quality', 'outingId', 'sniffMs', 'usedToday', 'nextStartAt', String(p.item)]) assert(!json.includes(secret), secret);
   assert(!call(visitor, 'truffle-dig-start', pointFields(a, p), near(p.c, p.r), a).changed); assert.equal(game.count(visitor, p.item!), 0);
@@ -126,7 +126,9 @@ check('duplicate finish IDs and a new controller cannot grant a second truffle o
   assert.equal(game.count(a, p.item!), 1); assert.equal(farm.personal(a).xp, before + 7);
 });
 check('failure after truffle persistence but before the outer farm revision preserves an identical request retry', () => {
-  const a = setup(), p = ready(a), m = beginDig(a, p), before = bag(a), xp = farm.personal(a).xp!;
+  const a = setup(), p = ready(a), m = beginDig(a, p);
+  // Settle ecology first so the failure is guaranteed to hit the post-dig revision update, not preliminary advance.
+  farm.advance(a, now, true); const before = bag(a), xp = farm.personal(a).xp!;
   store.db.exec(`create trigger audit_outer_revision before update of revision on farm_accounts when new.acct=${a} begin select raise(abort,'audit outer transaction failure'); end`);
   const warn = console.warn; console.warn = () => undefined;
   try { assert(!send(a, m, near(p.c, p.r)).changed); } finally { console.warn = warn; store.db.exec('drop trigger audit_outer_revision'); }
