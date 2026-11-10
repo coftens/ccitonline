@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {avoidMoveHintClock} from './farmMoveHintPlacement';
 import {FARM_PLANT_BY_ID,FARM_POT_RULES,FARM_TEA_RULES,FARM_FERTILIZERS,farmDecorationOccupied,farmCellCenter,farmPotCellValid,farmTeaCellValid,farmSceneBlocker,farmStage,farmSoilWet,farmPlantRequiresWater,farmPlanterMovePlacementProblem,type FarmPlanterMoveIntent,type FarmFertilizerKind,type FarmPotView,type FarmTeaView,type FarmView} from '@cziu/shared';
 import {farmPotArt,farmPotFrontArt,farmTeaArt,FARM_GARDEN_ART} from '../art/farmGardenArt';
 import {farmItemCanvas} from '../art/farmItemAtlas';
@@ -112,7 +113,12 @@ export class FarmGardenLayer{
     const display=moving?this.display(moving,now,intent?.fromSpace):null,colour=valid?tint:0xb77d76;
     if(aim.kind==='pot'){this.ghost.setTexture(display?.pot?`farm_pot_${farmSoilWet(display.pot,now)?'wet':'dry'}_${display.pot.fertilizer??'none'}`:'farm_pot_dry_none').setPosition(p.x*S,p.y*S).setDepth(p.y*S).setTint(colour).setVisible(true);this.ghostRim.setPosition(p.x*S,p.y*S).setDepth(p.y*S+.2).setTint(colour).setVisible(true);}
     const plant=display?.plant||(aim.kind==='tea'?'farm_tea_0_bare':null);if(plant)this.ghostPlant.setTexture(plant).setPosition(p.x*S,p.y*S-(aim.kind==='pot'?15:0)).setDepth(p.y*S+.1).setTint(colour).setVisible(true);
-    if(moving){const camera=this.scene.cameras.main,v=camera.worldView,margin=8/z,object=this.ghostPlant.visible?this.ghostPlant:this.ghost,top=object.y-object.displayOriginY+this.mask(object).top;this.hint.setWordWrapWidth(Math.max(120,Math.min(240,v.width*z-16))).setText(reason??(!targetNear?'走近目标位置':valid?'点这里放下 · 保留植株':'这里无法摆放')).setScale(1/z).setVisible(true);const half=this.hint.displayWidth/2;this.hint.setPosition(Math.max(v.left+half+margin,Math.min(v.right-half-margin,p.x*S)),Math.max(v.top+this.hint.displayHeight+margin,top-8/z));}
+    if(moving){
+      const camera=this.scene.cameras.main,v=camera.worldView,margin=8/z,object=this.ghostPlant.visible?this.ghostPlant:this.ghost,top=object.y-object.displayOriginY+this.mask(object).top;
+      this.hint.setWordWrapWidth(Math.max(120,Math.min(240,v.width*z-16))).setText(reason??(!targetNear?'走近目标位置':valid?'点这里放下 · 保留植株':'这里无法摆放')).setScale(1/z).setVisible(true);
+      const half=this.hint.displayWidth/2;this.hint.setPosition(Math.max(v.left+half+margin,Math.min(v.right-half-margin,p.x*S)),Math.max(v.top+this.hint.displayHeight+margin,top-8/z));
+      avoidMoveHintClock(this.scene,this.hint);
+    }
   }
   placed(c:number,r:number){this.hit(c,r);this.landings.push({c,r,at:performance.now()});}
   hit(c:number,r:number){const s=[...this.entries.values()].find(s=>s.entity.data.c===c&&s.entity.data.r===r);if(!s)return;this.scene.tweens.killTweensOf(s.plant);s.plant.setAngle(-3);this.scene.tweens.add({targets:s.plant,angle:0,duration:230,ease:'Sine.easeOut'});}
