@@ -11,8 +11,9 @@ import type { FarmResult } from './farming';
 import { FarmingBees,type BeeRow } from './farmingBees';
 import {FarmingResources} from './farmingResources';
 import {FarmingMushrooms} from './farmingMushrooms';
+import {initializeChestInventory,chestInventorySlots,type InventoryChestRow} from './inventoryData';
 
-interface FacilityRow extends BeeRow {kind:FarmFacilityKind;slots:string;job:string|null;name:string}
+interface FacilityRow extends BeeRow,InventoryChestRow {job:string|null}
 export class FarmingProduction {
   harvesterInitialize:(owner:number,id:string,now:number)=>void=()=>{throw Error('Harvester initialization not connected');};
   potFlowers:(owner:number,now:number)=>FarmFlowerSource[]=()=>[];
@@ -25,6 +26,7 @@ export class FarmingProduction {
   constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
     db.exec(`create table if not exists farm_facilities(owner integer not null,id text not null unique,kind text not null,c integer not null,r integer not null,slots text not null default '[]',job text,primary key(owner,c,r))`);
     if(!(db.prepare('pragma table_info(farm_facilities)').all() as {name:string}[]).some(c=>c.name==='name'))db.exec("alter table farm_facilities add column name text not null default ''");
+    initializeChestInventory(db);
     this.bees=new FarmingBees(db);
     this.resources=new FarmingResources(db,game,clock);this.mushrooms=new FarmingMushrooms(db,game,clock);this.magmaBeds=new FarmingMagmaBeds(db,game,clock);
   }
@@ -33,8 +35,8 @@ export class FarmingProduction {
   list(owner:number,privateContents=false,now=this.clock(),flowerSources?:{plots:FarmPlot[];pots:FarmFlowerSource[]}):FarmFacility[]{
     const rows=this.db.prepare('select * from farm_facilities where owner=? order by r,c').all(owner) as unknown as FacilityRow[];
     const hasBees=rows.some(r=>r.kind==='bee_house'),flowers=hasBees?flowerSources?.plots??this.flowerPlots(owner):[],pots=hasBees?flowerSources?.pots??this.potFlowers(owner,now):[];
-    return rows.map(r=>({id:r.id,kind:r.kind,c:r.c,r:r.r,
-      ...(r.kind==='magma_bed'?privateContents?{magmaBed:this.magmaBeds.state(r,now)}:{magmaBedAppearance:{status:this.magmaBeds.state(r,now).status}}:r.kind==='mushroom_log'?privateContents?{mushroomLog:this.mushrooms.state(r,now)}:{mushroomLogAppearance:{status:this.mushrooms.state(r,now).status}}:farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{name:r.name}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
+    return rows.map(r=>({id:r.id,kind:r.kind,c:r.c,r:r.r,...(farmIsChest(r.kind)?{name:r.name,chestColor:r.chest_color}:{}),
+      ...(r.kind==='magma_bed'?privateContents?{magmaBed:this.magmaBeds.state(r,now)}:{magmaBedAppearance:{status:this.magmaBeds.state(r,now).status}}:r.kind==='mushroom_log'?privateContents?{mushroomLog:this.mushrooms.state(r,now)}:{mushroomLogAppearance:{status:this.mushrooms.state(r,now).status}}:farmIsResourceFacility(r.kind)?privateContents?{resource:this.resources.state(r,now)}:{resourceAppearance:{status:this.resources.state(r,now).status}}:r.kind==='bee_house'?{bee:this.bees.state(r,flowers,now,pots)}:privateContents?(farmStorageCapacity(r.kind)?{slots:this.slots(r),...(farmIsChest(r.kind)?{storageRevision:r.storage_revision}:{})}:{job:r.job?JSON.parse(r.job) as FarmProductionJob:null}):{})}));
   }
   advance(owner:number,now:number){const bees=this.bees.advance(owner,now),resources=this.resources.advance(owner,now);const mushrooms=this.mushrooms.advance(owner,now);const magma=this.magmaBeds.advance(owner,now);return bees||resources||mushrooms||magma;}
   private flowerPlots(owner:number):FarmPlot[]{
@@ -43,6 +45,7 @@ export class FarmingProduction {
       .map(p=>({c:p.c,r:p.r,crop:p.crop,readyAt:p.ready_at,growthMs:p.growth_ms,growthTargetMs:p.growth_target_ms,witheredAt:p.withered_at,plantedAt:0,wateredAt:0,cycle:'',stolen:0}));
   }
   private slots(row:FacilityRow):(FarmStack|null)[]{
+    if(farmIsChest(row.kind))return chestInventorySlots(this.db,row);
     const parsed=JSON.parse(row.slots) as (FarmStack|null)[];return Array.from({length:farmStorageCapacity(row.kind)},(_,i)=>parsed[i]??null);
   }
   private storeSlots(row:FacilityRow,slots:(FarmStack|null)[]){this.db.prepare('update farm_facilities set slots=? where owner=? and id=?').run(JSON.stringify(slots),row.owner,row.id);}

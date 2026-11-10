@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Canteens } from './canteens';
+import { BagInventory, inventoryTransaction } from './inventoryData';
 import { StudentRoster, normalizeStudentName, normalizeStudentId, validStudentName, validStudentId } from './studentRoster';
 import type { StudentVerificationResult, StudentMismatchReason } from '@cziu/shared';
 import {
@@ -73,6 +74,7 @@ export interface PetResult {
 
 export class Game {
   readonly canteens: Canteens;
+  readonly inventory: BagInventory;
   /** accounts online now → when their hunger was last brought up to date */
   private readonly live = new Map<number, number>();
   private readonly activeAt = new Map<number, number>();
@@ -87,6 +89,7 @@ export class Game {
   ) {
     mkdirSync(photoDir, { recursive: true });
     this.schema();
+    this.inventory = new BagInventory(db);
     this.canteens = new Canteens(db);
     // Fixtures are opt-in for isolated tests; production starts with player registrations only.
     if (seedResidents) this.seed();
@@ -303,12 +306,7 @@ export class Game {
 
   /** Display order includes zero-stock items so a restock returns to the user's chosen slot. */
   inventoryOrder(acct:number):(string|null)[]{
-    const row=this.db.prepare('select inventory_order from accounts where id=?').get(acct) as {inventory_order:string}|undefined;
-    try{
-      const items:unknown=JSON.parse(row?.inventory_order??'[]');
-      if(!Array.isArray(items))return [];
-      return this.inventorySlots(items.slice(0,256));
-    }catch{return [];}
+    return this.inventory.state(acct).slots.map(s=>s?.item??null);
   }
   private inventoryOrderItem(id:unknown):id is string{
     return typeof id==='string'&&(Object.hasOwn(ITEM_BY_ID,id)||['farm_tool_hoe','farm_tool_water','farm_tool_harvest','farm_tool_axe','farm_tool_pickaxe','farm_tool_scythe'].includes(id));
@@ -323,6 +321,7 @@ export class Game {
   /** Save layout only. No item is created, removed, equipped or purchased by this endpoint. */
   setInventoryOrder(acct:number,items:unknown):string|null{
     if(!Number.isSafeInteger(acct)||acct<=0||!this.db.prepare('select 1 from accounts where id=? and banned_until<=?').get(acct,Date.now()))return '请先登录有效账号';
+    if(this.db.prepare('select inventory_version from accounts where id=?').get(acct)?.inventory_version===1)return '背包已升级为独立物品栈，请刷新页面后再排列';
     if(!Array.isArray(items)||items.length>256)return '背包排序最多包含256个物品';
     if(items.some(id=>id!==null&&!this.inventoryOrderItem(id)))return '背包排序包含无效物品';
     this.db.prepare('update accounts set inventory_order=? where id=?').run(JSON.stringify(this.inventorySlots(items)),acct);
@@ -331,23 +330,18 @@ export class Game {
 
   give(acct: number, item: string, n = 1) {
     const r = this.row(acct);
-    if (!r || !ITEM_BY_ID[item] || n <= 0) return;
-    const bag = this.bag(r);
-    bag[item] = (bag[item] ?? 0) + n;
-    const found = JSON.parse(r.found || '{}') as Record<string, number>;
-    found[item] ??= Date.now();
-    this.db.prepare('update accounts set bag = ?, found = ? where id = ?').run(JSON.stringify(bag), JSON.stringify(found), acct);
+    if (!r || !ITEM_BY_ID[item] || !Number.isSafeInteger(n) || n <= 0) return;
+    inventoryTransaction(this.db,()=>{
+      if(!this.inventory.change(acct,item,n))throw Error('Inventory grant rejected');
+      const found = JSON.parse(r.found || '{}') as Record<string, number>;
+      found[item] ??= Date.now();
+      this.db.prepare('update accounts set found = ? where id = ?').run(JSON.stringify(found), acct);
+    });
   }
 
   take(acct: number, item: string, n = 1): boolean {
-    const r = this.row(acct);
-    if (!r) return false;
-    const bag = this.bag(r);
-    if ((bag[item] ?? 0) < n) return false;
-    bag[item] -= n;
-    if (!bag[item]) delete bag[item];
-    this.db.prepare('update accounts set bag = ? where id = ?').run(JSON.stringify(bag), acct);
-    return true;
+    if (!this.row(acct)||!Number.isSafeInteger(n)||n<=0) return false;
+    return this.inventory.change(acct,item,-n);
   }
 
   has(acct: number, item: string): boolean {
@@ -503,8 +497,8 @@ export class Game {
   // ---------------------------------------------------------------------------------------------- state
 
   state(acct: number): SelfState | null {
-    const r = this.row(acct);
-    if (!r) return null;
+    if (!this.row(acct)) return null;
+    const inventory=this.inventory.state(acct),r=this.row(acct)!;
     const bonds: Record<number, number> = {};
     for (const b of this.db.prepare('select animal, aff from bonds where acct = ?').all(acct) as { animal: number; aff: number }[]) bonds[b.animal] = b.aff;
     const ad = this.db.prepare('select count(*) n, max(at) last from animals where by_acct = ? and hidden = 0').get(acct) as { n: number; last: number | null };
@@ -512,7 +506,7 @@ export class Game {
     return {
       acct, role: r.role, pending: !!this.db.prepare("select 1 from students where acct = ? and status = 'pending'").get(acct),
       rep: r.rep, repToday: today, credit: r.credit, coins: r.coins, hunger: Math.round(this.hunger(acct) * 10) / 10,
-      bag: this.bag(r), inventoryOrder:this.inventoryOrder(acct), found: JSON.parse(r.found || '{}'), quests: this.quests(acct), bonds,
+      bag: this.bag(r), inventory, inventoryOrder:inventory.slots.map(s=>s?.item??null), found: JSON.parse(r.found || '{}'), quests: this.quests(acct), bonds,
       questTotal: this.questTotal(acct), exploration: this.exploration(acct), fishing: this.fishingOf(acct), farmOrders:this.farmOrdersOf(acct), canteenShift:this.canteenShiftOf(acct), farmCook:this.farmCookOf(acct),
       rels: this.rels(acct).map((x) => ({ ...x, id: 0, line: 0 })), adopted: { n: ad.n, last: ad.last ?? 0 }, sem: this.semOf(acct),
     };

@@ -44,6 +44,7 @@ import { FarmingMill } from './farmingMill';
 import { CanteenShifts } from './canteenShifts';
 import { FarmCooking } from './farmCooking';
 import { FarmingStats } from './farmingStats';
+import { Inventory } from './inventory';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
 import { FARM_SHARE_STATIONS, installFarmSharing, type FarmShareState } from '@cziu/shared';
@@ -112,6 +113,7 @@ const sem = new Semester(store.db, meta, interiors, game, () => weather.current 
 game.semOf = (a) => sem.state(a);
 const fishing = new Fishing(store.db, game, world);
 const farming = new Farming(store.db, game);
+const inventory = new Inventory(store.db, game, farming);
 farming.garden.setInteriors(interiors);
 const farmSharing = new FarmSharing(store.db,game);
 const farmingMill = new FarmingMill(store.db,game);
@@ -733,11 +735,21 @@ function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
   if(sports.active(p)&&['tp','level','line','auth','w'].includes(m.t))sports.leave(p);
   if(sports.active(p)&&(['bike','bikeBoard','act','fishing'].includes(m.t)||(m.t==='sem'&&m.op==='job')))return toast(p,'请先退出球场运动');
-  if(p.farmOwner && !['garden','farm','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder'].includes(m.t)){
+  if(p.farmOwner && !['garden','farm','farmStats','farmScarecrows','forestry','forestry-tappers','latency','chat','emote','auth','name','look','relend','use','inventoryOrder','inventory'].includes(m.t)){
     if(m.t==='tp')return send(p,{t:'fix',x:p.x,y:p.y});
     return toast(p,'先离开菜园，再使用这项校园功能');
   }
   switch (m.t) {
+    case 'inventory': {
+      if(!p.account)return send(p,{t:'inventory',rid:typeof m.rid==='string'?m.rid:'',accepted:false,reason:'登录后才能整理背包',bag:null,containers:[]});
+      const result=inventory.handle({owner:p.account.id,pos:posOf(p),farmOwner:p.farmOwner,farmSpace:p.farmSpace,mounted:p.bike>=0||!!farming.vehicle(p.account.id)?.mounted},m);
+      send(p,result);
+      if(result.accepted&&m.op!=='state')for(const q of players.values()){
+        if(q.account?.id===p.account.id)sendSelf(q);
+        if(result.containers.length&&q.farmOwner===p.account.id)sendFarm(q);
+      }
+      return;
+    }
     case 'inventoryOrder': {
       if(!p.account)return toast(p,'登录后才能保存背包排列');
       const error=game.setInventoryOrder(p.account.id,m.items);
