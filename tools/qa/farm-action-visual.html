@@ -21,7 +21,7 @@ const render=async(look,tool,dir,progress,grade=0)=>{
  await new Promise(resolve=>game.events.once('postrender',resolve));
  const hand=farmHandAnchor(dir,farmPoseStep(pose)),held=layer.tool;
  assert(`${look}/${tool}/${dir}/${progress}: feet anchor`,avatar.img.x===x&&avatar.img.y===y&&avatar.img.originX===.5&&avatar.img.originY===1);
- if(tool!=='harvest')assert(`${look}/${tool}/${dir}/${progress}: production grip origin`,held.visible&&held.x===x+hand.x&&held.y===y+hand.y&&held.originX===.5&&held.originY===.7);
+ if(tool!=='harvest')assert(`${look}/${tool}/${dir}/${progress}: production grip origin`,held.visible&&held.x===x+hand.x&&held.y===y+hand.y&&held.originX===.5&&held.originY*held.height===28);
  const bounds=avatar.img.getBounds(),heldBounds=tool==='harvest'?layer.basket.getBounds():held.getBounds();
  const camera=scene.cameras.main,worldToPixel=p=>({x:(p.x-camera.worldView.x)*camera.zoom,y:(p.y-camera.worldView.y)*camera.zoom});
  const boxes=[bounds,heldBounds].map(b=>({a:worldToPixel({x:b.left,y:b.top}),b:worldToPixel({x:b.right,y:b.bottom})}));

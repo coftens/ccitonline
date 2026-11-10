@@ -247,7 +247,7 @@ export class FarmingLayer {
           }else art=farmToolArt(pose.tool,pose.grade,crop,pose.dir,anchor.step);
           staticTexture(this.scene,key,art);this.textureKeys.add(key);
         }
-        this.tool.setTexture(key).setOrigin(.5,28/40).setVisible(true).setPosition(Math.round(pos.x*S+anchor.x),Math.round(pos.y*S+anchor.y)).setDepth(pos.y*S+(anchor.behind?-1:2)).setRotation(anchor.rotation);
+        this.tool.setTexture(key).setOrigin(.5,28/this.tool.height).setVisible(true).setPosition(Math.round(pos.x*S+anchor.x),Math.round(pos.y*S+anchor.y)).setDepth(pos.y*S+(anchor.behind?-1:2)).setRotation(anchor.rotation);
       }else this.tool.setVisible(false);
       if(pose.tool==='water'&&!pose.refilling&&!pose.charging&&pose.progress>.18&&pose.progress<.84){
         // Continuous stream leaves the held can; ground splashes still follow confirmed server effects.

@@ -50,7 +50,10 @@ export function farmToolIconArt(tool:AtlasFarmTool,grade=0,crop='cabbage'):HTMLC
 
 /** Handheld views use the source's vertical/front/side tool frames, with a fixed grip at (16,28). */
 export function farmHeldToolArt(tool:AtlasFarmTool,grade=0,crop='cabbage',dir=0,step=0):HTMLCanvasElement {
-  const cv=canvas(32,40),c=cv.getContext('2d')!;c.imageSmoothingEnabled=false;
+  // The downward strike places the native 32px frame thirteen pixels lower.
+  // Keep its complete tip below the hand instead of cropping the last five rows.
+  const downStrike=(tool==='hoe'||tool==='pickaxe'||tool==='axe')&&step===3&&dir===0;
+  const cv=canvas(32,downStrike?48:40),c=cv.getContext('2d')!;c.imageSmoothingEnabled=false;
   if(tool==='seed'){c.drawImage(farmToolIconArt(tool,grade,crop),10,22,12,12);return cv;}
   if(tool==='scythe'){
     // Mirror around the common hand grip, not the sprite centre. Both side views stay attached to the fingers.
