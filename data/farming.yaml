@@ -1,5 +1,5 @@
 # 用户2026-11-06确认的选址；运行规则见packages/shared/src/farming.ts。
-version: 32
+version: 33
 site:
   id: campus_farm
   name: 校园实践园
@@ -21,7 +21,7 @@ site:
   status: personal_farming_independent_greenhouse_live_locally_not_deployed
   implemented_crops: [cabbage, tomato, wheat, potato, radish, corn, strawberry, pumpkin, bluejazz, poppy, fairyrose, kale, greenbean, rice, beet, cauliflower, melon, grape, hops, sunflower, parsnip, tulip, garlic, rhubarb, blueberry, hotpepper, redcabbage, starfruit, summerspangle, amaranth, artichoke, cranberries, eggplant, yam, coffee, sweetgemberry, ancientfruit, carrot, summersquash, broccoli, powdermelon, cactus, fiber, pineapple, taro, qifruit, soybean]
   crop_catalogue_counts: {total: 47, non_flower_processing_ingredients: 41, food_ingredients: 35, flowers: 6}
-  crop_count_definition: 非花40为旧兼容口径，含咖啡种料甜莓特殊果纤维材料和Qi，不是全部可加工食品；34普通鲜品资格还需当季等级温室筛选，六花另计；15wild不重复核心，八果树八育林树和茶独立
+  crop_count_definition: 47核心含校园黄豆；41非花不是全部可加工食品，35鲜品候选仍需当季等级温室筛选，六花另计；15wild不重复核心，八果树八育林树和茶独立
   original_field_crop_target: 46
   remaining_original_crops: []
   unified_plant_count: 62
@@ -30,16 +30,20 @@ site:
   new_forage_item_base_count: 14
   total_recipes_including_hand_flour: 59
   exact_machine_recipe_count: 202
-  facility_kind_count: 19
+  facility_kind_count: 20
   exact_smelting_recipe_count: 5
+  exact_furnace_recipe_count: 5
+  byproduct_recipe_count: 4
+  garden_crafting_recipe_count: 21
+  edible_cooking_recipe_count: 58
   alternative_equipment_route_count: 4
-  unique_item_count: 766
+  unique_item_count: 767
   upper_decoration_kind_count: 7
   flooring_kind_count: 3
   scarecrow_hat_kind_count: 2
   decoration_recipe_count: 12
-  decoration_catalogue_definition: 布置7上层3地面2帽独立于原12设施与189作物加工；帽不增加10款稻草人目录，通用门随邻材变图但只有1物品
-  resource_recipe_count_definition: 三资源设施、蘑菇木与温育菌床采用专门单批状态，不计入201条普通机器配方；小站在线调度另计，四条可选设备材料路线和五条熔炼分别统计
+  decoration_catalogue_definition: 布置7上层3地面2帽独立于20设施与202普通加工配方；帽不增加10款稻草人目录，通用门随邻材变图但只有1物品
+  resource_recipe_count_definition: 三资源设施、蘑菇木、菌床、重型炉及豆制堆肥为专用状态；不混入202普通机器配方。5重型炉、4豆制堆肥、21园艺合成、5即时熔炼及4设备替代路线各自计数
   dry_fruit_kind_count: 25
   dry_mushroom_kind_count: 5
   dry_ingredient_kind_count: 30
@@ -50,10 +54,10 @@ site:
   scarecrow_appearance_count: 10
   scarecrow_new_item_count: 9
   crop_catalogue_source: packages/shared/src/farmCrops.ts
-  batch_record_policy: 旧批次保留历史口径，当前以第32版及代码导出为准；原46核心加校园黄豆1共47，62含15wild；全部42ID/G09依赖与最终UI/外部证据保留
+  batch_record_policy: 下方各专题和batch1至32保留历史口径及当时remaining，当前状态以第33版与87dfbfe代码导出为准；原46核心加校园黄豆1共47，62含15wild；全部42ID和未验边界保留，历史未完不重复计当前缺项
   calendar: 北京时间每日06点为农事日边界、7现实日每季、需水作物缺水停长、跨不适生季节枯萎；生态沟限定范围稻谷自然湿润
-  implemented_loop: 私有连续农田、六类开荒、四农具五档升级、10级农耕、46核心及15独立野生、六混合野生种源、三棚架与16核心留株再生、五巨型三击守恒、纤维免浇无伪湿及4至7材料稳定掉落、芋头三格沟水98分钟、仙人掌温室生境、咖啡精确品质、甜莓古代永久种源、Qi一次9豆常驻交30果一次盆肥奖且不删资源、九种材料交换和纤维批量合成、57料理、独立茶及60合法盆栽、关系拜访限额及特殊主人份额、当季种源门槛采购与八树果园采购、喷灌附件十外观稻草人和888守田、小农机精确源耗尽停、按屏宽快捷栏与背包排序、P07真实库存及设备样本、私人八树及公共树液挂件、硬木石英精炼电池能源与四条设备材料路线、四材薄栏单双门三地面两灯自由布置、外星两帽真实换返、全owner容量与P07园内布置；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批；第28版五菌蘑菇木及32品质苗、食堂班次与订单暂存见batch28；当前第30版宿舍两私人桌位、温育菌床和连续收获小站见batch30
-  production: 36和70格保物箱、201精确机器配方、咖啡5同品质冲煮与学识增益、25水果加普通紫羊肚鸡油熔岩五菌共30种5同品质干燥、Qi仅普通但可制种酱饮干、fiber仅旧farm_fiber不入食物机、六种源和四野整组配种及指定制种、三油料和36格定向单批料斗、双36仓磨坊米糖、57料理及分享、八果树鲜食果品、九土肥树肥及原三木产物、桃花心木可再生硬木、五条熔炼与三资源设施单批生产、野蜜加六花蜜且野生不供蜜、公共个人6台园艺树液与失效回收；特殊树苔藓摇种散种、保龄整树移植、腌茶及田温室带株搬运见第27批；第28版菌木与专属消费见batch28；当前第30版宿舍两私人桌位、温育菌床和连续收获小站见batch30
+  implemented_loop: 私有连续94x50农田、五档四农具与三档镰刀、47核心62植株61合法盆、六种源三棚架五巨型、九土肥与树肥、八果树32品质苗、八育林9外观、120土格温室修复、田温室宿舍同身份搬运、关系访园与私有日志、喷灌附件稻草人栏门路灯、独立物品栈和11色箱、在线收获小站、校园精通五调校三日益与重型炉、校园豆制堆肥花材、首菜试吃、手推及旁观与货运三轮、野餐展示聚餐合照社团送花及可跳短对话
+  production: 36和70格独立栈保物箱、202普通机器配方、30干燥原料含25果5菌、咖啡精确品质与三植物油/松露油、59料理58食物上灶、双36仓磨坊、36格定向单批料斗、五即时熔炼和五重型炉配方、四豆制堆肥批次、八树果园/八育林/蜂箱/资源能源设备；未来产物和待领通过P07分开，不假计背包
   bee_house: 蓝爵花虞美人玫瑰仙子向日葵郁金香夏季亮片六种成熟未摘地花或盆花供蜜；五格曼哈顿范围，收取时按最近距离及稳定来源ID确定；非冬室外每30分钟1蜜，离线单批，冬暂停、室内不产；盆花成熟随时间刷新，先摘花后收蜜重新判源
   orchard:
     status: locally_implemented_browser_validated_not_deployed
@@ -895,7 +899,34 @@ site:
     build: index-MUEf6BTi.js与index-Bb0Lkvnv.css；paintWorker-m0LjxRMv.js
     full_ui_passed: false
     limits: 实体手机自然经济学生留存目标负载未验；全42ID与原适配依赖保留，未部署
+  batch33:
+    status: locally_validated_targeted_scope_not_deployed
+    integration: docs/validation/第33版文档对账与验证摘要-20261110.md
+    production: 87dfbfe
+    supplemental_integration: 8c1da13
+    scope: 重型炉与S05统计、手推旁观、密集田20切换、商店三布局、社交视觉、入口礼包、26独立文案、原图时钟27音色、社团短对话、经济材料链
+    catalogue: 47核心62植株61合法盆8果树32苗8育林9外观5巨型20设施59料理58食物202普通机器767唯一物品30干燥原料
+    additional_recipe_counts: {garden_crafting: 21, instant_smelting: 5, heavy_furnace: 5, byproducts: 4, alternative_equipment: 4}
+    furnace: 1000精通装配；25矿或5石英加3煤固定批次产5或6锭；五时长5和10和15和20和8分钟，不续批不加经验不接料斗
+    stats: c9701a2补豆制和堆肥，精确输入双产物未来与待领分开；重型炉同样记录，不重复计入实存
+    density: f586f85以4186地株350棚架100设备96设施40果树和120温室完成20真实切换20收获；预热后farm对象与纹理键字节稳定，1114可见株本机P95为10点6毫秒
+    catalogue_ui: 8a54c80桌面横屏竖屏商品详情独立滚动与固定购买区，真实7流程包括2种子扣币；独立26模块精简不改规则，fullUI不据此通过
+    entrance: 7d56934原素材门牌石井、近门点击离开和确认后13格礼包；原初始奖励不增量、重复与刷新不重弹
+    social: 8ddc813坐姿名片杯图红绸花架合照；01346e9加b06402e可跳底部对话和显式选花，只在成功回执感谢
+    clock_audio: ae18bec原包对应aa006cb整合提交，校园和农田原图季节时钟及真实币；27类有界材质声，主耕作静音和自然首菜供货已验
+    economy: 0148bd9六类固定奖励、跑腿采购共享3份和勤工补给共享2份；环形35和石英装配25；46ec64f煤3及9级铱矿1补给、铁罐2到铁矿1旧靴2到布1水草2液1到肥1
+    source_audit: 348含品质和动态机器输入身份有正常来源；原木6到煤2保留，不另建无限奖励；零赠品回收路径使用可控钓鱼roll和时间
+    adapted:
+      sprinkler_torch: 已有木灯和铁灯替代喷头火把，夜间照明已实现，避免附件辨识混淆
+      original_other_mastery: 本项目无畜牧或战斗体系与依赖，不适配其精通奖励，不无限新增系统
+      story: 保留已取消纸箱机器人主线；最新社团短对话主动可跳，耕作不强制阅读
+    full_ui_passed: false
+    all_passed: false
+    combination_validation: 8771170到892b6f0同垫服务端排他及双浏览器复验通过；5d59420到1c7af29同item换栈和第二窗合并持有栈真实取消通过，无生产修复
+    pending_local: V03四季完整正常资产种收消费升级未验；全角色昼夜和所有窗口组合未穷尽；旧NPC温室学期解谜的全部条件未逐项重验
+    external: 实体手机DPR2低端帧率发热、学生留存、长期经济和目标线上负载均未验，未推送未部署
+    document_only_checks: 本轮仅shared目录计数、42ID完整性、引用与Git文档检查；沿各专题真实证据，不重跑或累加旧矩阵
   next_batch:
-    id: final_ui_scope_and_density
-    state: parallel_targeted_final_review
-    scope: 先收口自身核心后接Claude遗留UI；坐姿点击夜景花瓶合照、密集田与20次空间切换、全账差异核对，不反复旧交易矩阵
+    id: final_combination_and_external_validation
+    state: local_targeted_evidence_recorded_external_validation_pending
+    scope: a9e17a3到8c1da13八类剧情统一16毫秒每字已交，社团店主备菜真实6组通过；四季完整路径fullUI旧解谜全条件及外部验证保留，不扩不适配依赖
