@@ -41,6 +41,7 @@ import { Forestry } from './forestry';
 import {ForestryTappers} from './forestryTappers';
 import { FarmSharing, type FarmSharingChanges, type FarmSharingResult } from './farmSharing';
 import { FarmingMill } from './farmingMill';
+import { CanteenShifts } from './canteenShifts';
 import { FarmingStats } from './farmingStats';
 import { FARM_STATS_RULES } from '@cziu/shared';
 import { FARM_CROP_BY_ID, farmTrellisPlacementProblem } from '@cziu/shared';
@@ -118,6 +119,8 @@ const forestryTappers=new ForestryTappers(store.db,game,(JSON.parse(readFileSync
 watchFile(join(CAMPUS,'plants.json'),{interval:2000},()=>{try{const next=JSON.parse(readFileSync(join(CAMPUS,'plants.json'),'utf8')) as {plants:CampusPlant[]};if(!Array.isArray(next.plants)||!next.plants.length)throw Error('Incomplete plant catalogue');forestry.setCatalog(next.plants);forestryTappers.setCatalog(next.plants);}catch(error){console.warn('plants.json reload failed; keeping last valid tree catalogue',error);}}).unref?.();
 game.fishingOf = a => fishing.state(a);
 game.farmOrdersOf = a => farming.orders(a);
+const canteenShifts = new CanteenShifts(store.db, game, sem, semClock());
+game.canteenShiftOf = a => canteenShifts.state(a);
 game.activeFarmTasks = a => farming.orders(a).active.length;
 /** 第九批 #12 社团展位（二食堂门口 20 个，认领要管理员审核） */
 const stalls = new Stalls(store.db, meta);
@@ -673,6 +676,7 @@ const farmMillStateAt = new WeakMap<Player,number>();
 const farmMillMutationAt = new WeakMap<Player,number>();
 const farmStatsAt = new WeakMap<Player,number>();
 const farmScarecrowsAt=new WeakMap<Player,number>();
+const canteenShiftAt=new WeakMap<Player,number>();
 
 function onText(p: Player, m: ClientMsg) {
   const now = Date.now();
@@ -691,6 +695,15 @@ function onText(p: Player, m: ClientMsg) {
       return;
     }
     case 'farm': return farmChanged(p,m);
+    case 'canteenShift': {
+      if(!p.account)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'登录账号后才能上班'});
+      if(now-(canteenShiftAt.get(p)??0)<100)return send(p,{t:'canteenShift',rid:String(m.rid??''),accepted:false,reason:'操作太快了，请稍后再试；本次没有变化'});
+      canteenShiftAt.set(p,now);
+      const busy=p.bike>=0?'先从车上下来':p.sitAt?'先站起来':wonders.runOf(p as WPlayer)?'先结束当前校园调查':sports.active(p)?'请先退出球场运动':fishingOwners.has(p.account.id)?'先收起鱼竿':null;
+      const result=canteenShifts.handle(p.account.id,m,{...posOf(p),f:p.level?.f??0},busy);
+      if(result.changed)for(const q of players.values())if(q.account?.id===p.account.id)sendSelf(q);
+      return send(p,result.message);
+    }
     case 'farmScarecrows': {const remaining=500-(now-(farmScarecrowsAt.get(p)??0));if(remaining<=0)farmScarecrowsAt.set(p,now);send(p,farming.scarecrowState(p.account?.id??null,m,Math.max(0,remaining)));return;}
     case 'farmStats': {
       const remaining=FARM_STATS_RULES.minRequestMs-(now-(farmStatsAt.get(p)??0));
