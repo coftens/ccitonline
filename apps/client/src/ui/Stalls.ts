@@ -9,7 +9,7 @@
  *
  * Claiming and joining need 本校学生认证: without it the card points at the account panel.
  */
-import { CLUB_BY_ID, CLUB_PRESETS, CLUB_RULES, clubBubbleLines, clubBubbleText, type ClubMine, type StallMsg, type StallState } from '@cziu/shared';
+import { CLUB_BY_ID, CLUB_PRESETS, CLUB_RULES, ITEM_BY_ID, clubBubbleLines, clubBubbleText, clubFlowerAllowed, type ClubFlowerState, type ClubMine, type StallMsg, type StallState } from '@cziu/shared';
 import { CLUB_COLORS, clubColor } from '../art/clubs';
 import { CHAR_W, CHAR_H } from '../art/character';
 import { buildAvatarSheet } from '../art/avatars';
@@ -27,6 +27,10 @@ export interface StallHost {
   login: () => void;
   /** stall id → its spot (metres) */
   spots: Map<string, { x: number; y: number }>;
+  /** 社团鲜花 (S06): the booths' flowers, the player's bag, and giving one of their flowers to a booth. */
+  flowers?: () => ClubFlowerState | null;
+  bag?: () => Record<string, number>;
+  giveFlower?: (stall: string, item: string) => void;
 }
 
 const STAR_NAME = { 5: '★★★★★ 五星社团', 4: '★★★★ 四星社团', 3: '★★★ 三星社团' } as const;
@@ -313,7 +317,13 @@ export class StallUI {
       row('社长', cur.owner), row('成立', cur.since), row('人数', `${cur.members.length + 1} 人`),
       cur.members.length ? h('div.club-intro', null, cur.members.join('、')) : para('还没有成员。', 'para dim'),
     );
+    // 社团鲜花: who gave the flowers in the vase, and one of the player's own flowers to give (once a day per booth).
+    const fl = this.host.flowers?.()?.stalls[id], flowerName = (item: string) => ITEM_BY_ID[item]?.name ?? item;
+    intro.append(row('鲜花', fl?.today ? `今天收到 ${fl.today} 枝${fl.flowers.length ? ` · 最近：${fl.flowers.map(f => `${f.from}送的${flowerName(f.item)}`).join('、')}` : ''}` : '今天还没有人送花'));
     const actions: CardAction[] = [];
+    const bag = this.host.bag?.() ?? {}, flower = Object.keys(bag).filter(item => (bag[item] ?? 0) > 0 && clubFlowerAllowed(item)).sort((a, b) => bag[b] - bag[a])[0];
+    if (this.host.acct() && this.host.giveFlower && fl?.mine) intro.append(para('今天你已经给这个社团送过花了。', 'para dim'));
+    else if (this.host.acct() && this.host.giveFlower && flower) actions.push({ label: `送一枝${flowerName(flower)}`, run: () => this.host.giveFlower!(id, flower) });
     const mine = this.me?.joined.find((j) => j.club === cur.club);
     if (lead) {
       const n = this.me?.requests.length ?? 0;
