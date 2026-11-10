@@ -68,3 +68,5 @@ export * from './farmFacilityFootprint';
 export * from './farmTrufflePlacement';
 export * from './dormGardenAnchors';
 export * from './garden';
+
+export * from './farmHarvester';

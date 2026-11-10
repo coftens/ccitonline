@@ -251,6 +251,7 @@ export function weatherFromWmo(code: number, temp?: number, cloud?: number): Wea
 }
 
 export type ServerMsg =
+  | import('./farmHarvester').FarmHarvesterMessage
   | import('./garden').GardenMessage
   | import('./farmTruffleForaging').FarmTruffleMessage
   | import('./farmTruffleForaging').FarmTruffleAnimation
