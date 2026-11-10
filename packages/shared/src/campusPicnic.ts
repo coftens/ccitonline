@@ -29,6 +29,9 @@ let flowers:Set<string>|null=null;
 export const campusPicnicFlowerAllowed=(item:unknown):item is string=>typeof item==='string'&&(flowers??=new Set(FLOWER_BASES.flatMap(id=>farmCropVariants(id)))).has(item);
 export const campusPicnicFoodAllowed=farmShareItemAllowed;
 
+/** Every enterable building's outdoor door, for the doorway clearance. */
+export const campusPicnicDoors=(interiors:{buildings:ReadonlyMap<string,{plan:{doors:readonly {x:number;y:number}[]}}>})=>
+  [...interiors.buildings.values()].flatMap(b=>b.plan.doors.map(d=>({x:d.x,y:d.y})));
 /** Where a mat goes for a player at (x,y) facing (dx,dy): just in front, so they stand at its edge. */
 export function campusPicnicPoint(x:number,y:number,dx:number,dy:number){
   const n=Math.hypot(dx,dy)||1;return{x:x+dx/n*CAMPUS_PICNIC_RULES.ahead,y:y+dy/n*CAMPUS_PICNIC_RULES.ahead};
@@ -42,7 +45,8 @@ export function campusPicnicFootprint(x:number,y:number):[number,number][]{
 /** Why a mat cannot go here, or null. Shared by the server's check and the client's prompt, so they never disagree. */
 export function campusPicnicSpotProblem(world:World,x:number,y:number,context:{doors:readonly {x:number;y:number}[];mats:readonly {x:number;y:number}[]}):string|null{
   if(!Number.isFinite(x)||!Number.isFinite(y))return '这里不能铺野餐垫';
-  const R=CAMPUS_PICNIC_RULES,grass=CLASS_BY_KEY.grass.id;
+  const R=CAMPUS_PICNIC_RULES,grass=CLASS_BY_KEY.grass.id,A=FARM_AREA;
+  if(x>A.x-2&&x<A.x+A.cols*A.cell+2&&y>A.y-2&&y<A.y+A.rows*A.cell+2)return '这里是实践园的田地，换一块校园草坪';
   for(const [sx,sy] of campusPicnicFootprint(x,y)){
     if(world.classAt(sx,sy)!==grass)return '野餐垫只能铺在草坪上，不压路面';
     if(world.circleBlocked(sx,sy,.3))return '这里有树、灌木或设施，换一块空草地';

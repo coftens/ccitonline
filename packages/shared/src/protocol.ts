@@ -144,6 +144,7 @@ export type ClientMsg =
   | import('./garden').GardenMsg
   | import('./canteenShifts').CanteenShiftMsg
   | import('./farmCooking').FarmCookMsg
+  | import('./campusPicnic').CampusPicnicMsg
   | import('./farmScarecrows').FarmScarecrowStateMsg
   | import('./sports').SportsMsg
   | import('./dormRooms').DormRoomRequest
@@ -262,6 +263,7 @@ export type ServerMsg =
   | import('./farmTruffleForaging').FarmTruffleMessage
   | import('./farmTruffleForaging').FarmTruffleAnimation
   | import('./farmCooking').FarmCookReply
+  | import('./campusPicnic').CampusPicnicState
   | import('./farmScarecrows').FarmScarecrowState
   | import('./farmWoodland').ForestryTapperAnimation
   | import('./farmWoodland').FarmWoodAnimation
