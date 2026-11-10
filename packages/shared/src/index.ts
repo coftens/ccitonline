@@ -74,3 +74,5 @@ export * from './garden';
 
 export * from './farmHarvester';
 export * from './farmMagmaBed';
+
+export * from './farmHarvesterPlacement';
