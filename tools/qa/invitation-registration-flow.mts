@@ -1,0 +1,65 @@
+/** Actual Chrome registration, rewards and cross-tab receipts against an isolated real server. */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { createServer } from 'node:net';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, basename, sep } from 'node:path';
+import { REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS, INVITER_REWARD } from '@cziu/shared';
+
+assert(process.env.PW_CORE, 'PW_CORE is required');
+const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE);
+const temp=mkdtempSync(join(tmpdir(),'cziu-invitation-ui-')),out=resolve('output/playwright/invitation-registration');mkdirSync(out,{recursive:true});
+const children:ChildProcess[]=[],checks:string[]=[],errors:string[]=[];let browser:any,page:any,db:DatabaseSync|undefined;
+const pause=(ms:number)=>new Promise<void>(yes=>setTimeout(yes,ms));
+const until=async(label:string,test:()=>unknown,timeout=15000)=>{const end=Date.now()+timeout;while(!await test()){assert(Date.now()<end,'timeout '+label);await pause(60);}};
+const freePort=()=>new Promise<number>((yes,no)=>{const server=createServer();server.once('error',no);server.listen(0,'127.0.0.1',()=>{const a=server.address();assert(a&&typeof a!=='string');server.close(()=>yes(a.port));});});
+const serverPort=await freePort(),vitePort=await freePort(),origin=`http://127.0.0.1:${vitePort}`;
+const api=async(method:string,path:string,body?:unknown,token?:string)=>{const r=await fetch(`http://127.0.0.1:${serverPort}/campus/api/${path}`,{method,headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json() as any;assert(r.ok,`HTTP ${r.status} ${path}`);return j;};
+const add=(...bags:Record<string,number>[])=>{const out:Record<string,number>={};for(const bag of bags)for(const[id,n]of Object.entries(bag))out[id]=(out[id]??0)+n;return out;};
+const stock=(id:number)=>JSON.parse(String(db!.prepare('select bag from accounts where id=?').get(id)!.bag));
+const openAccount=async(p:any)=>{if(await p.locator('#registration-welcome').count())await p.getByRole('button',{name:'稍后看',exact:true}).click();if(await p.locator('#registration-guide').isVisible())await p.getByRole('button',{name:'稍后继续',exact:true}).click();if(await p.locator('#login').isVisible())return;await p.locator('#tb-more').click();await p.locator('#more-login').click();};
+const loaded=async(p:any)=>{await p.waitForFunction(()=>!!(window as any).__cziu,null,{timeout:30000});await p.locator('#loading').waitFor({state:'detached',timeout:30000}).catch(()=>{});};
+const register=async(p:any,user:string,name:string,pass:string)=>{await openAccount(p);await p.locator('#login-reg').click();await p.locator('#register-name').fill(name);await p.locator('#register-gender').selectOption('undisclosed');await p.locator('#register-user').fill(user);await p.locator('#register-pass').fill(pass);await p.getByRole('button',{name:'创建账号并继续',exact:true}).click();await p.getByRole('button',{name:'暂时跳过',exact:true}).waitFor();};
+const finish=async(p:any)=>{await p.getByRole('button',{name:'暂时跳过',exact:true}).click();await p.getByRole('button',{name:'完成并进入校园',exact:true}).click();await p.locator('#registration-welcome.opened').waitFor();await p.waitForFunction(()=>[...document.querySelectorAll('.welcome-item')].every(el=>getComputedStyle(el).opacity==='1'));};
+try{
+  const server=spawn(process.execPath,['--import','tsx','apps/server/src/main.ts'],{cwd:resolve('.'),windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,PORT:String(serverPort),BIND_HOST:'127.0.0.1',DB_FILE:join(temp,'test.db'),LOG_DIR:join(temp,'logs'),PHOTO_DIR:join(temp,'photos'),BAND_MUSIC_DIR:join(temp,'music'),STUDENT_ROSTER_FILE:join(temp,'no-roster.json'),ADMIN_TOKEN:randomUUID()}});children.push(server);let serverReady=false;server.stdout!.on('data',d=>{if(String(d).includes('[server] '))serverReady=true;});server.stderr!.on('data',()=>{});await until('server ready',()=>{assert.equal(server.exitCode,null,'server stopped during startup');return serverReady;});
+  const vite=spawn(process.execPath,[resolve('node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',String(vitePort)],{cwd:resolve('apps/client'),windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,GAME_PORT:String(serverPort)}});children.push(vite);let viteReady=false;vite.stdout!.on('data',d=>{if(String(d).includes('Local:'))viteReady=true;});vite.stderr!.on('data',()=>{});await until('vite ready',()=>{assert.equal(vite.exitCode,null,'vite stopped during startup');return viteReady;});
+  db=new DatabaseSync(join(temp,'test.db'));db.exec('pragma busy_timeout=5000');
+  const suffix=randomUUID().slice(0,4),password=randomUUID();
+  const inviter=await api('POST','register',{user:`guide_${suffix}`,pass:password,name:`领路${suffix}`,gender:'undisclosed'});assert.deepEqual(stock(inviter.account.id),REGISTRATION_GIFT);
+  db.prepare('update accounts set lifetime_online_sec=601 where id=?').run(inviter.account.id);
+  await api('POST','me/welcome/seen',{},inviter.token);
+  browser=await chromium.launch({executablePath:process.env.BROWSER??'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  const inviterContext=await browser.newContext({viewport:{width:1280,height:800},permissions:['clipboard-read','clipboard-write'],storageState:{cookies:[],origins:[{origin,localStorage:[{name:'cziu.token',value:inviter.token}]}]}});
+  const leader=await inviterContext.newPage();leader.on('pageerror',(e:Error)=>errors.push(e.message));await leader.goto(origin);await loaded(leader);await openAccount(leader);
+  await leader.getByRole('button',{name:'生成邀请链接',exact:true}).click();await leader.waitForFunction(()=>document.querySelector('.invitation-status')?.textContent?.includes('已复制'));
+  const link=await leader.evaluate(()=>navigator.clipboard.readText());assert.equal(new URL(link).origin,origin);assert(new URL(link).searchParams.get('invite'));assert.equal([...new URL(link).searchParams].length,1);
+  await leader.screenshot({path:join(out,'desktop-invitation.png')});checks.push('eligible inviter generates and copies a real server invitation from the account panel');
+  const invitedContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});page=await invitedContext.newPage();page.on('pageerror',(e:Error)=>errors.push(e.message));await page.goto(link);await loaded(page);
+  const user=`new_${suffix}`,name=`新生${suffix}`;await register(page,user,name,password);assert.match(await page.locator('.onboarding-subtitle').innerText(),new RegExp(name));
+  const newcomer=Number(db.prepare('select id from accounts where user=?').get(user)!.id),newToken=await page.evaluate(()=>localStorage.getItem('cziu.token'));
+  const expected=add(REGISTRATION_GIFT,INVITED_REGISTRATION_BONUS);assert.deepEqual(stock(newcomer),expected);assert.deepEqual(stock(inviter.account.id),add(REGISTRATION_GIFT,INVITER_REWARD));
+  checks.push('registration through a real link atomically grants the new player base plus invited items and gives inviter supplies');
+  await page.reload();await loaded(page);await page.getByRole('button',{name:'暂时跳过',exact:true}).waitFor();await finish(page);
+  assert.match(await page.locator('.welcome-inviter').innerText(),new RegExp(inviter.account.name));assert.equal(await page.locator('.welcome-item').count(),5);await page.screenshot({path:join(out,'390-invited-welcome.png')});
+  assert.equal((await api('GET','me/welcome',undefined,newToken)).welcome.seen,false);checks.push('refresh resumes optional verification and appearance, then opens the real server gift receipt');
+  await page.getByRole('button',{name:'稍后看',exact:true}).click();await openAccount(page);await page.getByRole('button',{name:'查看欢迎礼包',exact:true}).click();await page.locator('#registration-welcome').waitFor();
+  const second=await invitedContext.newPage();second.on('pageerror',(e:Error)=>errors.push(e.message));await second.goto(origin);await loaded(second);await second.locator('#registration-welcome').waitFor();
+  await page.getByRole('button',{name:'收好，出发',exact:true}).click();await second.waitForFunction(()=>!document.querySelector('#registration-welcome'));
+  assert.equal((await api('GET','me/welcome',undefined,newToken)).welcome.seen,true);assert.deepEqual(stock(newcomer),expected);assert.deepEqual(stock(inviter.account.id),add(REGISTRATION_GIFT,INVITER_REWARD));
+  checks.push('close/reopen and acknowledgment never repeat items; same-account second tab observes server read state');
+  await openAccount(second);await second.locator('#login-out').click();await page.waitForFunction(()=>!localStorage.getItem('cziu.token'));
+  await openAccount(page);await page.locator('#login-user').fill(user);await page.locator('#login-pass').fill(password);await page.locator('#login-go').click();await page.waitForFunction(()=>document.querySelector('#login-form')?.hasAttribute('hidden'));
+  assert.equal(await page.locator('#registration-welcome').count(),0);assert.deepEqual(stock(newcomer),expected);assert.deepEqual(stock(inviter.account.id),add(REGISTRATION_GIFT,INVITER_REWARD));checks.push('cross-tab logout and existing-account login keep items and do not create another invitation award');
+  const plainContext=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,isMobile:true});const plain=await plainContext.newPage();plain.on('pageerror',(e:Error)=>errors.push(e.message));await plain.goto(origin+'/?invite=invalid-fixture');await loaded(plain);
+  await register(plain,`plain_${suffix}`,`散步${suffix}`,password);await finish(plain);assert.match(await plain.locator('.welcome-inviter').innerText(),/带上这份小礼/);assert.equal(await plain.locator('.welcome-item').count(),4);
+  const plainId=Number(db.prepare('select id from accounts where user=?').get(`plain_${suffix}`)!.id);assert.deepEqual(stock(plainId),REGISTRATION_GIFT);await plain.screenshot({path:join(out,'320-ordinary-welcome.png')});await plain.getByRole('button',{name:'收好，出发',exact:true}).click();
+  checks.push('invalid invitation still completes normal registration with base gift, correct 320px receipt and no false bonus');
+  await openAccount(leader);await leader.locator('#login-close').click();await openAccount(leader);await leader.waitForFunction(()=>document.querySelector('.invitation-head')?.textContent?.includes('1 人'));assert.deepEqual(stock(inviter.account.id),add(REGISTRATION_GIFT,INVITER_REWARD));
+  assert.deepEqual(errors,[]);writeFileSync(join(out,'report.json'),JSON.stringify({checks,errors,limits:['Inviter lifetime_online_sec=601 is a stated eligibility fixture; rewards and inventory are not injected.','Registrations, copied invitation, verification skip, appearance completion, receipt, logout and login use real HTTP and Chrome controls.','Isolated temporary database; simulated touch layouts, no physical phone or production deployment.']},null,2));console.log(`${checks.length} live registration groups passed`);
+}catch(error){if(page&&!page.isClosed())await page.screenshot({path:join(out,'failure.png')}).catch(()=>{});throw error;}
+finally{await browser?.close();for(const child of children){child.kill();await new Promise<void>(yes=>{if(child.exitCode!==null||child.signalCode!==null)yes();else child.once('exit',()=>yes());});}db?.close();const target=resolve(temp);assert(target.startsWith(resolve(tmpdir())+sep)&&basename(target).startsWith('cziu-invitation-ui-'));rmSync(target,{recursive:true,maxRetries:20,retryDelay:100});}
