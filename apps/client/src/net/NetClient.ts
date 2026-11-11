@@ -1,5 +1,7 @@
 import { NET, decodeSnap, encodeMove, type ClientMsg, type Peer, type ServerMsg, type SnapEntry } from '@cziu/shared';
 import { LatencyMonitor, type LatencyStats } from './Latency';
+import { RouteSelector, type RealtimeRoute, type RouteCandidateDiagnostics } from './RouteSelector';
+import { readRouteConfig } from './routeConfig';
 
 export type NetStatus = 'connecting' | 'online' | 'offline';
 
@@ -10,9 +12,24 @@ interface Handlers {
   status(s: NetStatus): void;
 }
 
+interface Connection {
+  ws: WebSocket;
+  route: RealtimeRoute;
+  generation: number;
+  cleanup(): void;
+}
+
+export interface RouteDiagnostics {
+  currentId: string | null;
+  probing: boolean;
+  candidates: RouteCandidateDiagnostics[];
+}
+
+const RESPONSE_TIMEOUT_MS = 12000;
+
 /**
- * WebSocket link to apps/server. Reconnects with backoff; while offline the game simply stays single-player.
- * Position goes out at most TICK_HZ times a second, only when it changed (plus a 1 s keep-alive).
+ * One active game link. Anonymous route probes never receive the account's hello or token.
+ * Failures restore current session state; inventory writes are neither queued nor replayed.
  */
 export class NetClient {
   me: Peer | null = null;
@@ -20,10 +37,18 @@ export class NetClient {
   lines: number[] = [];
   status: NetStatus = 'offline';
   private ws: WebSocket | null = null;
+  private connection: Connection | null = null;
+  private generation = 0;
   private retry = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSent = 0;
   private lastKey = '';
+  private publicLine = 0;
   private closed = false;
+  private selecting = false;
+  private configured = false;
+  private selector: RouteSelector | null = null;
+  private directRoute: RealtimeRoute | null = null;
   private latency = new LatencyMonitor();
 
   constructor(
@@ -41,84 +66,201 @@ export class NetClient {
   }
 
   connect() {
-    if (new URLSearchParams(location.search).get('offline') === '1') return;
+    if (this.closed || this.ws || this.selecting || new URLSearchParams(location.search).get('offline') === '1') return;
+    this.clearRetry();
+    const generation = ++this.generation;
+    this.selecting = true;
     this.setStatus('connecting');
+    if (!this.currentAttempt(generation)) return;
+    if (!this.configured) {
+      this.configured = true;
+      const custom = new URLSearchParams(location.search).get('server');
+      const config = custom ? null : readRouteConfig();
+      if (config?.realtime.length) this.selector = new RouteSelector(config.realtime);
+      else this.directRoute = { id: custom ? 'custom' : 'origin', url: this.url() };
+    }
+    if (!this.selector) {
+      this.selecting = false;
+      this.open(this.directRoute!, generation);
+      return;
+    }
+    void this.selector.select().then(route => {
+      if (!this.currentAttempt(generation)) return;
+      this.selecting = false;
+      if (route) this.open(route, generation);
+      else { this.setStatus('offline'); this.later(generation); }
+    }, () => {
+      if (!this.currentAttempt(generation)) return;
+      this.selecting = false;
+      this.setStatus('offline');
+      this.later(generation);
+    });
+  }
+
+  private open(route: RealtimeRoute, generation: number) {
+    if (!this.currentAttempt(generation) || this.ws) return;
     let ws: WebSocket;
-    try {
-      ws = new WebSocket(this.url());
-    } catch {
-      return this.later();
+    try { ws = new WebSocket(route.url); }
+    catch {
+      this.selector?.fail(route, 'connect-error');
+      this.setStatus('offline');
+      this.later(generation);
+      return;
     }
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     this.latency = new LatencyMonitor();
-    let received = performance.now();
-    const deadline = setTimeout(() => ws.close(), 12000);
-    const watchdog = setInterval(() => {
-      if (performance.now() - received > 12000) ws.close();
-    }, 4000);
+    let deadline: ReturnType<typeof setTimeout> | null = null;
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+    let measurements: ReturnType<typeof setInterval> | null = null;
+    const connection: Connection = {
+      ws, route, generation,
+      cleanup: () => {
+        if (deadline !== null) clearTimeout(deadline);
+        if (watchdog !== null) clearTimeout(watchdog);
+        if (measurements !== null) clearInterval(measurements);
+        deadline = watchdog = measurements = null;
+        document.removeEventListener('visibilitychange', visibility);
+        ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      },
+    };
+    this.connection = connection;
+    const responseDeadline = () => {
+      if (watchdog !== null) clearTimeout(watchdog);
+      const timer = setTimeout(() => {
+        if (watchdog !== timer || !this.currentConnection(connection) || document.hidden) return;
+        this.abandon(connection, 'response-timeout');
+      }, RESPONSE_TIMEOUT_MS);
+      watchdog = timer;
+    };
     const probe = () => {
-      if (this.ws !== ws || !this.online || document.hidden) return;
-      const seq = this.latency.probe(performance.now());
-      if (seq !== null) ws.send(JSON.stringify({ t: 'latency', seq }));
+      if (!this.currentConnection(connection) || !this.online || document.hidden) return;
+      const now = performance.now(), seq = this.latency.probe(now);
+      if (seq === null) return;
+      if (watchdog === null) responseDeadline();
+      this.write(connection, JSON.stringify({ t: 'latency', seq }));
     };
-    const measurements = setInterval(probe, 500);
+    const visibility = () => {
+      if (!this.currentConnection(connection)) return;
+      if (watchdog !== null) clearTimeout(watchdog);
+      watchdog = null;
+      if (document.hidden) return;
+      this.latency = new LatencyMonitor();
+      probe();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    const welcomeTimer = setTimeout(() => {
+      if (deadline === welcomeTimer) this.abandon(connection, 'welcome-timeout');
+    }, RESPONSE_TIMEOUT_MS);
+    deadline = welcomeTimer;
+    measurements = setInterval(probe, 500);
     ws.onopen = () => {
-      if (this.ws !== ws) return;
+      if (!this.currentConnection(connection) || ws.onopen === null) return;
+      ws.onopen = null;
       this.lastKey = '';
-      ws.send(JSON.stringify(this.hello()));
+      this.lastSent = 0;
+      const hello = this.hello();
+      // Farm/private lines are restored by the server; only retain a confirmed public line.
+      const message = hello.line === undefined && hello.farm === undefined && this.publicLine
+        ? { ...hello, line: this.publicLine } : hello;
+      this.write(connection, JSON.stringify(message));
     };
-    ws.onmessage = (ev) => {
-      if (this.ws !== ws) return;
-      received = performance.now();
+    ws.onmessage = ev => {
+      if (!this.currentConnection(connection)) return;
       if (ev.data instanceof ArrayBuffer) {
-        const s = decodeSnap(new DataView(ev.data));
-        if (s) this.on.snapshot(s.t, s.list);
+        const snapshot = decodeSnap(new DataView(ev.data));
+        if (snapshot) this.on.snapshot(snapshot.t, snapshot.list);
         return;
       }
-      let m: ServerMsg;
-      try {
-        m = JSON.parse(ev.data as string);
-      } catch {
-        return;
-      }
-      if (m.t === 'welcome') {
-        clearTimeout(deadline);
+      let message: ServerMsg;
+      try { message = JSON.parse(ev.data as string); } catch { return; }
+      if (!message || typeof message !== 'object') return;
+      if (message.t === 'welcome') {
+        if (!message.me || !Number.isSafeInteger(message.me.id) || !Number.isSafeInteger(message.line)
+          || message.line < 1 || !Array.isArray(message.lines) || !message.lines.every(Number.isFinite)
+          || !Number.isFinite(message.x) || !Number.isFinite(message.y) || !Array.isArray(message.roster)) return;
+        if (deadline !== null) clearTimeout(deadline);
+        deadline = null;
         this.retry = 0;
-        this.me = m.me;
-        this.line = m.line;
-        this.lines = m.lines;
+        this.selector?.confirm(route);
+        this.me = message.me;
+        this.line = message.line;
+        this.lines = message.lines;
+        this.rememberPublicLine();
         this.setStatus('online');
-        this.on.welcome(m);
+        if (!this.currentConnection(connection)) return;
+        this.on.welcome(message);
         probe();
         return;
       }
-      if (m.t === 'latency') {
-        this.latency.reply(m.seq, performance.now(), m.loopLagMs, m.tickMs, m.driverAgeMs, m.driverMoving);
+      if (message.t === 'latency') {
+        const now = performance.now();
+        if (this.latency.reply(message.seq, now, message.loopLagMs, message.tickMs, message.driverAgeMs, message.driverMoving)) {
+          if (!document.hidden) responseDeadline();
+        }
         return;
       }
-      if (m.t === 'lines') {
-        this.line = m.line;
-        this.lines = m.lines;
+      if (message.t === 'lines') {
+        this.line = message.line;
+        this.lines = message.lines;
+        this.rememberPublicLine();
       }
-      if (m.t === 'rename' && this.me && m.p.id === this.me.id) this.me = m.p;
-      this.on.message(m);
+      if (message.t === 'rename' && this.me && message.p.id === this.me.id) this.me = message.p;
+      // Account/self messages may legitimately arrive before welcome.
+      this.on.message(message);
     };
-    ws.onclose = (ev) => {
-      clearTimeout(deadline); clearInterval(watchdog); clearInterval(measurements);
-      if (this.ws !== ws) return;
-      this.ws = null;
-      this.me = null;
-      // 4000 = the admin sent this player away: stay offline until the page is reloaded
-      if (ev.code === 4000) this.closed = true;
-      this.setStatus('offline');
-      if (!this.closed) this.later();
-    };
-    ws.onerror = () => { if (this.ws === ws) ws.close(); };
+    ws.onclose = ev => this.abandon(connection, 'network-close', ev.code === 4000);
+    ws.onerror = () => this.abandon(connection, 'network-error');
+  }
+
+  private currentAttempt(generation: number): boolean {
+    return !this.closed && generation === this.generation;
+  }
+
+  private currentConnection(connection: Connection): boolean {
+    return this.currentAttempt(connection.generation) && this.connection === connection && this.ws === connection.ws;
+  }
+
+  /** Detach immediately: a broken WebSocket may never finish its close handshake. */
+  private abandon(connection: Connection, reason: string, kicked = false) {
+    if (!this.currentConnection(connection)) return;
+    this.connection = null;
+    this.ws = null;
+    const generation = ++this.generation;
+    connection.cleanup();
+    this.me = null;
+    if (kicked) { this.closed = true; this.clearRetry(); this.selector?.cancel(); }
+    else this.selector?.fail(connection.route, reason);
+    this.closeSocket(connection.ws);
+    this.setStatus('offline');
+    if (!this.closed) this.later(generation);
+  }
+
+  private closeSocket(ws: WebSocket) {
+    try { if (ws.readyState < WebSocket.CLOSING) ws.close(); } catch { /* no longer an active link */ }
+  }
+
+  private rememberPublicLine() {
+    if (Number.isSafeInteger(this.line) && this.line > 0 && this.line <= this.lines.length) this.publicLine = this.line;
+  }
+
+  /** Permanent teardown, also used by tests and by an owner disposing the scene. */
+  disconnect() {
+    this.closed = true;
+    this.generation++;
+    this.selecting = false;
+    this.clearRetry();
+    this.selector?.cancel();
+    const connection = this.connection;
+    this.connection = null;
+    this.ws = null;
+    if (connection) { connection.cleanup(); this.closeSocket(connection.ws); }
+    this.me = null;
+    this.setStatus('offline');
   }
 
   frame(delta: number) {
-    if (document.hidden) { this.latency = new LatencyMonitor(); return; }
+    if (document.hidden) return;
     if (document.hasFocus()) this.latency.frame(performance.now(), delta);
     else this.latency.unfocused(performance.now());
   }
@@ -127,32 +269,58 @@ export class NetClient {
     return this.online && !document.hidden ? this.latency.stats(performance.now()) : null;
   }
 
-  private later() {
-    const wait = Math.min(15000, 1000 * 2 ** this.retry++) * (0.75 + Math.random() * 0.5);
-    setTimeout(() => this.connect(), wait);
+  routeDiagnostics(): RouteDiagnostics {
+    return {
+      currentId: this.connection?.route.id ?? null,
+      probing: this.selector?.probing ?? false,
+      candidates: this.selector?.diagnostics() ?? [],
+    };
   }
 
-  private setStatus(s: NetStatus) {
-    if (s === this.status) return;
-    this.status = s;
-    this.on.status(s);
+  private clearRetry() {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private later(generation: number) {
+    if (!this.currentAttempt(generation) || this.ws || this.selecting || this.retryTimer !== null) return;
+    const cooldown = this.selector?.retryAfter();
+    const backoff = Math.min(15000, 1000 * 2 ** Math.min(4, this.retry++)) * (0.75 + Math.random() * 0.5);
+    const wait = cooldown === 0 ? 250 : Math.max(cooldown ?? 0, backoff);
+    const timer = setTimeout(() => {
+      if (this.retryTimer !== timer || !this.currentAttempt(generation)) return;
+      this.retryTimer = null;
+      this.connect();
+    }, wait);
+    this.retryTimer = timer;
+  }
+
+  private setStatus(status: NetStatus) {
+    if (status === this.status) return;
+    this.status = status;
+    this.on.status(status);
   }
 
   get online(): boolean {
     return this.status === 'online' && this.ws?.readyState === WebSocket.OPEN;
   }
 
-  send(m: ClientMsg) {
-    if (this.online) this.ws!.send(JSON.stringify(m));
+  private write(connection: Connection, data: string | ArrayBuffer) {
+    if (!this.currentConnection(connection) || connection.ws.readyState !== WebSocket.OPEN) return;
+    try { connection.ws.send(data); } catch { this.abandon(connection, 'send-error'); }
+  }
+
+  send(message: ClientMsg) {
+    if (this.online && this.connection) this.write(this.connection, JSON.stringify(message));
   }
 
   /** Call every frame; throttles itself to TICK_HZ and skips unchanged positions. */
   sendMove(x: number, y: number, state: number, now: number) {
-    if (!this.online || now - this.lastSent < 1000 / NET.TICK_HZ) return;
+    if (!this.online || !this.connection || now - this.lastSent < 1000 / NET.TICK_HZ) return;
     const key = `${x.toFixed(2)},${y.toFixed(2)},${state}`;
     if (key === this.lastKey && now - this.lastSent < 1000) return;
     this.lastKey = key;
     this.lastSent = now;
-    this.ws!.send(encodeMove(x, y, state));
+    this.write(this.connection, encodeMove(x, y, state));
   }
 }
