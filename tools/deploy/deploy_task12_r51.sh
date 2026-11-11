@@ -55,7 +55,8 @@ assert len(previous)==len(m['previousFiles']) and previous
 for p in previous:
     assert p!='apps/server/data' and not p.startswith('apps/server/data/')
     assert p in {'package.json','package-lock.json','apps/client/package.json','apps/server/package.json',
-                 'apps/server/tsconfig.json','packages/shared/package.json','packages/shared/classes.json'} or (
+                 'apps/server/tsconfig.json','packages/shared/package.json','packages/shared/classes.json',
+                 'apps/client/src/WorldScene.ts','apps/client/src/hud.ts','apps/client/src/ui/SeasonHud.css','apps/client/src/ui/SeasonHud.ts'} or (
         p.startswith(('apps/client/dist/','apps/client/public/campus/','apps/server/src/','packages/shared/src/')) if role=='source'
         else p=='index.html' or p.startswith(('assets/','campus/','credits/','music/')) or p in {'favicon.svg','robots.txt'})
     safe(p)
@@ -109,7 +110,10 @@ PY
   echo "r51 $role staged; current and running service retained"
   ;;
 activate)
+  test -d "$release"
+  test ! -L "$release"
   test -f "$release/.task12-r51.manifest.json"
+  test ! -L "$release/.task12-r51.manifest.json"
   verify "$release" "$release/.task12-r51.manifest.json" after
   nginx -t
   js=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["js"])' "$release/.task12-r51.manifest.json")
