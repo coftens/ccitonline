@@ -69,8 +69,9 @@ button, a, input, textarea, select { touch-action: manipulation; }
 .hud-fps { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); font-variant-numeric: tabular-nums; padding: 8px 12px; }
 .hud-attrib { bottom: max(6px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); color: #fff3d8; text-shadow: 1px 1px 0 #2a1708, -1px 0 0 #2a1708; }
 
-#loading { position: fixed; inset: 0; display: grid; place-items: center; background: #22382a; }
-#loading .panel { font-size: 24px; line-height: 32px; padding: 18px 26px; text-align: center; }
+#loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #22382a; }
+#loading .panel { max-width: calc(100vw - 24px); font-size: 24px; line-height: 32px; padding: 18px 26px; text-align: center; }
+#loading .btn { min-height: 44px; min-width: 88px; margin-top: 12px; }
 #loading-detail { font-size: 12px; }
 
 /* touch controls: wooden ring + brass knob */

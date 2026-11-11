@@ -48,7 +48,7 @@ function showFailure() {
   const panel = document.createElement('div'); panel.className = 'panel';
   const message = document.createElement('div'); message.textContent = '校园暂时未能载入，请重新载入后重试。';
   const retry = document.createElement('button'); retry.className = 'btn'; retry.textContent = '重新载入';
-  retry.onclick = () => location.reload(); panel.append(message, retry); el.replaceChildren(panel);
+  retry.onclick = () => location.reload(); panel.append(message, retry); el.replaceChildren(panel); retry.focus({ preventScroll: true });
 }
 
 /** 监控 (M4): uncaught errors go to the server log (a few per page, so a loop cannot flood it). */

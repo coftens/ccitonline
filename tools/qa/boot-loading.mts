@@ -47,7 +47,21 @@ try {
       await page.getByRole('button', { name: '重新载入', exact: true }).waitFor({ timeout: 35000 });
       assert.equal(await page.evaluate(() => !!(window as any).__cziu), false);
       assert.equal(attempts, 2); assert.deepEqual(errors, []);
-      results.push({ profile, attempts, failureUi: true });
+      await page.screenshot({ path: join(out, 'atlas-failure.png') });
+      await page.setViewportSize({ width: 320, height: 568 });
+      const shape = await page.evaluate(() => {
+        const panel = document.querySelector('#loading .panel')!.getBoundingClientRect();
+        const retry = document.querySelector('#loading button')!.getBoundingClientRect();
+        return { left: panel.left, right: panel.right, width: innerWidth, button: retry.height,
+          shield: !!document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest('#loading') };
+      });
+      assert(shape.left >= 0 && shape.right <= shape.width && shape.button >= 44 && shape.shield);
+      await page.screenshot({ path: join(out, 'atlas-failure-320.png') });
+      await page.unroute('**/assets/farming/stardew/handCartParts.png*');
+      await page.getByRole('button', { name: '重新载入', exact: true }).click();
+      await page.waitForFunction(() => !!(window as any).__cziu, null, { timeout: 30000 });
+      assert.equal(await page.locator('#loading').count(), 0); assert.deepEqual(errors, []);
+      results.push({ profile, attempts, failureUi: true, retryRecovered: true, shape });
     } else {
       await page.waitForFunction(() => !!(window as any).__cziu, null, { timeout: 60000 });
       await page.waitForTimeout(300);
@@ -59,7 +73,7 @@ try {
       if (faults) assert.equal(attempts, 2);
       results.push({ profile, ...metrics, attempts });
     }
-    await page.screenshot({ path: join(out, `${profile}.png`) });
+    await page.screenshot({ path: join(out, `${profile}${profile === 'atlas-failure' ? '-recovered' : ''}.png`) });
     await context.close();
   }
   writeFileSync(join(out, 'report.json'), JSON.stringify({ results, limits: ['Local production build through Vite preview, not the deployed server or real carrier network.', 'Simulated mobile is 390px, 10Mbps, 80ms latency and 4x CPU slowdown; single observations are not population benchmarks.', 'Atlas failure cases intercept one request deliberately; normal profiles use real resources and game server.'] }, null, 2));
