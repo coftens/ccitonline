@@ -84,7 +84,7 @@ export const CLUB_RULES = {
 };
 
 /** 单行输入统一空白；展示时由客户端按固定宽度分成两行。 */
-export const clubBubbleText = (s: string) => s.replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f<>\u200e-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/[\u200b-\u200d]/g, '').replace(/\s+/gu, ' ').trim();
+export const clubBubbleText = (s: string) => s.replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f<>\u200e-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/gu, ' ').trim();
 export const clubBubbleLines = (s: string) => {
   const chars = [...s];
   return Array.from({ length: Math.ceil(chars.length / CLUB_RULES.bubbleLine) }, (_, i) => chars.slice(i * CLUB_RULES.bubbleLine, (i + 1) * CLUB_RULES.bubbleLine).join('')).join('\n');
