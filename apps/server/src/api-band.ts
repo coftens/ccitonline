@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { BAND_RULES } from '@cziu/shared';
 import { BandError, type Band } from './band';
 import { bearer, limited, readJson, send, str, type ApiContext } from './api';
+import { sanitizePlayerText } from './playerText';
 const uploads = new WeakSet<Band>();
 async function upload(req: IncomingMessage, ctx: ApiContext, band: Band, acct: number, admin = false) {
   if (!admin && band.mine(acct).role !== 'captain') throw new BandError('只有队长可以上传曲目', 403);
@@ -12,11 +13,12 @@ async function upload(req: IncomingMessage, ctx: ApiContext, band: Band, acct: n
   try {
     if (!['audio/mpeg', 'audio/mp3', 'application/octet-stream'].includes(String(req.headers['content-type']).split(';')[0])) throw new BandError('只支持 MP3 文件');
     if (Number(req.headers['content-length'] ?? 0) > BAND_RULES.maxBytes) throw new BandError('单曲不能超过 20 MB', 413);
+    let title: string; try { title = decodeURIComponent(String(req.headers['x-track-title'] ?? '')); } catch { throw new BandError('曲目名称无效'); }
+    const displayTitle = sanitizePlayerText(title, 50).trim() || '未命名曲目';
+    if (ctx.cleanText(displayTitle) !== displayTitle) throw new BandError('曲目名称中有不合适的文字');
     const chunks: Buffer[] = []; let bytes = 0;
     for await (const data of req) { bytes += (data as Buffer).length; if (bytes > BAND_RULES.maxBytes) throw new BandError('单曲不能超过 20 MB', 413); chunks.push(data as Buffer); }
-    let title: string; try { title = decodeURIComponent(String(req.headers['x-track-title'] ?? '')); } catch { throw new BandError('曲目名称无效'); }
-    if (ctx.cleanText(title) !== title) throw new BandError('曲目名称中有不合适的文字');
-    await band.upload(acct, title, Buffer.concat(chunks), admin);
+    await band.upload(acct, displayTitle, Buffer.concat(chunks), admin, ctx.cleanText);
   } finally { uploads.delete(band); }
 }
 
