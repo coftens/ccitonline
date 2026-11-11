@@ -3,6 +3,7 @@ import { unzlibSync } from 'fflate';
 import type { CampusBuilding } from '@cziu/shared';
 import { hides, spriteBounds, type BuildingPiece, type BuildingSprite, type PaintMode } from '../art/buildings';
 import { assetJson } from '../net/assets';
+import { assetImage } from '../net/staticAssets';
 
 export const BAKED_BUILDINGS = new Set(['jxl_a', 'sx_a']);
 interface Tile { file: string; width: number; height: number; ox: number; oy: number; pieces: BuildingPiece[] }
@@ -61,8 +62,7 @@ export class BakedBuildings {
   private tile(e: Entry, n: number) {
     const tile = e.manifest!.layers[n], generation = e.generation, mode = e.mode!;
     e.pending.add(n);
-    const image = new Image();
-    image.onload = () => {
+    void assetImage(`${import.meta.env.BASE_URL}campus/baked-buildings/${e.b.id}/${tile.file}`).then(image => {
       if (generation !== e.generation) { image.src = ''; return; }
       e.pending.delete(n);
       if (!e.wanted.has(n)) { image.src = ''; return; }
@@ -70,9 +70,7 @@ export class BakedBuildings {
       this.scene.textures.addImage(key, image);
       e.shown.set(n, { key, depths: tile.pieces.map(p => p.depth), images: tile.pieces.map(p =>
         this.scene.add.image(tile.ox, tile.oy, key).setOrigin(0, 0).setCrop(p.x, p.y, p.w, p.h).setDepth(p.depth).setName(`bld:${mode}`)) });
-    };
-    image.onerror = () => { if (generation === e.generation) { e.pending.delete(n); e.retryAt = performance.now() + 5000; } };
-    image.src = `${import.meta.env.BASE_URL}campus/baked-buildings/${e.b.id}/${tile.file}`;
+    }).catch(() => { if (generation === e.generation) { e.pending.delete(n); e.retryAt = performance.now() + 5000; } });
   }
 
   private clear(e: Entry) {

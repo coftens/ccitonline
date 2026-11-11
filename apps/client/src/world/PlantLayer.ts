@@ -6,6 +6,7 @@ import { hashInt } from '../art/noise';
 import { staticTexture } from '../rendering/texture';
 import type { Caster } from './ShadowLayer';
 import type { Shedder } from './Leaves';
+import { assetJson } from '../net/assets';
 
 export interface Plant {
   t: string;
@@ -120,8 +121,7 @@ export class PlantLayer {
     }
     let shipped:Plant[]=[];
     try {
-      const r = await fetch(url);
-      if (r.ok) shipped=(await r.json()).plants??[];
+      shipped = (await assetJson<{ plants?: Plant[] }>(url)).plants ?? [];
     } catch {
       // no shipped plantings yet
     }
