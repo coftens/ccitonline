@@ -2,8 +2,8 @@
 #season-hud {
   --clock-scale: 3;
   left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top));
-  width: calc(72px * var(--clock-scale)); height: calc(57px * var(--clock-scale));
-  background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated;
+  width: calc(72px * var(--clock-scale)); height: calc(69px * var(--clock-scale));
+  background-size: calc(72px * var(--clock-scale)) calc(57px * var(--clock-scale)); background-repeat: no-repeat; image-rendering: pixelated;
   color: #4c2511; font: 24px/1 var(--pixel); pointer-events: none;
 }
 #season-hud > * { position: absolute; display: block; }
@@ -23,7 +23,7 @@
 [data-weather='rain'] .season-hud-weather { background-position-y: calc(-16px * var(--clock-scale)); }
 [data-weather='storm'] .season-hud-weather { background-position-y: calc(-24px * var(--clock-scale)); }
 [data-weather='snow'] .season-hud-weather { background-position-y: calc(-32px * var(--clock-scale)); }
-#hud-left { top: max(189px, calc(env(safe-area-inset-top) + 179px)); width: min(300px, calc(100vw - 24px)); }
+#hud-left { top: max(225px, calc(env(safe-area-inset-top) + 215px)); width: min(300px, calc(100vw - 24px)); }
 /* Original nodes retain listeners and remain available through the campus menu. */
 #more-panel .hud-where { position: static; width: 100%; max-width: none; max-height: none; min-width: 0; overflow: visible; padding: 10px 0 12px; border: 0; border-bottom: 1px solid #b99159; box-shadow: none; background: transparent; }
 #more-panel .hud-title { display: none; }
@@ -33,5 +33,11 @@
 .hud-almanac-detail { color: #75512e; padding: 7px 0 0; }
 @media (max-width: 700px), (max-height: 540px), (pointer: coarse) {
   #season-hud { --clock-scale: 2; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); font-size: 12px; }
-  #hud-left { top: max(130px, calc(env(safe-area-inset-top) + 122px)); }
+  #hud-left { top: max(154px, calc(env(safe-area-inset-top) + 146px)); }
 }
+
+.season-hud-hunger { left: calc(10px * var(--clock-scale)); top: calc(59px * var(--clock-scale)); width: calc(57px * var(--clock-scale)); height: calc(9px * var(--clock-scale)); box-sizing: border-box; overflow: hidden; border: 2px solid #773915; background: #e3c289; box-shadow: 0 0 0 2px #e79c39, 0 2px 0 2px #482b17; }
+#season-hud .season-hud-hunger[hidden] { display: none; }
+.season-hud-hunger i { position: absolute; inset: 0 auto 0 0; background: #7ca34b; box-shadow: inset 0 2px #b3cc73, inset 0 -2px #557d37; }
+.season-hud-hunger.low i { background: #d48038; box-shadow: inset 0 2px #efb86b, inset 0 -2px #ae562c; }
+.season-hud-hunger-value { position: absolute; inset: 0; text-align: center; color: #3d2614; font: bold 12px/1 var(--pixel); display: grid; place-items: center; text-shadow: 0 1px #f8e0a0; }

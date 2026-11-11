@@ -1167,7 +1167,7 @@ export class WorldScene extends Phaser.Scene {
     this.hudTimer -= deltaMs;
     if (this.hudTimer <= 0) {
       this.hudTimer = 200;
-      this.hud.setCalendar(this.clock.serverMs(), t, this.play.self?.coins??null, w.kind, farmOn);
+      this.hud.setCalendar(this.clock.serverMs(), t, this.play.self?.coins??null, w.kind, farmOn, this.play.self ? this.play.hunger() : null);
       this.updateHud();
     }
   }

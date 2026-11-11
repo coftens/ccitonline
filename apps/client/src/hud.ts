@@ -29,7 +29,7 @@ export class Hud {
     byId('loading').remove();
   }
 
-  setCalendar(serverNow: number, campus: CampusTime, coins: number | null, weather: Weather['kind'], farming: boolean) { this.calendar?.update(serverNow, campus, coins, weather, farming); }
+  setCalendar(serverNow: number, campus: CampusTime, coins: number | null, weather: Weather['kind'], farming: boolean, hunger: number | null = null) { this.calendar?.update(serverNow, campus, coins, weather, farming, hunger); }
 
   setPlace(text: string) {
     if (this.place.textContent !== text) this.place.textContent = text;

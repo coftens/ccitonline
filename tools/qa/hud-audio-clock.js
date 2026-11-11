@@ -8,7 +8,7 @@ async page=>{
       for(const e of[el,...el.querySelectorAll('.season-hud-icon,.season-hud-weather,.season-hud-hand')]){const im=new Image();im.src=getComputedStyle(e).backgroundImage.slice(5,-2);await im.decode();images.push([im.naturalWidth,im.naturalHeight]);}
       return{text:el.innerText,aria:el.getAttribute('aria-label'),coins:el.querySelector('.season-hud-coins').textContent,actual:__cziu.self().coins,rect:el.getBoundingClientRect().toJSON(),map:document.getElementById('minimap').getBoundingClientRect().toJSON(),images,legacyVisible:[...document.querySelectorAll('.hud-where,#task-tracker')].some(e=>e.getBoundingClientRect().height>0),overflow:document.documentElement.scrollWidth>innerWidth};
     });
-    const scale=name==='pc'?3:2;if(s.rect.width!==72*scale||s.rect.height!==57*scale||s.legacyVisible||s.overflow||s.coins!==String(s.actual)||s.rect.right>s.map.x)throw Error('clock layout '+name+': '+JSON.stringify(s));
+    const scale=name==='pc'?3:2;if(s.rect.width!==72*scale||s.rect.height!==69*scale||s.legacyVisible||s.overflow||s.coins!==`币 ${s.actual}`||s.rect.right>s.map.x)throw Error('clock layout '+name+': '+JSON.stringify(s));
     await page.screenshot({path:'output/playwright/hud-audio-20261110/05-clock-campus-'+name+'.png'});states.push({name,...s});
   }
   const times=[];
