@@ -30,6 +30,7 @@ import { Fishing, type FishingResult } from './fishing';
 import { PRIVATE_LINE, Wonders, type WPlayer } from './wonders';
 import { Stalls, type StallResult } from './stalls';
 import { WordFilter } from './filter';
+import { sanitizePlayerText, withTextBoundaries } from './playerText';
 import { WeatherFeed } from './weather';
 import { Store, type Account } from './store';
 import { BikeFleet } from './bikes';
@@ -119,11 +120,11 @@ const game = new Game(store.db, meta, process.env.PHOTO_DIR ?? join(DATA_DIR, 'p
 const sem = new Semester(store.db, meta, interiors, game, () => weather.current ?? null, semClock());
 game.semOf = (a) => sem.state(a);
 const fishing = new Fishing(store.db, game, world);
-const farming = new Farming(store.db, game);
+const farming = new Farming(store.db, game, Date.now, undefined, s => filter.clean(s));
 const farmCartPeers=new FarmCartPeers();
 const cartPeerActor=(p:Player,full=false):CartPeerActor=>({id:p.id,acct:p.account?.id??null,owner:p.farmOwner,field:p.farmSpace==='field'&&!p.level,mounted:p.bike>=0||!!(full&&p.account&&farming.vehicle(p.account.id)?.mounted),claimed:!!full&&!!p.account&&farming.personal(p.account.id).claimed,x:p.x,y:p.y});
 setInterval(()=>{const actors=[...players.values()].map(p=>cartPeerActor(p)),at=Date.now();for(const p of players.values())if(p.farmOwner&&p.farmSpace==='field'&&p.account)send(p,{t:'farmCartPeer',owner:p.farmOwner,at,cart:farmCartPeers.state(p.farmOwner,actors,at)});},250).unref();
-const inventory = new Inventory(store.db, game, farming);
+const inventory = new Inventory(store.db, game, farming, s => filter.clean(s));
 const farmDelivery = new FarmDelivery(store.db,game,farming);
 farming.garden.setInteriors(interiors);
 const farmSharing = new FarmSharing(store.db,game);
@@ -156,14 +157,15 @@ setInterval(() => {
 const LABEL_IDS = new Set(meta.labels.map((l) => l.id));
 const LABEL_NAME = new Map(meta.labels.map((l) => [l.id, l.name]));
 /** NPCs you can talk to (reputation for the first chat with each one a day) */
-const NPC_IDS = (() => {
+const NPC_NAMES = (() => {
   try {
     const book = new RouteBook(JSON.parse(readFileSync(join(CAMPUS, 'npc.json'), 'utf8')) as NpcData);
-    return new Set(makePopulation(book).map((d) => d.id));
+    return new Map(makePopulation(book).map(d => [d.id, `${d.name} · ${d.tag}`]));
   } catch {
-    return new Set<number>();
+    return new Map<number, string>();
   }
 })();
+const NPC_IDS = new Set(NPC_NAMES.keys());
 const GUESTS_VISIBLE = process.env.GUESTS_VISIBLE === '1';
 /** shared bikes: the map's bike props in order; the ones moved or being ridden are kept here */
 const BIKE_HOME = (meta.props ?? []).filter((p) => p.t === 'bike').map((p) => ({ x: p.x, y: p.y }));
@@ -754,8 +756,8 @@ setInterval(()=>{
 
 function cleanName(s: unknown): string | null {
   if (typeof s !== 'string') return null;
-  const t = [...s.replace(/[\u0000-\u001f<>]/g, '').trim()].slice(0, NET.NAME_MAX).join('');
-  if (!t || filter.clean(t) !== t) return null;
+  const t = sanitizePlayerText(s, NET.NAME_MAX + 1);
+  if (!t || [...t].length > NET.NAME_MAX || /[\r\n\t\u2028\u2029]/u.test(t) || filter.has(t)) return null;
   return t;
 }
 
@@ -955,7 +957,7 @@ function onText(p: Player, m: ClientMsg) {
       p.tokensAt = now;
       if (p.tokens < 1) return send(p, { t: 'sys', text: '说得太快了，歇一下再发' });
       p.tokens -= 1;
-      const raw = [...m.text.replace(/[\u0000-\u001f]/g, ' ').trim()].slice(0, NET.CHAT_MAX).join('');
+      const raw = [...withTextBoundaries(m.text).replace(/[\n\t\u2028\u2029]/gu, ' ').trim()].slice(0, NET.CHAT_MAX).join('');
       if (!raw) return;
       const scope: ChatScope = m.scope === 'line' ? 'line' : m.scope === 'dm' ? 'dm' : 'near';
       const text = filter.clean(raw);
@@ -964,13 +966,13 @@ function onText(p: Player, m: ClientMsg) {
         const q = players.get(Number(m.to));
         if (!p.account) return send(p, { t: 'sys', text: '登录后才能私聊' });
         if (!q || !q.account) return send(p, { t: 'sys', text: '对方不在线，或者没有登录' });
-        logChat(p, scope, `→${q.id} ${raw}`);
+        logChat(p, scope, `→${q.id} ${text}`);
         const msg: ServerMsg = { t: 'chat', id: p.id, name: p.name, text, scope, to: q.id, toName: q.name };
         send(p, msg);
         send(q, msg);
         return;
       }
-      logChat(p, scope, raw);
+      logChat(p, scope, text);
       const msg: ServerMsg = { t: 'chat', id: p.id, name: p.name, text, scope };
       if (scope === 'line') toLine(p.line, msg);
       else for (const q of near(p, NET.NEAR_CHAT_M)) send(q, msg);
@@ -987,7 +989,7 @@ function onText(p: Player, m: ClientMsg) {
       return;
     case 'explore': {
       if (!p.account) return;
-      game.syncExploration(p.account.id, m.progress, NPC_IDS);
+      game.syncExploration(p.account.id, m.progress, NPC_NAMES);
       return;
     }
     case 'w':

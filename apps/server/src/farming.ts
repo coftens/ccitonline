@@ -92,7 +92,7 @@ export class Farming {
   private transactionDepth=0;
   private readonly blockers=new Map<string,{at:number;revision:number;value:Blocker}>();
 
-  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now,random?:FarmRandom){
+  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now,random?:FarmRandom,cleanText:(text:string)=>string=text=>text){
     db.exec(`
       create table if not exists farm_accounts (
         acct integer primary key, claimed integer not null default 1,
@@ -137,7 +137,7 @@ export class Farming {
     this.seedTrades=new FarmingSeedTrades(db,game);
     this.decorations=new FarmingDecorations(db,game);
     this.scarecrows=new FarmingScarecrows(db,game,this.clock);
-    this.production=new FarmingProduction(db,this.game,this.clock);this.orderBox=new FarmOrderBox(db,this.game);this.firstSupply=new FarmFirstSupply(db,this.game);
+    this.production=new FarmingProduction(db,this.game,this.clock,cleanText);this.orderBox=new FarmOrderBox(db,this.game);this.firstSupply=new FarmFirstSupply(db,this.game);
     this.orchard=new FarmingOrchard(db,this.game);
     this.tea=new FarmingTea(db,game);this.pots=new FarmingPots(db,game,this.tea);this.production.potFlowers=(owner,now)=>this.pots.flowers(owner,now);
     this.giants=new FarmingGiants(db,game);this.woodland=new FarmingWoodland(db,game,new FarmingTappers(db,game));
@@ -623,6 +623,7 @@ export class Farming {
       if(this.db.prepare('select 1 from farm_requests where acct=? and rid=?').get(acct,m.rid))return {toast:'这个操作已处理，状态已刷新'};
       if((m.op==='act'||m.op==='pot-act')&&now-(this.lastAction.get(acct)??-Infinity)<this.actionCooldown(acct,m))return {toast:'动作太快了，稍等一下'};
     }
+    if(m.op==='chest-rename'){const problem=this.production.nameProblem(m.name);if(problem)return {toast:problem};}
     this.advance(acct,now);
     if(owner!==null&&owner!==acct&&!this.canVisit(acct,owner))this.advance(owner,now);
     if(m.op==='state')return {};

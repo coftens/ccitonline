@@ -41,7 +41,7 @@ try {
     assert.match(game.claimWonderTicket(id)!, /护照/);
     store.mergeStamps(id, Object.fromEntries(PASSPORT_STAMPS.map(s => [s, Date.now()])));
     assert.match(game.claimWonderTicket(id)!, /成就/);
-    game.syncExploration(id, { v: { walkM: 10000, rides: 5, benchSits: 1, laps: 1, lapBest: 60000, skipBest: 6, night: 1, rain: 1, photos: 1, notices: 1, chats: 50 }, seen: {}, met: {} }, new Set());
+    game.syncExploration(id, { v: { walkM: 10000, rides: 5, benchSits: 1, laps: 1, lapBest: 60000, skipBest: 6, night: 1, rain: 1, photos: 1, notices: 1, chats: 50 }, seen: {}, met: {} }, new Map());
     assert.match(game.claimWonderTicket(id)!, /每日委托/);
     store.db.prepare('update accounts set quest_total = 9, coins = 99 where id = ?').run(id);
     assert.match(game.claimWonderTicket(id)!, /校园币/);
