@@ -1,10 +1,11 @@
 /** 拍摄库的一次性布景：常驻小动物、主角的实践园农田、拍摄用道具。游戏服读缓存，运行前先停拍摄服，跑完再启动。
  *   node --import tsx tools/promo-video/seed-world.ts      （仓库根目录；先运行过 film.ts 生成 cast.json）
  */
-import {existsSync,readFileSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {FARM_AREA,FARM_ORCHARD_RULES,farmStorageCapacity,type CampusMeta,type FarmFacilityKind} from '@cziu/shared';
+import {CLUB_PRESETS,FARM_AREA,FARM_ORCHARD_RULES,farmStorageCapacity,type CampusMeta,type FarmFacilityKind} from '@cziu/shared';
+import {Band} from '../../apps/server/src/band';
 import {Store} from '../../apps/server/src/store';
 import {Game} from '../../apps/server/src/game';
 import {Farming} from '../../apps/server/src/farming';
@@ -20,8 +21,8 @@ const castFile=join(FILM,'cast.json');
 if(existsSync(castFile)){
   const cast=JSON.parse(readFileSync(castFile,'utf8')) as Record<string,{id:number}>;
   const hero=cast.hero.id;
-  // 喂猫用的零食
-  db.prepare('update accounts set bag=? where id=?').run(JSON.stringify({cat_stick:20,cat_can:10,cat_food:20,dog_food:10}),hero);
+  // 拍摄用道具：猫零食、鱼竿鱼饵、野餐垫和沙拉
+  db.prepare('update accounts set bag=? where id=?').run(JSON.stringify({cat_stick:20,cat_can:10,cat_food:20,dog_food:10,fishing_rod:1,fishing_bait:40,campus_picnic_mat:3,farm_salad:9}),hero);
 
   // ---- 实践园：大门（列 51）两侧整齐的作物块，后排果树，左右稻草人与箱子、蜂箱
   const farm=new Farming(db,game);
@@ -49,5 +50,25 @@ if(existsSync(castFile)){
   for(const [c,r,kind] of [[39,40,'chest'],[63,40,'bee_house'],[39,46,'preserves_jar'],[63,46,'bee_house']] as [number,number,FarmFacilityKind][])
     db.prepare('insert into farm_facilities(owner,id,kind,c,r,slots,bee_at) values(?,?,?,?,?,?,?)').run(hero,randomUUID(),kind,c,r,JSON.stringify(Array(farmStorageCapacity(kind)).fill(null)),now);
   console.log('farm planted for hero',hero,db.prepare('select count(*) n from farm_plots where owner=?').get(hero));
+
+  // ---- 果子乐队：老周当队长，放一首 CC0 曲子，演出时段设为全天（拍摄服专用）
+  new Band(db,join(FILM,'music'));
+  const song=resolve('output/promo-video/music/candidates/happy-town/happytown_0.mp3'),trackId='film-happy-town';
+  mkdirSync(join(FILM,'music'),{recursive:true});copyFileSync(song,join(FILM,'music',`${trackId}.mp3`));
+  db.prepare('delete from band_tracks').run();
+  db.prepare('insert into band_tracks(id,title,duration,bytes,pos) values(?,?,?,?,0)').run(trackId,'Happy Town',52.8,statSync(song).size);
+  db.prepare('update band_settings set captain=?,enabled=1,mode=\'repeat\',current=?,offset=0,playing=1,started=?,start_minute=0,end_minute=1439,revision=revision+1 where id=1').run(cast.zhou.id,trackId,now);
+
+  // ---- 二食堂东门 20 个社团招新展位全部摆满（社长用演员账号）
+  db.prepare("delete from clubs where slot like 'club%'").run();
+  const presets=['photo','baking','robot','heritage','dancesport','chess','taekwondo','qipao','bamboo','space',
+    'electronics','reader','aerobics','craft','literature','debate','festival','dubbing','maker','english'];
+  const owners=Object.values(cast).map(c=>c.id);
+  for(const [i,id] of presets.entries()){
+    const p=CLUB_PRESETS.find(x=>x.id===id)!;
+    db.prepare("insert into clubs(slot,preset,name,color,motto,acct,status,at,reviewed) values(?,?,?,?,?,?,'active',?,?)")
+      .run(`club${String(i+1).padStart(2,'0')}`,p.id,p.name,i%8,'欢迎加入',owners[i%owners.length],now,now);
+  }
+  console.log('band captain',cast.zhou.id,'clubs',db.prepare("select count(*) n from clubs where status='active'").get());
 }
 store.db.close();

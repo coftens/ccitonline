@@ -13,7 +13,9 @@ import {inflateSync} from 'node:zlib';
 import WebSocket from 'ws';
 import {NET,RUN_SPEED,WALK_SPEED,World,encodeMove,moveWithCollision,packState,type CampusMeta,type ServerMsg} from '@cziu/shared';
 import {Store} from '../../apps/server/src/store';
-import {SCENES} from './scenes';
+import {SCENES as MAIN} from './scenes';
+import {SHORT_SCENES} from './scenes-short';
+const SCENES={...MAIN,...SHORT_SCENES};
 
 const ROOT=resolve('.');
 const FILM=resolve(process.env.FILM_DIR??'output/promo-video/film');
@@ -100,13 +102,17 @@ export class Actor{
 export class Camera{
   page!:import('playwright-core').Page;private ctx!:import('playwright-core').BrowserContext;
   constructor(private browser:import('playwright-core').Browser,readonly seat:Seat){}
-  async open(query:string,{w=1920,h=1080,hud=false,settle=6}:{w?:number;h?:number;hud?:boolean;settle?:number}={}){
+  /** FILM_W/FILM_H 改默认画幅（竖屏 1080×1920）；FILM_SUFFIX 给输出文件名加后缀，横竖两版共存。 */
+  async open(query:string,{w=Number(process.env.FILM_W??1920),h=Number(process.env.FILM_H??1080),hud=false,settle=6}:{w?:number;h?:number;hud?:boolean;settle?:number}={}){
     this.ctx=await this.browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1});
     await this.ctx.addInitScript(([t,l])=>{localStorage.setItem('cziu.token',t);localStorage.setItem('cziu.look',l);},[this.seat.token,String(CAST.hero.look)]);
     this.page=await this.ctx.newPage();this.page.on('pageerror',e=>console.log('pageerror',e.message));
     await this.page.goto(`${URL_}?${query}&noreport=1`,{waitUntil:'load'});
     await this.page.waitForFunction(()=>!!(window as any).__cziu&&!!document.querySelector('#game canvas'),null,{timeout:60000});
     await pause(settle*1000);
+    // 刚拍完农田的主角重连会被服务器送回自己的农田（5 分钟内），非农田镜头先离开
+    if(!query.includes('campus_farm')&&await this.eval<string>("__cziu.farming().view?.space??'campus'")!=='campus'){
+      await this.eval(`__cziu.send({t:'farm',op:'leave',rid:'film_leave_${Date.now()}'})`);await pause(2500);}
     if(!hud)await this.page.addStyleTag({content:'body>*:not(#game){display:none!important}'});
     // hiding the HUD resizes the page and the game refits its zoom: put the requested zoom back
     const z=Number(new URLSearchParams(query).get('zoom')??0);await pause(600);if(z)await this.eval(`__cziu.zoom(${z})`);await pause(300);
@@ -140,13 +146,14 @@ export class Camera{
     }catch(e){if(!this.page.isClosed())throw e;}  // a walk still going when the shot ends just stops
   }
   async record(name:string,seconds:number,during:()=>Promise<void>=async()=>{}){
-    await this.page.evaluate(()=>{const c=document.querySelector('#game canvas') as HTMLCanvasElement,s=c.captureStream(60);
-      const r=new MediaRecorder(s,{mimeType:'video/mp4;codecs=avc1.640033',videoBitsPerSecond:45e6});
+    // FILM_BITRATE：长镜头（整条骑行路线）调低码率，避免录制缓冲占满内存
+    await this.page.evaluate((bitrate)=>{const c=document.querySelector('#game canvas') as HTMLCanvasElement,s=c.captureStream(60);
+      const r=new MediaRecorder(s,{mimeType:'video/mp4;codecs=avc1.640033',videoBitsPerSecond:bitrate});
       (window as any).__parts=[];r.ondataavailable=e=>{if(e.data.size)(window as any).__parts.push(e.data);};
-      r.onstop=()=>{(window as any).__recDone=true;};(window as any).__rec=r;(window as any).__recDone=false;r.start();});
+      r.onstop=()=>{(window as any).__recDone=true;};(window as any).__rec=r;(window as any).__recDone=false;r.start();},Number(process.env.FILM_BITRATE??45e6));
     const t0=Date.now();await during();const left=seconds*1000-(Date.now()-t0);if(left>0)await pause(left);
     await this.page.evaluate(()=>(window as any).__rec.stop());await this.page.waitForFunction(()=>(window as any).__recDone,null,{timeout:30000});
-    mkdirSync(RAW,{recursive:true});const file=join(RAW,`${name}.mp4`),sink=createWriteStream(file);
+    mkdirSync(RAW,{recursive:true});const file=join(RAW,`${name}${process.env.FILM_SUFFIX??''}.mp4`),sink=createWriteStream(file);
     const size=await this.page.evaluate(async()=>{const w=window as any;w.__all=new Uint8Array(await new Blob(w.__parts).arrayBuffer());return w.__all.length as number;});
     for(let at=0;at<size;at+=4<<20)sink.write(Buffer.from(await this.page.evaluate(([a,b])=>{const v=(window as any).__all.subarray(a,b) as Uint8Array;let t='';for(let i=0;i<v.length;i+=0x8000)t+=String.fromCharCode(...v.subarray(i,i+0x8000));return btoa(t);},[at,Math.min(size,at+(4<<20))]),'base64'));
     await new Promise(r=>sink.end(r));console.log('recorded',file,(size/1e6).toFixed(1),'MB');return file;
