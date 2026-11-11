@@ -40,7 +40,7 @@ check('club bubbles retain boundaries before whitespace folding and length check
     assert.equal(filter.has(text), false, JSON.stringify(text));
   }
   assert.equal(clubBubbleText('  招新  \n 同学  '), '招新 同学');
-  assert.equal(filter.clean(clubBubbleText('傻\u200b逼')), '**');
+  for (const hidden of ['\u00ad', '\u034f', '\u200b', '\u200c', '\u200d', '\u2060', '\ufeff']) assert(filter.has(clubBubbleText('傻' + hidden + '逼')));
   assert.equal([...clubBubbleText('新'.repeat(25))].length, 25);
 });
 check('clear phrases and complete English words match; safe parts remain unchanged', () => {
