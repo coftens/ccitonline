@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, sep, extname } from 'node:path';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { BIN_MOVE, BIN_SNAP, decodeMove, decodeSnap } from '@cziu/shared';
@@ -23,6 +24,8 @@ export interface RouteFault {
   releaseHeader: string | null;
   staticDelayMs: number;
   staticDelayPath: RegExp | null;
+  staticBodyPauseMs: number;
+  staticBodyPausePath: RegExp | null;
 }
 interface Link {
   id: number;
@@ -53,7 +56,8 @@ const MIME: Record<string, string> = {
 export class SmartRouteFixture {
   readonly fault: RouteFault;
   readonly traces: RouteTrace[] = [];
-  readonly httpHits: { path: string; status: number; bytes: number }[] = [];
+  readonly httpHits: { at: number; path: string; status: number; bytes: number; sha256: string;
+    firstByteAt: number | null; deliveredAt: number | null; aborted: boolean }[] = [];
   readonly counters = { upgrades: 0, rejected: 0, connections: 0, anonymous: 0, real: 0, binaryMoves: 0,
     binarySnapshots: 0, anonymousSnapshots: 0, discarded: 0, closed4000: 0 };
   readonly links = new Set<Link>();
@@ -64,7 +68,7 @@ export class SmartRouteFixture {
 
   constructor(readonly options: Options) {
     this.fault = { reject: false, silent: false, delayMs: options.delayMs, failPath: null, releaseHeader: null,
-      staticDelayMs: 0, staticDelayPath: null };
+      staticDelayMs: 0, staticDelayPath: null, staticBodyPauseMs: 0, staticBodyPausePath: null };
     this.http.on('upgrade', (req, socket, head) => {
       this.counters.upgrades++;
       if (this.fault.reject || new URL(req.url ?? '/', 'http://localhost').pathname !== '/campus/ws') {
@@ -201,8 +205,24 @@ export class SmartRouteFixture {
     res.setHeader('X-CZIU-Release', this.fault.releaseHeader ?? this.options.release ?? 'local');
     res.setHeader('Cache-Control', 'no-store');
     const send = (status: number, body: Buffer | string, mime = 'application/octet-stream') => {
-      this.httpHits.push({ path, status, bytes: Buffer.byteLength(body) });
-      const deliver = () => { if (!res.destroyed) { res.writeHead(status, { 'Content-Type': mime }); res.end(body); } };
+      const data = Buffer.isBuffer(body) ? body : Buffer.from(body);
+      const hit = { at: Date.now(), path, status, bytes: data.byteLength,
+        sha256: createHash('sha256').update(data).digest('hex'), firstByteAt: null as number | null,
+        deliveredAt: null as number | null, aborted: false };
+      this.httpHits.push(hit);
+      res.once('close', () => { if (!res.writableFinished) hit.aborted = true; });
+      const deliver = () => {
+        if (res.destroyed) return;
+        res.writeHead(status, { 'Content-Type': mime }); hit.firstByteAt = Date.now();
+        if (this.fault.staticBodyPauseMs && this.fault.staticBodyPausePath?.test(path) && data.byteLength > 64) {
+          res.write(data.subarray(0, 64));
+          const timer = setTimeout(() => {
+            this.httpTimers.delete(timer);
+            if (!res.destroyed) { hit.deliveredAt = Date.now(); res.end(data.subarray(64)); }
+          }, this.fault.staticBodyPauseMs);
+          this.httpTimers.add(timer);
+        } else { hit.deliveredAt = Date.now(); res.end(data); }
+      };
       if (this.fault.staticDelayMs && (!this.fault.staticDelayPath || this.fault.staticDelayPath.test(path))) {
         const timer = setTimeout(() => { this.httpTimers.delete(timer); deliver(); }, this.fault.staticDelayMs);
         this.httpTimers.add(timer);
