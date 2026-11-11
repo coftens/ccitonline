@@ -43,7 +43,7 @@ def bootstrap(index: str, boot: str, routes: dict | None = None) -> tuple[str, d
     index = re.sub(r'<script\b[^>]*\btype="module"[^>]*\bsrc="[^"]+"[^>]*></script>', "", index)
     index = re.sub(r'<link\b[^>]*\brel="(?:stylesheet|modulepreload)"[^>]*>', "", index)
     # The loading overlay must remain visible while all external styles are still being recovered.
-    loading_style = '<style>html,body{margin:0;background:#22382a}#loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#22382a;color:#3e2512}#loading .panel{padding:18px 26px;background:#f9dca0;border:2px solid #5a2a0c;text-align:center;max-width:calc(100vw - 24px)}#loading-detail{font-size:12px;line-height:20px}</style>'
+    loading_style = '<style>html,body{margin:0;background:#22382a}#loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#22382a;color:#3e2512}#loading .panel{padding:18px 26px;background:#f9dca0;border:2px solid #5a2a0c;text-align:center;max-width:calc(100vw - 24px)}#loading-detail{font-size:12px;line-height:20px}#loading .btn{min-height:44px;min-width:88px;padding:8px 16px;font-size:12px;margin-top:12px}</style>'
     index = index.replace("</head>", loading_style + "</head>")
     entry = {"module": modules[0].lstrip("/"), "css": [p.lstrip("/") for p in css]}
     # Escape the HTML closing delimiter even if a future boot string happens to contain it.
