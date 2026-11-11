@@ -117,11 +117,27 @@ activate)
   rollback() {
     trap - ERR
     set +e
+    recovered=1
     if test "$switched" = 1; then
-      ln -s "$previous" "$base/current.r51-rollback" && mv -Tf "$base/current.r51-rollback" "$base/current"
+      if ! ln -s "$previous" "$base/current.r51-rollback" || ! mv -Tf "$base/current.r51-rollback" "$base/current"; then
+        recovered=0
+      fi
     fi
-    if test "$role" = source; then systemctl restart czcit; fi
-    echo "r51 $role activation failed; restored r50 code and retained shared data" >&2
+    test "$(readlink -f "$base/current")" = "$previous" || recovered=0
+    if test "$role" = source; then
+      if ! systemctl restart czcit || ! systemctl is-active --quiet czcit; then recovered=0; fi
+      restored_health=0
+      for attempt in {1..30}; do
+        if curl -fsS http://127.0.0.1:8787/campus/api/health; then restored_health=1; break; fi
+        sleep 1
+      done
+      test "$restored_health" = 1 || recovered=0
+    fi
+    if test "$recovered" = 1; then
+      echo "r51 $role activation failed; verified r50 code recovery and retained shared data" >&2
+    else
+      echo "r51 $role activation failed; rollback incomplete, current or service requires inspection; shared data retained" >&2
+    fi
     exit 1
   }
   trap rollback ERR
