@@ -63,15 +63,16 @@ export class FarmGardenLayer{
   setInspection(value:Inspection){this.inspection=value;}
   at(c:number,r:number){return [...this.entries.values()].find(s=>s.entity.data.c===c&&s.entity.data.r===r)?.entity??null;}
   bounds(c:number,r:number){const e=this.at(c,r),o=e?this.entries.get(e.data.id):null;return o?farmObjectBounds(o.body,o.plant,o.rim,o.ready):null;}
-  pick(X:number,Y:number):Entity|null{
+  pick(X:number,Y:number):Entity|null{return this.pickHit(X,Y)?.entity??null;}
+  pickHit(X:number,Y:number):{entity:Entity;depth:number}|null{
     const opaque=(image:Phaser.GameObjects.Image)=>{
       if(!image.visible)return false;const x=Math.floor(X-image.x+image.displayOriginX),y=Math.floor(Y-image.y+image.displayOriginY),key=image.texture.key;
       if(x<0||y<0||x>=image.width||y>=image.height)return false;
       const mask=this.hitMasks.get(key)??this.mask(image);
       return mask.alpha[(y*mask.width+x)*4+3]>30;
     };
-    const hit=[...this.entries.values()].filter(s=>opaque(s.body)||opaque(s.plant)||opaque(s.rim)).sort((a,b)=>b.entity.data.r-a.entity.data.r);
-    return hit[0]?.entity??null;
+    const hits=[...this.entries.values()].map(s=>({entity:s.entity,depth:Math.max(...[s.body,s.plant,s.rim].map(image=>opaque(image)?image.depth:-Infinity))})).filter(hit=>Number.isFinite(hit.depth));
+    hits.sort((a,b)=>b.depth-a.depth);return hits[0]??null;
   }
   nearest(x:number,y:number,radius=3){return [...this.entries.values()].map(s=>s.entity).filter(e=>{const p=farmCellCenter(e.data.c,e.data.r);return Math.hypot(p.x-x,p.y-y)<radius;}).sort((a,b)=>{const p=farmCellCenter(a.data.c,a.data.r),q=farmCellCenter(b.data.c,b.data.r);return Math.hypot(p.x-x,p.y-y)-Math.hypot(q.x-x,q.y-y);})[0]??null;}
   private display(entity:Entity,now:number,space=this.view?.space??'field'){

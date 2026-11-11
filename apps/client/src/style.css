@@ -318,6 +318,7 @@ body.touch #toast { top: calc(max(10px, env(safe-area-inset-top)) + 150px); }
 #note b { font-size: 14px; }
 body.touch #note { top: calc(max(10px, env(safe-area-inset-top)) + 150px); }
 #tip { position: fixed; z-index: 8; pointer-events: none; font-size: 12px; line-height: 16px; padding: 2px 6px; color: #fff6dc; background: rgba(42, 23, 8, 0.8); border: 1px solid #2a1708; white-space: nowrap; }
+#tip.farm-hover { width: max-content; max-width: min(240px, calc(100vw - 8px)); white-space: pre-line; color: var(--ink); background: var(--paper); border-color: var(--ink-dim); }
 
 /* more / sound pop-ups */
 #more-panel { display: flex; flex-direction: column; gap: 6px; padding: 10px; }

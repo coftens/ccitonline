@@ -24,7 +24,7 @@ import {farmIsLampKind,type FarmDecorationMsg} from '@cziu/shared';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  FARM_AREA, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
+  FARM_AREA, FARM_ENTRANCE_WELL, FARM_CROPS, FARM_CROP_BY_ID,FARM_PLANT_BY_ID,FARM_SEED_GROUP_BY_ID,type FarmSeedGroupId, FARM_RECIPES, FARM_TOOL_REACH, FARM_UPGRADES,
   FARM_DEVICES, FARM_SPRINKLER_ATTACHMENTS,FARM_ENRICHER_CAPACITY,FARM_TRACTOR, FARM_ORDER_TEMPLATES, FARM_DELIVERY_POINTS, QUESTS_PER_DAY,
   FARM_EPOCH, FARM_SEASONS, FARM_DEBRIS, FARM_SMELTING, FARM_CRAFTING, FARM_MATERIAL_SHOP, FARM_FRUIT_TREES,
   FARM_FERTILIZERS, PLAYER_RADIUS,FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,FARM_GREENHOUSE_B, farmGreenhouseCell,farmGreenhouseExteriorCell, farmGrowthMultiplier, farmCropVariants,farmProductionOutput,farmWaterDurationMs,farmFertilizerUseProblem,FARM_WOOD_TREES,FARM_WOODLAND_RULES,farmWoodPlacementProblem,FARM_SCARECROWS,farmScarecrowVariant,farmDeviceItem,farmDeviceName,type FarmScarecrowStateMsg,farmSeedInputPlan,farmSeedItemsForCrop,farmPlantableItemForCrop,farmSeedShopProblem,FARM_ANCIENT_EXCHANGE,
@@ -1145,7 +1145,7 @@ export class Farming {
       this.game.give(acct,crop.seed,yieldCount);return {changed:true,toast:`留种完成：${crop.name}种子×${yieldCount}`};
     }
     if(m.op==='refill'){
-      const indoor=this.posSpace(pos)==='greenhouse',source=indoor?FARM_GREENHOUSE_AREA.trough:FARM_AREA.gate;
+      const indoor=this.posSpace(pos)==='greenhouse',source=indoor?FARM_GREENHOUSE_AREA.trough:FARM_ENTRANCE_WELL;
       if(owner!==acct||!this.validPos(pos)||Math.hypot(pos.x-source.x,pos.y-source.y)>(indoor?3:5))return {toast:indoor?'到温室北侧水槽补水':'在自己的菜园入口取水点补水'};
       const personal=this.personal(acct),capacity=farmWaterCapacity(personal.water);if(this.mastery.effect(acct,'water')==='bottomless')return {toast:'活水水壶无需补水，原有限水量保持不变'};
       if(personal.waterLeft>=capacity)return {toast:'水壶已满'};

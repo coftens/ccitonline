@@ -37,6 +37,8 @@ export { FARM_CROPS, FARM_CROP_BY_ID, FARM_STARTER_CROP_IDS, FARM_PROCESSING_CRO
 import { FARM_GREENHOUSE,FARM_GREENHOUSE_AREA,farmGreenhouseCell,farmGreenhouseFloorCell,farmGreenhouseDeviceCell,farmGreenhouseExteriorCell,farmProgressionItems,farmOrchardItems, type FarmFacility, type FarmFertilizerKind, type FarmProfession, type FarmProgressionMsg,type FarmSpace } from './farmProgression';
 
 export const FARM_AREA = { x:128, y:110, cols:94, rows:50, cell:2, gate:{x:231,y:212}, arrival:{x:231,y:208} } as const;
+/** Keep the well south of the planting view, with a reachable stand inside the entrance. */
+export const FARM_ENTRANCE_WELL = {x:235.5,y:216,stand:{x:235,y:214}} as const;
 export const FARM_PRIVATE_LINE = 1_000_000;
 export const FARM_CHARGE_MS = 380;
 export const FARM_TOOL_REACH = 5;

@@ -33,6 +33,7 @@ export class FarmingLayer {
   private readonly deviceImages=new Map<string,DeviceImage>();
   private readonly chunks=new Map<string,Chunk>();
   private readonly crops=new Map<string,Crop>();
+  private readonly cropHitMasks=new Map<string,{width:number;alpha:Uint8ClampedArray}>();
   private readonly textureKeys=new Set<string>();
   private readonly meadow:Phaser.GameObjects.TileSprite;
   private readonly edge:Phaser.GameObjects.Graphics;
@@ -297,6 +298,26 @@ export class FarmingLayer {
   }
   pickDevice(x:number,y:number){return [...this.deviceImages.values()].filter(o=>o.device.kind==='scarecrow'&&o.image.visible&&o.image.getBounds().contains(x,y)).sort((a,b)=>b.image.depth-a.image.depth)[0]?.device;}
   bounds(c:number,r:number){const key=`${c},${r}`;return farmObjectBounds(this.deviceImages.get(key)?.image,this.crops.get(key)?.image);}
+  /** Pick opaque crop pixels so tall leaves report their own plot, not the soil behind them. */
+  pickCrop(X:number,Y:number):FarmPlot|null{return this.pickCropHit(X,Y)?.plot??null;}
+  pickCropHit(X:number,Y:number):{plot:FarmPlot;depth:number}|null{
+    const hits:[string,Crop][]=[];
+    for(const [key,crop] of this.crops){
+      const image=crop.image;if(!image.visible)continue;
+      const x=Math.floor(X-image.x+image.displayOriginX),y=Math.floor(Y-image.y+image.displayOriginY);
+      if(x<0||y<0||x>=image.width||y>=image.height)continue;
+      let mask=this.cropHitMasks.get(image.texture.key);
+      if(!mask){
+        const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+        const context=canvas.getContext('2d',{willReadFrequently:true})!;
+        context.drawImage(image.texture.getSourceImage() as HTMLImageElement|HTMLCanvasElement,0,0);
+        mask={width:canvas.width,alpha:context.getImageData(0,0,canvas.width,canvas.height).data};this.cropHitMasks.set(image.texture.key,mask);
+      }
+      if(mask.alpha[(y*mask.width+x)*4+3]>30)hits.push([key,crop]);
+    }
+    hits.sort((a,b)=>b[1].image.depth-a[1].image.depth);
+    const hit=hits[0],plot=hit&&this.plots.get(hit[0]);return plot?{plot,depth:hit[1].image.depth}:null;
+  }
   private scarecrowTexture(variant:FarmScarecrowVariant,hat:FarmHatItem|null=null){return (variant==='normal'?'farm_device_scarecrow':`farm_device_scarecrow_${variant}`)+(variant==='rare_3'&&hat?`_${hat}`:'');}
   private syncDevices(){
     for(const [key,entry] of this.deviceImages)if(!this.devices.has(key)){entry.image.destroy();this.deviceImages.delete(key);}
@@ -482,7 +503,7 @@ export class FarmingLayer {
     stages:Object.fromEntries([...this.crops].map(([key,c])=>[key,c.stage])),effects:this.effects.length,flying:this.flying.size,flyingItems:[...this.flying].map(i=>i.texture.key),textureCount:this.textureKeys.size,
     devices:this.devices.size,deviceImages:this.deviceImages.size,scarecrows:[...this.deviceImages.values()].filter(o=>o.device.kind==='scarecrow').map(o=>({id:o.device.id,c:o.device.c,r:o.device.r,variant:farmScarecrowVariant(o.device),texture:o.image.texture.key,alpha:o.image.alpha,visible:o.image.visible,scaredCount:o.device.scaredCount??0})),deviceGhost:this.deviceGhost.visible?this.deviceGhost.texture.key:null,debris:this.debris.size,debrisImages:this.debrisImages.size,season:this.season,weather:this.view?.calendar?.weather,preview:this.previewInfo,vehicle:this.currentVehicle(),vehicleVisible:this.vehicleImage.visible,vehicleTexture:this.vehicleTexture,handToolVisible:this.tool.visible,handToolTexture:this.tool.texture.key};}
   destroy(){
-    if(this.destroyed)return;this.destroyed=true;this.clearPlots();
+    if(this.destroyed)return;this.destroyed=true;this.clearPlots();this.cropHitMasks.clear();
     for(const object of [this.meadow,this.edge,this.preview,this.particles,this.weather,this.tool,this.basket,this.deviceGhost,this.vehicleImage,this.vehicleShadow,this.vehicleLabel,...this.fences])object.destroy();
     for(const key of this.textureKeys)removeStaticTexture(this.scene,key);this.textureKeys.clear();
   }

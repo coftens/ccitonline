@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FARM_AREA, FARM_CROPS, FARM_UPGRADES, farmCellCenter, farmWaterCapacity, type CampusMeta, type FarmMsg, type FarmTool } from '@cziu/shared';
+import { FARM_AREA, FARM_ENTRANCE_WELL, FARM_CROPS, FARM_UPGRADES, farmCellCenter, farmWaterCapacity, type CampusMeta, type FarmMsg, type FarmTool } from '@cziu/shared';
 import { Store } from '../src/store';
 import { Game, type Pos } from '../src/game';
 import { Farming } from '../src/farming';
@@ -15,6 +15,7 @@ let store=new Store(file),game=new Game(store.db,meta,photos);
 let now=Date.UTC(2026,10,6,12),farm=new Farming(store.db,game,()=>now),seq=0,checks=0;
 const rid=()=>`check_${++seq}`;
 const gate:Pos={...FARM_AREA.gate,b:null};
+const well:Pos={...FARM_ENTRANCE_WELL.stand,b:null};
 const seeds:Pos={x:403,y:122,b:null},forge:Pos={x:355,y:122,b:null},kitchen:Pos={x:499,y:122,b:null};
 const point=(c:number,r:number):Pos=>({...farmCellCenter(c,r),b:null});
 const call=(acct:number,m:FarmMsg,pos=gate,owner:number|null=null)=>farm.handle(acct,m,pos,owner);
@@ -174,19 +175,20 @@ try{
     assert(call(a,command('upgrade',{tool:'water',expected:0}),forge).changed);
     assert.equal(farm.personal(a).waterLeft,farmWaterCapacity(1));
     store.db.prepare('update farm_accounts set water_left=0 where acct=?').run(a);
-    assert(call(a,command('refill'),{x:234,y:211,b:null},a).changed);assert.equal(farm.personal(a).waterLeft,55);
+    assert(!call(a,command('refill'),{x:234,y:211,b:null},a).changed);
+    assert(call(a,command('refill'),well,a).changed);assert.equal(farm.personal(a).waterLeft,55);
   });
   check('a full can is a no-op after location/owner checks; 39 to 40 still changes exactly once',()=>{
     const owner=register(7);assert(call(owner,command('claim')).changed);game.relate(owner,b,'friend');
     const revision=()=> (store.db.prepare('select revision from farm_accounts where acct=?').get(owner) as {revision:number}).revision;
     const initial=revision();
-    for(let i=0;i<2;i++){const full=call(owner,command('refill'),gate,owner);assert.equal(full.toast,'水壶已满');assert(!full.changed&&!full.ownerChanged);assert.equal(revision(),initial);}
+    for(let i=0;i<2;i++){const full=call(owner,command('refill'),well,owner);assert.equal(full.toast,'水壶已满');assert(!full.changed&&!full.ownerChanged);assert.equal(revision(),initial);}
     const remote=call(owner,command('refill'),point(20,20),owner);assert(!remote.changed);assert.notEqual(remote.toast,'水壶已满');assert.equal(revision(),initial);
-    const visitorWater=farm.personal(b).waterLeft;assert(!call(b,command('refill'),gate,owner).changed);assert.equal(farm.personal(b).waterLeft,visitorWater);assert.equal(revision(),initial);
+    const visitorWater=farm.personal(b).waterLeft;assert(!call(b,command('refill'),well,owner).changed);assert.equal(farm.personal(b).waterLeft,visitorWater);assert.equal(revision(),initial);
     store.db.prepare('update farm_accounts set water_left=39 where acct=?').run(owner);
-    const request=command('refill'),filled=call(owner,request,gate,owner);assert(filled.changed);assert.equal(filled.ownerChanged,owner);assert.equal(farm.personal(owner).waterLeft,40);assert.equal(revision(),initial+1);
-    assert(!call(owner,request,gate,owner).changed);assert.equal(revision(),initial+1);
-    assert.equal(call(owner,command('refill'),gate,owner).toast,'水壶已满');assert.equal(revision(),initial+1);
+    const request=command('refill'),filled=call(owner,request,well,owner);assert(filled.changed);assert.equal(filled.ownerChanged,owner);assert.equal(farm.personal(owner).waterLeft,40);assert.equal(revision(),initial+1);
+    assert(!call(owner,request,well,owner).changed);assert.equal(revision(),initial+1);
+    assert.equal(call(owner,command('refill'),well,owner).toast,'水壶已满');assert.equal(revision(),initial+1);
   });
   check('processing and seed-making consume exact ingredients and reject duplicate or remote operations',()=>{
     game.give(a,'crop_wheat',4);

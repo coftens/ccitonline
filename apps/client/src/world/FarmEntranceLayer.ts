@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import {FARM_AREA,type FarmView} from '@cziu/shared';
+import {FARM_AREA,FARM_ENTRANCE_WELL,type FarmView} from '@cziu/shared';
 import {farmAtlasCrop} from '../art/farmAssets';
 import {PX_PER_M as S} from '../art/ground';
 import {staticTexture,removeStaticTexture} from '../rendering/texture';
 
-export const FARM_ENTRANCE_WELL={x:235.5,y:211,stand:{x:234,y:211.4}} as const;
+export {FARM_ENTRANCE_WELL} from '@cziu/shared';
 export const FARM_ENTRANCE_SIGN={x:223,y:211,stand:{x:223,y:212}} as const;
 const SIGN=FARM_ENTRANCE_SIGN,FONT="'Fusion Pixel 12px Proportional SC', sans-serif";
 export type FarmEntranceTarget='gate'|'water'|'sign';
