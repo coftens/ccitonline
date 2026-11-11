@@ -123,7 +123,7 @@ const routes = [
   { id: 'japan', url: 'ws://127.0.0.1:19502/campus/ws' },
   { id: 'cdn', url: 'ws://127.0.0.1:19503/campus/ws' },
 ];
-const configValue = { release: 'r52', assets: ['http://127.0.0.1:19501/releases/r52/'], realtime: routes, probePath: 'route-probe.json' };
+const configValue = { release: 'r52', assets: ['http://127.0.0.1:19501/releases/r52/'], realtime: routes, probePath: 'route-probe.bin' };
 const welcome = (line: number, ghost = false): Extract<ServerMsg, { t: 'welcome' }> => ({
   t: 'welcome', me: { id: 1, name: 'fixture', title: '', look: 1 }, line, lines: [0, 0, 0], x: 20, y: 30, roster: [], ghost,
 });
@@ -148,7 +148,7 @@ function reset(enabled = true, search = '') {
       addEventListener: (name: string, run: Callback) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name)!.add(run); },
       removeEventListener: (name: string, run: Callback) => listeners.get(name)?.delete(run),
     },
-    location: { search, protocol: 'http:', host: '127.0.0.1:19500', origin: 'http://127.0.0.1:19500', href: 'http://127.0.0.1:19500/' + search },
+    location: { search, protocol: 'http:', host: '127.0.0.1:19500', hostname: '127.0.0.1', origin: 'http://127.0.0.1:19500', href: 'http://127.0.0.1:19500/' + search },
     window: { get __CAMPUS_ROUTES__() { return config; } },
   };
   for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
