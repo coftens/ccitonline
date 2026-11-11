@@ -62,18 +62,18 @@ export class FarmSharingUI {
     const close=h('button.btn.farm-sharing-close',{type:'button','aria-label':'关闭'},'×');close.addEventListener('click',()=>this.close());
     const icon=farmBasketArt();icon.className='farm-sharing-basket-icon';icon.setAttribute('aria-hidden','true');
     root.append(h('div.farm-sharing-heading',null,icon,h('div.farm-sharing-title',null,h('b',null,basket?'我的分享篮':'丰收分享'),h('small',null,basket?'收获留在这里，与同学分享':'选好食物，摆进篮子里')),close));
-    const body=h('div.scene-popover-body');root.append(body);
-    const refresh=basket?this.ownerForm(body,basket):this.placeForm(body,station,slot);
+    const body=h('div.scene-popover-body'),actions=h('div.farm-sharing-actions');root.append(body,actions);
+    const refresh=basket?this.ownerForm(body,actions,basket):this.placeForm(body,actions,station,slot);
     this.popup={root,station,slot,basketId:basket?.id??null,acct:self.acct,line:this.line,...pos,refresh};
     refresh();this.position();return true;
   }
-  private ownerForm(root:HTMLElement,initial:FarmShareBasket):()=>void{
+  private ownerForm(root:HTMLElement,actions:HTMLElement,initial:FarmShareBasket):()=>void{
     const name=h('b',null,ITEM_BY_ID[initial.item]?.name??'食物'),remaining=h('p'),audience=h('p.farm-sharing-caption'),expiry=h('p.farm-sharing-caption');
     root.append(h('div.farm-sharing-detail',null,itemImg(initial.item,true,2),h('div',null,name,remaining)),audience,expiry);
-    const reclaim=h('button.btn.farm-primary.farm-sharing-submit',{type:'button'},'收回余下份数');reclaim.addEventListener('click',()=>{const b=this.basket(initial.station,initial.slot);if(b?.id===initial.id&&b.mine&&!this.busy)this.send({t:'farmShare',op:'reclaim',id:b.id,rid:crypto.randomUUID()});});root.append(reclaim);
+    const reclaim=h('button.btn.farm-primary.farm-sharing-submit',{type:'button'},'收回余下份数');reclaim.addEventListener('click',()=>{const b=this.basket(initial.station,initial.slot);if(b?.id===initial.id&&b.mine&&!this.busy)this.send({t:'farmShare',op:'reclaim',id:b.id,rid:crypto.randomUUID()});});actions.append(reclaim);
     return ()=>{const basket=this.basket(initial.station,initial.slot);if(!basket){this.close();return;}remaining.textContent=`剩余 ${basket.remaining} / ${basket.total} 份`;audience.textContent=basket.audience==='everyone'?'分享给所有同学 · 每人一份':'分享给关系同学 · 每人一份';const minutes=Math.max(1,Math.ceil((basket.expiresAt-this.now)/60_000));expiry.textContent=`约${minutes}分钟后收摊，余量自动回背包。`;reclaim.disabled=this.busy;};
   }
-  private placeForm(root:HTMLElement,station:FarmShareStationId,slot:number):()=>void{
+  private placeForm(root:HTMLElement,actions:HTMLElement,station:FarmShareStationId,slot:number):()=>void{
     root.classList.add('farm-sharing-place');
     const self=this.hooks.self()!,items=Object.keys(self.bag).filter(id=>self.bag[id]>0&&farmShareItemAllowed(id));
     let selected=items[0]??'',quantity=1,audience:FarmShareAudience='everyone';
@@ -86,7 +86,7 @@ export class FarmSharingUI {
     const to=h('select.farm-sharing-audience',{'aria-label':'分享对象'},h('option',{value:'everyone'},'所有同学'),h('option',{value:'relations'},'关系同学'));to.addEventListener('change',()=>{audience=to.value==='relations'?'relations':'everyone';});
     const submit=h('button.btn.farm-primary.farm-sharing-submit',{type:'button'},'放下分享篮');
     submit.addEventListener('click',()=>{quantity=Math.floor(Number(amount.value)||1);refresh();if(!submit.disabled)this.send({t:'farmShare',op:'place',station,slot,item:selected,quantity,audience,rid:crypto.randomUUID()});});
-    root.append(grid,summary,h('div.farm-sharing-row',null,h('label',null,'份数'),minus,amount,plus),h('div.farm-sharing-row',null,h('label',null,'分享给'),to),submit,h('p.farm-sharing-caption',null,'每人一份 · 2小时后余量自动回背包。'));
+    root.append(grid,summary,h('div.farm-sharing-row',null,h('label',null,'份数'),minus,amount,plus),h('div.farm-sharing-row',null,h('label',null,'分享给'),to),h('p.farm-sharing-caption',null,'每人一份 · 2小时后余量自动回背包。'));actions.append(submit);
     const refresh=()=>{
       const stock=this.hooks.self()?.bag[selected]??0,max=Math.min(FARM_SHARE_RULES.maxPortions,stock);quantity=Math.min(Math.max(1,quantity),Math.max(1,max));
       if(document.activeElement!==amount)amount.value=String(quantity);amount.max=String(max||1);

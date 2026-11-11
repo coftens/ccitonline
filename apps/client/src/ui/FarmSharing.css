@@ -34,7 +34,8 @@
   .farm-sharing-items { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .farm-sharing-title small { font-size:12px; }
 }
-.farm-sharing-popup { grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);overflow:hidden; }
+.farm-sharing-popup { grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden; }
+.farm-sharing-actions { min-width:0; }
 .farm-sharing-popup > .scene-popover-body { display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9a6538 #e6c58d;padding:1px 2px 3px; }
 .farm-sharing-popup .farm-sharing-place { grid-template-rows:none; }
 .farm-sharing-popup .farm-sharing-items { max-height:none;overflow:visible; }
