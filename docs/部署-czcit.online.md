@@ -4,6 +4,8 @@
 
 2026-11-10（Pacific/Honolulu）已完成 r49 全量发布，包含农耕、校园玩法、剧情、邀请奖励和注册欢迎礼包。源站与国内静态入口均为 r49；详细迁移、文件校验与线上检查见 [r49 发布收口](validation/r49全量发布收口-20261110.md)。下方历次版本段落保留历史。
 
+后续 r50 已同步到两个入口：金币牌明确标注“币”，增加与背包实时饱腹值一致的独立计量条；JS `index-BaMryqG8.js`。本次只更新客户端，游戏服务未重启。见 [HUD 修复记录](validation/HUD饱腹值同步修复-20261110.md)。
+
 网站：https://czcit.online/ 。源站 `188.239.23.34`，Ubuntu 24.04，Node.js 24.22.2，Nginx + systemd。
 
 用户确认使用全新线上数据库，不迁移本机账号和存档。首次上线后的真实玩家数据持续保留。
@@ -11,7 +13,7 @@
 | 内容 | 位置 |
 | --- | --- |
 | 当前发布链接 | `/srv/czcit/current` |
-| 当前版本 | `/srv/czcit/releases/campus-20261110-r49` |
+| 当前版本 | `/srv/czcit/releases/campus-20261110-r50` |
 | SQLite 数据库 | `/srv/czcit/shared/data/cziu.db` |
 | 玩家照片 | `/srv/czcit/shared/photos` |
 | 服务日志 | `/srv/czcit/shared/logs` |
