@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer as createViteServer, type ViteDevServer } from 'vite';
-import { SmartRouteFixture } from './smart-route-fixture';
+import { SmartRouteFixture } from './smart-route-fixture.mjs';
 
 assert(process.env.PW_CORE, 'PW_CORE is required');
 const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE);
@@ -143,6 +143,14 @@ try {
     nodes.map(node => ({ id: node.id, counters: { ...node.counters } })));
 
   await page.evaluate(() => (window as any).__cziu.teleport(231, 212)); await pause(650);
+  const moveBefore = await sceneState();
+  await page.evaluate(() => (window as any).__cziu.input(1, 0, true)); await pause(450);
+  await page.evaluate(() => (window as any).__cziu.input(0, 0)); await pause(350);
+  const moveAfter = await sceneState(), movingFrame = nodes[0].traces.findLast(trace => trace.type === 'binaryMove' &&
+    trace.anonymous === false && (Number(trace.state?.state) & 4) !== 0), backendPosition = (await online())[0];
+  assert(movingFrame && moveAfter.pos.x > moveBefore.pos.x + .5, 'real movement is encoded as binary through cn-a');
+  assert(Math.abs(backendPosition.x - moveAfter.pos.x) < 1 && Math.abs(backendPosition.y - moveAfter.pos.y) < 1);
+  check('domestic binary movement reaches the shared authoritative backend', { movingFrame, backendPosition });
   await page.keyboard.press('e'); await page.getByRole('button', { name: '领取农具与种子', exact: true }).click();
   await page.getByRole('dialog', { name: '新手园艺礼包' }).waitFor();
   await page.getByRole('button', { name: '开始耕种', exact: true }).click();
@@ -228,10 +236,10 @@ try {
     body: JSON.stringify({ reason: 'local route QA' }),
   });
   assert(kick.ok); await until('admin offline', async () => (await sceneState()).status === 'offline');
-  const countsAfterKick = nodes.map(node => node.counters.connections), realAfterKick = nodes.map(node => node.counters.real);
+  const countsAfterKick = nodes.map(node => node.counters.upgrades), realAfterKick = nodes.map(node => node.counters.real);
   // 35 seconds spans the production maximum 15-second retry plus anonymous samples.
   for (let i = 0; i < 7; i++) { await pause(5000); assert.equal((await sceneState()).status, 'offline'); }
-  assert.deepEqual(nodes.map(node => node.counters.connections), countsAfterKick);
+  assert.deepEqual(nodes.map(node => node.counters.upgrades), countsAfterKick);
   assert.deepEqual(nodes.map(node => node.counters.real), realAfterKick);
   assert.equal((await online()).length, 0); assert(nodes[2].counters.closed4000 >= 1);
   await compareInventory(stableInventory);
