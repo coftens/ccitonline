@@ -125,7 +125,9 @@ export async function handlePlay(req: IncomingMessage, res: ServerResponse, ctx:
   if (m === 'POST' && route === 'me/student') {
     if (limited(`student:${acct.id}`, 12, 600_000) || limited(`studentip:${ip}`, 60, 600_000)) return send(res, 429, { error: '认证尝试过于频繁，请 10 分钟后再试' });
     const b = await readJson(req);
-    const result = game.verifyStudent(acct.id, str(b?.name, 80), str(b?.sid, 80), str(b?.school, 30), b?.manualReview === true);
+    const school = str(b?.school, 30);
+    if (ctx.cleanText(school) !== school) return send(res, 400, { error: '学院信息中有不合适的文字，请修改后再提交' });
+    const result = game.verifyStudent(acct.id, str(b?.name, 80), str(b?.sid, 80), school, b?.manualReview === true);
     if ('error' in result) return send(res, 400, result);
     if (result.status === 'mismatch' && typeof b?.manualReview !== 'boolean') return send(res, 409, { error: `${result.message}请刷新页面，再选择是否提交管理员审核。` });
     if (result.status !== 'mismatch') ctx.selfChanged(acct.id, result.message);
