@@ -3,6 +3,10 @@
     auto_https disable_redirects
 }
 
+http://jp.czcit.online {
+    redir https://jp.czcit.online:9443{uri} permanent
+}
+
 https://jp.czcit.online:9443 {
     tls {
         issuer acme {
