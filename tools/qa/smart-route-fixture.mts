@@ -21,6 +21,8 @@ export interface RouteFault {
   delayMs: number;
   failPath: RegExp | null;
   releaseHeader: string | null;
+  staticDelayMs: number;
+  staticDelayPath: RegExp | null;
 }
 interface Link {
   id: number;
@@ -58,9 +60,11 @@ export class SmartRouteFixture {
   private readonly wss = new WebSocketServer({ noServer: true });
   private readonly http = createServer((req, res) => this.handleHttp(req, res));
   private port = 0;
+  private readonly httpTimers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(readonly options: Options) {
-    this.fault = { reject: false, silent: false, delayMs: options.delayMs, failPath: null, releaseHeader: null };
+    this.fault = { reject: false, silent: false, delayMs: options.delayMs, failPath: null, releaseHeader: null,
+      staticDelayMs: 0, staticDelayPath: null };
     this.http.on('upgrade', (req, socket, head) => {
       this.counters.upgrades++;
       if (this.fault.reject || new URL(req.url ?? '/', 'http://localhost').pathname !== '/campus/ws') {
@@ -198,7 +202,11 @@ export class SmartRouteFixture {
     res.setHeader('Cache-Control', 'no-store');
     const send = (status: number, body: Buffer | string, mime = 'application/octet-stream') => {
       this.httpHits.push({ path, status, bytes: Buffer.byteLength(body) });
-      res.writeHead(status, { 'Content-Type': mime }); res.end(body);
+      const deliver = () => { if (!res.destroyed) { res.writeHead(status, { 'Content-Type': mime }); res.end(body); } };
+      if (this.fault.staticDelayMs && (!this.fault.staticDelayPath || this.fault.staticDelayPath.test(path))) {
+        const timer = setTimeout(() => { this.httpTimers.delete(timer); deliver(); }, this.fault.staticDelayMs);
+        this.httpTimers.add(timer);
+      } else deliver();
     };
     if (this.fault.failPath?.test(path)) return send(503, 'owned route fixture fault', 'text/plain');
     if (path.startsWith('/campus/api/')) {
@@ -226,6 +234,9 @@ export class SmartRouteFixture {
       link.upstream.terminate(); link.client.terminate();
     }
     this.links.clear();
+    for (const timer of this.httpTimers) clearTimeout(timer);
+    this.httpTimers.clear();
+    this.http.closeAllConnections();
     await new Promise<void>(yes => this.wss.close(() => yes()));
     await new Promise<void>(yes => this.http.close(() => yes()));
   }

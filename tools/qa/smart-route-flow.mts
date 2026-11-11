@@ -211,13 +211,20 @@ try {
   await pause(650); await page.keyboard.press('e');
   await until('second real private farm arrival', async () => (await sceneState()).farm.mine);
   await compareInventory(stableInventory);
-  const beforeSilence = await sceneState(), silenceAt = Date.now();
+  const previousReply = nodes[1].traces.findLast(trace => trace.type === 'latency' && trace.direction === 'server' && trace.anonymous === false);
+  await until('fresh authoritative application reply before silence', () => {
+    const reply = nodes[1].traces.findLast(trace => trace.type === 'latency' && trace.direction === 'server' && trace.anonymous === false);
+    return !!reply && reply.at > (previousReply?.at ?? 0);
+  }, 6000);
+  const beforeSilence = await sceneState(), lastReplyAt = nodes[1].traces.findLast(trace =>
+    trace.type === 'latency' && trace.direction === 'server' && trace.anonymous === false)!.at, silenceAt = Date.now();
   nodes[1].fault.silent = true;
   await until('real application timeout -> jp', async () => await selected() === 'jp' && (await sceneState()).status === 'online', 24000);
   await until('new private farm pid after timeout', async () => (await sceneState()).pid !== beforeSilence.pid);
   await until('server confirmed private farm restored', async () => (await sceneState()).farm.mine);
   const silenceElapsed = Date.now() - silenceAt, afterSilence = await sceneState();
-  assert(silenceElapsed >= 11000, 'production timeout must actually elapse');
+  const sinceLastReplyMs = Date.now() - lastReplyAt;
+  assert(silenceElapsed >= 11000 && sinceLastReplyMs >= 12000, 'production timeout must actually elapse since the last application reply');
   assert.equal(afterSilence.acct, acct); assert.equal(afterSilence.farm.owner, acct);
   assert.equal(afterSilence.farm.space, beforeSilence.farm.space); assert.equal(afterSilence.line, beforeSilence.line);
   assert.equal(serverStateOn(nodes[2], 'farm', afterSilence.pid)?.owner, acct);
@@ -227,7 +234,7 @@ try {
   assert(nodes[1].counters.discarded > 0);
   await page.screenshot({ path: join(out, '02-private-farm-japan-recovered.png') });
   check('real 12-second silence timeout -> Japan preserves private farm, account and both stable stacks',
-    { elapsedMs: silenceElapsed, discarded: nodes[1].counters.discarded, before: beforeSilence, after: afterSilence,
+    { elapsedMs: silenceElapsed, sinceLastReplyMs, discarded: nodes[1].counters.discarded, before: beforeSilence, after: afterSilence,
       serverFarm: serverStateOn(nodes[2], 'farm', afterSilence.pid) });
 
   stage = 'administrator 4000 does not reconnect';
