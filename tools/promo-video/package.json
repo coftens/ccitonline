@@ -1,0 +1,20 @@
+{
+  "name": "cziu-promo-video",
+  "private": true,
+  "type": "module",
+  "description": "像素常信宣传片：实机拍摄脚本、配音与 Remotion 合成。媒体输出在 output/promo-video/（不入库）。",
+  "scripts": {
+    "prep": "node prep.mjs",
+    "studio": "remotion studio edit/index.ts --public-dir=../../output/promo-video --browser-executable=\"C:/Program Files/Google/Chrome/Application/chrome.exe\"",
+    "render": "remotion render edit/index.ts Promo ../../output/promo-video/成片.mp4 --public-dir=../../output/promo-video --browser-executable=\"C:/Program Files/Google/Chrome/Application/chrome.exe\" --codec=h264 --crf=16 --concurrency=8"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.542",
+    "@remotion/cli": "^4.0.542",
+    "@remotion/renderer": "^4.0.542",
+    "playwright-core": "^1.56.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.542"
+  }
+}
