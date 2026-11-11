@@ -11,6 +11,7 @@
  * A club whose 社长 has not been on campus for CLUB_RULES.idleDays is dissolved and its stall goes free.
  */
 import type { DatabaseSync } from 'node:sqlite';
+import { sanitizePlayerText } from './playerText';
 import { CLUB_BY_ID, CLUB_PRESETS, CLUB_RULES, clubBubbleText, type CampusMeta, type ClubMine, type ClubStandin, type StallMsg, type StallState } from '@cziu/shared';
 
 const COLORS = 8;
@@ -149,7 +150,7 @@ export class Stalls {
   /** A player's request (the server checked they are logged in; x, y = where they stand, NaN indoors). */
   act(acct: number, student: boolean, m: StallMsg, x: number, y: number, clean: (s: string) => string): StallResult {
     const now = Date.now();
-    const text = (v: unknown, max: number) => (typeof v === 'string' ? [...v.replace(/[\u0000-\u0009\u000b-\u001f<>]/g, '').trim()].slice(0, max).join('') : '');
+    const text = sanitizePlayerText;
     const near = (slot: string) => {
       const s = this.spots.get(slot);
       return !!s && Math.hypot(s.x - x, s.y - y) <= CLUB_RULES.near;

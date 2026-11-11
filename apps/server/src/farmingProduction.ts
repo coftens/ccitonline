@@ -32,7 +32,7 @@ export class FarmingProduction {
   readonly byproducts:FarmingByproducts;
   readonly furnace:FarmingFurnace;
   furnaceEligible:(owner:number)=>boolean=()=>false;
-  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now){
+  constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly clock:()=>number=Date.now,private readonly cleanText:(text:string)=>string=text=>text){
     db.exec(`create table if not exists farm_facilities(owner integer not null,id text not null unique,kind text not null,c integer not null,r integer not null,slots text not null default '[]',job text,primary key(owner,c,r))`);
     if(!(db.prepare('pragma table_info(farm_facilities)').all() as {name:string}[]).some(c=>c.name==='name'))db.exec("alter table farm_facilities add column name text not null default ''");
     initializeChestInventory(db);
@@ -152,9 +152,13 @@ export class FarmingProduction {
     this.db.prepare("update farm_facilities set kind='big_chest',slots=? where owner=? and id=?").run(JSON.stringify(slots),acct,row.id);this.game.give(acct,'farm_chest');
     return {changed:true,ownerChanged:acct,toast:'已扩为70格，原有物品与名称保留，旧普通箱已放回背包'};
   }
+  nameProblem(name:unknown):string|null{
+    if(typeof name!=='string'||name.length>64||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(name)||[...name.trim()].length>12)return '箱名限12个字，不含控制字符';
+    return this.cleanText(name.trim())!==name.trim()?'箱名里有不合适的文字，请换一个':null;
+  }
   rename(acct:number,row:FacilityRow,name:string):FarmResult{
     if(!farmIsChest(row.kind))return {toast:'只能给自己的储物箱命名'};
-    if(typeof name!=='string'||name.length>64||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(name)||[...name.trim()].length>12)return {toast:'箱名限12个字，不含控制字符'};
+    const problem=this.nameProblem(name);if(problem)return {toast:problem};
     const label=name.trim();if(label===row.name)return {toast:'箱名没有变化'};
     this.db.prepare('update farm_facilities set name=? where owner=? and id=?').run(label,acct,row.id);return {changed:true,ownerChanged:acct,toast:label?'箱名已保存':'已恢复默认箱名'};
   }
