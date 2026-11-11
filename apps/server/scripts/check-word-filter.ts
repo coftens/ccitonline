@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clubBubbleText } from '@cziu/shared';
 import { WordFilter } from '../src/filter';
 import { sanitizePlayerText } from '../src/playerText';
 
@@ -32,6 +33,15 @@ check('spaces, punctuation, CRLF and Unicode line separators never join phrases'
     assert.equal(filter.has(text), false);
     assert.equal(filter.has(sanitizePlayerText(text, 60)), false);
   }
+});
+check('club bubbles retain boundaries before whitespace folding and length checks', () => {
+  for (const separator of ['<', '>', '\u0000', '\u000b', '\u0085', '\u200e', '\u202e', '\n', '。']) {
+    const text = clubBubbleText('傻' + separator + '逼');
+    assert.equal(filter.has(text), false, JSON.stringify(text));
+  }
+  assert.equal(clubBubbleText('  招新  \n 同学  '), '招新 同学');
+  assert.equal(filter.clean(clubBubbleText('傻\u200b逼')), '**');
+  assert.equal([...clubBubbleText('新'.repeat(25))].length, 25);
 });
 check('clear phrases and complete English words match; safe parts remain unchanged', () => {
   for (const text of ['傻逼', '你这个傻逼', '操你妈', 'FUCK!', 'fucking', 'bitch', 'asshole', '色情网站', '出售冰毒', '出售枪支', '网络赌博']) {

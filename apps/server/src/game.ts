@@ -563,7 +563,7 @@ export class Game {
   }
 
   /** Preserve the existing browser exploration records on the signed-in account, as passport sync does. */
-  syncExploration(acct: number, input: unknown, npcs: Set<number>) {
+  syncExploration(acct: number, input: unknown, npcs: ReadonlyMap<number, string>) {
     if (!input || typeof input !== 'object') return;
     const p = input as Partial<ExploreProgress>, out = this.exploration(acct);
     const keys: ExploreStat[] = ['walkM', 'rideM', 'rides', 'benchSits', 'laps', 'lapBest', 'skipBest', 'skips', 'photos', 'chats', 'notices', 'night', 'rain', 'snow', 'visits', 'teleports'];
@@ -576,8 +576,9 @@ export class Game {
       const n = p.seen?.[id];
       if (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= Date.now() + 60000) out.seen[id] = Math.min(out.seen[id] || Infinity, n);
     }
-    for (const [id, name] of Object.entries(p.met ?? {}).slice(0, 5000)) {
-      if (npcs.has(Number(id)) && typeof name === 'string') out.met[id] = name.slice(0, 100);
+    for (const [id, value] of Object.entries(p.met ?? {}).slice(0, 5000)) {
+      const name = npcs.get(Number(id));
+      if (name !== undefined && typeof value === 'string') out.met[id] = name;
     }
     this.db.prepare('update accounts set exploration = ? where id = ?').run(JSON.stringify(out), acct);
   }

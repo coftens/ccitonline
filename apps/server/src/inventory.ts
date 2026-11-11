@@ -19,7 +19,7 @@ const conserved=(a:Record<string,number>,b:Record<string,number>)=>[...new Set([
 
 /** Each gesture validates two precise slot snapshots before any write, in one savepoint. */
 export class Inventory {
- constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly farm:Farming){
+ constructor(private readonly db:DatabaseSync,private readonly game:Game,private readonly farm:Farming,private readonly cleanText:(text:string)=>string=text=>text){
   db.exec('create table if not exists inventory_receipts(owner integer not null,rid text not null,fingerprint text not null,at integer not null,primary key(owner,rid))');
  }
  private load(actor:InventoryActor,container:InventoryContainer,cache:Map<string,Loaded>):Loaded{
@@ -89,6 +89,7 @@ export class Inventory {
     const state=this.load(actor,m.container,cache);if(state.revision!==m.revision)reject('物品已经变化，已刷新后重新选择');
     if(m.op==='chest-style'){
      if(state.container.kind!=='chest'||!(CHEST_COLORS as readonly string[]).includes(m.color)||typeof m.name!=='string'||m.name.length>64||[...m.name.trim()].length>12||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(m.name))reject('请选择箱子颜色，名称最多12个字');
+     if(this.cleanText(m.name.trim())!==m.name.trim())reject('箱名里有不合适的文字，请换一个');
      state.color=m.color;state.name=m.name.trim();
     }else{
      if(!['category','quantity','merge'].includes(m.mode)||m.protectHotbar!==undefined&&typeof m.protectHotbar!=='boolean')reject('整理方式无效');
