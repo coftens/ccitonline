@@ -150,7 +150,7 @@ export class Sound {
   }
 
   private start() {
-    if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined); this.bandMusic?.unlock(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined); this.musicPlayer?.unlock(); this.bandMusic?.unlock(); return; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
@@ -165,6 +165,7 @@ export class Sound {
     for (const b of Object.values(this.bus)) b.connect(this.master);
     this.campusGain = ctx.createGain(); this.campusGain.connect(this.bus.music);
     this.musicPlayer = new CampusMusic(ctx, this.campusGain, () => this.renderMusic());
+    this.musicPlayer.unlock();
     this.bandMusic = new BandMusic(ctx, this.bus.music);
     if (this.bandState) this.bandMusic.receive(this.bandState, this.bandReceived);
     this.bandMusic.unlock();
