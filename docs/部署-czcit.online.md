@@ -6,6 +6,8 @@
 
 后续 r50 已同步到两个入口：金币牌明确标注“币”，增加与背包实时饱腹值一致的独立计量条；JS `index-BaMryqG8.js`。本次只更新客户端，游戏服务未重启。见 [HUD 修复记录](validation/HUD饱腹值同步修复-20261110.md)。
 
+2026-11-11 已发布 r51：新增简洁作物成熟度/土地悬停，入口井南移 5 米并同步客户端与权威补水位置，补齐工坊/分享/首次礼包 UI。当前源站 `campus-20261111-r51`、国内 `static-r51`，JS `index-DOsu47dY.js`、CSS `index-Bbvauw7S.css`。源站切换前完成一致 SQLite 备份并重启，双入口 HTTPS/API/游客 WebSocket 和完整资源哈希通过；旧页面需要刷新。详细记录见 [任务12组合验收与发布](validation/12任务组合验收与r51发布-20261111.md)。国内 IP 证书续期权限已修复并真实续签至 2026-11-18 04:11:17 UTC；本次没有上线自动选路或日本容灾。
+
 网站：https://czcit.online/ 。源站 `188.239.23.34`，Ubuntu 24.04，Node.js 24.22.2，Nginx + systemd。
 
 用户确认使用全新线上数据库，不迁移本机账号和存档。首次上线后的真实玩家数据持续保留。
@@ -13,7 +15,7 @@
 | 内容 | 位置 |
 | --- | --- |
 | 当前发布链接 | `/srv/czcit/current` |
-| 当前版本 | `/srv/czcit/releases/campus-20261110-r50` |
+| 当前版本 | `/srv/czcit/releases/campus-20261111-r51` |
 | SQLite 数据库 | `/srv/czcit/shared/data/cziu.db` |
 | 玩家照片 | `/srv/czcit/shared/photos` |
 | 服务日志 | `/srv/czcit/shared/logs` |
