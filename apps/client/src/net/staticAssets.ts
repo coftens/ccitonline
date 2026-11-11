@@ -94,8 +94,10 @@ function createRouter(): AssetRouter {
       const path = relativePath(input, bases);
       if (!path) throw new Error('资源路径不在公开静态目录中');
       const order = ordered(), available = order.filter(node => performance.now() >= node.unavailableUntil);
+      const cooling = order.filter(node => performance.now() < node.unavailableUntil);
       // Local development and isolated realtime fixtures have no static route configuration.
-      const candidates: (Node | null)[] = order.length ? available.length ? available : order : [null, null];
+      // Cooldown changes the order, not the final escape route if every available node fails.
+      const candidates: (Node | null)[] = order.length ? [...available, ...cooling] : [null, null];
       let failure: unknown;
       for (const [attempt, node] of candidates.entries()) {
         const started = performance.now();
