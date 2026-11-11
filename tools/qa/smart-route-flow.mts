@@ -97,7 +97,7 @@ try {
   const port = await freePort(), vitePort = await freePort(); serverOrigin = 'http://127.0.0.1:' + port;
   const server = spawn(process.execPath, ['--import', 'tsx', 'apps/server/src/main.ts'], {
     cwd: repoRoot, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(port), BIND_HOST: '127.0.0.1', WEATHER: 'off',
+    env: { ...process.env, PORT: String(port), BIND_HOST: '127.0.0.1', WEATHER: 'off', GUESTS_VISIBLE: '0',
       DB_FILE: join(out, 'test.db'), LOG_DIR: join(out, 'logs'), PHOTO_DIR: join(out, 'photos'),
       BAND_MUSIC_DIR: join(out, 'music'), STUDENT_ROSTER_FILE: join(out, 'no-roster.json'), ADMIN_TOKEN: adminToken },
   });
