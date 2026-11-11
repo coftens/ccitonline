@@ -41,7 +41,13 @@ https://jp.czcit.online:9443 {
             Access-Control-Allow-Origin "*"
             Access-Control-Expose-Headers "Content-Length, Content-Range"
             Cross-Origin-Resource-Policy cross-origin
+            Cache-Control no-store
+        }
+        header {
             Cache-Control "public, max-age=31536000, immutable"
+            match {
+                status 2xx 3xx
+            }
         }
         file_server
     }
