@@ -128,7 +128,7 @@ activate)
       if ! systemctl restart czcit || ! systemctl is-active --quiet czcit; then recovered=0; fi
       restored_health=0
       for attempt in {1..30}; do
-        if curl -fsS http://127.0.0.1:8787/campus/api/health; then restored_health=1; break; fi
+        if curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8787/campus/api/health; then restored_health=1; break; fi
         sleep 1
       done
       test "$restored_health" = 1 || recovered=0
@@ -153,15 +153,15 @@ activate)
     systemctl start czcit
     healthy=0
     for attempt in {1..30}; do
-      if curl -fsS http://127.0.0.1:8787/campus/api/health; then healthy=1; break; fi
+      if curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8787/campus/api/health; then healthy=1; break; fi
       sleep 1
     done
     test "$healthy" = 1
     systemctl is-active --quiet czcit
-    curl -fsS -H 'Host: czcit.online' http://127.0.0.1/ | grep -F "$js" >/dev/null
+    curl -fsS --connect-timeout 3 --max-time 5 -H 'Host: czcit.online' http://127.0.0.1/ | grep -F "$js" >/dev/null
   else
-    curl -fsS https://47.100.217.181/ | grep -F "$js" >/dev/null
-    curl -fsS https://47.100.217.181/campus/api/health
+    curl -fsS --connect-timeout 3 --max-time 5 https://47.100.217.181/ | grep -F "$js" >/dev/null
+    curl -fsS --connect-timeout 3 --max-time 5 https://47.100.217.181/campus/api/health
   fi
   trap - ERR
   echo "r51 $role active; shared data and old hash assets retained"
