@@ -6,7 +6,8 @@ import { resolve, join } from 'node:path';
 import { BIN_MOVE, BIN_SNAP } from '@cziu/shared';
 
 const PUBLIC_ORIGINS = new Set(['https://47.100.217.181', 'https://jp.czcit.online:9443', 'https://czcit.online']);
-const DOMESTIC = 'https://47.100.217.181', RELEASE = 'r52';
+const DOMESTIC = 'https://47.100.217.181', RELEASE = process.env.LIVE_ROUTE_RELEASE ?? 'r52';
+assert(/^r[1-9][0-9]{0,7}$/.test(RELEASE), 'LIVE_ROUTE_RELEASE must be a simple release version');
 const out = resolve('output/playwright/smart-route-live', new Date().toISOString().replace(/[:.]/g, '-'));
 mkdirSync(out, { recursive: true });
 type Link = {
@@ -22,7 +23,7 @@ type Observation = {
   staticResponses: { origin: string; path: string; status: number }[]; links: Link[];
 };
 const observations: Observation[] = [], checks: { name: string; passed: boolean; details: unknown }[] = [];
-let browser: any, context: any, page: any, active: Observation | undefined, stage = 'validation';
+let browser: any, context: any, page: any, stage = 'validation';
 let disposed = false, proxyEnabled = false, publicEntry = '', domesticStart = false, contextGeneration = 0;
 const delayedRelays = new Set<ReturnType<typeof setTimeout>>();
 const probeDelayInjection = () => domesticStart ? {
@@ -79,7 +80,7 @@ const open = async (entry: URL, name: string, blockDomestic = false) => {
     ignoreHTTPSErrors: false, serviceWorkers: 'block' });
   const observation: Observation = { name, pageErrors: 0, blockedClientErrors: 0, blockedApiWrites: 0,
     blockedStatic: 0, blockedUnknown: 0, relayErrors: 0, authenticatedFrame: false, staticResponses: [], links: [] };
-  observations.push(observation); active = observation;
+  observations.push(observation);
   await context.route('**/*', async (route: any) => {
     const request = route.request(), url = new URL(request.url());
     if (url.pathname === '/campus/api/client-error') { observation.blockedClientErrors++; return route.abort('blockedbyclient'); }
@@ -179,7 +180,7 @@ const open = async (entry: URL, name: string, blockDomestic = false) => {
     const value = (window as any).__CAMPUS_ROUTES__, entry = (window as any).__CAMPUS_ENTRY__;
     return { release: value?.release, assets: value?.assets, realtime: value?.realtime, entry };
   });
-  assert.equal(config.release, RELEASE, 'entry must expose the actual released r52 configuration');
+  assert.equal(config.release, RELEASE, 'entry must expose the requested release configuration');
   assert(Array.isArray(config.realtime) && config.realtime.every((candidate: any) => {
     const url = new URL(candidate.url); return url.protocol === 'wss:' && url.pathname === '/campus/ws'
       && PUBLIC_ORIGINS.has(url.origin.replace(/^wss:/, 'https:')) && !url.search && !url.username && !url.password;
@@ -203,7 +204,7 @@ try {
   const entry = new URL(process.env.LIVE_ROUTE_ENTRY!);
   assert(entry.protocol === 'https:' && PUBLIC_ORIGINS.has(entry.origin) && !entry.username && !entry.password
     && !entry.hash && !/[?&](token|key|auth|password)=/i.test(entry.search), 'use a public HTTPS entry with no credentials');
-  assert(['/', '/index.html', '/campus/', '/campus/index.html', '/releases/r52/', '/releases/r52/index.html'].includes(entry.pathname));
+  assert(['/', '/index.html', '/campus/', '/campus/index.html', `/releases/${RELEASE}/`, `/releases/${RELEASE}/index.html`].includes(entry.pathname));
   publicEntry = entry.origin + entry.pathname; entry.searchParams.set('noreport', '1');
   let proxy: { server: string } | undefined;
   if (process.env.LIVE_ROUTE_PROXY) {
@@ -227,7 +228,7 @@ try {
     }
   }
   await inputFrames(first);
-  check('live r52 entry reaches anonymous online game and real binary frames', {
+  check(`live ${RELEASE} entry reaches anonymous online game and real binary frames`, {
     state: await minimalState(), selectedId: selected.id, domesticStartingFlowObserved: selected.url.startsWith('wss://47.100.217.181/'),
     probeDelayInjection: probeDelayInjection(), proxyEnabled, links: safeLinks(observation.links) });
   await screenshot('01-live-baseline', await minimalState());
