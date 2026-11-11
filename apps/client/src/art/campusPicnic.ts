@@ -1,4 +1,5 @@
 import { farmItemCanvas } from './farmItemAtlas';
+import { assetImage } from '../net/staticAssets';
 
 /**
  * The picnic mat's look, cut from the Stardew Valley sheets the project owner supplied (tools/campus-art/picnic_atlas.py
@@ -20,12 +21,8 @@ export const CAMPUS_PICNIC_SPARKLE = ['sparkle0', 'sparkle1', 'sparkle2', 'spark
 let sheet: HTMLImageElement | null = null;
 let loading: Promise<void> | null = null;
 export function loadCampusPicnicArt(): Promise<void> {
-  return loading ??= new Promise<void>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => { sheet = image; resolve(); };
-    image.onerror = () => { loading = null; reject(new Error('野餐垫素材加载失败')); };
-    image.src = `${import.meta.env.BASE_URL}assets/campus/picnic-stardew.png`;
-  });
+  return loading ??= assetImage(`${import.meta.env.BASE_URL}assets/campus/picnic-stardew.png`)
+    .then(image => { sheet = image; }).catch(error => { loading = null; throw error; });
 }
 export const campusPicnicArtReady = () => !!sheet;
 

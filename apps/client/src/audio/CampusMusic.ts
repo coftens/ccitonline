@@ -1,4 +1,5 @@
 import type { Season } from '@cziu/shared';
+import { assetBytes } from '../net/staticAssets';
 
 export const MUSIC_TRACKS = [
   { id: 'spring-morning', name: '春日田园', title: 'Spring Morning', author: 'Spaceyyy' },
@@ -14,7 +15,7 @@ export const MUSIC_TRACKS = [
 export type MusicId = typeof MUSIC_TRACKS[number]['id'];
 export type MusicChoice = 'auto' | MusicId;
 type Mood = { season: Season; dark: number; rain: number };
-type Deck = { audio: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode };
+type Deck = { audio: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode; objectUrl: string | null };
 const SEASONS: Record<Season, MusicId[]> = {
   spring: ['spring-morning', 'morning-brew', 'cozy-tavern'],
   summer: ['morning-brew', 'spring-morning', 'cozy-tavern'],
@@ -26,7 +27,7 @@ export function musicChoice(value: unknown): MusicChoice {
   return MUSIC_TRACKS.some(t => t.id === value) ? value as MusicId : 'auto';
 }
 
-/** Two reusable streaming players fade between tracks without decoding the whole playlist into memory. */
+/** Two reusable players download only selected tracks and fade without decoding the whole playlist. */
 export class CampusMusic {
   private readonly decks: Deck[];
   private active = -1;
@@ -48,7 +49,7 @@ export class CampusMusic {
       audio.addEventListener('playing', () => { if (this.active === index && this.enabled) { this.status = 'playing'; this.changed(); } });
       audio.addEventListener('error', () => { if (this.active === index) { this.status = 'error'; this.changed(); } });
       audio.addEventListener('ended', () => { if (this.active === index && this.choice === 'auto') this.next(); });
-      return { audio, source, gain };
+      return { audio, source, gain, objectUrl: null };
     });
   }
 
@@ -109,9 +110,11 @@ export class CampusMusic {
     clearTimeout(this.fadeTimer);
     const old = this.active, next = old === 0 ? 1 : 0, deck = this.decks[next];
     deck.audio.pause();
+    deck.audio.removeAttribute('src'); deck.audio.load();
+    if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
+    deck.objectUrl = null;
     this.active = next; this.track = track; this.generation++;
     deck.gain.gain.cancelScheduledValues(this.ctx.currentTime); deck.gain.gain.value = 0;
-    deck.audio.src = `${import.meta.env.BASE_URL}music/${track}.mp3`;
     deck.audio.loop = this.choice !== 'auto';
     this.status = 'loading'; this.changed();
     void this.play(next, old);
@@ -120,6 +123,13 @@ export class CampusMusic {
   private async play(index: number, old = -1) {
     const deck = this.decks[index], generation = this.generation;
     try {
+      if (!deck.audio.getAttribute('src')) {
+        const bytes = await assetBytes(`${import.meta.env.BASE_URL}music/${this.track}.mp3`);
+        if (generation !== this.generation || !this.enabled) return;
+        // A simultaneous resume may already have installed the same selected track.
+        if (!deck.objectUrl) deck.objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+        deck.audio.src = deck.objectUrl;
+      }
       await deck.audio.play();
       if (generation !== this.generation || !this.enabled) { if (this.active !== index || !this.enabled) deck.audio.pause(); return; }
       const t = this.ctx.currentTime;
@@ -132,6 +142,8 @@ export class CampusMusic {
         this.fadeTimer = window.setTimeout(() => {
           if (this.active === old) return;
           previous.audio.pause(); previous.audio.removeAttribute('src'); previous.audio.load();
+          if (previous.objectUrl) URL.revokeObjectURL(previous.objectUrl);
+          previous.objectUrl = null;
         }, 800);
       }
     } catch {

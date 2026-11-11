@@ -1,6 +1,7 @@
 import type { Card } from './Card';
 import { btn, h, Sheet } from './Sheet';
 import './FarmAssetCredits.css';
+import { assetDomImage } from '../net/staticAssets';
 
 const STATEMENTS = [
   '本项目为非官方校园同人项目，不是ConcernedApe官方作品，也不代表其认可或背书。',
@@ -78,7 +79,8 @@ class FarmAssetCredits {
     this.sheet.el.classList.toggle('viewing-letter', index !== null);
     this.sheet.setTitle(index === null ? '素材使用说明' : LETTERS[index].label);
     if (index !== null) {
-      const image = h('img', { src: imageUrl(index), alt: `${LETTERS[index].label}邮件正文截图，邮箱已遮蔽`, draggable: false });
+      const image = h('img', { alt: `${LETTERS[index].label}邮件正文截图，邮箱已遮蔽`, draggable: false });
+      assetDomImage(image, imageUrl(index));
       const stage = h('div.farm-credits-image-stage', { tabindex: 0, 'aria-label': '邮件原图，可滚动查看' }, image);
       const zoom = btn('原始大小', () => { this.original = !this.original; updateZoom(); });
       const updateZoom = () => {
@@ -98,8 +100,9 @@ class FarmAssetCredits {
       const open = btn('', () => { this.imageIndex = i; this.original = false; this.render(body); }, { cls: 'farm-credits-letter' });
       open.dataset.letter = String(i);
       open.setAttribute('aria-label', `放大查看${letter.label}`);
-      open.append(h('span.farm-credits-letter-head', null, h('span', null, letter.label), h('span', { 'aria-hidden': true }, '查看原图 ›')),
-        h('img', { src: imageUrl(i), alt: `${letter.label}邮件正文截图`, loading: 'lazy', draggable: false }));
+      const image = h('img', { alt: `${letter.label}邮件正文截图`, loading: 'lazy', draggable: false });
+      assetDomImage(image, imageUrl(i));
+      open.append(h('span.farm-credits-letter-head', null, h('span', null, letter.label), h('span', { 'aria-hidden': true }, '查看原图 ›')), image);
       return open;
     });
     body.replaceChildren(h('p.farm-credits-date', null, '素材使用回函 · 2026年11月10日'),

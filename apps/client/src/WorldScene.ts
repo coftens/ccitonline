@@ -2901,7 +2901,7 @@ export class WorldScene extends Phaser.Scene {
 
   private async loadIntros() {
     try {
-      this.intros = await (await fetch(`${import.meta.env.BASE_URL}campus/intros.json`)).json();
+      this.intros = await assetJson<Record<string, string[]>>(`${import.meta.env.BASE_URL}campus/intros.json`);
     } catch { /* no intros: cards show the facts only */ }
     try {
       const r = await fetch(`${import.meta.env.BASE_URL}campus/api/intros`);
