@@ -12,20 +12,33 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE = "r52"
-ROUTES = {
-    "release": RELEASE,
-    "assets": [
-        f"https://47.100.217.181/releases/{RELEASE}/",
-        f"https://jp.czcit.online:9443/releases/{RELEASE}/",
-        f"https://czcit.online/releases/{RELEASE}/",
-    ],
-    "realtime": [
-        {"id": "domestic", "url": "wss://47.100.217.181/campus/ws"},
-        {"id": "japan", "url": "wss://jp.czcit.online:9443/campus/ws"},
-        {"id": "cdn", "url": "wss://czcit.online/campus/ws"},
-    ],
-    "probePath": "route-probe.bin",
-}
+
+
+def validate_release(value: str) -> str:
+    if not isinstance(value, str) or len(value) > 64 or not re.fullmatch(r"r[1-9][0-9]*", value):
+        raise ValueError("Use a release such as r52 or r53")
+    return value
+
+
+def release_routes(release: str = RELEASE) -> dict:
+    release = validate_release(release)
+    return {
+        "release": release,
+        "assets": [
+            f"https://47.100.217.181/releases/{release}/",
+            f"https://jp.czcit.online:9443/releases/{release}/",
+            f"https://czcit.online/releases/{release}/",
+        ],
+        "realtime": [
+            {"id": "domestic", "url": "wss://47.100.217.181/campus/ws"},
+            {"id": "japan", "url": "wss://jp.czcit.online:9443/campus/ws"},
+            {"id": "cdn", "url": "wss://czcit.online/campus/ws"},
+        ],
+        "probePath": "route-probe.bin",
+    }
+
+
+ROUTES = release_routes()
 
 
 def digest(data: bytes) -> str:
@@ -58,7 +71,9 @@ def bootstrap(index: str, boot: str, routes: dict | None = None) -> tuple[str, d
     return index, entry
 
 
-def package(output: Path) -> dict:
+def package(output: Path, release: str = RELEASE) -> dict:
+    release = validate_release(release)
+    routes = release_routes(release)
     if output.exists() or not output.resolve().is_relative_to(ROOT / "output"):
         raise ValueError("Use a new directory inside the ignored output folder")
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT).strip():
@@ -66,7 +81,7 @@ def package(output: Path) -> dict:
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dist = ROOT / "apps/client/dist"
     boot = (dist / "route-boot.js").read_text(encoding="utf-8")
-    html, entry = bootstrap((dist / "index.html").read_text(encoding="utf-8"), boot)
+    html, entry = bootstrap((dist / "index.html").read_text(encoding="utf-8"), boot, routes)
     files = {}
     for path in sorted(p for p in dist.rglob("*") if p.is_file()):
         relative = path.relative_to(dist).as_posix()
@@ -74,23 +89,23 @@ def package(output: Path) -> dict:
             raise ValueError("Unexpected artifact in client build")
         files[relative] = html.encode("utf-8") if relative == "index.html" else path.read_bytes()
     # Deterministic incompressible bytes: throughput samples cannot become misleading gzip size tests.
-    files["route-probe.bin"] = b"".join(hashlib.sha256(f"campus-r52-probe-{i}".encode()).digest() for i in range(8192))
+    files["route-probe.bin"] = b"".join(hashlib.sha256(f"campus-{release}-probe-{i}".encode()).digest() for i in range(8192))
     for path in [entry["module"], *entry["css"]]:
         if path not in files:
             raise ValueError("Missing client entry file")
     output.mkdir(parents=True)
-    archive_path = output / "client-r52.tar.gz"
+    archive_path = output / f"client-{release}.tar.gz"
     with tarfile.open(archive_path, "w:gz") as archive:
         for name, data in sorted(files.items()):
             info = tarfile.TarInfo(name)
             info.size, info.mode, info.mtime = len(data), 0o644, 0
             archive.addfile(info, io.BytesIO(data))
-    manifest = {"format": "campus-route-release-v1", "release": RELEASE, "sourceCommit": commit,
-                "entry": entry, "routes": ROUTES,
+    manifest = {"format": "campus-route-release-v1", "release": release, "sourceCommit": commit,
+                "entry": entry, "routes": routes,
                 "files": [{"path": name, "bytes": len(data), "sha256": digest(data)} for name, data in sorted(files.items())],
                 "archiveSha256": digest(archive_path.read_bytes())}
-    (output / "client-r52.manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    summary = {"archive": str(archive_path), "manifest": str(output / "client-r52.manifest.json"),
+    (output / f"client-{release}.manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    summary = {"archive": str(archive_path), "manifest": str(output / f"client-{release}.manifest.json"),
                "files": len(files), "bytes": archive_path.stat().st_size, "sourceCommit": commit,
                "sha256": manifest["archiveSha256"], "entry": entry}
     (output / "release.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -100,4 +115,6 @@ def package(output: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    print(json.dumps(package(parser.parse_args().output.resolve()), ensure_ascii=False))
+    parser.add_argument("--release", type=validate_release, default=RELEASE)
+    args = parser.parse_args()
+    print(json.dumps(package(args.output.resolve(), args.release), ensure_ascii=False))
