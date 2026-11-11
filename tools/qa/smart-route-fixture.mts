@@ -52,7 +52,7 @@ export class SmartRouteFixture {
   readonly fault: RouteFault;
   readonly traces: RouteTrace[] = [];
   readonly httpHits: { path: string; status: number; bytes: number }[] = [];
-  readonly counters = { connections: 0, anonymous: 0, real: 0, binaryMoves: 0,
+  readonly counters = { upgrades: 0, rejected: 0, connections: 0, anonymous: 0, real: 0, binaryMoves: 0,
     binarySnapshots: 0, anonymousSnapshots: 0, discarded: 0, closed4000: 0 };
   readonly links = new Set<Link>();
   private readonly wss = new WebSocketServer({ noServer: true });
@@ -62,7 +62,9 @@ export class SmartRouteFixture {
   constructor(readonly options: Options) {
     this.fault = { reject: false, silent: false, delayMs: options.delayMs, failPath: null, releaseHeader: null };
     this.http.on('upgrade', (req, socket, head) => {
+      this.counters.upgrades++;
       if (this.fault.reject || new URL(req.url ?? '/', 'http://localhost').pathname !== '/campus/ws') {
+        this.counters.rejected++;
         socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
         return;
       }
