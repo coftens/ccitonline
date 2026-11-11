@@ -20,7 +20,7 @@ export const SECTIONS: Section[] = [
   ]},
   {id: 'together', vo: 'L4', lead: 0.6, tail: 1.2, clips: [
     {src: 'group-meet', from: 2.6, tag: '和同学一起上线'},
-    {src: 'bike-duo', from: 2.4, tag: '双人单车', cue: 1},
+    {src: 'bike-duo', from: 2.6, tag: '双人单车', cue: 1},
     {src: 'picnic', from: 4.2, tag: '野餐垫 · 合照', cue: 2},
   ]},
   {id: 'pets', vo: 'L5', lead: 0.4, tail: 0.9, clips: [

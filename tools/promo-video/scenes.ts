@@ -175,7 +175,7 @@ export const SCENES:Record<string,Scene>={
   },
   /** 双人单车：主角骑车、晴晴坐后座，沿天鹅湖南岸向西骑。先骑到湖边再开机。 */
   async 'bike-duo'({cam,actor},name){
-    await cam.open('at=refuse&time=16:10&season=spring&weather=clear&zoom=2');
+    await cam.open('at=refuse&time=16:10&season=spring&weather=clear&zoom=3');
     // 车会停在上一条拍完的地方（10 分钟后才归位）：取离起点最近的空车
     const homes=await cam.eval<{i:number;x:number;y:number}[]>('__cziu.bikeHomes()'),moved=await cam.eval<[number,number,number,number,number][]>('__cziu.bikes()');
     const now=homes.map(h=>{const m=moved.find(b=>b[0]===h.i);return m?{i:h.i,x:m[1],y:m[2],busy:m[3]>0}:{...h,busy:false};}).filter(b=>!b.busy);
@@ -187,6 +187,7 @@ export const SCENES:Record<string,Scene>={
     const qing=await actor('qing',me.x+0.45,me.y+0.2,1);await pause(700);qing.send({t:'bikeBoard',i:bike});await pause(1200);
     console.log('bikes',JSON.stringify(await cam.eval('__cziu.bikes()')));
     await cam.walkTo(P(683,540));await cam.walkTo(P(683,486));await cam.walkTo(P(678,486));
+    await cam.track({dy:-1.6,lag:.18});await pause(700);
     await cam.record(name,9,async()=>{await pause(200);void cam.walkTo(P(612,486));await pause(3500);qing.say('风好舒服～');await pause(2500);qing.emote('note');});
     await cam.input(0,0);
   },
