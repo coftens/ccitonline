@@ -276,7 +276,9 @@ class ReleaseTests(unittest.TestCase):
         before = baseline_files()
         for name, content in before.items():
             write(root / name, content)
-        git("add", "--", *sorted(before))
+        localized = "docs/中文夹具说明.md"
+        write(root / localized, "非运行资料夹具\n".encode("utf-8"))
+        git("add", "--", *sorted(before), localized)
         git("commit", "--quiet", "-m", "test(fixture): baseline")
         baseline = git("rev-parse", "HEAD")
         files = {name: ("fixture reviewed " + name).encode() for name in BUILD.CODE | BUILD.SUPPORT}

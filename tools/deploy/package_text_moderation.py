@@ -44,7 +44,7 @@ def package(output):
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT).strip():
         raise ValueError("Commit tracked changes before packaging")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8").split("\0")) - {""}
     if not CODE.union(SUPPORT, {"apps/server/data/badwords.txt"}).issubset(tracked):
         raise ValueError("All release inputs must already be tracked")
     baseline_tar = subprocess.check_output([
