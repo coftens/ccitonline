@@ -1,0 +1,19 @@
+[Unit]
+Description=Restricted encrypted tunnel from Japan gateway to authoritative game service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=czcit-relay
+Group=czcit-relay
+ExecStart=/usr/bin/ssh -NT -L 127.0.0.1:18787:127.0.0.1:8787 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/czcit-jp/origin_known_hosts -o IdentityFile=/var/lib/czcit-relay/.ssh/czcit-jp-origin -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o ConnectTimeout=10 czcit-relay@188.239.23.34
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
