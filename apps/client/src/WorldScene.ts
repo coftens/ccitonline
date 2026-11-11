@@ -3896,6 +3896,7 @@ export class WorldScene extends Phaser.Scene {
       station: () => { this.teleport(STATION.x, STATION.y + 0.6); this.updateHud(); return this.target?.k ?? null; },
       net: () => ({ status: this.net.status, line: this.net.line, lines: this.net.lines, me: this.net.me, remotes: this.remotes.count }),
       netDiagnostics: () => this.net.diagnostics(),
+      netRoutes: () => this.net.routeDiagnostics(),
       chat: (text: string, scope: 'near' | 'line' = 'near') => this.net.send({ t: 'chat', text, scope }),
       emote: (e: number) => this.net.send({ t: 'emote', e }),
       /** a raw protocol message (tests: what the server refuses) */

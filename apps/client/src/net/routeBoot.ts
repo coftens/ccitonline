@@ -32,6 +32,23 @@ async function boot() {
       })),
     ]);
     for (const css of styles) { const style = document.createElement('style'); style.textContent = css; document.head.append(style); }
+    // This existing public text link must share the same release recovery as the selected music.
+    const credits = document.querySelector<HTMLAnchorElement>('a[href="./music/CREDITS.txt"]');
+    if (credits) {
+      credits.addEventListener('click', event => {
+        event.preventDefault();
+        const tab = window.open('about:blank', '_blank');
+        if (tab) tab.opener = null;
+        void assetText('/music/CREDITS.txt').then(text => {
+          if (!tab || tab.closed) return;
+          tab.document.title = '曲目与作者';
+          const pre = tab.document.createElement('pre'); pre.textContent = text;
+          tab.document.body.replaceChildren(pre);
+        }).catch(() => {
+          if (tab && !tab.closed) tab.document.body.textContent = '曲目说明暂时无法载入，请稍后重试。';
+        });
+      });
+    }
     const moduleUrl = URL.createObjectURL(new Blob([moduleBytes], { type: 'text/javascript' }));
     try { await import(/* @vite-ignore */ moduleUrl); }
     finally { URL.revokeObjectURL(moduleUrl); }
