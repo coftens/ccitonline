@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { BAND_RULES, BAND_DEFAULT_SCHEDULE, bandDaytime, bandElapsed, type BandMine, type BandMode, type BandState, type BandFeedback } from '@cziu/shared';
+import { sanitizePlayerText } from './playerText';
 
 const exec = promisify(execFile);
 interface Settings { captain: number | null; mode: BandMode; enabled: number; current: string | null; started: number; offset: number; playing: number; revision: number; start_minute: number; end_minute: number }
@@ -37,7 +38,7 @@ export class Band {
   private student(acct: number) { return (this.db.prepare('select role from accounts where id=?').get(acct) as { role: string } | undefined)?.role === 'student'; }
   private changed() { this.db.exec('update band_settings set revision=revision+1 where id=1'); this.onChange(); }
   private transaction(run: () => void) { this.db.exec('begin immediate'); try { run(); this.db.exec('commit'); } catch (error) { this.db.exec('rollback'); throw error; } }
-  private text(input: unknown, max: number) { return typeof input === 'string' ? [...input.replace(/[<>\u0000-\u001f\u007f]/g, '').trim()].slice(0, max).join('') : ''; }
+  private text(input: unknown, max: number) { return sanitizePlayerText(input, max); }
   private captain(acct: number) { if (this.settings().captain !== acct) throw new BandError('只有通过审核的队长可以管理乐队', 403); }
   private schedule(s: Settings) { return { startMinute: s.start_minute, endMinute: s.end_minute }; }
   private position(s: Settings, now = this.clock()) { return Math.max(0, s.offset + (s.playing ? bandElapsed(s.started, now, this.schedule(s)) : 0)); }
@@ -106,8 +107,10 @@ export class Band {
         if (!Number.isSafeInteger(b.acct) || typeof b.ok !== 'boolean') throw new BandError('申请参数无效');
         if (!this.db.prepare("select 1 from band_applications where acct=? and kind='member' and status='pending'").get(b.acct as number)) throw new BandError('该申请已处理');
         if (b.ok && !this.student(b.acct as number)) throw new BandError('申请人尚未通过学生认证');
+        const reason = this.text(b.reason, 100);
+        if (!admin && clean(reason) !== reason) throw new BandError('审核说明中有不合适的文字，请修改后再提交');
         this.transaction(() => {
-          this.db.prepare("update band_applications set status=?,reason=? where acct=? and kind='member'").run(b.ok ? 'approved' : 'rejected', this.text(b.reason, 100), b.acct as number);
+          this.db.prepare("update band_applications set status=?,reason=? where acct=? and kind='member'").run(b.ok ? 'approved' : 'rejected', reason, b.acct as number);
           if (b.ok) this.db.prepare('insert or ignore into band_members values(?,?)').run(b.acct as number, this.clock());
         });
       } else if (op === 'kick' || op === 'transfer') {
@@ -194,8 +197,10 @@ export class Band {
   }
   audio(id: string) { const track = this.rows().find(t => t.id === id); return track && existsSync(join(this.directory, id + '.mp3')) ? { file: join(this.directory, id + '.mp3'), bytes: track.bytes } : null; }
   /** Read-only ffprobe validates actual MP3 audio; extensions and browser-provided durations are not trusted. */
-  async upload(acct: number, title: string, buffer: Buffer, admin = false) {
+  async upload(acct: number, title: string, buffer: Buffer, admin = false, clean?: (s: string) => string) {
     if (!admin) this.captain(acct);
+    const displayTitle = this.text(title, 50).trim() || '未命名曲目';
+    if (clean && clean(displayTitle) !== displayTitle) throw new BandError('曲目名称中有不合适的文字');
     if (this.uploadBusy) throw new BandError('已有曲目正在处理，请稍后重试', 409);
     if (this.rows().length >= BAND_RULES.maxTracks) throw new BandError(`歌单最多 ${BAND_RULES.maxTracks} 首`);
     if (!buffer.length || buffer.length > BAND_RULES.maxBytes) throw new BandError('MP3 大小应在 20 MB 以内');
@@ -208,7 +213,7 @@ export class Band {
       if (!admin) this.captain(acct); // permission may change while ffprobe is running
       renameSync(temp, join(this.directory, id + '.mp3'));
       const pos = (this.db.prepare('select coalesce(max(pos),-1)+1 pos from band_tracks').get() as { pos: number }).pos;
-      try { this.db.prepare('insert into band_tracks values(?,?,?,?,?)').run(id, this.text(title, 50) || '未命名曲目', duration, buffer.length, pos); }
+      try { this.db.prepare('insert into band_tracks values(?,?,?,?,?)').run(id, displayTitle, duration, buffer.length, pos); }
       catch (error) { unlinkSync(join(this.directory, id + '.mp3')); throw error; }
       if (!this.settings().current) this.setPlayback(id, 0, false);
       this.changed(); this.tick();

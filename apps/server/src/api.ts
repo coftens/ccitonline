@@ -21,6 +21,7 @@ import { handleClubs } from './api-clubs';
 import type { StallResult, Stalls } from './stalls';
 import type { Band } from './band';
 import { handleBand } from './api-band';
+import { withTextBoundaries } from './playerText';
 
 /** A player in the game right now, for the admin page. */
 export interface OnlinePlayer {
@@ -122,7 +123,7 @@ export async function readJson(req: IncomingMessage, max = 16 * 1024): Promise<R
   }
 }
 
-export const str = (v: unknown, max: number) => (typeof v === 'string' ? [...v.replace(/[\u0000-\u0008\u000b-\u001f]/g, '')].slice(0, max).join('').trim() : '');
+export const str = (v: unknown, max: number) => (typeof v === 'string' ? [...withTextBoundaries(v)].slice(0, max).join('').trim() : '');
 export const bearer = (req: IncomingMessage) => /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ''))?.[1] ?? '';
 const pub = (a: Account) => ({ id: a.id, user: a.user, name: a.name, gender: a.gender, title: a.title, created: a.created, stamps: a.stamps });
 
@@ -184,10 +185,13 @@ export async function handleHttp(req: IncomingMessage, res: ServerResponse, ctx:
     const b = await readJson(req);
     const text = str(b?.text, 500);
     if (!b || !text) return send(res, 400, { error: '写点内容再提交吧' });
+    const contact = str(b.contact, 60);
+    if (ctx.cleanText(text) !== text) return send(res, 400, { error: '反馈内容中有不合适的文字，请修改后再提交' });
+    if (ctx.cleanText(contact) !== contact) return send(res, 400, { error: '联系方式中有不合适的文字，请修改后再提交' });
     const kind = ['bug', 'idea', 'art', 'report', 'other'].includes(String(b.kind)) ? String(b.kind) : 'other';
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const who = store.session(bearer(req));
-    const id = store.addFeedback({ at: Date.now(), kind, text, contact: str(b.contact, 60), x: num(b.x), y: num(b.y), ip, ua: str(req.headers['user-agent'], 200) }, who?.id ?? null);
+    const id = store.addFeedback({ at: Date.now(), kind, text, contact, x: num(b.x), y: num(b.y), ip, ua: str(req.headers['user-agent'], 200) }, who?.id ?? null);
     counters.feedback++;
     return send(res, 200, { ok: true, id });
   }
@@ -209,6 +213,7 @@ export async function handleHttp(req: IncomingMessage, res: ServerResponse, ctx:
     const b = await readJson(req);
     const user = str(b?.user, 20), pass = typeof b?.pass === 'string' ? b.pass : '';
     if (route === 'register') {
+      if (ctx.cleanText(user) !== user) return send(res, 400, { error: '账号中有不合适的文字，请换一个' });
       const name = b?.name === undefined ? ctx.cleanName(user) : ctx.cleanName(b.name);
       if (!name) return send(res, 400, { error: '这个名字用不了，换一个吧' });
       const gender = b?.gender ?? 'undisclosed';
