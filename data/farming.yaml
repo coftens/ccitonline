@@ -107,7 +107,7 @@ site:
       legacy_built: 直接complete且不重扣材料；原账号保留reserved为false，不封北投影旧田地，原房屋实体仍碰撞；新修复账号保留自身reserved为true
       stages: 清理4节点后frame可分次投料，40木30石齐后fixtures固定骨架，供货资格满足则现场安装立即complete，无现实等待
       contribution: 选木或石点工位只交对应材料；浮层投入现有材料才交两种，均按欠数和库存较小值同事务扣存；不返废料，不多扣余量
-      delivery_requirement: 本人farm_orders至少1张status为done，历史食堂采购也计入；未交单、取消单和普通跑腿不冒充资格
+      delivery_requirement: 本人首次补菜完成或farm_orders至少1张status为done，历史食堂采购也计入；未交单、取消单和普通跑腿不冒充资格
       installation: 无额外币价或配方，铁锭手持仅视觉表达不要求实物，立即开启原120格独立温室
       authority: 仅主人可清理交料安装，访客看状态；进度和520ms命中时间持久化，请求去重和失败回滚；旧greenhouse-build明确拒绝绕过
       art: 原houses..png废墟裁160,0,112,160和完整房屋160,160,112,160；原部件重组清理及骨架，门前工位低栏只裁绘制不改碰撞和占地
@@ -924,10 +924,21 @@ site:
     full_ui_passed: false
     all_passed: false
     combination_validation: 8771170到892b6f0同垫服务端排他及双浏览器复验通过；5d59420到1c7af29同item换栈和第二窗合并持有栈真实取消通过，无生产修复
-    pending_local: V03四季完整正常资产种收消费升级未验；全角色昼夜和所有窗口组合未穷尽；旧NPC温室学期解谜的全部条件未逐项重验
+    pending_local_at_batch33: 当时V03四季路线与新剧情待验；后续受控时间模型和完整剧情已交付，当前状态见local_delivery_20261110；不把任意角色配色和所有窗口全排列列为新增功能
     external: 实体手机DPR2低端帧率发热、学生留存、长期经济和目标线上负载均未验，未推送未部署
     document_only_checks: 本轮仅shared目录计数、42ID完整性、引用与Git文档检查；沿各专题真实证据，不重跑或累加旧矩阵
+  local_delivery_20261110:
+    production: 4cc274b
+    documents: [docs/11清单交付对照-20261110.md, docs/validation/邀请欢迎与全剧情整合收口-20261110.md, docs/validation/首屏并行加载与失败恢复-20261110.md]
+    scope: 四轮像素UI和动作音效打磨、完整剧情、邮件门牌、原素材小推车、邀请双方奖与注册欢迎、首屏并行加载和有界失败恢复已本地交付
+    economy: V03四季正常资产种收采购铜锄受控时间模型通过；自然45秒首菜与实际采材另有证据，长期自然经济和真实等待感受未验
+    greenhouse_delivery: 首次补菜或已完成普通食堂采购均可；无额外币价或等级
+    invitations: 严格累计在线超过600秒，服务器结算；普通礼加受邀增量与邀请者谢礼，刷新登录不重复领取；原农田礼包独立叠加
+    build: 396模块index-BOUv-722.js与index-BO-qpvbW.css通过；主包2033点54KB警告保留
+    new_known_function_gaps: 无新发现的明确玩法漏实现；不能由此宣称外部体验达标
+    full_ui_passed: false
+    external: 实体设备与低端机、主观音效和连续触感、本校新学生理解回访、自然等待和长期经济、目标线上负载仍待实际条件
   next_batch:
-    id: final_combination_and_external_validation
-    state: local_targeted_evidence_recorded_external_validation_pending
-    scope: a9e17a3到8c1da13八类剧情统一16毫秒每字已交，社团店主备菜真实6组通过；四季完整路径fullUI旧解谜全条件及外部验证保留，不扩不适配依赖
+    id: external_playtest_and_confirmed_issue_fixes
+    state: local_delivery_recorded_external_conditions_required
+    scope: 保留12段用户清单及42ID，按实机与学生试玩证据修实际缺陷；不重开已交玩法或补写未经验证的通过结论
