@@ -1,0 +1,364 @@
+{
+  "scope": "Reviewed twenty-crop baseline before C07 expansion; excludes run metadata and logs.",
+  "currentCrops": [
+    {
+      "id": "cabbage",
+      "name": "小白菜",
+      "seed": "seed_cabbage",
+      "item": "crop_cabbage",
+      "minutes": 20,
+      "yield": 6,
+      "price": 1,
+      "color": "#81ad52",
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "xp": 8,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "食堂鲜蔬、清爽拌菜、腌菜"
+    },
+    {
+      "id": "tomato",
+      "name": "番茄",
+      "seed": "seed_tomato",
+      "item": "crop_tomato",
+      "minutes": 90,
+      "yield": 8,
+      "price": 3,
+      "color": "#d96b48",
+      "seasons": [
+        "summer"
+      ],
+      "xp": 12,
+      "regrowMinutes": 60,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "清爽拌菜、腌菜、番茄饮"
+    },
+    {
+      "id": "wheat",
+      "name": "小麦",
+      "seed": "seed_wheat",
+      "item": "crop_wheat",
+      "minutes": 120,
+      "yield": 8,
+      "price": 2,
+      "color": "#d8b45f",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "xp": 10,
+      "produceType": "grain",
+      "processingProfile": "vegetable",
+      "harvestMethod": "scythe",
+      "use": "镰刀收割后磨面粉、烤面包、供食堂主食"
+    },
+    {
+      "id": "potato",
+      "name": "土豆",
+      "seed": "seed_potato",
+      "item": "crop_potato",
+      "minutes": 240,
+      "yield": 5,
+      "price": 3,
+      "color": "#b59562",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 14,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "烤土豆、南瓜浓汤、食堂主食"
+    },
+    {
+      "id": "radish",
+      "name": "萝卜",
+      "seed": "seed_radish",
+      "item": "crop_radish",
+      "minutes": 60,
+      "yield": 6,
+      "price": 2,
+      "color": "#d97a83",
+      "seasons": [
+        "autumn",
+        "winter"
+      ],
+      "xp": 10,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "食堂鲜蔬、腌萝卜"
+    },
+    {
+      "id": "corn",
+      "name": "玉米",
+      "seed": "seed_corn",
+      "item": "crop_corn",
+      "minutes": 150,
+      "yield": 6,
+      "price": 4,
+      "color": "#e6c348",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "xp": 14,
+      "regrowMinutes": 75,
+      "produceType": "grain",
+      "processingProfile": "vegetable",
+      "use": "玉米饼、当季采购；夏秋持续结穗"
+    },
+    {
+      "id": "strawberry",
+      "name": "草莓",
+      "seed": "seed_strawberry",
+      "item": "crop_strawberry",
+      "minutes": 80,
+      "yield": 6,
+      "price": 4,
+      "color": "#e16870",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 12,
+      "regrowMinutes": 45,
+      "produceType": "fruit",
+      "processingProfile": "fruit",
+      "use": "草莓果碗、草莓果酱、无酒精果饮"
+    },
+    {
+      "id": "pumpkin",
+      "name": "南瓜",
+      "seed": "seed_pumpkin",
+      "item": "crop_pumpkin",
+      "minutes": 180,
+      "yield": 5,
+      "price": 4,
+      "color": "#d9913e",
+      "seasons": [
+        "autumn"
+      ],
+      "xp": 18,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "南瓜浓汤、食堂采购、腌菜"
+    },
+    {
+      "id": "bluejazz",
+      "name": "蓝爵花",
+      "seed": "seed_bluejazz",
+      "item": "crop_bluejazz",
+      "minutes": 60,
+      "yield": 5,
+      "price": 2,
+      "color": "#799ed4",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 10,
+      "produceType": "flower",
+      "processingProfile": "flower",
+      "use": "保留成熟花为蜂箱提供花源；摘下后可留种或交社团花艺单"
+    },
+    {
+      "id": "poppy",
+      "name": "虞美人",
+      "seed": "seed_poppy",
+      "item": "crop_poppy",
+      "minutes": 80,
+      "yield": 5,
+      "price": 3,
+      "color": "#dc7451",
+      "seasons": [
+        "summer"
+      ],
+      "xp": 12,
+      "produceType": "flower",
+      "processingProfile": "flower",
+      "use": "保留成熟花为蜂箱提供花源；摘下后可留种或交社团花艺单"
+    },
+    {
+      "id": "fairyrose",
+      "name": "玫瑰仙子",
+      "seed": "seed_fairyrose",
+      "item": "crop_fairyrose",
+      "minutes": 100,
+      "yield": 5,
+      "price": 4,
+      "color": "#d58fbb",
+      "seasons": [
+        "autumn"
+      ],
+      "xp": 14,
+      "produceType": "flower",
+      "processingProfile": "flower",
+      "use": "保留成熟花为蜂箱提供花源；摘下后可留种或交社团花艺单"
+    },
+    {
+      "id": "kale",
+      "name": "羽衣甘蓝",
+      "seed": "seed_kale",
+      "item": "crop_kale",
+      "minutes": 75,
+      "yield": 5,
+      "price": 3,
+      "color": "#6c9e53",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 12,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "harvestMethod": "scythe",
+      "use": "镰刀成排收割；时蔬拌菜、腌菜、食堂采购"
+    },
+    {
+      "id": "greenbean",
+      "name": "四季豆",
+      "seed": "seed_greenbean",
+      "item": "crop_greenbean",
+      "minutes": 120,
+      "yield": 5,
+      "price": 3,
+      "color": "#7baa5a",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 12,
+      "regrowMinutes": 60,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "trellis": true,
+      "use": "棚架留出通道；采空后继续结荚，可做时蔬拌菜、腌菜或交食堂采购"
+    },
+    {
+      "id": "rice",
+      "name": "稻谷",
+      "seed": "seed_rice",
+      "item": "crop_rice",
+      "minutes": 120,
+      "yield": 5,
+      "price": 3,
+      "color": "#a5b66e",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 12,
+      "produceType": "grain",
+      "processingProfile": "vegetable",
+      "harvestMethod": "scythe",
+      "use": "镰刀收割；生态沟三格内免浇水且90分钟成熟，磨坊碾米后做菜饭"
+    },
+    {
+      "id": "beet",
+      "name": "甜菜",
+      "seed": "seed_beet",
+      "item": "crop_beet",
+      "minutes": 120,
+      "yield": 5,
+      "price": 3,
+      "color": "#b85d73",
+      "seasons": [
+        "autumn"
+      ],
+      "xp": 12,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "磨坊制糖、甜面包、腌菜和当季食堂采购"
+    },
+    {
+      "id": "cauliflower",
+      "name": "花椰菜",
+      "seed": "seed_cauliflower",
+      "item": "crop_cauliflower",
+      "minutes": 180,
+      "yield": 5,
+      "price": 4,
+      "color": "#c8d6a3",
+      "seasons": [
+        "spring"
+      ],
+      "xp": 18,
+      "produceType": "vegetable",
+      "processingProfile": "vegetable",
+      "use": "时蔬拌菜、腌菜与食堂采购；露天成熟湿润3×3有机会长成巨型"
+    },
+    {
+      "id": "melon",
+      "name": "甜瓜",
+      "seed": "seed_melon",
+      "item": "crop_melon",
+      "minutes": 180,
+      "yield": 5,
+      "price": 4,
+      "color": "#dfb57a",
+      "seasons": [
+        "summer"
+      ],
+      "xp": 18,
+      "produceType": "fruit",
+      "processingProfile": "fruit",
+      "use": "甜瓜果碗、果酱果饮和干燥；露天成熟湿润3×3有机会长成巨型"
+    },
+    {
+      "id": "grape",
+      "name": "葡萄",
+      "seed": "seed_grape",
+      "item": "crop_grape",
+      "minutes": 150,
+      "yield": 5,
+      "price": 4,
+      "color": "#9f79b8",
+      "seasons": [
+        "autumn"
+      ],
+      "xp": 14,
+      "regrowMinutes": 60,
+      "produceType": "fruit",
+      "processingProfile": "fruit",
+      "trellis": true,
+      "use": "留架再生；果酱、葡萄饮和葡萄干，葡萄干可烤面包或分享"
+    },
+    {
+      "id": "hops",
+      "name": "啤酒花",
+      "seed": "seed_hops",
+      "item": "crop_hops",
+      "minutes": 150,
+      "yield": 4,
+      "price": 3,
+      "color": "#90b960",
+      "seasons": [
+        "summer"
+      ],
+      "xp": 10,
+      "regrowMinutes": 30,
+      "produceType": "vegetable",
+      "processingProfile": "hops",
+      "foodSupply": false,
+      "trellis": true,
+      "use": "留架再生；腌啤酒花和无酒精啤酒花浸饮，不作食堂鲜菜采购"
+    },
+    {
+      "id": "sunflower",
+      "name": "向日葵",
+      "seed": "seed_sunflower",
+      "item": "crop_sunflower",
+      "minutes": 100,
+      "yield": 5,
+      "price": 3,
+      "color": "#e8bf4a",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "xp": 12,
+      "produceType": "flower",
+      "processingProfile": "sunflower",
+      "use": "留花供蜜、社团花艺；花或种子可分别榨油，每株收获另有0–2份种子"
+    }
+  ]
+}

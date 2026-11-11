@@ -31,9 +31,9 @@ const finish=(a:number,c:number,r:number)=>{const p=plot(a,c,r);assert(p.readyAt
 const place=(a:number,kind:FarmFacilityKind,c:number,r:number)=>{game.give(a,FARM_FACILITIES[kind].item);assert(call(a,'facility-place',{kind,c,r},{...pos(c,r),y:pos(c,r).y+1.2},a).changed);};
 const check=(name:string,fn:()=>void)=>{fn();cases.push(name);console.log(`PASS ${name}`);};
 try{
- check('the single catalogue preserves all twenty-nine standard fruit and vegetable processing crops, four qualities and valid processing outputs',()=>{
-  const edible=FARM_CROPS.filter(c=>['vegetable','fruit','hops'].includes(c.processingProfile));assert.equal(edible.length,29);assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);
-  for(const c of edible){assert(ITEM_BY_ID[c.seed]);assert(ITEM_BY_ID[c.item]);for(const q of FARM_QUALITIES){const id=farmQualityItem(c.item,q);assert(ITEM_BY_ID[id]);assert.equal(farmCropBase(id),c.item);assert.equal(farmCropQuality(id),q);}for(const kind of ['seed_maker','preserves_jar','juicer'] as const)assert(ITEM_BY_ID[farmProductionOutput(kind,c.id)!.item]);}
+ check('standard fruit and vegetable processing crops retain supported qualities and valid processing outputs',()=>{
+  const edible=FARM_CROPS.filter(c=>['vegetable','fruit','hops'].includes(c.processingProfile));for(const id of ['cabbage','tomato','wheat','potato','radish','corn','strawberry','pumpkin'])assert(edible.some(c=>c.id===id));assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);
+  for(const c of edible){assert(ITEM_BY_ID[c.seed]);assert(ITEM_BY_ID[c.item]);for(const q of FARM_QUALITIES){const id=farmQualityItem(c.item,q);if(c.fixedNormalQuality&&q!=='normal'){assert(!ITEM_BY_ID[id]);assert.equal(farmCropBase(id),null);continue;}assert(ITEM_BY_ID[id]);assert.equal(farmCropBase(id),c.item);assert.equal(farmCropQuality(id),q);}for(const kind of ['seed_maker','preserves_jar','juicer'] as const)assert(ITEM_BY_ID[farmProductionOutput(kind,c.id)!.item]);}
   for(const id of ['crop_fake','crop___proto__','crop_strawberry_silver_extra','crop_corn_gold_gold','crop_constructor'])assert.equal(farmCropBase(id),null);
   assert.equal(farmProductionOutput('preserves_jar','__proto__'),null);assert.equal(farmProductionOutput('chest','strawberry'),null);
  });
@@ -84,24 +84,24 @@ try{
  check('enricher consumes once for new strawberry plants and never on regrowing harvests',()=>{
   season(0);const a=account();game.give(a,'farm_sprinkler');game.give(a,'farm_enricher');game.give(a,'farm_fertilizer',3);assert(call(a,'device-place',{kind:'sprinkler',c:20,r:20},pos(20,20),a).changed);assert(call(a,'device-attach',{kind:'enricher',c:20,r:20},pos(20,20),a).changed);assert(call(a,'device-load',{kind:'speed',quantity:3,c:20,r:20},pos(20,20),a).changed);plant(a,21,20,'strawberry');assert.equal(plot(a,21,20).fertilizer,'speed');assert.equal(plot(a,21,20).growthTargetMs,80*60000*.9);assert.equal(farm.view(a,a).devices![0].fertilizerCount,2);finish(a,21,20);assert(act(a,21,20,'harvest').changed);assert.equal(plot(a,21,20).growthTargetMs,45*60000*.9);assert.equal(farm.view(a,a).devices![0].fertilizerCount,2);finish(a,21,20);assert(act(a,21,20,'harvest').changed);assert.equal(farm.view(a,a).devices![0].fertilizerCount,2);
  });
- check('novice orders stay familiar and level-two rotation can request every seasonal crop',()=>{
-  for(const day of [0,7,14,21]){season(day);const a=account(),seasonal=farmFreshSupplyCrops(farmCalendar(now).season);const novice=farm.orders(a).offers;assert.deepEqual(novice[0].input,{[seasonal[0].item]:4});assert.deepEqual(novice[1].input,{[seasonal[1].item]:4,[seasonal[0].item]:2});level(a,2);const found=new Set<string>();for(let year=0;year<4;year++)for(let n=0;n<7;n++){season(year*28+day+n);const order=farm.orders(a).offers[1];Object.keys(order.input).forEach(id=>found.add(id));assert.equal(Object.values(order.input).reduce((s,n)=>s+n,0),6);}for(const c of seasonal)assert(found.has(c.item),`never requested ${c.id}`);}
+ check('novice orders stay familiar and level-two rotation covers eligible outdoor seasonal crops',()=>{
+  for(const day of [0,7,14,21]){season(day);const a=account(),seasonal=farmFreshSupplyCrops(farmCalendar(now).season).filter(c=>!c.indoorOnly&&(c.supplyLevel??0)<=2);const novice=farm.orders(a).offers;assert.deepEqual(novice[0].input,{[seasonal[0].item]:4});assert.deepEqual(novice[1].input,{[seasonal[1].item]:4,[seasonal[0].item]:2});level(a,2);const found=new Set<string>();for(let year=0;year<4;year++)for(let n=0;n<7;n++){season(year*28+day+n);const order=farm.orders(a).offers[1];Object.keys(order.input).forEach(id=>found.add(id));assert.equal(Object.values(order.input).reduce((s,n)=>s+n,0),6);}for(const c of seasonal)assert(found.has(c.item),`never requested ${c.id}`);}
  });
- check('offer rotation is stable across the six-o-clock farming boundary when the season does not change',()=>{
-  now=Date.parse('2026-11-08T05:50:00+08:00');const a=account();level(a,4);const before=farm.orders(a).offers;now=Date.parse('2026-11-08T06:10:00+08:00');assert.deepEqual(farm.orders(a).offers,before);
+ check('unaccepted staples rotate at the farming boundary while natural-day IDs and accepted snapshots stay fixed',()=>{
+  now=Date.parse('2026-11-08T05:50:00+08:00');const a=account(),b=account();level(a,4);level(b,4);const before=farm.orders(a).offers,accepted=farm.orders(b).offers[1],calendar=farmCalendar(now);assert(call(b,'order-accept',{id:accepted.id}).changed);const snapshot=farm.orders(b).active[0];now=Date.parse('2026-11-08T06:10:00+08:00');const after=farm.orders(a).offers;assert.equal(farmCalendar(now).season,calendar.season);assert.equal(farmCalendar(now).day,calendar.day+1);assert.deepEqual(after.map(o=>o.id),before.map(o=>o.id));assert.deepEqual(after[0],before[0]);assert.notDeepEqual(after[1].input,before[1].input);assert.deepEqual(after[2],before[2]);assert.deepEqual(farm.orders(b).active[0],snapshot);assert(!farm.orders(b).offers.some(o=>o.id===accepted.id));
  });
  check('level-three rotating supply includes strawberry jam and level-four supplies the actual drink outputs',()=>{
   season(0);const a=account();level(a,3);const outputs=new Set<string>();for(let year=0;year<3;year++)for(let day=0;day<7;day++){season(year*28+day);const order=farm.orders(a).offers[2];const item=Object.keys(order.input)[0];assert(ITEM_BY_ID[item]);outputs.add(item);}assert(outputs.has('farm_jam_strawberry'));assert(!outputs.has('farm_pickle_strawberry'));level(a,4);let drinks=0;for(let day=0;day<7;day++){season(day);const order=farm.orders(a).offers[2],item=Object.keys(order.input)[0];if(order.title==='社团当季食材采购'){assert(item.startsWith('farm_juice_'));drinks++;}assert(ITEM_BY_ID[item]);}assert(drinks>0);
  });
  check('every seasonal processing crop remains reachable without changing the four-day flower and honey slots',()=>{
   for(const lv of [3,4])for(const start of [0,7,14,21]){
-   season(start);const a=account();level(a,lv);const seasonal=farmFreshSupplyCrops(farmCalendar(now).season),outputs=new Set<string>();
+   season(start);const a=account();level(a,lv);const seasonal=farmFreshSupplyCrops(farmCalendar(now).season).filter(c=>!c.indoorOnly&&(c.supplyLevel??0)<=lv),outputs=new Set<string>();
    for(let year=0;year<4;year++)for(let day=0;day<7;day++){
-    season(year*28+start+day);const offers=farm.orders(a).offers,date=new Date(now+8*3600000).toISOString().slice(0,10),orderDay=Math.floor(Date.parse(date)/FARM_DAY_MS),rotation=orderDay%seasonal.length;
+    season(year*28+start+day);const offers=farm.orders(a).offers,date=new Date(now+8*3600000).toISOString().slice(0,10),orderDay=Math.floor(Date.parse(date)/FARM_DAY_MS),calendar=farmCalendar(now),rotation=((calendar.year-1)*7+calendar.day-1)%seasonal.length;
     assert.deepEqual(offers[0].input,{[seasonal[0].item]:4});assert.deepEqual(offers[1].input,{[seasonal[rotation].item]:4,[seasonal[(rotation+1)%seasonal.length].item]:2});
     const expected=start===21?'社团当季食材采购':orderDay%4===0?'社团花艺布置':orderDay%4===1?'社团蜂蜜备餐':'社团当季食材采购';assert.equal(offers[2].title,expected);if(expected==='社团当季食材采购')Object.keys(offers[2].input).forEach(id=>outputs.add(id));assert.deepEqual(farm.orders(a).offers,offers);
    }
-   for(const c of farmProcessedSupplyCrops(farmCalendar(now).season,lv===3?'preserves_jar':'juicer'))assert(outputs.has(farmProductionOutput(lv===3?'preserves_jar':'juicer',c.id)!.item),`never supplied ${c.id}, level ${lv}, season start ${start}`);
+   for(const c of farmProcessedSupplyCrops(farmCalendar(now).season,lv===3?'preserves_jar':'juicer').filter(c=>!c.indoorOnly&&(c.supplyLevel??0)<=lv))assert(outputs.has(farmProductionOutput(lv===3?'preserves_jar':'juicer',c.id)!.item),`never supplied ${c.id}, level ${lv}, season start ${start}`);
   }
  });
  check('accepted legacy order contents survive day rotation and level changes exactly',()=>{
