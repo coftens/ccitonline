@@ -22,7 +22,7 @@ import urllib.request
 
 
 ACCOUNT_COLUMNS = (
-    "id", "user", "salt", "hash", "name", "gender", "title", "created", "stamps",
+    "id", "user", "name", "gender", "title", "created", "stamps",
     "banned_until", "ban_reason", "muted_until", "mute_reason", "role", "rep",
     "credit", "rep_day", "rep_today", "login_day", "active_day", "active_sec",
     "credit_day", "coins", "hunger", "bag", "found", "quest_day", "quests",
@@ -127,7 +127,7 @@ def start_and_stop(release, workspace, database, account, node):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(workspace), "USER": "cziu", "LOGNAME": "cziu", "LANG": "C.UTF-8",
+        "PATH": "/opt/czcit-node/bin:/usr/local/bin:/usr/bin:/bin", "HOME": str(workspace), "USER": "cziu", "LOGNAME": "cziu", "LANG": "C.UTF-8",
         "PORT": str(port), "BIND_HOST": "127.0.0.1", "DB_FILE": str(database),
         "ADMIN_TOKEN": os.urandom(32).hex(), "LOG_DIR": str(workspace / "logs"),
         "PHOTO_DIR": str(workspace / "photos"), "BAND_MUSIC_DIR": str(workspace / "music"),
@@ -190,7 +190,8 @@ def main():
         if any(workspace.is_relative_to(path) or path.is_relative_to(workspace) for path in (base / "shared", backup_root, release)):
             raise VerificationError("workspace")
         account = pwd.getpwnam("cziu")
-        node = shutil.which("node", path="/usr/local/bin:/usr/bin:/bin")
+        preferred_node = Path("/opt/czcit-node/bin/node")
+        node = str(preferred_node) if preferred_node.is_file() and os.access(preferred_node, os.X_OK) else shutil.which("node", path="/opt/czcit-node/bin:/usr/local/bin:/usr/bin:/bin")
         if not node:
             raise VerificationError("node")
         workspace.mkdir(mode=0o700)
