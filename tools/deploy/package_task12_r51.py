@@ -56,11 +56,12 @@ def baseline(role):
                 raise ValueError("Baseline manifest and archive paths differ")
             for record in listed:
                 member = by_name[record["path"]]
-                if not member.isfile() or member.size != record["bytes"]:
+                size = record.get("bytes", record.get("size"))
+                if not member.isfile() or member.size != size:
                     raise ValueError("Baseline archive contains an invalid file")
                 if sha(archive.extractfile(member).read()) != record["sha256"]:
                     raise ValueError("Baseline manifest hash differs from its archive")
-                records[record["path"]] = record
+                records[record["path"]] = {"path": record["path"], "bytes": size, "sha256": record["sha256"]}
     return records
 
 

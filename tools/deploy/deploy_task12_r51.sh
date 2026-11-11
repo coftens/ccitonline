@@ -57,7 +57,7 @@ for p in previous:
     assert p in {'package.json','package-lock.json','apps/client/package.json','apps/server/package.json',
                  'apps/server/tsconfig.json','packages/shared/package.json','packages/shared/classes.json'} or (
         p.startswith(('apps/client/dist/','apps/client/public/campus/','apps/server/src/','packages/shared/src/')) if role=='source'
-        else p=='index.html' or p.startswith(('assets/','campus/','credits/')) or p in {'favicon.svg','robots.txt'})
+        else p=='index.html' or p.startswith(('assets/','campus/','credits/','music/')) or p in {'favicon.svg','robots.txt'})
     safe(p)
 for p in files: safe(p)
 checks=previous if phase=='before' else previous|files
