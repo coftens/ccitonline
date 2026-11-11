@@ -1,4 +1,5 @@
 """Stage/activate an immutable client release; preserve authoritative runtime, uploads and old releases."""
+from __future__ import annotations
 import argparse
 import hashlib
 import json
