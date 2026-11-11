@@ -1,5 +1,6 @@
 import { HUNGER, farmCalendar, fmtHM, WEEKDAY_NAMES, WEATHER_TEXT, type CampusTime, type Weather } from '@cziu/shared';
 import './SeasonHud.css';
+import { assetBackground } from '../net/staticAssets';
 
 /** Original pixel clock, weather/season stamps and money board; no change to campus time or farming rules. */
 export class SeasonHud {
@@ -18,17 +19,17 @@ export class SeasonHud {
 
   constructor(hud: HTMLElement, menu: HTMLElement) {
     this.root.id = 'season-hud';
-    const art = (name: string) => `url("${import.meta.env.BASE_URL}assets/farming/stardew/${name}.png")`;
-    this.root.style.backgroundImage = art('clock-face');
+    const art = (element: HTMLElement, name: string) => assetBackground(element, `${import.meta.env.BASE_URL}assets/farming/stardew/${name}.png`);
+    art(this.root, 'clock-face');
     this.root.setAttribute('aria-label', '校园时钟与农事历');
     this.icon.className = 'season-hud-icon';
-    this.icon.style.backgroundImage = art('season-stamps');
+    art(this.icon, 'season-stamps');
     this.icon.setAttribute('aria-hidden', 'true');
     this.weather.className = 'season-hud-weather';
-    this.weather.style.backgroundImage = art('weather-stamps');
+    art(this.weather, 'weather-stamps');
     this.weather.setAttribute('aria-hidden', 'true');
     this.hand.className = 'season-hud-hand';
-    this.hand.style.backgroundImage = art('clock-hand');
+    art(this.hand, 'clock-hand');
     this.hand.setAttribute('aria-hidden', 'true');
     this.date.className = 'season-hud-date';
     this.clock.className = 'season-hud-clock';
