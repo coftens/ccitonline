@@ -312,6 +312,17 @@ try {
     behaviors.set(origin, {}); await clock.advance(1100); assert.equal(direct.net.online, true); finish(direct.net);
   });
 
+  await check('all failed routes stay cooled down and an available route is anonymously remeasured before reconnect', async () => {
+    reset(); for (const route of routes) behaviors.set(route.url, { silentProbe: true });
+    const { net, state } = client(); net.connect(); await clock.advance(12000); assert.equal(allSockets.length, 3);
+    await clock.advance(29999); assert.equal(allSockets.length, 3); assert.equal(state.calls, 0);
+    behaviors.set(routes[1].url, { anonymousRtts: [30, 30, 30] });
+    await clock.advance(1); assert.equal(allSockets.length, 6); await clock.advance(12002);
+    assert.equal(net.online, true); assert.equal(net.routeDiagnostics().currentId, 'japan'); assert.equal(state.calls, 1);
+    assert(net.routeDiagnostics().candidates.filter(candidate => candidate.id !== 'japan').every(candidate => candidate.cooldownUntil > clock.now));
+    const old = activeGame(); old.remoteClose(1006); assert.equal(net.online, false); assert.equal(old.onclose, null); finish(net);
+  });
+
   await check('visible visitor is rejected and selector can be cancelled/reused without old results contaminating it', async () => {
     reset(); behaviors.get(routes[0].url)!.visibleGuest = true;
     const selector = new RouteSelector(routes); const selected = selector.select(); await clock.advance(5000);
