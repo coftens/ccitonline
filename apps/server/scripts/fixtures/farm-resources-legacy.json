@@ -1,0 +1,444 @@
+{
+  "scope": "Reviewed pre-resource rules; later documented changes are asserted separately.",
+  "woodTrees": {
+    "oak": {
+      "name": "橡树",
+      "seed": "farm_acorn",
+      "price": 12,
+      "level": 3,
+      "output": "farm_oak_resin",
+      "minutes": 60
+    },
+    "maple": {
+      "name": "枫树",
+      "seed": "farm_maple_seed",
+      "price": 12,
+      "level": 3,
+      "output": "farm_maple_syrup",
+      "minutes": 80
+    },
+    "pine": {
+      "name": "松树",
+      "seed": "farm_pine_cone",
+      "price": 12,
+      "level": 3,
+      "output": "farm_pine_tar",
+      "minutes": 40
+    }
+  },
+  "facilities": {
+    "chest": {
+      "name": "储物箱",
+      "item": "farm_chest",
+      "level": 0,
+      "coins": 8,
+      "materials": {
+        "farm_wood": 12
+      },
+      "minutes": 0
+    },
+    "big_chest": {
+      "name": "大储物箱",
+      "item": "farm_big_chest",
+      "level": 3,
+      "coins": 35,
+      "materials": {
+        "farm_wood": 30,
+        "farm_copper_bar": 1
+      },
+      "minutes": 0
+    },
+    "hopper": {
+      "name": "料斗",
+      "item": "farm_hopper",
+      "level": 5,
+      "coins": 85,
+      "materials": {
+        "farm_wood": 25,
+        "farm_iron_bar": 2,
+        "farm_gold_bar": 1
+      },
+      "minutes": 0
+    },
+    "seed_maker": {
+      "name": "种子机",
+      "item": "farm_seed_maker",
+      "level": 2,
+      "coins": 30,
+      "materials": {
+        "farm_wood": 15,
+        "farm_copper_bar": 2
+      },
+      "minutes": 1
+    },
+    "preserves_jar": {
+      "name": "腌制罐",
+      "item": "farm_preserves_jar",
+      "level": 3,
+      "coins": 45,
+      "materials": {
+        "farm_wood": 20,
+        "farm_stone": 12,
+        "farm_coal": 4
+      },
+      "minutes": 5
+    },
+    "juicer": {
+      "name": "榨汁机",
+      "item": "farm_juicer",
+      "level": 4,
+      "coins": 65,
+      "materials": {
+        "farm_wood": 20,
+        "farm_iron_bar": 2
+      },
+      "minutes": 10
+    },
+    "bee_house": {
+      "name": "蜂箱",
+      "item": "farm_bee_house",
+      "level": 3,
+      "coins": 50,
+      "materials": {
+        "farm_wood": 20,
+        "farm_iron_bar": 1,
+        "farm_coal": 4
+      },
+      "minutes": 30
+    },
+    "dehydrator": {
+      "name": "干燥机",
+      "item": "farm_dehydrator",
+      "level": 4,
+      "coins": 70,
+      "materials": {
+        "farm_wood": 20,
+        "farm_stone": 10,
+        "farm_copper_bar": 2
+      },
+      "minutes": 15
+    },
+    "oil_maker": {
+      "name": "榨油机",
+      "item": "farm_oil_maker",
+      "level": 4,
+      "coins": 65,
+      "materials": {
+        "farm_wood": 20,
+        "farm_iron_bar": 2
+      },
+      "minutes": 10
+    }
+  },
+  "devices": {
+    "sprinkler": {
+      "name": "十字喷灌器",
+      "item": "farm_sprinkler",
+      "coins": 24,
+      "materials": {
+        "farm_copper_bar": 1,
+        "farm_iron_bar": 1
+      },
+      "range": "四邻格",
+      "level": 2
+    },
+    "sprinkler_plus": {
+      "name": "环形喷灌器",
+      "item": "farm_sprinkler_plus",
+      "coins": 65,
+      "materials": {
+        "farm_iron_bar": 2,
+        "farm_gold_bar": 1
+      },
+      "range": "周围八格",
+      "level": 6
+    },
+    "sprinkler_iridium": {
+      "name": "铱制喷灌器",
+      "item": "farm_sprinkler_iridium",
+      "coins": 120,
+      "materials": {
+        "farm_gold_bar": 2,
+        "farm_iridium_bar": 1
+      },
+      "range": "周围二十四格",
+      "level": 9
+    },
+    "scarecrow": {
+      "name": "园艺稻草人",
+      "item": "farm_scarecrow",
+      "coins": 8,
+      "materials": {
+        "farm_wood": 10,
+        "farm_fiber": 6,
+        "farm_coal": 1
+      },
+      "range": "半径八格",
+      "level": 1
+    }
+  },
+  "crafting": [
+    {
+      "id": "fiber_seed",
+      "name": "纤维种",
+      "input": {
+        "seed_mixed": 1,
+        "farm_sap": 5,
+        "farm_wood": 1
+      },
+      "output": "seed_fiber",
+      "count": 4,
+      "level": 2
+    },
+    {
+      "id": "deluxe_scarecrow",
+      "name": "豪华稻草人",
+      "input": {
+        "farm_wood": 50,
+        "farm_fiber": 40,
+        "farm_iridium_ore": 1
+      },
+      "output": "farm_deluxe_scarecrow",
+      "count": 1,
+      "level": 0
+    },
+    {
+      "id": "tree_fertilizer",
+      "name": "育林肥",
+      "input": {
+        "farm_fiber": 5,
+        "farm_stone": 5
+      },
+      "output": "farm_tree_fertilizer",
+      "count": 1,
+      "level": 4
+    },
+    {
+      "id": "tapper",
+      "name": "采集器",
+      "input": {
+        "farm_wood": 10,
+        "farm_copper_bar": 1,
+        "farm_iron_bar": 1
+      },
+      "output": "farm_tapper",
+      "count": 1,
+      "level": 4
+    },
+    {
+      "id": "heavy_tapper",
+      "name": "重型采集器",
+      "input": {
+        "farm_tapper": 1,
+        "farm_wood": 20,
+        "farm_iron_bar": 2,
+        "farm_iridium_bar": 1
+      },
+      "output": "farm_heavy_tapper",
+      "count": 1,
+      "level": 9
+    },
+    {
+      "id": "pine_speed_gro",
+      "name": "松焦油生长肥",
+      "input": {
+        "farm_pine_tar": 1,
+        "farm_fiber": 5
+      },
+      "output": "farm_deluxe_speed_gro",
+      "count": 5,
+      "level": 5
+    },
+    {
+      "id": "resin_quality_fertilizer",
+      "name": "树脂品质肥",
+      "input": {
+        "farm_oak_resin": 1,
+        "farm_sap": 4
+      },
+      "output": "farm_quality_fertilizer",
+      "count": 3,
+      "level": 4
+    },
+    {
+      "id": "sap_compost",
+      "name": "树液堆肥",
+      "input": {
+        "farm_sap": 2,
+        "farm_fiber": 2
+      },
+      "output": "farm_fertilizer",
+      "count": 3,
+      "level": 1
+    },
+    {
+      "id": "fertilizer",
+      "name": "堆肥",
+      "input": {
+        "farm_fiber": 4,
+        "farm_wood": 1
+      },
+      "output": "farm_fertilizer",
+      "count": 3,
+      "level": 1
+    },
+    {
+      "id": "coal",
+      "name": "木炭",
+      "input": {
+        "farm_wood": 6
+      },
+      "output": "farm_coal",
+      "count": 2,
+      "level": 0
+    },
+    {
+      "id": "quality_fertilizer",
+      "name": "品质肥",
+      "input": {
+        "farm_fiber": 6,
+        "farm_stone": 2
+      },
+      "output": "farm_quality_fertilizer",
+      "count": 3,
+      "level": 2
+    },
+    {
+      "id": "retaining_soil",
+      "name": "保水土",
+      "input": {
+        "farm_fiber": 4,
+        "farm_stone": 5
+      },
+      "output": "farm_retaining_soil",
+      "count": 3,
+      "level": 3
+    },
+    {
+      "id": "deluxe_fertilizer",
+      "name": "高级品质肥",
+      "input": {
+        "farm_fiber": 8,
+        "farm_gold_bar": 1
+      },
+      "output": "farm_deluxe_fertilizer",
+      "count": 3,
+      "level": 9
+    },
+    {
+      "id": "basic_fertilizer",
+      "name": "基础品质肥",
+      "input": {
+        "farm_sap": 2,
+        "farm_fiber": 1
+      },
+      "output": "farm_basic_fertilizer",
+      "count": 3,
+      "level": 1
+    },
+    {
+      "id": "deluxe_speed_gro",
+      "name": "高级生长肥",
+      "input": {
+        "farm_sap": 4,
+        "farm_fiber": 4,
+        "farm_iron_bar": 1
+      },
+      "output": "farm_deluxe_speed_gro",
+      "count": 5,
+      "level": 5
+    },
+    {
+      "id": "hyper_speed_gro",
+      "name": "强效生长肥",
+      "input": {
+        "farm_sap": 6,
+        "farm_fiber": 6,
+        "farm_iridium_bar": 1
+      },
+      "output": "farm_hyper_speed_gro",
+      "count": 5,
+      "level": 9
+    },
+    {
+      "id": "basic_retaining_soil",
+      "name": "基础保水土",
+      "input": {
+        "farm_stone": 3,
+        "farm_fiber": 2
+      },
+      "output": "farm_basic_retaining_soil",
+      "count": 3,
+      "level": 2
+    },
+    {
+      "id": "deluxe_retaining_soil",
+      "name": "长效保水土",
+      "input": {
+        "farm_stone": 8,
+        "farm_fiber": 6,
+        "farm_iron_bar": 1
+      },
+      "output": "farm_deluxe_retaining_soil",
+      "count": 3,
+      "level": 8
+    }
+  ],
+  "smelting": [
+    {
+      "id": "copper",
+      "name": "铜锭",
+      "input": {
+        "farm_copper_ore": 5,
+        "farm_coal": 1
+      },
+      "output": "farm_copper_bar",
+      "count": 1
+    },
+    {
+      "id": "iron",
+      "name": "铁锭",
+      "input": {
+        "farm_iron_ore": 5,
+        "farm_coal": 1
+      },
+      "output": "farm_iron_bar",
+      "count": 1
+    },
+    {
+      "id": "gold",
+      "name": "金锭",
+      "input": {
+        "farm_gold_ore": 5,
+        "farm_coal": 1
+      },
+      "output": "farm_gold_bar",
+      "count": 1
+    },
+    {
+      "id": "iridium",
+      "name": "铱锭",
+      "input": {
+        "farm_iridium_ore": 5,
+        "farm_coal": 1
+      },
+      "output": "farm_iridium_bar",
+      "count": 1
+    }
+  ],
+  "materials": {
+    "farm_copper_ore": 1,
+    "farm_iron_ore": 2,
+    "farm_gold_ore": 4,
+    "farm_iridium_ore": 7,
+    "farm_coal": 2
+  },
+  "aaBattery": {
+    "id": "battery",
+    "name": "电池",
+    "cat": "mat",
+    "desc": "5 号电池，电量还有一半。",
+    "how": "超市购买 · 柜子 · 回收桶",
+    "price": 3
+  }
+}

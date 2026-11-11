@@ -31,8 +31,8 @@ const collect=(a:number,c=20,r=20)=>call(a,'bee-collect',{c,r},near(c,r),a);
 const flower=(a:number,c:number,r:number,crop='bluejazz',mature=true)=>{store.db.prepare('insert or replace into farm_plots(owner,c,r,crop,planted_at,watered_at,ready_at,cycle,growth_ms,growth_target_ms,moist_until,growth_at) values(?,?,?,?,?,?,?,?,?,?,?,?)').run(a,c,r,crop,now,now,mature?now-1:now+60000,randomUUID(),mature?1:0,1,now+FARM_DAY_MS,now);};
 const check=(name:string,run:()=>void)=>{run();cases.push(name);console.log(`PASS ${name}`);};
 try{
- check('thirty-seven crops retain legacy outputs while flowers have quality variants and reject juice or pickles',()=>{
-  assert.equal(FARM_CROPS.length,46);assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);
+ check('crop catalogue retains legacy outputs while flowers have quality variants and reject juice or pickles',()=>{
+  assert.equal(new Set(FARM_CROPS.map(c=>c.id)).size,FARM_CROPS.length);assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);
   for(const id of ['bluejazz','poppy','fairyrose','sunflower','tulip','summerspangle']){const c=FARM_CROP_BY_ID[id];assert.equal(c.produceType,'flower');assert(ITEM_BY_ID[c.seed]);for(const q of['','_silver','_gold','_iridium'])assert(ITEM_BY_ID[c.item+q]);assert.equal(farmProductionOutput('seed_maker',id)!.item,c.seed);assert.equal(farmProductionOutput('preserves_jar',id),null);assert.equal(farmProductionOutput('juicer',id),null);assert.equal(farmProductionOutput('bee_house',id),null);}
   assert.equal(farmProductionOutput('preserves_jar','strawberry')!.item,'farm_jam_strawberry');assert.equal(farmHoneyVariants('farm_honey').length,7);
  });

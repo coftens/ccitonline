@@ -49,7 +49,7 @@ try{
       season(s,day);const baseline=farm.orders(plain),enhanced=farm.orders(grower);assert.equal(enhanced.offers.length,4);assert.deepEqual(enhanced.offers.slice(0,3),baseline.offers);assert.equal(enhanced.limit,3);
     }
   });
-  check('all six in-season mature trees unlock exactly one three-fruit order worth sixteen coins',()=>{
+  check('all fruit species with in-season mature trees unlock exactly one three-fruit order worth sixteen coins',()=>{
     for(const kind of kinds){season(FARM_FRUIT_TREES[kind].season);const acct=account();tree(acct,kind);const order=orchard(acct)!;assert(order);assert.deepEqual(order.input,{[FARM_FRUIT_TREES[kind].fruit]:3});assert.equal(order.coins,16);assert.equal(order.rep,2);assert.equal(farm.orders(acct).offers.length,4);}
   });
   check('saplings blocked young trees and another owners mature tree do not create procurement',()=>{
@@ -66,7 +66,7 @@ try{
   check('mature greenhouse trees qualify outside their season including winter and require an owned greenhouse',()=>{
     for(const kind of kinds){season('winter');const acct=account();tree(acct,kind,true);assert.deepEqual(orchard(acct)!.input,{[FARM_FRUIT_TREES[kind].fruit]:3});store.db.prepare('update farm_accounts set greenhouse_owned=0 where acct=?').run(acct);assert(!orchard(acct));}
   });
-  check('stock-only fruit orders accept all six kinds and cap quantities at the actual available stock',()=>{
+  check('stock-only fruit orders accept all fruit kinds and cap quantities at the actual available stock',()=>{
     season('winter');for(const kind of kinds)for(const count of [1,2,3,8]){const acct=account(),item=FARM_FRUIT_TREES[kind].fruit;game.give(acct,item,count);const order=orchard(acct)!;assert.deepEqual(order.input,{[item]:Math.min(3,count)});assert.equal(order.coins,Math.ceil(16*Math.min(3,count)/3));}
   });
   check('silver gold and iridium stock count as fresh fruit and delivery follows low-to-high quality input planning',()=>{
@@ -92,10 +92,13 @@ try{
       const acct=account(),item=farmProductionOutput(facility,kind)!.item;game.give(acct,item,count);const order=orchard(acct)!;assert.deepEqual(order.input,{[item]:Math.min(2,count)});assert.equal(order.coins,(facility==='preserves_jar'?10:12)*Math.min(2,count));
     }
   });
-  check('daily rotation is deterministic and reaches all six fruits plus all three usable forms',()=>{
+  check('daily rotation is deterministic and reaches every fruit plus all three usable forms',()=>{
     season('winter');const acct=account();for(const kind of kinds)game.give(acct,FARM_FRUIT_TREES[kind].fruit,3);machine(acct,'preserves_jar');machine(acct,'juicer');const seen=new Set<string>();
-    const start=now;for(let day=0;day<18;day++){now=start+day*FARM_DAY_MS;const order=orchard(acct)!;assert.deepEqual(orchard(acct),order);seen.add(Object.keys(order.input)[0]);assert.equal(farm.orders(acct).offers.filter(o=>o.tpl==='orchard').length,1);}
-    assert.equal(seen.size,18);for(const kind of kinds){assert(seen.has(FARM_FRUIT_TREES[kind].fruit));assert(seen.has(`farm_jam_${kind}`));assert(seen.has(`farm_juice_${kind}`));}
+    const start=now;for(let day=0;day<kinds.length*3;day++){now=start+day*FARM_DAY_MS;const order=orchard(acct)!;assert.deepEqual(orchard(acct),order);seen.add(Object.keys(order.input)[0]);assert.equal(farm.orders(acct).offers.filter(o=>o.tpl==='orchard').length,1);}
+    assert.equal(seen.size,kinds.length*3);for(const kind of kinds){assert(seen.has(FARM_FRUIT_TREES[kind].fruit));assert(seen.has(`farm_jam_${kind}`));assert(seen.has(`farm_juice_${kind}`));}
+  });
+  check('stock-backed orchard offers keep their natural-day identity and contents across the six-o-clock farming boundary',()=>{
+    season('winter',1);const acct=account();for(const kind of kinds)game.give(acct,FARM_FRUIT_TREES[kind].fruit,3);machine(acct,'preserves_jar');machine(acct,'juicer');now-=70*60000;const before=orchard(acct)!;now+=20*60000;assert.deepEqual(orchard(acct),before);
   });
   check('accepted orchard content survives inventory changes removal of trees season changes and real reopen',()=>{
     season('spring',6);const acct=account();tree(acct,'apricot');const accepted=accept(acct,orchard(acct)!);store.db.prepare('delete from farm_trees where owner=?').run(acct);game.give(acct,'farm_jam_apple',2);assert.deepEqual(farm.orders(acct).active.find(o=>o.id===accepted.id),accepted);

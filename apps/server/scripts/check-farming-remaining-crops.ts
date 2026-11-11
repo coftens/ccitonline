@@ -22,8 +22,8 @@ const start=(a:number,item:string,c=104,r=7)=>call(a,'machine-start',{c,r,item},
 const check=(name:string,fn:()=>void)=>{if(process.env.FARM_CHECK_FILTER&&!name.includes(process.env.FARM_CHECK_FILTER))return;fn();cases.push(name);console.log('PASS',name);},quiet=<T>(fn:()=>T)=>{const old=console.warn;console.warn=()=>{};try{return fn();}finally{console.warn=old;}};
 try{
  check('C07 crop tree and giant scope stays complete while its own cooking and machine routes remain registered',()=>{
-  assert.equal(FARM_CROPS.length,46);assert.equal(FARM_PLANTS.length,61);assert.equal(FARM_WILD_PLANTS.length,15);assert.equal(FARM_SEED_GROUPS.length,6);assert.equal(FARM_GIANT_KINDS.length,5);
-  assert.equal(FARM_CROPS.filter(c=>!ids.includes(c.id)).length,37);for(const id of ids){const crop=FARM_CROP_BY_ID[id];assert(crop);assert(ITEM_BY_ID[crop.seed]);assert(ITEM_BY_ID[crop.item]);}
+  assert.equal(new Set(FARM_CROPS.map(c=>c.id)).size,FARM_CROPS.length);assert.equal(new Set(FARM_PLANTS.map(c=>c.id)).size,FARM_PLANTS.length);assert.equal(FARM_PLANTS.length,FARM_CROPS.length+FARM_WILD_PLANTS.length);assert.equal(FARM_WILD_PLANTS.length,15);assert.equal(FARM_SEED_GROUPS.length,6);assert.equal(FARM_GIANT_KINDS.length,5);
+  assert.equal(new Set(ids).size,9);for(const id of ids){const crop=FARM_CROP_BY_ID[id];assert(crop);assert(ITEM_BY_ID[crop.seed]);assert(ITEM_BY_ID[crop.item]);}
   assert.deepEqual(Object.keys(FARM_FRUIT_TREES).sort(),['apple','apricot','banana','cherry','mango','orange','peach','pomegranate']);
   const cooking=['carrot_roast','squash_stir_fry','broccoli_garlic','powdermelon_bowl','pineapple_rice','taro_rice','cactus_bowl','banana_bread','mango_bowl'];
   for(const id of cooking){const matches=FARM_RECIPES.filter(r=>r.id===id);assert.equal(matches.length,1);assert(ITEM_BY_ID[matches[0].output]);for(const item of Object.keys(matches[0].input))assert(ITEM_BY_ID[item]);}
