@@ -515,11 +515,26 @@ export class WonderUI {
       sc.tweens.add({ targets: d, scaleX: 0.08, x: px + 18, duration: 1400, ease: 'Sine.easeIn', onComplete: () => { this.effects.delete(d); d.destroy(); } });
       return;
     }
-    const t = sc.add.text(px, py - 46, '', { fontFamily: "'Fusion Pixel 12px Proportional SC', sans-serif", fontSize: '16px', color: '#f0ece0', backgroundColor: '#1f3a2a', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(1e6 - 30);
-    const chars = [...(a.text ?? '')];
-    this.effects.add(t);
-    chars.forEach((c, i) => sc.time.delayedCall(i * 520, () => { if (t.active) { t.setText(t.text + c); this.sfx('chalk'); } }));
-    sc.time.delayedCall(chars.length * 520 + 8000, () => { this.effects.delete(t); t.destroy(); });
+    // chalk on a board: the words come one stroke at a time in a hand, dust falling off each one (never a pop-up: this
+    // can happen mid-chase)
+    const fam = "'Ma Shan Zheng','KaiTi','STKaiti',serif", text = a.text ?? '', chars = [...text];
+    void document.fonts?.load(`16px "Ma Shan Zheng"`, text).catch(() => undefined);
+    const probe = sc.add.text(0, 0, text, { fontFamily: fam, fontSize: '16px' }).setVisible(false), bw = probe.width + 20, bh = probe.height + 10;
+    probe.destroy();
+    const top = py - 46 - bh, board = sc.add.graphics().setDepth(1e6 - 31).setName('in');
+    board.fillStyle(0x5a3a22, 1).fillRect(px - bw / 2 - 3, top - 3, bw + 6, bh + 6).fillStyle(0x203a2c, 1).fillRect(px - bw / 2, top, bw, bh);
+    board.fillStyle(0xffffff, .05).fillRect(px - bw / 2 + 4, top + 3, bw * .6, 2);
+    const t = sc.add.text(px - bw / 2 + 10, py - 46 - 4, '', { fontFamily: fam, fontSize: '16px', color: '#f2efe6' }).setOrigin(0, 1).setDepth(1e6 - 30).setResolution(3).setAlpha(.92);
+    this.effects.add(board); this.effects.add(t);
+    chars.forEach((c, i) => sc.time.delayedCall(i * 520, () => {
+      if (!t.active) return;
+      t.setText(t.text + c); this.sfx('chalk');
+      for (let k = 0; k < 5; k++) {
+        const d = sc.add.rectangle(t.x + t.width - 2 + Math.random() * 3, t.y - 4 - Math.random() * 6, 1, 1, 0xf2efe6, .8).setDepth(1e6 - 29).setName('in');
+        sc.tweens.add({ targets: d, y: d.y + 6 + Math.random() * 8, x: d.x + (Math.random() - .5) * 3, alpha: 0, duration: 500 + Math.random() * 500, onComplete: () => d.destroy() });
+      }
+    }));
+    sc.time.delayedCall(chars.length * 520 + 8000, () => { for (const o of [t, board]) { this.effects.delete(o); o.destroy(); } });
   }
 
   private sfx(kind: 'creak' | 'chalk' | 'engine' | 'horn' | 'buzz') {

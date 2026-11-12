@@ -27,7 +27,7 @@ export type CloseBlock =
   | { k: 'tape' } | { k: 'leaf' } | { k: 'stain' } | { k: 'ruler' };
 
 export type CloseCover = { color: string; material: 'leather' | 'cloth' | 'board' | 'kraft'; label?: string; emboss?: string; worn?: number };
-export type ClosePaperStyle = 'note' | 'lined' | 'notice' | 'ticket' | 'card' | 'form' | 'photo' | 'letter' | 'newspaper' | 'calendar' | 'kraft' | 'board';
+export type ClosePaperStyle = 'note' | 'lined' | 'notice' | 'ticket' | 'card' | 'form' | 'photo' | 'letter' | 'newspaper' | 'calendar' | 'kraft' | 'board' | 'wood' | 'screen';
 
 export type CloseUpDef =
   /** a bound book: cover, endpaper, 扉页 (flyleaf), then pages two to a spread */

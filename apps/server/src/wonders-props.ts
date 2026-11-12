@@ -307,6 +307,9 @@ export const DECOR_PROPS: Record<string, CloseUpCue> = {
   '档案袋｜封面：「实训楼火情，结案。附件：点名册一本。」': { at: 0, skip: 1, def: FILE_BAG },
   '地上有一本摊开的签到本，每一页都是 11 月 9 日。': { at: 1, skip: 0, def: SIGN_IN },
   '桌上摊着一本日记，不知道是哪一届社长的。': { at: 1, skip: 1, def: { kind: 'book', id: 'president', title: '社长日记', size: 'pocket', paper: 'ruled', cover: { color: '#2b2f3a', material: 'cloth', worn: .6 }, pages: [[hand('这个月第三次有人问我活动室在哪。', { indent: true }), hand('可我们社，从来没贴过招新。', { indent: true }), space(3), hand('——是谁贴的？', { ink: 'pencil', size: .86 })]] } },
+  '课桌｜刻着一行字：「课表只排到第七节。」': { at: 0, skip: 2, def: { kind: 'paper', id: 'desk', style: 'wood', front: [space(1.2), hand('课表只排到第七节。', { ink: 'scratch', hand: 2, size: 1.3, tilt: -2 }), space(1.4), hand('可我们都来上了。', { ink: 'scratch', hand: 3, size: 1.2, tilt: 3, align: 'right' })], caption: '上面那行刻得工整，下面那行是另一个人刻的。' } },
+  '有一台电脑的屏幕自己亮着，光标一闪一闪。': { at: 1, skip: 1, def: { kind: 'paper', id: 'screen', style: 'screen', front: [print('实训楼 A601 机房　上机登记', .9), space(.6), print('登录名：SUN JIBAI', 1.1), print('上线时间：1999-11-09 19:52', 1.1), print('下线时间：', 1.1)] } },
+  '展板｜「1999 年，全年安全零事故。」': { at: 0, skip: 2, def: { kind: 'paper', id: 'exhibit', style: 'notice', ratio: 1.3, front: [{ k: 'title', text: '安全工作回顾', size: 1.4 }, space(.4), print('坚持安全第一，预防为主。实训场所定人定岗，下课断电锁门，值班人员按时巡楼。', .82), space(.8), hand('1999 年，全年安全零事故。', { hand: 2, ink: 'black', size: 1.4, strike: '零', align: 'center' })], caption: '「零」字被人用指甲划穿了。' } },
   '地上有一封没写完的检讨书。': { at: 1, skip: 1, def: { kind: 'paper', id: 'self_review', style: 'lined', wear: 'crumpled', front: [{ k: 'title', text: '检 讨 书', size: 1.2 }, hand('老师：', { ink: 'blue' }), hand('我真的到了。你明明在本子上打了勾的。', { ink: 'blue', indent: true }), hand('我', { ink: 'blue', indent: true })] } },
 };
 

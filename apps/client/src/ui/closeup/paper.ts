@@ -6,7 +6,7 @@ type PaperDef = Extract<CloseUpDef, { kind: 'paper' }>;
 /** width / height, and the largest it is ever drawn (px wide) */
 const SHAPE: Record<PaperDef['style'], [number, number]> = {
   note: [.8, 360], lined: [.76, 420], notice: [.72, 520], ticket: [2.3, 470], card: [1.62, 500], form: [.71, 520], photo: [1.42, 560],
-  letter: [.72, 520], newspaper: [.7, 560], calendar: [.78, 480], kraft: [.74, 480], board: [1.75, 760],
+  letter: [.72, 520], newspaper: [.7, 560], calendar: [.78, 480], kraft: [.74, 480], board: [1.75, 760], wood: [1.6, 680], screen: [1.33, 620],
 };
 
 const div = (cls: string, ...kids: (Node | string)[]) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
