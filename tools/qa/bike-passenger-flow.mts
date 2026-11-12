@@ -1,6 +1,9 @@
-/** Two-seat bicycle: the rear rider stays on the rear seat while the driver turns and while the rear rider presses keys. */
+/**
+ * Two-seat bicycle: the rear rider is drawn as one body with the bicycle, stays on the seat while the driver turns
+ * and while the rear rider presses keys, and the bicycle moves steadily on every screen. Everything runs on 127.0.0.1.
+ */
 import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {spawn,type ChildProcess} from 'node:child_process';import {randomUUID} from 'node:crypto';import {createServer} from 'node:net';import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join,resolve,sep,basename} from 'node:path';
-import {bikePassengerAt} from '@cziu/shared';import {Store} from '../../apps/server/src/store';
+import {RIDE_SPRINT,bikePassengerAt} from '@cziu/shared';import {Store} from '../../apps/server/src/store';
 assert(process.env.PW_CORE&&process.env.BROWSER,'PW_CORE and BROWSER are required');
 const {chromium}=createRequire(import.meta.url)(process.env.PW_CORE),dir=mkdtempSync(join(tmpdir(),'cziu-bike-seat-')),out=resolve('output/playwright/bike-passenger'),store=new Store(join(dir,'test.db'));mkdirSync(out,{recursive:true});
 const account=(name:string)=>{const r=store.register(`seat_${randomUUID().slice(0,8)}`,randomUUID(),name,'');assert(typeof r!=='string');return r;};
@@ -18,12 +21,12 @@ try{
  const front=await open(A.token),rear=await open(B.token),watcher=await open(C.token);
  const z=(p:any,fn:string,...args:unknown[])=>p.evaluate(({fn,args}:any)=>(window as any).__cziu[fn](...args),{fn,args});
  const home=(await z(front,'bikeHomes')).find((b:any)=>b.v<100);
- await z(front,'teleport',home.x,home.y+.6);await pause(700);await z(front,'pressE');
- await until('driver mounted',async()=>(await z(front,'riding')).bike!==null);
+ // on a slow line the bike list can arrive late: stand by the bike and press E until the driver is on it
+ await until('driver mounted',async()=>{await z(front,'teleport',home.x,home.y+.6);await pause(700);await z(front,'pressE');await pause(500);return (await z(front,'riding')).bike!==null;},30000);
  const frontId=(await z(front,'net')).me.id,rearId=(await z(rear,'net')).me.id;
  const at=await z(front,'state');await z(rear,'teleport',at.x+1.2,at.y);await pause(1500);
  await until('rear sees the driver',async()=>!!await z(rear,'remoteMotion',frontId));
- await z(rear,'pressE');await until('rear seated',async()=>(await z(rear,'riding')).passenger);
+ await until('rear seated',async()=>{await z(rear,'pressE');await pause(900);return (await z(rear,'riding')).passenger;},30000);
  await z(watcher,'teleport',at.x,at.y+5);await until('watcher sees both',async()=>!!await z(watcher,'remoteMotion',frontId)&&!!await z(watcher,'remoteMotion',rearId));await pause(800);
  checks.push('a registered player boards the rear seat with E');
 
@@ -31,6 +34,9 @@ try{
  // a plain string, so the bundler adds no helpers the page does not have
  const record=(p:any,other:number)=>p.evaluate(`(()=>{const w=window;w.__seat=[];const t0=performance.now();function tick(){const z=w.__cziu,o=z.remoteMotion(${other}),s=z.state();if(o)w.__seat.push({t:performance.now()-t0,self:{x:s.x,y:s.y},other:o});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
  await record(front,rearId);await record(rear,frontId);
+ // and, every frame on all three screens, the sprites themselves: one bicycle that carries the rear rider
+ const sprites=(p:any)=>p.evaluate(`(()=>{const w=window;w.__ride=[];const t0=performance.now();function tick(){w.__ride.push({...w.__cziu.rides(),t:performance.now()});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
+ await sprites(front);await sprites(rear);await sprites(watcher);
  await watcher.evaluate(`(()=>{const w=window;w.__seat=[];const t0=performance.now();function tick(){const z=w.__cziu,a=z.remoteMotion(${frontId}),b=z.remoteMotion(${rearId});if(a&&b)w.__seat.push({front:a,rear:b});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
  // the driver turns every 1.2 s; meanwhile the rear rider presses ←/→/↑/↓ as if trying to steer
  const turns:[number,number][]=[[1,0],[0,1],[-1,0],[0,-1],[1,0],[0,1],[-1,0]];
@@ -47,8 +53,37 @@ try{
  const frontErr=frontSamples.map((s)=>seatError(s.other,{...s.self,state:s.other.state}));
  const watcherErr=watcherSamples.map((s)=>seatError(s.rear,s.front));
  const rearErr=rearSamples.map((s)=>seatError(s.self,s.other));
+ const seatPx=[0,1,2,3].map((d)=>{const s=bikePassengerAt(0,0,d);return {x:Math.round(s.x*16),y:Math.round(s.y*16)};});
+ /** frames where the rear rider is not drawn as part of the bicycle: own body showing, no rear layer, or the layer off its seat */
+ const spriteFaults=(frames:any[],screen:'driver'|'rear'|'watcher')=>frames.map((f)=>{
+  const bike=screen==='driver'?f.me:f.remotes[frontId],body=screen==='rear'?f.me:f.remotes[rearId];
+  if(!bike||!bike.rear)return 'no rear layer';
+  const dir=screen==='driver'?f.me.dir:bike.state&3,seat=seatPx[dir];
+  if(body&&body.visible)return 'rear body drawn separately';
+  if(!bike.rear.visible)return 'rear layer hidden';
+  if(bike.rear.x-bike.x!==seat.x||bike.rear.y-bike.y!==seat.y)return `layer off seat ${bike.rear.x-bike.x},${bike.rear.y-bike.y} dir ${dir}`;
+  if(!Number.isInteger(bike.x)||!Number.isInteger(bike.y))return 'fractional pixels';
+  if(Math.abs(bike.rear.depth-bike.depth)>.011)return 'layer depth apart';
+  return '';
+ }).filter(Boolean);
  const stat=(e:number[])=>({max:+Math.max(...e).toFixed(3),over10cm:e.filter((x)=>x>.1).length,frames:e.length});
  const result={driverScreen:stat(frontErr),rearScreen:stat(rearErr),watcherScreen:stat(watcherErr)};
+ const rides={driver:await front.evaluate(()=>(window as any).__ride),rear:await rear.evaluate(()=>(window as any).__ride),watcher:await watcher.evaluate(()=>(window as any).__ride)};
+ const faults=Object.fromEntries(Object.entries(rides).map(([k,v]:[string,any[]])=>[k,{frames:v.length,faults:spriteFaults(v,k as any)}]));
+ console.log(JSON.stringify(Object.fromEntries(Object.entries(faults).map(([k,v])=>[k,{frames:v.frames,faults:v.faults.length,first:v.faults[0]??null}]))));
+ /** while the bicycle keeps one heading, every frame moves it forward by a small step: no shaking back, no jumps */
+ const shake=(frames:any[],screen:'driver'|'rear'|'watcher')=>{
+  const way=[[0,1],[-1,0],[1,0],[0,-1]];let back=0,jump=0,steps=0,last:any=null,turnedAt=-99;const bad:any[]=[];
+  frames.forEach((f,i)=>{const bike=screen==='driver'?f.me:f.remotes[frontId];if(!bike)return;const dir=screen==='driver'?f.me.dir:bike.state&3;
+   if(last&&last.dir!==dir)turnedAt=i;
+   if(last&&last.dir===dir&&i-turnedAt>5){const [dx,dy]=way[dir],along=(bike.x-last.x)*dx+(bike.y-last.y)*dy,side=Math.abs((bike.x-last.x)*dy-(bike.y-last.y)*dx);steps++;if(along<-.5||side>.5){back++;bad.push({i,since:i-turnedAt,along:+along.toFixed(2),side:+side.toFixed(2),dir});}if(Math.abs(along)>RIDE_SPRINT*16*(f.t-last.t)/1000*1.5+2){jump++;bad.push({i,since:i-turnedAt,jump:+along.toFixed(2),dir});}}
+   last={x:bike.x,y:bike.y,dir,t:f.t};});
+  return {steps,back,jump,bad:bad.slice(0,20)};
+ };
+ const shakes=Object.fromEntries(Object.entries(rides).map(([k,v]:[string,any[]])=>[k,shake(v,k as any)]));
+ console.log(JSON.stringify(shakes));
+ for(const [k,v] of Object.entries(shakes)){assert(v.steps>200&&v.back===0&&v.jump===0,`${k} screen: the bicycle shakes ${JSON.stringify(v)}`);checks.push(`${k} screen: the bicycle and its rear rider only move forward between turns (${v.steps} frames, no backward or sideways step, never faster than a sprinting bike)`);}
+ for(const [k,v] of Object.entries(faults)){assert(v.frames>200&&v.faults.length===0,`${k} screen: ${v.faults.length} frames where the rear rider is not part of the bicycle (${v.faults[0]})`);checks.push(`${k} screen: the rear rider is drawn as one body with the bicycle in all ${v.frames} frames`);}
  console.log(JSON.stringify(result));
  writeFileSync(join(out,'seat-error.json'),JSON.stringify({result,frontSamples,rearSamples,watcherSamples},null,1));
  assert(frontSamples.length>200&&rearSamples.length>200,'enough frames recorded');
@@ -66,5 +101,5 @@ try{
  await z(front,'input',0,0);await pause(500);
  await rear.screenshot({path:join(out,'rear-screen.png')});await front.screenshot({path:join(out,'driver-screen.png')});
  assert.equal(errors.length,0,errors.join('\n'));
- console.log(checks.map((c)=>'PASS '+c).join('\n'));
+ console.log(`${checks.length} checks`);console.log(checks.map((c)=>'PASS '+c).join('\n'));
 }finally{if(browser)await browser.close();for(const child of children){child.kill();await new Promise<void>(yes=>{if(child.exitCode!==null||child.signalCode!==null)yes();else child.once('exit',()=>yes());});}const target=resolve(dir);assert(target.startsWith(resolve(tmpdir())+sep)&&basename(target).startsWith('cziu-bike-seat-'));rmSync(target,{recursive:true,maxRetries:20,retryDelay:100});}

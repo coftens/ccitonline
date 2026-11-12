@@ -55,6 +55,9 @@ export function rideTexture(scene: Phaser.Scene, look: number, bike: number, pas
   return key;
 }
 
+/** Where the rear rider sits on a two-seat bicycle, in whole pixels from the driver's feet, by direction. */
+const REAR_SEAT_PX = [0, 1, 2, 3].map((d) => { const s = bikePassengerAt(0, 0, d); return { x: Math.round(s.x * PX_PER_M), y: Math.round(s.y * PX_PER_M) }; });
+
 /** Metres pedalled per pedal-phase flip. */
 export const PEDAL_M = 0.7;
 
@@ -98,6 +101,9 @@ export class Avatar {
   private farmPose:FarmPose|null=null;
   /** the ride sheet while on a bike: place() then takes a rideFrame() index */
   rideKey: string | null = null;
+  /** 双人车: the rear rider's seated sheet, drawn as part of this bicycle (see place) */
+  rearKey: string | null = null;
+  private rear: Phaser.GameObjects.Image | null = null;
   labelLift = 0;
   sportsPose: {key:string;frame:number;lift:number}|null = null;
   fishingPose: {key:string;frame:number}|null = null;
@@ -203,6 +209,14 @@ export class Avatar {
     // from the sprite each frame while the camera eases, and wobbles a pixel (用户 11-03: 文字会抖动)
     const rx = Math.round(x), ry = Math.round(y + dy);
     this.img.setPosition(rx, ry + (lying ? CHAR_H - LIE_HEAD : 0)).setDepth(depth).setFrame(f);
+    // The rear rider is part of the bicycle's sprite: the same whole pixels, terrain lift, frame and depth as the
+    // bike, so on every screen the two move as one body and cannot drift or shake apart.
+    if (this.rideKey && this.rearKey) {
+      this.rear ??= this.img.scene.add.image(0, 0, this.rearKey, f).setOrigin(0.5, 1);
+      if (this.rear.texture.key !== this.rearKey) this.rear.setTexture(this.rearKey, f);
+      const seat = REAR_SEAT_PX[dir & 3];
+      this.rear.setPosition(rx + seat.x, ry + seat.y).setDepth(depth + (dir === 0 ? -0.01 : 0.01)).setFrame(f).setVisible(this.img.visible);
+    } else this.rear?.setVisible(false);
     const s = 1 / zoom;
     let top = ry - (this.rideKey ? this.img.height - 1 : lying ? (this.upperBunk ? LIE_HEAD : LIE_HEAD - LIE_PEEK[0]) + 3 : CHAR_H + 3) - this.labelLift / zoom;
     if (now < this.emoteUntil) {
@@ -233,8 +247,16 @@ export class Avatar {
     return this.act >= 0 && ACTIONS[this.act] === 'lie' && !this.rideKey;
   }
 
+  /** The drawn bicycle and its rear rider, for checks: whole-pixel positions, depth and visibility. */
+  inspectRide() {
+    const img = this.img, rear = this.rear;
+    return { visible: img.visible, x: img.x, y: img.y, depth: img.depth, rideKey: this.rideKey,
+      rear: rear ? { visible: rear.visible, x: rear.x, y: rear.y, depth: rear.depth, key: rear.texture.key, frame: rear.frame.name } : null };
+  }
+
   setVisible(v: boolean) {
     this.img.setVisible(v);
+    this.rear?.setVisible(v && !!this.rideKey && !!this.rearKey);
     this.tag.setVisible(v);
     if (!v) {
       this.bubble.setVisible(false);
@@ -246,6 +268,7 @@ export class Avatar {
 
   destroy() {
     this.img.destroy();
+    this.rear?.destroy();
     this.tag.destroy();
     this.bubble.destroy();
     this.box.destroy();
@@ -265,6 +288,8 @@ interface Remote {
   ly: number;
   pedal: number;
   state: number;
+  /** shown this frame (a rear rider is shown even though the driver's bicycle draws the body) */
+  drawn: boolean;
   visual: VisualMotion;
   forest?:{durationScale?:number;at:number;dir:number;grade:number;x:number;y:number;tool:ForestTool;allowMovement:boolean};
 }
@@ -276,6 +301,8 @@ export class RemotePlayers {
   /** colour variant of the bike a player rides (from the server's bike list) */
   bikeOf: (id: number) => number = () => 0;
   driverOf: (id: number) => number = () => 0;
+  /** the look of whoever sits behind this driver (null: nobody), so the driver's bicycle can draw them */
+  rearLook: (driverId: number) => number | null = () => null;
   localDriver: (id: number) => { x: number; y: number; state: number } | null = () => null;
   /** true where a remote player stands on the floor I am on (drawn with the indoor lighting) */
   indoors: (x: number, y: number) => boolean = () => false;
@@ -304,7 +331,7 @@ export class RemotePlayers {
     avatar.setName(p.name);
     avatar.setVisible(false);
     const shadow = this.scene.add.ellipse(0, 0, 13, 5, 0x1a1410, 0.32).setVisible(false);
-    this.all.set(p.id, { peer: p, avatar, shadow, samples: [], seenAt: 0, walked: 0, lx: 0, ly: 0, pedal: 0, state: 0, visual: new VisualMotion() });
+    this.all.set(p.id, { peer: p, avatar, shadow, samples: [], seenAt: 0, walked: 0, lx: 0, ly: 0, pedal: 0, state: 0, drawn: false, visual: new VisualMotion() });
   }
 
   rename(p: Peer) {
@@ -364,7 +391,7 @@ export class RemotePlayers {
   forestAct(id:number,dir:number,grade:number,now:number,tool:ForestTool='axe',allowMovement=false,durationScale=1):boolean {
     if(tool!=='axe'&&tool!=='scythe'&&tool!=='harvest'&&tool!=='hoe')return false;
     const r=this.all.get(id);
-    if(!r?.avatar.img.visible||!Number.isFinite(now)||!Number.isInteger(dir)||dir<0||dir>3||!Number.isInteger(grade)||grade<0||grade>4||unpackState(r.state).pose||unpackState(r.state).moving&&!allowMovement||this.farmDriver(r.peer)||this.indoors(r.lx/PX_PER_M,r.ly/PX_PER_M))return false;
+    if(!r?.drawn||!Number.isFinite(now)||!Number.isInteger(dir)||dir<0||dir>3||!Number.isInteger(grade)||grade<0||grade>4||unpackState(r.state).pose||unpackState(r.state).moving&&!allowMovement||this.farmDriver(r.peer)||this.indoors(r.lx/PX_PER_M,r.ly/PX_PER_M))return false;
     r.forest={durationScale,at:now,dir,grade,x:r.lx,y:r.ly,tool,allowMovement};
     r.avatar.setFarmPose({tool,grade,dir,progress:0,charging:false});
     return true;
@@ -376,12 +403,19 @@ export class RemotePlayers {
   clearForestActs(){for(const r of this.all.values())this.cancelForestAct(r.peer.id);}
   forestActs(){return [...this.all.values()].filter(r=>r.forest).map(r=>({id:r.peer.id,tool:r.forest!.tool,allowMovement:r.forest!.allowMovement,dir:r.forest!.dir,grade:r.forest!.grade,at:r.forest!.at,texture:r.avatar.img.texture.key,frame:r.avatar.img.frame.name}));}
 
+  /** Drawn bicycles and riders by player id, for checks. */
+  inspectRides(): Record<number, ReturnType<Avatar['inspectRide']> & { state: number }> {
+    const out: Record<number, ReturnType<Avatar['inspectRide']> & { state: number }> = {};
+    for (const r of this.all.values()) if (r.drawn) out[r.peer.id] = { ...r.avatar.inspectRide(), state: r.state };
+    return out;
+  }
+
   /** The remote player whose sprite covers world px (X, Y). */
   pick(X: number, Y: number): Peer | null {
     let best: Remote | null = null;
     for (const r of this.all.values()) {
       const img = r.avatar.img;
-      if (!img.visible || Math.abs(X - img.x) > img.width / 2 || Y > img.y || Y < img.y - img.height) continue;
+      if (!r.drawn || Math.abs(X - img.x) > img.width / 2 || Y > img.y || Y < img.y - img.height) continue;
       if (!best || img.depth > best.avatar.img.depth) best = r;
     }
     return best?.peer ?? null;
@@ -392,18 +426,18 @@ export class RemotePlayers {
 
   /** Every drawn remote player's position (world px). */
   eachDrawn(fn: (X: number, Y: number) => void) {
-    for (const r of this.all.values()) if (r.avatar.img.visible) fn(r.lx, r.ly);
+    for (const r of this.all.values()) if (r.drawn) fn(r.lx, r.ly);
   }
 
   /** Where a remote player is drawn (world px), if visible. */
   where(id: number): { x: number; y: number } | null {
     const r = this.all.get(id);
-    return r && r.avatar.img.visible ? { x: r.lx, y: r.ly } : null;
+    return r && r.drawn ? { x: r.lx, y: r.ly } : null;
   }
 
   motion(id: number): { x: number; y: number; state: number } | null {
     const r = this.all.get(id);
-    return r?.avatar.img.visible ? { x: r.lx / PX_PER_M, y: r.ly / PX_PER_M, state: r.state } : null;
+    return r?.drawn ? { x: r.lx / PX_PER_M, y: r.ly / PX_PER_M, state: r.state } : null;
   }
 
   /** The roster entry of a player on the line (name card bits). */
@@ -418,12 +452,12 @@ export class RemotePlayers {
   /** A drawn remote player's avatar, for a short pose the scene times itself (the picnic mat's bend). */
   avatarOf(id: number): Avatar | null {
     const r = this.all.get(id);
-    return r?.avatar.img.visible ? r.avatar : null;
+    return r?.drawn ? r.avatar : null;
   }
 
   /** The drawn player on this line signed in as `acct`, if any. */
   idOfAccount(acct: number): number | null {
-    for (const r of this.all.values()) if (r.peer.acct === acct && r.avatar.img.visible) return r.peer.id;
+    for (const r of this.all.values()) if (r.peer.acct === acct && r.drawn) return r.peer.id;
     return null;
   }
 
@@ -433,17 +467,20 @@ export class RemotePlayers {
       const visible = r.samples.length > 0 && now - r.seenAt < 1500;
       if (!visible) {
         this.cancelForestAct(r.peer.id);
-        r.visual.reset();
+        r.visual.reset(); r.drawn = false;
         r.avatar.setVisible(false); r.shadow.setVisible(false);
         continue;
       }
       const driverId = this.driverOf(r.peer.id), driver = this.all.get(driverId);
+      let carried = false;
       const sample = r.visual.follow(sampleMotion(r.samples, at), now, PX_PER_M);
       const lead = this.localDriver(driverId) ?? (driver && now - driver.seenAt < 1500 ? { x: driver.lx / PX_PER_M, y: driver.ly / PX_PER_M, state: driver.state } : null);
       if (lead) {
         // on the rear seat of the bicycle as it is drawn this frame, turns included: easing it made the rider slide off
         const seat = bikePassengerAt(lead.x, lead.y, lead.state);
         sample.x = seat.x * PX_PER_M; sample.y = seat.y * PX_PER_M; sample.state = lead.state;
+        // the driver's bicycle draws this rider; this avatar keeps only the name tag, bubble and emote
+        carried = true;
       }
       const { x, y } = sample; r.state = sample.state;
       const st = unpackState(sample.state);
@@ -455,13 +492,15 @@ export class RemotePlayers {
       if(forest&&(now-forest.at>=farmActionDuration(forest.tool,forest.durationScale)||now<forest.at||riding||st.moving&&!forest.allowMovement||st.pose!==0||!forest.allowMovement&&Math.hypot(x-forest.x,y-forest.y)>.5*PX_PER_M||this.farmDriver(r.peer)||this.indoors(x/PX_PER_M,y/PX_PER_M)))this.cancelForestAct(r.peer.id);
       if(r.forest)r.avatar.setFarmPose({tool:r.forest.tool,grade:r.forest.grade,dir:r.forest.dir,progress:(now-r.forest.at)/farmActionDuration(r.forest.tool,r.forest.durationScale),charging:false});
       r.avatar.rideKey = riding ? rideTexture(this.scene, r.peer.look, this.bikeOf(r.peer.id), !!driverId) : null;
+      const rearLook = riding && !driverId ? this.rearLook(r.peer.id) : null;
+      r.avatar.rearKey = rearLook === null ? null : rideTexture(this.scene, rearLook, this.bikeOf(r.peer.id), true);
       r.avatar.labelLift = driverId ? 16 : 0;
       if (st.moving) r.avatar.stopPose();
       if (st.pose && !riding && !r.avatar.sitting && !st.moving&&!r.forest) r.avatar.doAction(st.pose - 1, now);
       if (riding && st.moving) r.pedal += moved / PX_PER_M;
       const frame = riding ? rideFrame(st.dir, Math.floor(r.pedal / PEDAL_M))
         : frameIndex(DIRS[st.dir], r.walked > 0 ? Math.floor(r.walked / (st.running ? 0.55 : 0.42)) + 1 : 0);
-      if (!r.avatar.img.visible) { r.avatar.setVisible(true); r.shadow.setVisible(true); }
+      if (!r.drawn) { r.drawn = true; r.avatar.setVisible(true); r.shadow.setVisible(true); }
       const inside = this.indoors(x / PX_PER_M, y / PX_PER_M);
       const lift = inside ? 0 : liftPx(x / PX_PER_M, y / PX_PER_M);
       r.avatar.img.setName(inside ? 'in' : '');
@@ -471,8 +510,8 @@ export class RemotePlayers {
       r.avatar.place(x, y - lift - lie, st.dir, frame, zoom, now, y + lie * LIE_DEPTH);
       r.avatar.tag.setVisible(zoom >= 1); // the overview would be a wall of names
       const farmDriver = this.farmDriver(r.peer);
-      r.avatar.img.setVisible(!farmDriver);
-      r.shadow.setVisible(!r.avatar.lying && !farmDriver);
+      r.avatar.img.setVisible(!farmDriver && !carried);
+      r.shadow.setVisible(!r.avatar.lying && !farmDriver && !carried);
       r.shadow.setPosition(Math.round(x), Math.round(y - lift) - 1).setDepth(y - 0.5).setScale(riding && (st.dir === 1 || st.dir === 2) ? 2 : 1, 1);
     }
   }

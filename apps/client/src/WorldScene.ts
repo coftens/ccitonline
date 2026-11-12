@@ -964,6 +964,10 @@ export class WorldScene extends Phaser.Scene {
     if (moving) this.me.stopPose();
     const dir = DIRS.indexOf(this.facing);
     this.me.rideKey = riding ? rideTexture(this, this.look, riding.v, this.passenger) : null;
+    const rearLook = riding && !this.passenger ? this.remotes.rearLook(this.net.me?.id ?? -1) : null;
+    this.me.rearKey = rearLook === null ? null : rideTexture(this, rearLook, riding!.v, true);
+    // on the rear seat the driver's bicycle draws you; your own sprite only carries the camera and name tag
+    const carried = this.passenger && !!this.riding && !!this.remotes.motion(this.riding.rider);
     const fishingPose=this.fishing.displaySession;
     this.me.fishingPose=fishingPose&&!riding&&!this.me.sportsPose?{
       key:fishingTexture(this,this.look),frame:dir*2+(fishingPose.phase==='fighting'&&fishingPose.reeling?Math.floor(performance.now()/160)%2:0),
@@ -1042,8 +1046,8 @@ export class WorldScene extends Phaser.Scene {
     this.net.frame(deltaMs); this.networkNotice.update(this.net.diagnostics(), now);
     this.me.upperBunk = !!this.seat?.lie && this.seat.lift >= UPPER_BUNK;
     this.me.place(this.player.x, this.player.y, dir, walkFrame, zoom, now, this.pos.y * PX_PER_M + (this.seat?.lie ? this.seat.lift * LIE_DEPTH : 0));
-    this.player.setVisible(!farmDriving);
-    this.shadow.setVisible(!this.me.lying&&!farmDriving);
+    this.player.setVisible(!farmDriving && !carried);
+    this.shadow.setVisible(!this.me.lying&&!farmDriving && !carried);
     this.shadow.setScale(riding && (dir === 1 || dir === 2) ? 2 : 1, 1);
     // a footfall on every other walk frame (the two step poses)
     const stepNo = moving && !riding && !farmDriving ? Math.floor(this.walked / (input.run ? 0.55 : 0.42)) : -1;
@@ -3386,6 +3390,11 @@ export class WorldScene extends Phaser.Scene {
     this.remotes.farmDriver=p=>!!this.farmingUI?.view?.vehicle?.mounted&&p.acct===this.farmingUI.view.owner;
     this.remotes.bikeOf = (id) => this.props.bikes.find((b) => b.rider === id || b.passenger === id)?.v ?? 0;
     this.remotes.driverOf = id => this.props.bikes.find(b => b.passenger === id)?.rider ?? 0;
+    this.remotes.rearLook = (id) => {
+      const rear = this.props.bikes.find((b) => b.rider === id)?.passenger;
+      if (!rear) return null;
+      return rear === this.net?.me?.id ? this.look : this.remotes.peer(rear)?.look ?? null;
+    };
     this.remotes.localDriver = id => id && id === this.net?.me?.id && this.riding && !this.passenger ? { ...this.pos, state: packState(DIRS.indexOf(this.facing), this.walked > 0, false, RIDE_POSE) } : null;
     // people on my floor are lit like the floor (the server only sends indoor people on the same floor)
     this.remotes.indoors = (x, y) => this.farmingUI?.view?.space==='greenhouse'||!!this.level && (this.interiors?.get(this.level.b)?.at(this.level.f).cellAt(x, y) ?? 0) > 1;
@@ -3906,6 +3915,8 @@ export class WorldScene extends Phaser.Scene {
       net: () => ({ status: this.net.status, line: this.net.line, lines: this.net.lines, me: this.net.me, remotes: this.remotes.count }),
       /** where a remote player is drawn now (metres, packed state) */
       remoteMotion: (id: number) => this.remotes.motion(id),
+      /** the bicycles as drawn on this screen: own sprite and every remote player */
+      rides: () => ({ me: { ...this.me.inspectRide(), id: this.net.me?.id ?? -1, dir: DIRS.indexOf(this.facing) }, remotes: this.remotes.inspectRides() }),
       netDiagnostics: () => this.net.diagnostics(),
       netRoutes: () => this.net.routeDiagnostics(),
       chat: (text: string, scope: 'near' | 'line' = 'near') => this.net.send({ t: 'chat', text, scope }),
