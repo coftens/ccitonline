@@ -26,14 +26,17 @@ def package(build: Path, output: Path) -> dict:
     assert not output.exists(), "Use a new artifact directory"
     assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT).strip(), "Commit changes before packaging"
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    html = (build / "index.html").read_bytes()
+    index, images = build / "index.html", build / "img"
+    assert index.is_file() and not index.is_symlink() and index.resolve().is_relative_to(build)
+    assert images.is_dir() and not images.is_symlink() and images.resolve().is_relative_to(build)
+    html = index.read_bytes()
     assert html.lower().startswith(b"<!doctype html>")
     assert all(marker not in html for marker in (b"__FONT__", b"/*__DATA__*/", b"/*__PAGES__*/", b"/*__PEOPLE__*/", b"/*__ICONS__*/", b"/*__AVATARS__*/"))
     files = {"index.html": html}
-    for path in sorted((build / "img").iterdir()):
+    for path in sorted(images.iterdir()):
         if path.suffix.lower() not in (".png", ".jpg"):
             continue
-        assert path.is_file() and not path.is_symlink()
+        assert path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(build)
         assert re.fullmatch(r"[A-Za-z0-9_-]+\.(png|jpg)", path.name)
         files["img/" + path.name] = path.read_bytes()
     assert len(files) > 1
