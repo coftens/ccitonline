@@ -1,7 +1,7 @@
 import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
 import {CloseUp} from './ui/closeup/CloseUp';
 import {Lighting,type Light,type LightFrame} from './world/Lighting';
-import {ITEM_PROPS,PATROLLED,isNight,splitAtCue,type CloseUpCue,type CloseUpDef,type InteriorBuilding} from '@cziu/shared';
+import {ITEM_PROPS,PATROLLED,cueSegments,isNight,type CloseUpCue,type CloseUpDef,type InteriorBuilding} from '@cziu/shared';
 import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
@@ -508,12 +508,20 @@ export class WorldScene extends Phaser.Scene {
   private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
   /** Story lines with a prop held up partway (实物特写): the lines before it, the prop(s), then the rest. */
-  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|null,done?:()=>void){
-    const defs=cue?[cue.def,...(cue.more??[])].filter(d=>this.closeup.supports(d)):[];
-    if(!cue||!defs.length){this.showStory(lines,done);return;}
-    const [before,after]=splitAtCue(lines,cue);
-    const hold=(i:number)=>{if(i<defs.length){this.hold(defs[i],()=>hold(i+1));return;}if(after.length)this.showStory(after,done);else done?.();};
-    if(before.length)this.showStory(before,()=>hold(0));else hold(0);
+  /** Story lines with props held up at points along them (实物特写): lines, the prop(s), more lines … */
+  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,done?:()=>void){
+    // only props this client can show; a cue with none keeps its lines
+    const list:CloseUpCue[]=[];
+    for(const c of Array.isArray(cue)?cue:cue?[cue]:[]){const defs=[c.def,...(c.more??[])].filter(d=>this.closeup.supports(d));if(defs.length)list.push({...c,def:defs[0],more:defs.slice(1)});}
+    if(!list.length){this.showStory(lines,done);return;}
+    const segs=cueSegments(lines,list);
+    const run=(i:number,j:number):void=>{
+      const seg=segs[i];if(!seg){done?.();return;}
+      if(j<0){if(seg.lines.length)this.showStory(seg.lines,()=>run(i,0));else run(i,0);return;}
+      if(j<seg.defs.length){this.hold(seg.defs[j],()=>run(i,j+1));return;}
+      run(i+1,-1);
+    };
+    run(0,-1);
   }
   private hold(def:CloseUpDef,done?:()=>void){this.storyContext=this.storyContextKey();this.closeup.show(def,done);}
   /** A campus conversation; reading it to the end records which follow-up comes next (no reward either way). */

@@ -39,7 +39,9 @@ export type CloseUpDef =
   /** a sheet: folded `fold` times, written on one or both sides; `seep`: the back's writing appears while you look */
   | { kind: 'paper'; id: string; style: ClosePaperStyle; fold?: 0 | 1 | 2; front: CloseBlock[]; back?: CloseBlock[]; seep?: boolean; ratio?: number; caption?: string; wear?: 'crumpled' | 'burnt' | 'damp' }
   /** an object the client models; `lines` are what is engraved / written on it */
-  | { kind: 'object'; id: string; model: string; lines?: string[]; caption?: string };
+  | { kind: 'object'; id: string; model: string; lines?: string[]; caption?: string }
+  /** a moment to play with your own hands: sweep a torch, turn a dial, find stars, watch the water */
+  | { kind: 'scene'; id: string; scene: 'shelf404' | 'radio' | 'stars' | 'swans'; caption?: string };
 
 /**
  * A prop inside a run of story lines: show the first `at` lines, then the prop, then the rest. The `skip` lines after
@@ -47,6 +49,20 @@ export type CloseUpDef =
  * client) every line still reads.
  */
 export interface CloseUpCue { at: number; skip: number; def: CloseUpDef; /** held up one after another (a tin, then the letter inside it) */ more?: CloseUpDef[] }
+
+/** One run of story lines with props held up at several points: each segment's lines, then its props. */
+export function cueSegments<T>(pages: T[], cues: CloseUpCue | CloseUpCue[] | null | undefined): { lines: T[]; defs: CloseUpDef[] }[] {
+  const list = (Array.isArray(cues) ? cues : cues ? [cues] : []).slice().sort((a, b) => a.at - b.at);
+  const out: { lines: T[]; defs: CloseUpDef[] }[] = [];
+  let from = 0;
+  for (const c of list) {
+    const at = Math.max(from, Math.min(pages.length, c.at));
+    out.push({ lines: pages.slice(from, at), defs: [c.def, ...(c.more ?? [])] });
+    from = Math.min(pages.length, at + Math.max(0, c.skip));
+  }
+  out.push({ lines: pages.slice(from), defs: [] });
+  return out;
+}
 
 /** Split story pages around a cue: [before, after]. */
 export function splitAtCue<T>(pages: T[], cue: CloseUpCue | null | undefined): [T[], T[]] {

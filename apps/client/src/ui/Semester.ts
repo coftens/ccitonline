@@ -13,7 +13,7 @@ import type { MapMark } from './mapText';
 import { Sheet, btn, h } from './Sheet';
 
 export interface SemHooks {
-  story:(lines:StoryLine[],cue?:CloseUpCue|null)=>void;
+  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null)=>void;
   /** hold a prop up (实物特写) */
   hold:(def:CloseUpDef)=>void;
   world: World;

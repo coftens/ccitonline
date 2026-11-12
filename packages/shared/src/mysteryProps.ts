@@ -81,7 +81,7 @@ export const CAPSULE_LETTER: CloseUpDef = {
     { k: 'sketch', name: 'paw', h: 2.6, ink: 'black' }],
 };
 
-export const MYSTERY_PROPS: Record<string, CloseUpCue> = {
+export const MYSTERY_PROPS: Record<string, CloseUpCue | CloseUpCue[]> = {
   'corridor:2': { at: 4, skip: 1, def: NOTE_404 },
   'shelf404:1': { at: 2, skip: 4, def: DIARY },
   'swans:0': { at: 3, skip: 0, def: NOTE_2004 },

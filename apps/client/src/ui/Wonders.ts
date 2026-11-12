@@ -24,7 +24,7 @@ import { btn, flash, h, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
-  story:(lines:StoryLine[],cue?:CloseUpCue|null)=>void;
+  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null)=>void;
   /** hold a prop up (实物特写) */
   hold:(def:CloseUpDef)=>void;
   /** a story page or a prop is in front of the player */
