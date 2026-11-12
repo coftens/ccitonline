@@ -58,7 +58,7 @@ def package(build: Path, output: Path) -> dict:
 
 # Runs on the source server. No game runtime, database or upload directory is opened or changed.
 REMOTE = r'''
-import hashlib, json, os, re, shutil, subprocess, sys, tarfile, urllib.request, urllib.error
+import hashlib, json, os, re, shutil, subprocess, sys, tarfile, time, urllib.request, urllib.error
 from pathlib import Path, PurePosixPath
 
 work = Path(sys.argv[1]).resolve(strict=True)
@@ -117,12 +117,13 @@ def wiki_health():
     for path in ('index.html', image):
         uri = '/wiki/' if path == 'index.html' else '/wiki/' + path
         request = urllib.request.Request('http://127.0.0.1' + uri, headers={'Host': 'czcit.online'})
-        with urllib.request.urlopen(request, timeout=12) as response:
+        with urllib.request.urlopen(request, timeout=3) as response:
             assert response.status == 200
-            assert hashlib.sha256(response.read()).hexdigest() == records[path]['sha256'], 'Wiki origin hash mismatch'
+            actual = hashlib.sha256(response.read()).hexdigest()
+            assert actual == records[path]['sha256'], 'Wiki origin hash mismatch: ' + path + ' ' + actual
     try:
         request = urllib.request.Request('http://127.0.0.1/wiki/img/__wiki_missing__.png', headers={'Host': 'czcit.online'})
-        urllib.request.urlopen(request, timeout=12).close()
+        urllib.request.urlopen(request, timeout=3).close()
         raise AssertionError('Missing Wiki image must return 404')
     except urllib.error.HTTPError as error:
         assert error.code == 404
@@ -172,7 +173,17 @@ try:
     subprocess.run(['nginx', '-t'], check=True)
     subprocess.run(['systemctl', 'reload', 'nginx'], check=True)
     health()
-    wiki_health()
+    # A successful reload signals the master; new workers may not be accepting requests yet.
+    deadline, readiness_attempts = time.monotonic() + 10, 0
+    while True:
+        readiness_attempts += 1
+        try:
+            wiki_health()
+            break
+        except (AssertionError, urllib.error.URLError, TimeoutError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
     after = source_state()
     assert before == after, 'The game changed during Wiki publication'
 except BaseException as original:
@@ -205,7 +216,8 @@ except BaseException as original:
         raise RuntimeError('Wiki rollback needs attention: ' + '; '.join(recovery_errors)) from original
     raise
 report = {'release': name, 'sourceCommit': m['sourceCommit'], 'files': len(records),
-          'wikiCurrent': str(current.resolve()), 'backup': str(backup), 'health': True, 'before': before, 'after': after}
+          'wikiCurrent': str(current.resolve()), 'backup': str(backup), 'health': True,
+          'readinessAttempts': readiness_attempts, 'before': before, 'after': after}
 (work / 'deployment.json').write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps(report))
 '''
