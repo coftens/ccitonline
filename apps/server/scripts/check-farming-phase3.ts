@@ -52,8 +52,8 @@ try{
     for(let r=10;r<13;r++)assert(act(a,15,r,'hoe').changed);
     store.db.prepare('update farm_accounts set water=1,water_left=55 where acct=?').run(a);
     assert(!farm.handle(a,{t:'farm',op:'start',tool:'water',c:15,r:10,dir:0},point(15,10),a).changed);
-    now+=400;const result=call(a,'act',{tool:'water',c:15,r:10,dir:0},point(15,10),a);assert.equal(result.effect?.cells.length,3);assert.equal(farm.personal(a).waterLeft,53);
-    assert(act(a,15,10,'seed','cabbage').changed);assert((plot(a,15,10).readyAt??0)>now);assert.equal(farm.personal(a).waterLeft,53);
+    now+=400;const result=call(a,'act',{tool:'water',c:15,r:10,dir:0},point(15,10),a);assert.equal(result.effect?.cells.length,3);assert.equal(farm.personal(a).waterLeft,52);
+    assert(act(a,15,10,'seed','cabbage').changed);assert((plot(a,15,10).readyAt??0)>now);assert.equal(farm.personal(a).waterLeft,52);
     assert.equal(farmWaterCapacity(4),100);
   });
   check('fertilizer consumes once and reduces first and repeat crop target by ten percent',()=>{

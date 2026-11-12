@@ -17,7 +17,11 @@ export const farmToolDuration=(duration:number,effect:FarmEnchantment|null|undef
 export const farmToolChargeMs=(effect:FarmEnchantment|null|undefined)=>effect==='swift'?285:FARM_CHARGE_MS;
 export const farmToolChargeGrade=(grade:number,elapsed:number,effect:FarmEnchantment|null|undefined)=>Math.max(0,Math.min(grade===4&&effect==='reaching'?5:grade,Math.floor(elapsed/farmToolChargeMs(effect))));
 export const farmToolPower=(tool:'axe'|'pickaxe',base:number,effect:FarmEnchantment|null|undefined)=>base+(effect==='powerful'?(tool==='axe'?2:1):0);
-export const farmToolWaterCost=(grade:number,targets:number,effect:FarmEnchantment|null|undefined)=>effect==='bottomless'?0:Math.min(Math.max(1,Math.min(effect==='reaching'?6:5,grade+1)),Math.max(0,targets));
+export const farmToolWaterCost=(grade:number,targets:number,effect:FarmEnchantment|null|undefined)=>{
+ const count=Math.max(0,targets);
+ // Ordinary watering spends one unit per dry surface; only the fifth wide enchantment has a six-water cap.
+ return effect==='bottomless'?0:effect==='reaching'&&grade>=5?Math.min(6,count):count;
+};
 export function farmEnchantedFootprint(c:number,r:number,dir:number,chargeGrade:number,effect:FarmEnchantment|null|undefined,containers=false):[number,number][]{
  if(effect!=='reaching'||chargeGrade<5)return farmFootprint(c,r,dir,chargeGrade,containers);
  const space=farmCellSpace(c,r);if(!space||!Number.isInteger(dir)||dir<0||dir>3)return [];
