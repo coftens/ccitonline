@@ -159,6 +159,20 @@ figcaption { font-size: 13px; color: var(--ink-dim); margin-top: 5px; }
 .avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
 .avatars div { text-align: center; font-size: 12px; background: var(--sheet-dk); border: 2px solid var(--rule); padding: 6px 2px; }
 .avatars i { display: block; margin: 0 auto 4px; width: 48px; height: 84px; background-image: url(img/avatars.png); background-size: auto 84px; image-rendering: pixelated; }
+.sp-tag { display: inline-block; font: 12px/1.4 var(--pixel); padding: 0 4px; margin-left: 4px; color: #fff; background: #a3352a; vertical-align: middle; }
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 10, 4, .62); padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.modal-card { width: min(440px, 100%); background: var(--sheet); border: 3px solid var(--wood-dk); box-shadow: inset 0 0 0 3px var(--wood-lt), inset 0 0 0 6px var(--wood), 0 6px 0 var(--shadow); padding: 18px 22px 20px; }
+.modal-card h2 { margin: 0 0 8px; border: 0; padding: 0; color: #c2402f; }
+.modal-card p { margin: 0 0 12px; }
+.modal-card label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-dim); }
+.modal-a { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.btn { font: 12px var(--pixel); padding: 8px 14px; background: var(--chip); color: var(--ink); border: 2px solid var(--wood-dk); box-shadow: inset 0 -3px 0 var(--sheet-dk); cursor: pointer; }
+.btn.primary { background: #a3352a; color: #fff; border-color: #5e1a12; box-shadow: inset 0 -3px 0 #7a241b; }
+.gate { text-align: center; padding: 30px 10px; }
+details.story { margin: 4px 0 14px; border: 1px solid var(--rule); background: var(--sheet-dk); padding: 6px 12px; }
+details.story summary { cursor: pointer; font: 12px/2 var(--pixel); color: var(--wood); }
+details.story p { margin: 4px 0; font-size: 14px; }
+.ans { font: 12px/1.6 var(--pixel); color: #c2402f; white-space: nowrap; }
 .foot { clear: both; margin-top: 22px; font-size: 13px; color: var(--ink-dim); border-top: 3px double var(--rule); padding-top: 10px; }
 
 @media (max-width: 1080px) { .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -184,6 +198,14 @@ figcaption { font-size: 13px; color: var(--ink-dim); margin-top: 5px; }
   <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="side">目录</button>
   <div class="search"><input id="q" type="search" placeholder="搜索物品、地点、人物、玩法……" autocomplete="off" aria-label="搜索百科"><div class="results" id="results" hidden></div></div>
 </div></header>
+<div class="modal" id="spoiler" role="dialog" aria-modal="true" aria-labelledby="sp-t" hidden>
+  <div class="modal-card">
+    <h2 id="sp-t">剧透提醒</h2>
+    <p>「<b id="sp-name"></b>」写了剧情线索、谜题答案或结局。提前看了，可能会影响你自己在游戏里解谜的体验。</p>
+    <label><input type="checkbox" id="sp-all"> 这次浏览不再提醒</label>
+    <div class="modal-a"><button type="button" class="btn" id="sp-back">先不看了</button><button type="button" class="btn primary" id="sp-go">我知道了，继续查看</button></div>
+  </div>
+</div>
 <div class="wrap" id="wrap">
   <nav class="side" id="side" aria-label="目录"></nav>
   <main><article class="sheet" id="page"></article></main>
@@ -222,6 +244,16 @@ const CAT_PHRASE = { gate: '一座校门', admin: '学校的行政办公楼', li
 const PLACE_SHOT = { north_gate: 'north_gate', south_gate: 'south_gate', library: 'library', jieti: 'jxl', jxl_a: 'jxl', jxl_b: 'jxl', wenbo: 'wenbo', sx_a: 'sx', sx_b: 'sx', gyhlw: 'gyhlw', admin: 'admin', canteen1: 'canteen1', canteen2: 'canteen2', mixue: 'mixue', cotti: 'mixue', dorm_4: 'dorms', dorm_5: 'dorms', dorm_6: 'dorms', aux_west: 'aux_west', mart_n: 'aux_west', mart_s: 'aux_west', sf_express: 'sf_express', stadium: 'stadium', stand: 'stadium', gym: 'gym', basketball: 'basketball', plaza_center: 'plaza_center', sunken_plaza: 'sunken_plaza', art_corridor: 'art_corridor', swan_lake: 'swan_lake', sakura: 'sakura', liu_statue: 'liu_statue', xiaoyoulin: 'xiaoyoulin', waterfront: 'waterfront', br_jinling: 'bridge', plaza_club: 'plaza_club', rescue_station: 'rescue', campus_farm: 'farm' };
 const SHOP_KIND = { forge: '农具工坊', seeds: '种子与育苗铺', machines: '农机灌溉店', kitchen: '丰收加工坊' };
 const WORK = by(D.farm.works, 'kind');
+const SP = D.spoilers;
+const WITEM = SP.wonders.items;
+const CHAPTERS = ['序章 · 社员名册', '第一章 · 第 101 步', '第二章 · 第八节课', '第三章 · 缺手的假人', '第四章 · 第四顿饭', '第五章 · 404 号书架', '第六章 · 校史馆的眼睛', '第七章 · 你'];
+/** routes whose content spoils the story: the page asks before showing them */
+function isSpoiler(h) {
+  if (PAGE.get(h)?.spoiler) return true;
+  if (h.startsWith('item-')) return !!ITEM.get(h.slice(5))?.spoiler;
+  return h === 'cat-item-clue';
+}
+const spTag = (h) => isSpoiler(h) ? '<span class="sp-tag">剧透</span>' : '';
 
 // ---------------------------------------------------------------- small renderers
 function icon(id, size = 32) {
@@ -230,12 +262,12 @@ function icon(id, size = 32) {
   return `<span class="ic" aria-hidden="true" style="width:${size}px;height:${size}px;background-size:${32 * size}px auto;background-position:-${(i % 32) * size}px -${Math.floor(i / 32) * size}px"></span>`;
 }
 const name = (id) => ITEM.get(id)?.name ?? id;
-const chip = (id, n) => ITEM.has(id) ? `<a class="chip" href="#item-${id}">${icon(id, 24)}${esc(name(id))}${n > 1 ? `<b>×${n}</b>` : ''}</a>` : esc(id);
+const chip = (id, n) => ITEM.has(id) ? `<a class="chip" href="#item-${id}">${icon(id, 24)}${esc(name(id))}${n > 1 ? `<b>×${n}</b>` : ''}${ITEM.get(id).spoiler ? '<span class="sp-tag">剧透</span>' : ''}</a>` : esc(id);
 const stacks = (list, any) => list.map(([id, n]) => chip(id, n)).join(' ') + (any ? ' <span class="dim">（任一品质）</span>' : '');
 const seasons = (list) => (list ?? []).map((s) => `<span class="season s-${s}">${SEASON[s]}</span>`).join('') || '—';
 const mins = (m) => m == null ? '—' : m >= 1440 && m % 1440 === 0 ? `${m / 1440} 天` : m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`;
 const hm = (sec) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')}`;
-const pageLink = (id, text) => `<a href="#${id}">${esc(text ?? PAGE.get(id)?.t ?? id)}</a>`;
+const pageLink = (id, text) => `<a href="#${id}">${esc(text ?? PAGE.get(id)?.t ?? id)}</a>${PAGE.get(id)?.spoiler ? '<span class="sp-tag">剧透</span>' : ''}`;
 const placeName = (id) => PLACE.get(id)?.name ?? ({ dorm_e: '东侧宿舍区', station: '救助站附近', lab: '实训楼', south_gate: '南大门' }[id] ?? id);
 const placeLink = (id) => PLACE.has(id) ? `<a href="#place-${id}">${esc(placeName(id))}</a>` : esc(placeName(id));
 const personLink = (id) => PERSON.has(id) ? `<a href="#person-${id}">${esc(PERSON.get(id).name)}</a>` : id;
@@ -392,6 +424,52 @@ const T = {
   placeIndex: () => Object.keys(CAT_NAME).map((c) => { const list = D.places.filter((p) => p.cat === c); return list.length ? `<h2>${CAT_NAME[c]}</h2>` + table(['地点', '简介'], list.map((p) => [`<a href="#place-${p.id}"><b>${esc(p.name)}</b></a>`, esc((p.intro[0] ?? p.aliases.join('、')).replace(/^[^：]*：/, ''))])) : ''; }).join(''),
   people: () => table(['人物', '身份', '在哪'], PEOPLE.map((p) => [`<a href="#person-${p.id}"><b>${esc(p.name)}</b></a>`, esc(p.role), esc(p.where)])),
   quizCount: () => String(D.campus.quizCount),
+  mysteryGuide: () => SP.mysteries.map((m) => {
+    const steps = table(['步', '去做什么', '地点', '时间', '需要', '得到'], m.steps.map((st, i) => [i + 1, esc(st.hint), esc(st.where), st.when ? `${st.when[0]}–${st.when[1]}` : '随时', [...st.need.map(([id, n]) => chip(id, n)), st.clear ? '晴天' : ''].filter(Boolean).join(' ') || '—', st.give.map((id) => chip(id)).join(' ') || '—']), { num: [0], nw: [3] });
+    const reward = m.reward ? `完成奖励：学分 +${m.reward.credits ?? 0}，声望 +${m.reward.rep ?? 0}${Object.entries(m.reward.xp ?? {}).map(([k, v]) => `，${D.campus.stats[k]?.name ?? k} +${v}`).join('')}。` : '';
+    const story = m.steps.map((st) => st.reveal.map((x) => `<p>${esc(x)}</p>`).join('')).join('<hr>');
+    return `<h2>${m.no}. ${esc(m.title)}</h2><blockquote class="quote">${esc(m.rumor)}<cite>—— 校园传闻</cite></blockquote>${steps}<p class="dim">${reward}</p><details class="story"><summary>查到的内容（剧情原文）</summary>${story}</details>`;
+  }).join(''),
+  wondersPre: () => table(['步骤', '做什么', '动作', '答案'], SP.wonders.pre.map((p, i) => [i + 1, esc(p.title), esc(p.verb ?? (p.myst ? '解开小调查' : '')), p.code ? `<span class="ans">${esc(p.code.join(' / '))}</span>` : '—']), { num: [0] })
+    + `<details class="story"><summary>入社考核的剧情原文</summary>${SP.wonders.pre.map((p) => `<p><b>${esc(p.title)}</b></p>${p.text.map((x) => `<p>${esc(x)}</p>`).join('')}`).join('')}</details>`,
+  wondersGuide: () => CHAPTERS.map((title, ch) => {
+    const nodes = SP.wonders.nodes.filter((n) => n.ch === ch);
+    const how = (n) => {
+      if (n.answer) return `<span class="ans">${esc(n.answer[0])}</span>${n.prompt ? `<br><span class="dim">${esc(n.prompt)}</span>` : ''}`;
+      if (n.kind === 'seq' || n.kind === 'plates' || n.kind === 'loop' || n.kind === 'reach') return esc(n.hints[2]);
+      if (n.need?.length) return n.need.map((id) => `<b>${esc(WITEM[id]?.name ?? id)}</b>`).join(' + ');
+      return esc(n.verb ?? '调查');
+    };
+    const rows = nodes.map((n, i) => [i + 1, esc(n.title), how(n), (n.give ?? []).map((id) => `<b>${esc(WITEM[id]?.name ?? id)}</b>`).join('、') || '—', esc(n.hints.slice(0, 2).join(' / '))]);
+    const story = nodes.map((n) => `<p><b>${esc(n.title)}</b></p>${[...(n.text ?? []), ...((n.pages ?? []).flat())].map((x) => `<p>${esc(x)}</p>`).join('')}${n.wrongText ? `<p class="dim">答错时：${n.wrongText.map(esc).join(' ')}</p>` : ''}`).join('');
+    return `<h2>${esc(title)}</h2>${table(['步', '做什么', '怎么过 / 答案', '得到', '前两级提示'], rows, { num: [0] })}<details class="story"><summary>本章剧情原文</summary>${story}</details>`;
+  }).join(''),
+  storyPeople: () => table(['人物', '在哪', '说话方式', '在意的事', '关系'], [
+    ['陈师傅', '农具工坊，打铁修农具', '短句，先看手再看人，偶尔冷幽默', '工具有没有被用旧', '嫌周技师「什么都想装个马达」，其实两人互相借料'],
+    ['林师姐', '种子与育苗铺，高年级学生', '轻快，爱贴标签、记日期', '每一袋种子的去向', '旧温室育苗小组最后一任组长'],
+    ['周技师', '农机灌溉店', '先量再说，带数字', '垄距、水压、线有没有理顺', '2004 届校友，当年在广播站管设备；挖出信盒以后才说起'],
+    ['许阿姨', '丰收加工坊', '热心，见不得东西放坏', '收成有没有吃进嘴里', '以前在一食堂面点间，方阿姨的老同事'],
+    ['方阿姨', '一食堂备菜', '利落，手上不停，爱数数', '开窗前备菜架齐不齐', '管许阿姨叫「老许」'],
+    ['小谭', '二食堂采购台', '新来的，认真，爱核对', '单子别记错', '方阿姨带出来的'],
+    ['救助站志愿者', '小动物救助站值班', '平实，护着动物', '登记本、猫粮、谁又没回来吃饭', '知道「煤球」是代代相传的名字'],
+  ].map(([n, ...r]) => [`<b>${PEOPLE.find((p) => p.name === n) ? personLink(PEOPLE.find((p) => p.name === n).id) : esc(n)}</b>`, ...r.map(esc)])),
+  storyAxin: () => table(['时间', '事'], [
+    ['2001 年秋', '阿信这一届入学。阿信在校广播站播晚间节目，小周管设备。'],
+    ['在校三年', '几个人夜里数过连廊的步子，在图书馆顶层占同一排座位，喂过一只叫煤球的黑猫。'],
+    ['2004 年 6 月 30 日', '广播站播出这一届的最后一期节目。当晚他们把信盒埋在奠基石背面，把六条线索分头藏好。'],
+    ['之后每一年', '喂猫的学生换了一届又一届，门口的黑猫始终被叫作煤球。'],
+    ['现在', '你沿着线索找到信盒。'],
+  ].map(([a, b]) => [`<b>${a}</b>`, esc(b)]), { nw: [0] }),
+  storyWonders: () => table(['人物', '身份', '知道什么', '做了什么'], [
+    ['孙既白', '1999 年实训补课小组的学生', '自己到了，老师点过名', '留下把工件做完，被困在车间里'],
+    ['陈望', '同组，孙既白的搭档兼室友', '孙既白当晚在车间', '先去食堂占座买了夜宵票；事后创办怪谈研究社，藏下线索；第一个坐进空位答了那声「到」'],
+    ['赵衡', '同组，课代表', '名册被改过', '照带课老师的意思作证「孙既白没到」'],
+    ['李岚、吴澄', '同组', '自己和同伴都到了', '只说得出自己看见的'],
+    ['带课老师', '没有名字', '自己提前离开，点名册上原本是「到」', '把「到」改成「缺席」；多年后把档案室钥匙和一封不署名的信塞进行政楼办公室的抽屉'],
+    ['巡楼值班员', '没有名字', '第三次巡楼听见拍门', '第二次巡楼时照例把虚掩的车间门插上'],
+    ['值班阿姨', '1999 年一食堂，没有名字', '那孩子买了夜宵票没来', '每晚热着第四顿'],
+  ].map(([a, ...r]) => [`<b>${esc(a)}</b>`, ...r.map(esc)])),
+  wonderItems: () => table(['道具', '说明'], Object.values(WITEM).map((x) => [`<b>${esc(x.name)}</b>`, esc(x.desc)])),
   farmShops: () => table(['店铺', '店主', '经营'], D.farm.works.map((w) => [`<a href="#shop-${w.kind}"><b>${esc(w.name)}</b></a><br><span class="dim">${esc(w.alias)}</span>`, personLink(PEOPLE.find((x) => x.shop === w.kind)?.id), esc(w.service)])),
 };
 const coatName = (id) => D.animals.coats.find((c) => c.id === id)?.name ?? id;
@@ -504,6 +582,11 @@ function itemPage(id) {
     lead = `<b>${esc(it.name)}</b>放在农田里，可以保护周围 ${scare.coverage} 格作物不被鸟吃。${esc(scare.description ?? '')}`;
     info.push(['半径', scare.reach], ['保护格数', scare.coverage]);
     navs.push('equipment');
+  } else if (it.cat === 'clue') {
+    const ms = SP.mysteries.filter((m) => m.steps.some((st) => st.give.includes(id) || st.need.some(([x]) => x === id)));
+    const got = SP.mysteries.find((m) => m.steps.some((st) => st.give.includes(id)));
+    lead = `<b>${esc(it.name)}</b>是校园小调查${got ? `「${esc(got.title)}」` : ''}里得到的线索物品。`;
+    if (ms.length) sections.push(`<h2>相关调查</h2><ul>${ms.map((m) => `<li>${m.no}. ${esc(m.title)}：${m.steps.filter((st) => st.give.includes(id)).map((st) => `${esc(st.hint)}时得到`).concat(m.steps.filter((st) => st.need.some(([x]) => x === id)).map((st) => `${esc(st.hint)}时要带着它`)).join('；')}。</li>`).join('')}</ul><p>完整步骤见${pageLink('mysteries-guide', '校园小调查攻略')}。</p>`);
   } else if (shops.length) {
     lead = `<b>${esc(it.name)}</b>是一种${esc(D.itemCats[it.cat] ?? '')}，在${shops.map((s) => esc(s.name)).join('、')}有卖${it.price ? `，${it.price} 校园币` : ''}。`;
     navs.push('campusFood');
@@ -582,7 +665,7 @@ function shopPage(kind) {
 function catPage(key) {
   const c = CATS.get(key);
   if (!c) return notFound();
-  return `<div class="crumb"><a href="#home">首页</a> · 分类</div><h1>分类：${esc(c.label)}</h1><p>这个分类下共有 ${c.members.length} 个条目。</p><div class="tiles">${c.members.map((m) => `<a href="#${m.h}">${m.ic ? icon(m.ic, 32) : ''}<span>${esc(m.t)}</span></a>`).join('')}</div>`;
+  return `<div class="crumb"><a href="#home">首页</a> · 分类</div><h1>分类：${esc(c.label)}</h1><p>这个分类下共有 ${c.members.length} 个条目。</p><div class="tiles">${c.members.map((m) => `<a href="#${m.h}">${m.ic ? icon(m.ic, 32) : ''}<span>${esc(m.t)}</span>${spTag(m.h)}</a>`).join('')}</div>`;
 }
 let itemFilter = 'all', itemQuery = '';
 function itemsPage() {
@@ -593,18 +676,18 @@ function itemRows() {
   const q = itemQuery.trim();
   const list = D.items.filter((i) => (itemFilter === 'all' || i.cat === itemFilter) && (!q || i.name.includes(q) || (i.desc ?? '').includes(q)));
   const shown = list.slice(0, 300);
-  $('#item-list').innerHTML = `<p class="dim">${list.length} 件${list.length > shown.length ? `，先列出前 ${shown.length} 件` : ''}。</p>` + table(['', '名称', '分类', '说明'], shown.map((i) => [icon(i.id, 32), `<a href="#item-${i.id}"><b>${esc(i.name)}</b></a>`, esc(D.itemCats[i.cat] ?? i.cat), esc(i.desc)]), { nw: [1, 2] });
+  $('#item-list').innerHTML = `<p class="dim">${list.length} 件${list.length > shown.length ? `，先列出前 ${shown.length} 件` : ''}。</p>` + table(['', '名称', '分类', '说明'], shown.map((i) => [icon(i.id, 32), `<a href="#item-${i.id}"><b>${esc(i.name)}</b></a>${i.spoiler ? '<span class="sp-tag">剧透</span>' : ''}`, esc(D.itemCats[i.cat] ?? i.cat), i.spoiler ? '<span class="dim">点开查看（含剧透）</span>' : esc(i.desc)]), { nw: [1, 2] });
 }
 function notFound() { return `<h1>没有这一页</h1><p>回到 <a href="#home">首页</a> 看看。</p>`; }
 
 // ---------------------------------------------------------------- main page (portal)
 function homePage() {
   const p = PAGE.get('home');
-  const g = (name) => PAGES.filter((x) => x.g === name && x.id !== 'home' && !x.hidden).map((x) => `<li><a href="#${x.id}">${x.ic ? icon(x.ic, 16) : ''}${esc(x.t)}</a></li>`).join('');
+  const g = (name) => PAGES.filter((x) => x.g === name && x.id !== 'home' && !x.hidden).map((x) => `<li><a href="#${x.id}">${x.ic ? icon(x.ic, 16) : ''}${esc(x.t)}</a>${spTag(x.id)}</li>`).join('');
   const box = (title, inner, cls = '') => `<section class="pbox ${cls}"><h3>${esc(title)}</h3>${inner}</section>`;
   const entries = PAGES.length + D.items.length + D.places.length + PEOPLE.length + D.animals.residents.length + 4;
   const placeCols = Object.keys(CAT_NAME).map((c) => { const l = D.places.filter((x) => x.cat === c); return l.length ? `<div><h5>${CAT_NAME[c]}</h5>${l.map((x) => `<a href="#place-${x.id}">${esc(x.name)}</a>`).join('')}</div>` : ''; }).join('');
-  const itemCols = Object.entries(D.itemCats).map(([k, n]) => `<li><a href="#cat-item-${k}">${esc(n)}</a> <span class="dim">${CATS.get(`item-${k}`)?.members.length ?? 0}</span></li>`).join('');
+  const itemCols = Object.entries(D.itemCats).map(([k, n]) => `<li><a href="#cat-item-${k}">${esc(n)}</a>${spTag(`cat-item-${k}`)} <span class="dim">${CATS.get(`item-${k}`)?.members.length ?? 0}</span></li>`).join('');
   const people = PEOPLE.map((x) => `<li><a href="#person-${x.id}">${esc(x.name)}</a> <span class="dim">${esc(x.role)}</span></li>`).join('') + D.animals.residents.map((r) => `<li><a href="#pet-${r.id}">${esc(r.name)}</a> <span class="dim">${r.species === 'cat' ? '猫' : '狗'}</span></li>`).join('');
   return `<div class="hero"><img src="img/${p.hero}" alt="天鹅湖"><div class="hero-t"><h1>像素常信百科</h1><p>${esc(p.sub)}</p></div></div>
 <p class="welcome">欢迎来到<b>像素常信百科</b>。《像素常信》把常州信息职业技术大学按 1:1 画成了像素世界，本站共收录 <b>${entries}</b> 个条目，数据随游戏版本生成（${esc(D.generated)}）。</p>
@@ -612,7 +695,7 @@ function homePage() {
 <div class="portal-grid">
 ${box('入门', `<ul>${g('入门')}</ul>`)}${box('校园', `<ul>${g('校园')}</ul>`)}${box('校园生活', `<ul>${g('校园生活')}</ul>`)}${box('活动', `<ul>${g('活动')}</ul>`)}
 ${box('实践园', `<ul>${g('实践园')}</ul>`)}${box('农事店', `<ul>${Object.keys(SHOP_KIND).map((k) => `<li><a href="#shop-${k}">${esc(SHOP_KIND[k])}</a></li>`).join('')}</ul>`)}${box('人与动物', `<ul>${g('人与动物')}${people}</ul>`)}${box('物品', `<ul><li><a href="#items">全部物品</a></li><li><a href="#recipes-all">全部配方</a></li>${itemCols}<li><a href="#cat-fish">鱼类</a></li><li><a href="#cat-dish">料理</a></li><li><a href="#cat-equipment">设备与设施</a></li></ul>`)}
-${box('地点', `<div class="cols">${placeCols}</div>`, 'wide')}
+${box('剧透区', `<ul>${g('剧透区')}<li><a href="#cat-item-clue">线索物品</a>${spTag('cat-item-clue')}</li></ul>`)}${box('地点', `<div class="cols">${placeCols}</div>`, 'wide')}
 </div>`;
 }
 
@@ -620,7 +703,7 @@ ${box('地点', `<div class="cols">${placeCols}</div>`, 'wide')}
 function railNav(active) {
   const groups = [];
   for (const p of PAGES) { if (p.hidden || p.id === 'home') continue; let g = groups.find((x) => x.g === p.g); if (!g) groups.push(g = { g: p.g, list: [] }); g.list.push(p); }
-  return `<div class="rail">${groups.map((g) => `<h4>${esc(g.g)}</h4>${g.list.map((p) => `<a href="#${p.id}"${p.id === active ? ' class="on"' : ''}>${p.ic ? icon(p.ic, 16) : ''}${esc(p.t)}</a>`).join('')}`).join('')}</div>`;
+  return `<div class="rail">${groups.map((g) => `<h4>${esc(g.g)}</h4>${g.list.map((p) => `<a href="#${p.id}"${p.id === active ? ' class="on"' : ''}>${p.ic ? icon(p.ic, 16) : ''}${esc(p.t)}${spTag(p.id)}</a>`).join('')}`).join('')}</div>`;
 }
 function toc() {
   const hs = [...document.querySelectorAll('#page h2, #page h3')].filter((x) => !x.closest('.navbox, .infobox, .pbox, .about'));
@@ -628,8 +711,42 @@ function toc() {
   hs.forEach((x, i) => { x.id = `s${i}`; });
   return `<div class="rail toc"><h4>本页目录</h4>${hs.map((x) => `<a href="javascript:void 0" data-to="${x.id}" class="${x.tagName === 'H3' ? 'sub' : ''}">${esc(x.textContent)}</a>`).join('')}</div>`;
 }
+let allowSpoilers = false, lastSafe = 'home';
+const seen = new Set();
+try { allowSpoilers = sessionStorage.getItem('wiki.spoilers') === 'all'; } catch { /* storage blocked: ask every time */ }
+function gate(h) {
+  const t = h.startsWith('item-') ? name(h.slice(5)) : PAGE.get(h)?.t ?? '分类：线索';
+  $('#sp-name').textContent = t;
+  $('#sp-all').checked = false;
+  $('#spoiler').hidden = false;
+  setTimeout(() => $('#sp-go').focus(), 0);
+  return `<div class="crumb"><a href="#home">首页</a> · 剧透区</div><h1>${esc(t)}<span class="sp-tag">剧透</span></h1><div class="gate"><p>这一页写了剧情线索、谜题答案或结局，确认后才会显示。</p><button type="button" class="btn primary" id="sp-open">查看内容</button></div>`;
+}
+function closeGate(go) {
+  const h = location.hash.slice(1) || 'home';
+  $('#spoiler').hidden = true;
+  if (go) {
+    seen.add(h);
+    if ($('#sp-all').checked) { allowSpoilers = true; try { sessionStorage.setItem('wiki.spoilers', 'all'); } catch { /* remembered for this visit only */ } }
+    route();
+  } else location.hash = lastSafe !== h ? lastSafe : 'home';
+}
+$('#sp-go').addEventListener('click', () => closeGate(true));
+$('#sp-back').addEventListener('click', () => closeGate(false));
+$('#spoiler').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGate(false); });
+$('#page').addEventListener('click', (e) => { if (e.target.closest('#sp-open')) { $('#spoiler').hidden = false; $('#sp-go').focus(); } });
 function route() {
   const h = location.hash.slice(1) || 'home';
+  $('#spoiler').hidden = true;
+  if (isSpoiler(h) && !allowSpoilers && !seen.has(h)) {
+    $('#wrap').classList.remove('portal');
+    $('#page').innerHTML = gate(h);
+    $('#side').innerHTML = railNav('');
+    document.title = '剧透提醒 · 像素常信百科';
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (!isSpoiler(h)) lastSafe = h;
   let html, active = h;
   const pre = (p) => h.startsWith(p) ? h.slice(p.length) : null;
   if (h === 'home') html = homePage();
@@ -678,7 +795,7 @@ function search(q) {
   if (!q) { box.hidden = true; return; }
   hits = INDEX.filter((x) => x.t.includes(q) || (x.a ?? '').includes(q)).sort((a, b) => (a.t.indexOf(q) - b.t.indexOf(q)) || (a.t.length - b.t.length)).slice(0, 14);
   cursor = 0;
-  box.innerHTML = hits.length ? hits.map((x, i) => `<a href="#${x.h}" class="${i === cursor ? 'on' : ''}">${x.ic ? icon(x.ic, 24) : ''}<span>${esc(x.t)}</span><span class="k">${esc(x.k)}</span></a>`).join('') : '<a>没有找到</a>';
+  box.innerHTML = hits.length ? hits.map((x, i) => `<a href="#${x.h}" class="${i === cursor ? 'on' : ''}">${x.ic ? icon(x.ic, 24) : ''}<span>${esc(x.t)}</span>${spTag(x.h)}<span class="k">${esc(x.k)}</span></a>`).join('') : '<a>没有找到</a>';
   box.hidden = false;
 }
 $('#q').addEventListener('input', (e) => search(e.target.value));

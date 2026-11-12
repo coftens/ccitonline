@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as S from '@cziu/shared';
 import { clubGardenConversation } from '../../apps/client/src/ui/ClubGardenLines';
+import * as W from '../../apps/server/src/wonders-script';
 
 const s = S as unknown as Record<string, any>;
 const out = process.argv[2] ?? 'output/wiki/data.json';
@@ -43,8 +44,8 @@ for (const t of vals(s.FARM_SEED_TRADES)) add({ kind: '换种', station: '种子
 for (const g of vals(s.FARM_SEED_GROUPS)) if (g.inputs) add({ kind: '换种', station: '种子与育苗铺', name: g.name, in: stacks(g.inputs), out: [[g.item, 1]], lv: g.level });
 
 // sources that are not recipes
-// clue items would spoil the 阿信 mysteries, so they stay out of the wiki
-const items: any[] = s.ITEMS.filter((it: any) => it.cat !== 'clue').map((it: any) => ({ ...it }));
+// clue items spoil the 阿信 mysteries: kept, but flagged so the page asks before showing them
+const items: any[] = s.ITEMS.map((it: any) => ({ ...it, ...(it.cat === 'clue' ? { spoiler: true } : {}) }));
 const byId = new Map<string, any>(items.map((it) => [it.id, it]));
 const src = (id: string, text: string) => { const it = byId.get(id); if (it && !(it.src ??= []).includes(text)) it.src.push(text); };
 const use = (id: string, text: string) => { const it = byId.get(id); if (it && !(it.use ??= []).includes(text)) it.use.push(text); };
@@ -65,9 +66,18 @@ const labels: any[] = JSON.parse(readFileSync(resolve('apps/client/public/campus
 const intros: Record<string, string[]> = JSON.parse(readFileSync(resolve('apps/client/public/campus/intros.json'), 'utf8'));
 const places = labels.filter((l) => l.name && l.category).map((l) => ({ id: l.id, name: l.name, cat: l.category, x: Math.round(l.x), y: Math.round(l.y), aliases: l.aliases ?? [], contains: l.contains ?? [], intro: intros[l.id] ?? [] }));
 
+// a step's place in words: the building and floor, or the nearest named place outdoors
+const labelName = (id: string) => ({ jxl_a: '教学楼', sx_a: '实训楼' } as Record<string, string>)[id] ?? labels.find((l) => l.id === id)?.name ?? id;
+function whereName(w: any): string {
+  if (!w) return '';
+  if (w.b) return `${labelName(w.b)} ${w.f + 1}F`;
+  const near = labels.filter((l) => l.name && l.x != null).map((l) => [l, Math.hypot(l.x - w.x, l.y - w.y)] as const).sort((a, b) => a[1] - b[1])[0];
+  return near ? `${near[0].name}${near[1] > 14 ? '附近' : ''}` : '';
+}
+
 const data = {
   generated: new Date().toISOString().slice(0, 10),
-  itemCats: Object.fromEntries(Object.entries(s.ITEM_CAT_NAME).filter(([k]) => k !== 'clue')),
+  itemCats: s.ITEM_CAT_NAME,
   items,
   recipes,
   plants: s.FARM_PLANTS.map((p: any) => ({ id: p.id, name: p.name, seed: p.seed, item: p.item, minutes: p.minutes, price: p.price, regrow: p.regrowMinutes ?? p.regrow, yield: p.yield, seasons: p.seasons, xp: p.xp, level: p.level, type: p.produceType, use: p.use, trellis: !!p.trellis, wild: p.foodSupply === false || /^forage_/.test(p.item), giant: s.FARM_GIANT_KINDS.includes(p.id) })),
@@ -100,6 +110,15 @@ const data = {
   sports: s.SPORTS_COURTS.map((c: any) => ({ id: c.id, sport: c.sport, name: c.name, match: c.match })),
   rules: { band: s.BAND_RULES, sports: s.SPORTS_RULES, bike: s.BIKE_RULES, picnic: s.CAMPUS_PICNIC_RULES, clubFlowers: s.CLUB_FLOWER_RULES, shifts: s.CANTEEN_SHIFT_RULES, invitation: { seconds: s.INVITATION_REQUIRED_SECONDS, gift: s.REGISTRATION_GIFT, bonus: s.INVITED_REGISTRATION_BONUS, inviter: s.INVITER_REWARD } },
   canteens: s.CANTEEN_NAMES,
+  spoilers: {
+    mysteries: s.MYSTERIES.map((m: any) => ({ id: m.id, no: m.no, title: m.title, rumor: m.rumor, reward: m.reward, steps: m.steps.map((st: any) => ({
+      hint: st.hint, where: whereName(st.where), when: st.when, need: Object.entries(st.need?.items ?? {}), clear: !!st.need?.clear, take: st.take ?? [], give: st.give ?? [], reveal: st.reveal ?? [] })) })),
+    wonders: {
+      items: W.ITEMS,
+      pre: W.PRE.map((p) => ({ id: p.id, title: p.title, verb: p.verb, code: p.code, prompt: p.prompt, myst: p.myst, text: p.text })),
+      nodes: W.NODES.map((n) => ({ id: n.id, ch: n.ch, title: n.title, verb: n.verb, kind: n.kind, need: n.need, answer: n.answer, prompt: n.prompt, hints: n.hints, text: n.text, pages: n.pages, give: n.fx?.give, endIf: n.endIf, wrongText: n.wrongText })),
+    },
+  },
 };
 writeFileSync(out, JSON.stringify(data));
 console.log(`items ${items.length}, recipes ${recipes.length}, plants ${data.plants.length}, places ${places.length} -> ${out}`);
