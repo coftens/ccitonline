@@ -237,3 +237,8 @@ body:has(.closeup:not([hidden])) :is(#hud,#minimap,#map-btn,#toolbar,#prompt,#fl
 .cu-chalk-line { margin-top: 24px; border-bottom: 2px dashed #ece9de4d; }
 .cu-chalk-in { width: 100%; background: transparent; border: 0; outline: 0; color: #f4f1e6; font: 40px/1.4 'Ma Shan Zheng', 'KaiTi', 'STKaiti', serif; text-align: center; caret-color: #f4f1e6; user-select: text; -webkit-user-select: text; }
 @media (max-width: 700px) { .cu-wheel { --dh: 40px; width: 38px; } .cu-lock-plate { padding: 26px 46px 26px 28px; } .cu-chalk-q { font-size: 21px; } .cu-chalk-in { font-size: 32px; } }
+
+/* objects in 3D */
+.cu-objectstage { flex: none; display: flex; align-items: center; justify-content: center; }
+.cu-object { touch-action: none; cursor: grab; filter: drop-shadow(0 18px 30px #0008); }
+.cu-object:active { cursor: grabbing; }

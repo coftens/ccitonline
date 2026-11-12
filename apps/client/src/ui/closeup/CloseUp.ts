@@ -2,6 +2,7 @@ import type { CloseUpDef } from '@cziu/shared';
 import { closePanels } from '../Panels';
 import { BookView } from './book';
 import { ChalkView, LockView, type LockSpec } from './lock';
+import { OBJECT_MODELS, ObjectView, objectsAvailable } from './objects';
 import { PaperView } from './paper';
 import { paperSound } from './sound';
 import type { CloseView, ViewEnv } from './view';
@@ -42,7 +43,7 @@ export class CloseUp {
   private readonly held = new Set<string>();
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   /** models the object close-ups add (they load three.js only when one is shown) */
-  extra: Extra = () => null;
+  extra: Extra = (def, env) => ObjectView.create(def, env);
 
   constructor(private readonly host: CloseUpHost) {
     this.stage = div('cu-stage');
@@ -79,8 +80,8 @@ export class CloseUp {
   get open(): boolean { return !this.root.hidden; }
 
   /** models an object close-up can draw; without one the story reads its lines instead */
-  readonly models = new Set<string>();
-  supports(def: CloseUpDef): boolean { return def.kind !== 'object' || this.models.has(def.model); }
+  readonly models = new Set<string>(OBJECT_MODELS);
+  supports(def: CloseUpDef): boolean { return def.kind !== 'object' || this.models.has(def.model) && objectsAvailable(); }
 
   /** Hold `def` up; `done` runs once it is put down by the player (not when something else takes over). */
   private get env(): ViewEnv { return { sound: (k) => paperSound(k, this.host.volume()), reduced: this.reduced.matches }; }
