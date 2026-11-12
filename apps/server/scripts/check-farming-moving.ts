@@ -25,12 +25,12 @@ try{
   assert.deepEqual(start(a,'hoe',20,20,at(20,20,-2)),{});now+=FARM_CHARGE_MS*3+20;
   const r=call(a,req('act',{tool:'hoe',c:20,r:20,dir:0}),at(20,20,2));assert(r.changed);assert.equal(r.effect!.cells.length,9);assert.equal(farm.view(a,a).plots.filter(p=>p.r>=20&&p.r<=22&&p.c>=19&&p.c<=21).length,9);
  });
- check('moving charged watering uses the server elapsed grade and charges five water for eighteen cells once',()=>{
+ check('moving charged watering uses the server elapsed grade and charges eighteen water for eighteen cells once',()=>{
   const a=account();store.db.prepare('update farm_accounts set hoe=4,water=4,water_left=100 where acct=?').run(a);
   start(a,'hoe',30,20,at(30,20,-2));now+=FARM_CHARGE_MS*4+20;assert(call(a,req('act',{tool:'hoe',c:30,r:20,dir:0}),at(30,20,2)).changed);
   now+=300;start(a,'water',30,20,at(30,20,-2));now+=FARM_CHARGE_MS*4+20;
-  const m=req('act',{tool:'water',c:30,r:20,dir:0}),r=call(a,m,at(30,20,2));assert.equal(r.effect!.cells.length,18);assert.equal(farm.personal(a).waterLeft,95);
-  now+=300;assert(!call(a,m,at(30,20,2)).changed);assert.equal(farm.personal(a).waterLeft,95);
+  const m=req('act',{tool:'water',c:30,r:20,dir:0}),r=call(a,m,at(30,20,2));assert.equal(r.effect!.cells.length,18);assert.equal(farm.personal(a).waterLeft,82);
+  now+=300;assert(!call(a,m,at(30,20,2)).changed);assert.equal(farm.personal(a).waterLeft,82);
  });
  check('current five-metre reach is inclusive but walking beyond it cannot till or spend water and seeds',()=>{
   const a=account();start(a,'hoe',10,10,at(10,10));now+=450;assert(call(a,req('act',{tool:'hoe',c:10,r:10,dir:0}),at(10,10,FARM_TOOL_REACH)).changed);
