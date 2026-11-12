@@ -81,14 +81,20 @@ export const CAPSULE_LETTER: CloseUpDef = {
     { k: 'sketch', name: 'paw', h: 2.6, ink: 'black' }],
 };
 
+/** done with your own hands before the words say what happened */
+const TORCH: CloseUpDef = { kind: 'scene', id: 'shelf404_torch', scene: 'shelf404' };
+const DIAL: CloseUpDef = { kind: 'scene', id: 'radio_dial', scene: 'radio' };
+const SCOPE: CloseUpDef = { kind: 'scene', id: 'telescope', scene: 'stars' };
+const WAKE: CloseUpDef = { kind: 'scene', id: 'swan_wake', scene: 'swans' };
+
 export const MYSTERY_PROPS: Record<string, CloseUpCue | CloseUpCue[]> = {
   'corridor:2': { at: 4, skip: 1, def: NOTE_404 },
-  'shelf404:1': { at: 2, skip: 4, def: DIARY },
-  'swans:0': { at: 3, skip: 0, def: NOTE_2004 },
-  'radio:0': { at: 5, skip: 0, def: RADIO_NOTE },
+  'shelf404:1': [{ at: 0, skip: 0, def: TORCH }, { at: 2, skip: 4, def: DIARY }],
+  'swans:0': [{ at: 1, skip: 0, def: WAKE }, { at: 3, skip: 0, def: NOTE_2004 }],
+  'radio:0': [{ at: 1, skip: 0, def: DIAL }, { at: 5, skip: 0, def: RADIO_NOTE }],
   'blackcat:0': { at: 1, skip: 1, def: BRASS_TAG },
   'blackcat:1': { at: 2, skip: 0, def: COPPER_KEY },
-  'stars:0': { at: 4, skip: 0, def: STAR_CHART },
+  'stars:0': [{ at: 2, skip: 0, def: SCOPE }, { at: 4, skip: 0, def: STAR_CHART }],
   'capsule:0': { at: 2, skip: 4, def: TIN, more: [CAPSULE_LETTER] },
 };
 

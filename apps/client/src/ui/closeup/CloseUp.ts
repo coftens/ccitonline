@@ -3,6 +3,7 @@ import { closePanels } from '../Panels';
 import { BookView } from './book';
 import { ChalkView, LockView, type LockSpec } from './lock';
 import { OBJECT_MODELS, ObjectView, objectsAvailable } from './objects';
+import { sceneView } from './scenes';
 import { PaperView } from './paper';
 import { paperSound } from './sound';
 import type { CloseView, ViewEnv } from './view';
@@ -81,14 +82,14 @@ export class CloseUp {
 
   /** models an object close-up can draw; without one the story reads its lines instead */
   readonly models = new Set<string>(OBJECT_MODELS);
-  supports(def: CloseUpDef): boolean { return def.kind === 'scene' ? false : def.kind !== 'object' || this.models.has(def.model) && objectsAvailable(); }
+  supports(def: CloseUpDef): boolean { return def.kind === 'scene' ? def.scene !== 'shelf404' || objectsAvailable() : def.kind !== 'object' || this.models.has(def.model) && objectsAvailable(); }
 
   /** Hold `def` up; `done` runs once it is put down by the player (not when something else takes over). */
   private get env(): ViewEnv { return { sound: (k) => paperSound(k, this.host.volume()), reduced: this.reduced.matches }; }
 
   show(def: CloseUpDef, done?: () => void) {
     const env = this.env;
-    const view = def.kind === 'book' ? new BookView(def, env) : def.kind === 'paper' ? new PaperView(def, env) : def.kind === 'scene' ? null : this.extra(def, env);
+    const view = def.kind === 'book' ? new BookView(def, env) : def.kind === 'paper' ? new PaperView(def, env) : def.kind === 'scene' ? sceneView(def, env, this.host.volume) : this.extra(def, env);
     if (!view) { done?.(); return; }
     const touch = matchMedia('(pointer: coarse)').matches;
     const hint = def.kind !== 'book' && def.caption ? def.caption : def.kind === 'book' ? (touch ? '点左右两边翻页' : '← → 翻页 · Esc 合上') : def.kind === 'paper' && def.back ? (touch ? '点一下翻面' : '空格翻面 · Esc 放下') : touch ? '' : 'Esc 放下';
@@ -193,6 +194,7 @@ export class CloseUp {
       return;
     }
     e.preventDefault();
+    if (e.key === 'Escape') { void this.close(); return; }
     if (!this.leaving && v0?.key?.(e)) { this.sync(); return; }
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     const v = this.view;

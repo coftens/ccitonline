@@ -242,3 +242,10 @@ body:has(.closeup:not([hidden])) :is(#hud,#minimap,#map-btn,#toolbar,#prompt,#fl
 .cu-objectstage { flex: none; display: flex; align-items: center; justify-content: center; }
 .cu-object { touch-action: none; cursor: grab; filter: drop-shadow(0 18px 30px #0008); }
 .cu-object:active { cursor: grabbing; }
+
+/* scenes played by hand */
+.cu-scenestage { flex: none; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.cu-scene { border-radius: 6px; box-shadow: 0 0 0 1px #0008, 0 20px 50px #000c; touch-action: none; cursor: crosshair; background: #000; }
+.cu-scene-note { max-width: min(92vw, 760px); min-height: 22px; text-align: center; font: 15px/22px 'Long Cang', 'KaiTi', serif; color: #eadcb4; text-shadow: 0 1px 2px #000; }
+.cu-scene-note.cu-pop { animation: cu-pop .6s ease both; }
+@keyframes cu-pop { from { opacity: 0; transform: translateY(4px); } }
