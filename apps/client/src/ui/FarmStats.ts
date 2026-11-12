@@ -1,6 +1,7 @@
 import {FARM_STATS_RULES,ITEM_BY_ID,type FarmStatsMsg,type FarmStatsState,type FarmSpaceStats,type FarmStockRow,type FarmStockLocation,type SelfState} from '@cziu/shared';
 import {itemImg} from '../art/items';
 import {Card} from './Card';
+import {panelBack} from './Panels';
 import {btn,h} from './Sheet';
 import './FarmManagement.css';
 import './FarmStats.css';
@@ -27,7 +28,7 @@ export class FarmStatsUI {
   private offset=0;
   private disposed=false;
   constructor(private readonly hooks:StatsHooks){this.account=hooks.self()?.acct??null;document.addEventListener('keydown',this.escape,true);}
-  private readonly escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&this.opened)this.close();};
+  private readonly escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&this.opened){if(panelBack()){event.preventDefault();event.stopImmediatePropagation();return;}this.close();}};
   private get opened(){return !!this.root?.isConnected&&this.hooks.card.open;}
   open():boolean{
     if(this.disposed)return false;

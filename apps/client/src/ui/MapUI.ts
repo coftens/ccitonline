@@ -1,6 +1,6 @@
 import type { CampusLabel, World } from '@cziu/shared';
 import { byId } from '../hud';
-import { openPanel } from './Panels';
+import { openPanel, panelBack } from './Panels';
 import { CAT_DOT, CAT_NAME, LabelBoxes, arrow, pin, shortName, type MapMark } from './mapText';
 import { h } from './Sheet';
 
@@ -94,7 +94,7 @@ export class MapUI {
     this.search.addEventListener('input', () => this.renderList());
     this.search.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { this.search.blur(); this.close(); }
+      if (e.key === 'Escape' && !panelBack()) { this.search.blur(); this.close(); }
       if (e.key === 'Enter') { const first = this.matches()[0]; if (first) this.pick(first, true); }
     });
     byId('map-btn').addEventListener('click', () => this.toggle());

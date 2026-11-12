@@ -1,6 +1,6 @@
 import { CREDIT, GATES, GENDERS, GENDER_NAME, NET, ROLE_NAME, rankOf, type AccountProfile, type Gender, type SelfState } from '@cziu/shared';
 import { byId } from '../hud';
-import { openPanel } from './Panels';
+import { openPanel, panelBack } from './Panels';
 import { btn, flash, h, keepKeys } from './Sheet';
 import { RegistrationGuide } from './RegistrationGuide';
 import { StudentVerificationForm } from './StudentVerification';
@@ -77,7 +77,7 @@ export class Account {
       byId(id).addEventListener('keydown', (e) => {
         e.stopPropagation();
         if ((e as KeyboardEvent).key === 'Enter' && !(e as KeyboardEvent).isComposing) void this.submit();
-        if ((e as KeyboardEvent).key === 'Escape') this.toggle(false);
+        if ((e as KeyboardEvent).key === 'Escape' && !panelBack()) this.toggle(false);
       });
     }
     if (this.token) void this.load();

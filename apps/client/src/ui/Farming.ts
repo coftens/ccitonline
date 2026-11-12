@@ -1,5 +1,6 @@
 import {canteenDeskOwner,canteenDeskStory,farmShopStory,greenhouseStory,storyContext,type StoryBeat} from './CampusStories';
 import {mountFarmCatalogueDetail} from './FarmCatalogue';
+import {openPanel,trackPage} from './Panels';
 import {farmToolUpgradePreview} from './FarmToolUpgradePreview';
 import {farmFurnaceForItem,farmFurnaceInputs} from '@cziu/shared';
 import {farmFurnacePhase,farmFurnacePopup} from './FarmFurnace';
@@ -222,12 +223,13 @@ export class FarmingUI {
     const inventory=this.cornerButton('bag','背包',()=>this.openInventory());
     const map=this.cornerButton('map','地图',()=>this.openExisting('map-btn'));
     this.menuButton=this.cornerButton('menu','菜单',()=>{
-      if(this.cornerMenu.hidden){this.cancel();this.cornerMenu.hidden=false;this.menuButton.setAttribute('aria-expanded','true');}
+      if(this.cornerMenu.hidden)this.openCornerMenu();
       else this.closeCornerMenu();
     });
     this.menuButton.setAttribute('aria-expanded','false');this.menuButton.setAttribute('aria-controls','farm-corner-menu');
     this.topControls=h('nav.farm-top-controls',{hidden:true,'aria-label':'农田功能'},inventory,map,this.menuButton);
     this.cornerMenu=h('div.pop.farm-corner-menu',{id:'farm-corner-menu',hidden:true,'aria-label':'农田菜单'});
+    trackPage(this.cornerMenu,()=>({name:'农田菜单',restore:()=>this.openCornerMenu()}));
     const choices:[string,()=>void][]=[
       ['任务',()=>this.openExisting('tb-tasks')],['采购',()=>this.openOrders()],['聊天',()=>this.openExisting('tb-chat')],
       ['菜园管理',()=>this.openGate()],['手账',()=>this.openExisting('tb-journal')],['校园设置',()=>this.openExisting('tb-more')],
@@ -370,6 +372,7 @@ export class FarmingUI {
     }
     button.append(canvas);return button;
   }
+  private openCornerMenu(){this.cancel();openPanel(this.cornerMenu);this.menuButton.setAttribute('aria-expanded','true');}
   private closeCornerMenu(){this.cornerMenu.hidden=true;this.menuButton.setAttribute('aria-expanded','false');}
   private count(id:string){return this.hooks.self()?.bag[id]??0;}
   private get pending(){return performance.now()<this.pendingUntil;}
@@ -700,7 +703,9 @@ export class FarmingUI {
     this.closeDevice();
     this.viewRoot=root;this.isolate(root);root.classList.toggle('farm-catalogue-panel',!!root.querySelector('.farm-catalogue'));
     document.getElementById('card')?.classList.add('farm-card');
-    this.hooks.card.show({title,tag,pages:[[root]],actions:[{label:'×',run:()=>this.cancel()}]});
+    // 返回 to this page re-attaches its live refresh, so it shows current state rather than the moment it was left
+    const refresh=this.refreshCurrent,reopen=()=>{this.refreshCurrent=refresh;this.show(root,title,tag,closeLabel);refresh?.();};
+    this.hooks.card.show({title,tag,pages:[[root]],actions:[{label:'×',run:()=>this.cancel()}],reopen});
     const close=document.querySelector<HTMLButtonElement>('#card-actions button');
     if(close){close.setAttribute('aria-label',closeLabel);close.title=closeLabel;}
   }

@@ -1,5 +1,5 @@
 import { byId } from '../hud';
-import { openPanel } from './Panels';
+import { openPanel, panelBack } from './Panels';
 import type { Account } from './Account';
 
 const KINDS: [string, string][] = [['bug', '遇到问题'], ['idea', '功能建议'], ['art', '画得不像'], ['report', '举报'], ['other', '其他']];
@@ -26,7 +26,7 @@ export class Feedback {
     byId('fb-send').addEventListener('click', () => void this.send());
     for (const id of ['fb-text', 'fb-contact']) byId(id).addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if ((e as KeyboardEvent).key === 'Escape') this.toggle(false);
+      if ((e as KeyboardEvent).key === 'Escape' && !panelBack()) this.toggle(false);
     });
   }
 

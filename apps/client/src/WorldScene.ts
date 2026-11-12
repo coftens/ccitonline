@@ -124,7 +124,7 @@ import {
   REL_NAME,
 } from '@cziu/shared';
 import { Hud, byId } from './hud';
-import { closePanels } from './ui/Panels';
+import { closePanels, panelBack } from './ui/Panels';
 import { Joystick } from './joystick';
 import { PX_PER_M } from './art/ground';
 import { HEIGHT_SCALE, roofAtM } from './art/buildings';
@@ -1183,7 +1183,8 @@ export class WorldScene extends Phaser.Scene {
       up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D, shift: K.SHIFT,
     }) as typeof this.keys;
     kb.on('keydown', (e: KeyboardEvent) => {
-      if (this.social.typing || this.busy) return;
+      if (e.key === 'Escape' && panelBack()) { e.preventDefault(); return; }
+      if ((this.social.typing && e.key !== 'Escape') || this.busy) return;
       if(this.sports?.key(e,true))return;
       if(e.key==='Escape'||e.key===' '||e.key.toLowerCase()==='e'||e.key>='1'&&e.key<='8'){this.farmEntryTap=null;this.farmTap=null;this.campusTap=null;}
       if (e.key === 'Enter') {

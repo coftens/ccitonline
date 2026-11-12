@@ -102,7 +102,7 @@ export class Passport {
   toggle(show?: boolean) {
     const p = byId('pass-panel');
     p.hidden = show === undefined ? !p.hidden : !show;
-    if (!p.hidden) { openPanel(p); this.render(); }
+    if (!p.hidden) { this.render(); openPanel(p); }
   }
 
   private render() {
