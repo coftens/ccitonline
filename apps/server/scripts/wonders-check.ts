@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { Interiors, floorRoute, packState, type WView } from '@cziu/shared';
+import { Interiors, floorRoute, packState, WONDER_TICKET_REQUIREMENTS, type WView } from '@cziu/shared';
 import {visualDecor,composeWonderRoom,stageWonderDecor,type VisualDecor} from '../../client/src/world/wonderSceneLayout';
 import { Wonders, type WPlayer } from '../src/wonders';
 import { CLUB, DECOR, DRESS, NODES, PRE, findRoom } from '../src/wonders-script';
@@ -15,7 +15,7 @@ function harness(count = 2) {
   const unlocked = new Set<number>(), tickets = new Set<number>();
   const people: WPlayer[] = Array.from({ length: count }, (_, i) => ({ id: i + 1, account: { id: i + 1 }, name: `test${i + 1}`, x: 0, y: 0, line: 1, level: { b: 'jxl_a', f: 4 }, state: packState(0, false, false), movedAt: Date.now() }));
   const w = new Wonders(db, ints, {
-    access: a => ({ unlocked: unlocked.has(a), ticketOwned: tickets.has(a), stamps: 20, stampTotal: 20, achievements: 10, achievementNeed: 10, errands: 9, errandNeed: 9, coins: 100, price: 100 }),
+    access: a => ({ unlocked: unlocked.has(a), ticketOwned: tickets.has(a), stamps: 20, stampTotal: 20, achievements: 10, achievementNeed: 10, errands: 9, errandNeed: 9, coins: WONDER_TICKET_REQUIREMENTS.price, price: WONDER_TICKET_REQUIREMENTS.price }),
     claimTicket: a => { tickets.add(a); return null; },
     useTicket: a => { if (!tickets.has(a)) return '没有门票'; tickets.delete(a); unlocked.add(a); return null; }, changed: () => {},
     send: (p, m) => { const msg = m as { v?: WView }; if (msg.v) views.set(p.id, msg.v); }, toast: () => {},

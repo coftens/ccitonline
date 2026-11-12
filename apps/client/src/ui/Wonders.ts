@@ -144,7 +144,7 @@ export class WonderUI {
       h_('div.ticket-requirements', null, ...requirements.map(([name, count, need]) => h_('div', null, h_('span', null, name), h_('b' + (count >= need ? '.ok' : ''), null, `${count} / ${need}${count >= need ? ' ✓' : ''}`)))),
       para('每日委托按累计完成数计算；每天 3 个，跨天保留。护照与成就是资格条件，不会被消耗。', 'dim'),
       a.unlocked ? para('已永久开放，无需重复领取或付费。', 'ok') : a.ticketOwned ? btn('门票已在背包 · 去使用', () => this.h.openBag(), { cls: 'w-primary' }) :
-        btn('支付 100 校园币 · 领取门票', () => { this.h.syncProgress(); this.h.send({ t: 'w', op: 'ticket' }); }, { disabled: !ready || !this.near(this.desk()), cls: 'w-primary' }),
+        btn(`支付 ${a.price} 校园币 · 领取门票`, () => { this.h.syncProgress(); this.h.send({ t: 'w', op: 'ticket' }); }, { disabled: !ready || !this.near(this.desk()), cls: 'w-primary' }),
       btn('刷新条件', () => { this.h.syncProgress(); this.h.send({ t: 'w', op: 'sync' }); }));
   }
 

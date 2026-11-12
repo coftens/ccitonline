@@ -602,7 +602,7 @@ export class Game {
       const a = this.wonderAccess(acct);
       const why = a.unlocked ? '你已永久开放七不思议，无需再次领票' : a.ticketOwned ? '门票已在背包中，请点击使用' :
         a.stamps < a.stampTotal ? '请先集齐所有护照印章' : a.achievements < a.achievementNeed ? '请先完成 10 个成就' :
-        a.errands < a.errandNeed ? '请先累计完成 9 个每日委托' : a.coins < a.price ? '需要 100 校园币' : null;
+        a.errands < a.errandNeed ? '请先累计完成 9 个每日委托' : a.coins < a.price ? `需要 ${a.price} 校园币` : null;
       if (why) { this.db.exec('rollback'); return why; }
       if (!this.spend(acct, a.price)) { this.db.exec('rollback'); return '校园币不足'; }
       this.give(acct, WONDER_TICKET, 1);

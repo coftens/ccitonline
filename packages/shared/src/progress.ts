@@ -37,4 +37,4 @@ export interface WonderAccess {
   errands: number; errandNeed: number; coins: number; price: number;
 }
 export const WONDER_TICKET = 'wonders_ticket';
-export const WONDER_TICKET_REQUIREMENTS = { achievements: 10, errands: 9, price: 100 } as const;
+export const WONDER_TICKET_REQUIREMENTS = { achievements: 10, errands: 9, price: 10000 } as const;

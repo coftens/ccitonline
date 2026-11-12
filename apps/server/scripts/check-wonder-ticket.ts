@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Interiors, PASSPORT_STAMPS, WONDER_TICKET, taskEntries, type CampusMeta, type WView } from '@cziu/shared';
+import { Interiors, PASSPORT_STAMPS, WONDER_TICKET, WONDER_TICKET_REQUIREMENTS, taskEntries, type CampusMeta, type WView } from '@cziu/shared';
 import { Store } from '../src/store';
 import { Game, day } from '../src/game';
 import { Semester } from '../src/semester';
@@ -37,19 +37,26 @@ try {
   });
   const desk = w.ticketDesk; Object.assign(p, { x: desk.x, y: desk.y, level: { b: desk.b, f: desk.f } });
   check('each unmet condition blocks charging and issuing', () => {
-    store.db.prepare('update accounts set coins = 500 where id = ?').run(id);
+    assert.equal(WONDER_TICKET_REQUIREMENTS.price, 10000);
+    assert.equal(game.wonderAccess(id).price, 10000);
+    store.db.prepare('update accounts set coins = 11000 where id = ?').run(id);
     assert.match(game.claimWonderTicket(id)!, /护照/);
     store.mergeStamps(id, Object.fromEntries(PASSPORT_STAMPS.map(s => [s, Date.now()])));
     assert.match(game.claimWonderTicket(id)!, /成就/);
     game.syncExploration(id, { v: { walkM: 10000, rides: 5, benchSits: 1, laps: 1, lapBest: 60000, skipBest: 6, night: 1, rain: 1, photos: 1, notices: 1, chats: 50 }, seen: {}, met: {} }, new Map());
     assert.match(game.claimWonderTicket(id)!, /每日委托/);
-    store.db.prepare('update accounts set quest_total = 9, coins = 99 where id = ?').run(id);
-    assert.match(game.claimWonderTicket(id)!, /校园币/);
-    assert.equal(game.state(id)!.coins, 99); assert.equal(game.count(id, WONDER_TICKET), 0);
+    store.db.prepare('update accounts set quest_total = 9, coins = 9999 where id = ?').run(id);
+    assert.equal(game.claimWonderTicket(id), '需要 10000 校园币');
+    assert.equal(game.state(id)!.coins, 9999); assert.equal(game.count(id, WONDER_TICKET), 0);
   });
-  check('remote purchase is rejected, a desk purchase costs exactly 100 and does not start a task', () => {
+  check('the former 100-coin balance cannot purchase a ticket or lose coins', () => {
     store.db.prepare('update accounts set coins = 100 where id = ?').run(id);
-    p.level = null; w.handle(p, { op: 'ticket' }); assert.equal(game.state(id)!.coins, 100);
+    assert.equal(game.claimWonderTicket(id), '需要 10000 校园币');
+    assert.equal(game.state(id)!.coins, 100); assert.equal(game.count(id, WONDER_TICKET), 0);
+  });
+  check('remote purchase is rejected, a desk purchase costs exactly 10000 and does not start a task', () => {
+    store.db.prepare('update accounts set coins = 10000 where id = ?').run(id);
+    p.level = null; w.handle(p, { op: 'ticket' }); assert.equal(game.state(id)!.coins, 10000);
     p.level = { b: desk.b, f: desk.f }; w.handle(p, { op: 'ticket' });
     assert.equal(game.state(id)!.coins, 0); assert.equal(game.count(id, WONDER_TICKET), 1);
     assert.equal(view!.access.unlocked, false); assert.equal(w.investigating(id), false);
@@ -90,6 +97,20 @@ try {
     const floor = ints.floor(desk.b, desk.f)!;
     const near = floor.nearestFree(desk.x, desk.y, .3, desk.r);
     assert(near && Math.hypot(near.x - desk.x, near.y - desk.y) <= desk.r);
+  });
+  check('surplus coins remain after purchase and duplicate use or purchase never charges again', () => {
+    const extra = store.register('ticketsurplus', randomUUID(), '余款测试员', '');
+    if (typeof extra === 'string') throw new Error(extra);
+    const extraId = extra.account.id;
+    store.db.prepare(`update accounts set coins = 10001, quest_total = 9,
+      stamps = (select stamps from accounts where id = ?),
+      exploration = (select exploration from accounts where id = ?) where id = ?`).run(id, id, extraId);
+    assert.equal(game.claimWonderTicket(extraId), null);
+    assert.equal(game.state(extraId)!.coins, 1); assert.equal(game.count(extraId, WONDER_TICKET), 1);
+    assert(game.claimWonderTicket(extraId)); assert.equal(game.state(extraId)!.coins, 1);
+    assert.equal(game.useWonderTicket(extraId), null); assert(game.wonderAccess(extraId).unlocked);
+    assert(game.useWonderTicket(extraId)); assert(game.claimWonderTicket(extraId));
+    assert.equal(game.state(extraId)!.coins, 1); assert.equal(game.count(extraId, WONDER_TICKET), 0);
   });
   console.log(`${checks} ticket and task groups passed`);
 } finally { store.db.close(); rmdirSync(dir); }

@@ -5,7 +5,7 @@
  */
 import type { CampusMeta } from './world';
 import type { SemState, StatKey } from './semester';
-import type { ExploreProgress } from './progress';
+import { WONDER_TICKET_REQUIREMENTS, type ExploreProgress } from './progress';
 import { FISHING_LOOT, type FishingStats } from './fishing';
 import { FARM_ITEMS } from './farming';
 import type { FarmOrderState } from './farming';
@@ -181,7 +181,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'kite', name: '风筝', cat: 'tool', desc: '报纸糊的风筝。去田径场放一放。', how: '合成：旧报纸×2 + 竹签 + 棉线', toy: 'kite' },
   { id: 'radio', name: '收音机', cat: 'tool', desc: '自己焊的矿石收音机，沙沙作响。', how: '合成：电线×2 + 电池 + 磁铁 + 螺丝×2（实训楼工作台，手艺 3 级）' },
   { id: 'telescope', name: '望远镜', cat: 'tool', desc: '两个塑料瓶和一块镜片做的望远镜，看星星够用了。', how: '合成：塑料瓶×2 + 放大镜片 + 胶带（实训楼工作台，手艺 3 级）' },
-  { id: 'wonders_ticket', name: '七不思议门票', cat: 'tool', desc: '盖有校园印章的齿孔纸票。使用后永久开放七不思议并接取校园调查；暂停、续玩和重玩均不再收费。', how: '第一食堂 3F 学生服务中心柜台：集齐护照、10 个成就、累计 9 个每日委托，再支付 100 校园币' },
+  { id: 'wonders_ticket', name: '七不思议门票', cat: 'tool', desc: '盖有校园印章的齿孔纸票。使用后永久开放七不思议并接取校园调查；暂停、续玩和重玩均不再收费。', how: `第一食堂 3F 学生服务中心柜台：集齐护照、10 个成就、累计 9 个每日委托，再支付 ${WONDER_TICKET_REQUIREMENTS.price} 校园币` },
   // 七不思议 clues
   { id: 'note_404', name: '纸条「404」', cat: 'clue', desc: '从连廊松动的地砖下取出来的：「图书馆 · 5F · 404」。字迹很旧了。', how: '七不思议 · 连廊的第 101 步' },
   { id: 'old_diary', name: '阿信的旧日记', cat: 'clue', desc: '2004 届学长的日记。最后几页写着毕业那天的约定，和六处线索。', how: '七不思议 · 图书馆的 404 号书架' },
