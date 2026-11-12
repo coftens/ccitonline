@@ -17,14 +17,20 @@ import { MirrorMotion } from './mirrorMotion';
 import './wonderScenes.css';
 import { VEHICLES, vehicleSprite } from '../art/vehicles';
 import { FirstPerson, type FpSprite } from './FirstPerson';
+import { lockDigits, type LockKind, type LockSpec } from './closeup/lock';
 import { para, type Card } from './Card';
-import { btn, flash, h, keepKeys, Sheet } from './Sheet';
+import { btn, flash, h, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
   story:(lines:StoryLine[],cue?:CloseUpCue|null)=>void;
   /** hold a prop up (实物特写) */
   hold:(def:CloseUpDef)=>void;
+  /** a story page or a prop is in front of the player */
+  reading:()=>boolean;
+  /** a combination lock / a name in chalk (实物特写); the server checks what is tried */
+  lock:(spec:LockSpec,go:(code:string)=>void)=>void;
+  chalk:(prompt:string,go:(text:string)=>void)=>void;
   scene: Phaser.Scene;
   card: Card;
   send: (m: { t: 'w'; op: string; id?: string; code?: string; spot?: number; acct?: number; host?: number; mode?: string }) => void;
@@ -44,10 +50,12 @@ export type WTarget =
   | { w: 'ticket'; text: string }
   | { w: 'act'; a: WAct; spot: number; text: string }
   | { w: 'pre'; id: string; prompt?: string; text: string }
-  | { w: 'say'; lines: string[]; text: string }
+  | { w: 'say'; lines: string[]; text: string; prop?: CloseUpCue }
   | { w: 'club'; text: string };
 
 const MUSIC_GAIN = 0.16;
+/** what each numbered lock is, so it looks like the thing in the room */
+const LOCKS: Record<string, LockKind> = { p_door: 'drawer', n_date: 'door', n_cold: 'padlock', n_eyes: 'case' };
 /** between the buildings the story walks through: [kind, x, y] metres */
 const OUTDOOR: [string, number, number][] = [
   ['umbrella', 552, 462], ['crows', 545, 500], ['bike_down', 560, 482], ['poster', 548, 515], ['blood_trail', 556, 530], ['bag', 570, 520], ['papers', 590, 540],
@@ -159,7 +167,7 @@ export class WonderUI {
 
   private clearRun() {
     this.chasers = [];
-    this.stopAudio(); this.clearDecor(); this.clearEffects(); this.pendingEffect = null;
+    this.stopAudio(); this.clearDecor(); this.clearEffects(); this.pendingEffect = null; this.holdFx = false; this.heldFx = [];
     for (const s of this.sprites.values()) { s.img.destroy(); s.tag.destroy(); }
     this.sprites.clear(); this.fp.set(false); this.fpHelp.hidden = true; this.bigEl.hidden = true;
     clearTimeout(this.bigTimer);
@@ -196,15 +204,21 @@ export class WonderUI {
   ghostAt: [number, number] | null = null;
   readonly fp: FirstPerson;
 
-  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number] }) {
+  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue }) {
     if (m.ghost) this.ghostAt = m.ghost;
-    if (m.big) this.showBig(m.big);
-    if (m.anim) this.animate(m.anim);
+    // a prop is being read: the door slamming, the big words and the sting wait until it is put down
+    if (m.reveal && m.prop) this.holdFx = true;
+    const later = this.holdFx && !m.reveal && !!(m.big || m.anim || m.sting);
+    if (later) this.heldFx.push(() => { if (m.big) this.showBig(m.big); if (m.anim) this.animate(m.anim); if (m.sting) this.sting(m.sting); });
+    if (!later && m.big) this.showBig(m.big);
+    if (!later && m.anim) this.animate(m.anim);
     if (m.v) this.apply(m.v);
-    if (m.sting) this.sting(m.sting);
+    if (!later && m.sting) this.sting(m.sting);
     if (m.say) flash(m.say);
-    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)));
+    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)), m.prop);
   }
+  private holdFx = false;
+  private heldFx: (() => void)[] = [];
 
   move(list: WChaser[]) { this.chasers = list; }
 
@@ -253,7 +267,7 @@ export class WonderUI {
         if (closest >= 0) return { w: 'act', a, spot: closest, text: '抽出这个书架上的书' };
       }
     }
-    for (const d of v.run.decor) if (d.say && this.near({ ...(this.visual.find(p=>p.id===d.id)?.at??d.at), r: 1.8 })) return { w: 'say', lines: d.say, text: '看看' };
+    for (const d of v.run.decor) if (d.say && this.near({ ...(this.visual.find(p=>p.id===d.id)?.at??d.at), r: 1.8 })) return { w: 'say', lines: d.say, text: '看看', prop: d.prop };
     return null;
   }
 
@@ -261,9 +275,9 @@ export class WonderUI {
     switch (t.w) {
       case 'ticket': return this.openOffice();
       case 'pre':
-        if (t.prompt) return this.askCode(t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
+        if (t.prompt) return this.askCode(t.id, t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
         return this.h.send({ t: 'w', op: 'pre', id: t.id });
-      case 'say': return this.h.story(t.lines.map(page=>storyLine('你看到',page)));
+      case 'say': return this.h.story(t.lines.map(page=>storyLine('你看到',page)), t.prop);
       case 'club': return this.panel.open();
       case 'act':
         if(t.a.id==='n_ch7'&&this.fp.on&&t.a.at){
@@ -272,18 +286,18 @@ export class WonderUI {
           this.mirrorPending={id:this.run!.id,node:t.a.id,at:t.a.at,until:performance.now()+1800};
           return;
         }
-        if (t.a.kind === 'code') return this.askCode(t.a.prompt ?? '答案', (code) => this.h.send({ t: 'w', op: 'act', id: t.a.id, code }));
+        if (t.a.kind === 'code') return this.askCode(t.a.id, t.a.prompt ?? '答案', (code) => this.h.send({ t: 'w', op: 'act', id: t.a.id, code }));
         return this.h.send({ t: 'w', op: 'act', id: t.a.id, spot: t.spot });
     }
   }
 
-  private askCode(prompt: string, go: (c: string) => void) {
-    const inp = h_('input.stall-in', { maxlength: 24, placeholder: prompt }) as HTMLInputElement;
-    const form = h_('div', null, para(prompt), inp);
-    keepKeys(form);
-    this.h.card.show({ title: '输入', tag: '解谜', pages: [[form]], actions: [{ label: '确定', run: () => go(inp.value) }] });
-    setTimeout(() => inp.focus(), 50);
+  /** Numbers go into the lock itself (its wheels stay where they were left); names are written on the board. */
+  private askCode(id: string, prompt: string, go: (c: string) => void) {
+    const digits = lockDigits(prompt);
+    if (digits) this.h.lock({ kind: LOCKS[id] ?? 'padlock', digits, prompt, last: this.tries.get(id) }, (code) => { this.tries.set(id, code); go(code); });
+    else this.h.chalk(prompt, go);
   }
+  private readonly tries = new Map<string, string>();
 
   // ---------------------------------------------------------------------------- panel and HUD
 
@@ -303,7 +317,7 @@ export class WonderUI {
         if (run.notes?.length) kids.push(h_('div.w-section', null, h_('h3', null, '我保管的纸页'), ...run.notes.map((line) => para(storyPageText(line)))));
         kids.push(h_('div.w-section', null, h_('h3', null, '队伍物品'), ...(run.items.length ? run.items.map((i) => {
           const cv = paintItem(i.id); cv.className = 'w-icon';
-          return h_('div.w-item', null, cv, h_('div', null, h_('b', null, i.name), para(i.desc, 'dim')));
+          return h_('div.w-item', null, cv, h_('div', null, h_('b', null, i.name), para(i.desc, 'dim'), i.prop ? btn(i.prop.kind === 'book' ? '翻开' : '拿起来看看', () => { this.panel.close(); this.h.hold(i.prop!); }) : null));
         }) : [para('新的发现会记录在这里。', 'dim')])));
       }
       if (v.ends.length) kids.push(para(`已完成的故事：${v.ends.map((e) => e === 'true' ? '「到」' : '「补位」').join('、')}`, 'dim'));
@@ -362,6 +376,7 @@ export class WonderUI {
   // ---------------------------------------------------------------------------- each frame
 
   update(cam: Phaser.Cameras.Scene2D.Camera, now: number, dt: number, me: { x: number; y: number }) {
+    if (this.holdFx && !this.h.reading()) { this.holdFx = false; for (const f of this.heldFx.splice(0)) f(); }
     const r = this.run;
     const desk = this.desk(), level = this.h.level();
     this.deskSign.setVisible(!r && !!desk && level?.b === desk.b && level.f === desk.f);

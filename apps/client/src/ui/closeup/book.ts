@@ -317,7 +317,7 @@ export class BookView implements CloseView {
     const f = this.folio.indexOf(page + 1);
     if (f < 0) return;
     const leaf = this.leaves[1 + Math.floor(f / 2)], host = f % 2 ? leaf?.back : leaf?.front;
-    const r = host?.querySelector<HTMLElement>(`.cu-row[data-row="${row}"]`);
+    const all = host?.querySelectorAll<HTMLElement>(`.cu-row[data-row="${row}"]`), r = all?.[all.length - 1];
     if (!host || !r) return;
     await wait(this.env.reduced ? 100 : 600);
     const line = ruledLine(.4, false);

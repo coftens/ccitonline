@@ -35,6 +35,7 @@ export class PaperView implements CloseView {
     this.back = def.back ? this.side(def.back, 'cu-sback') : this.side([], 'cu-sback cu-blank');
     this.sheet = div('cu-sheet', this.front, this.back);
     if (def.fold) this.sheet.classList.add(`cu-creased-${def.fold}`);
+    if (def.wear) this.sheet.classList.add(`cu-wear-${def.wear}`);
     this.rig.append(div('cu-paper-shadow'), this.sheet);
     this.el.append(this.rig);
     if (def.seep && def.back) this.back.classList.add('cu-seep');
@@ -46,7 +47,8 @@ export class PaperView implements CloseView {
 
   private side(blocks: PaperDef['front'], cls: string): HTMLElement {
     const inner = renderBlocks(blocks, div('cu-paper-in'));
-    [...inner.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));
+    let n = 0;
+    for (const c of inner.children) if (!c.classList.contains('cu-space')) (c as HTMLElement).style.setProperty('--i', String(n++));
     return div(`cu-side ${cls}`, inner);
   }
 

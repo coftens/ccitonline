@@ -1,6 +1,7 @@
 import type { CloseUpDef } from '@cziu/shared';
 import { closePanels } from '../Panels';
 import { BookView } from './book';
+import { ChalkView, LockView, type LockSpec } from './lock';
 import { PaperView } from './paper';
 import { paperSound } from './sound';
 import type { CloseView, ViewEnv } from './view';
@@ -82,10 +83,30 @@ export class CloseUp {
   supports(def: CloseUpDef): boolean { return def.kind !== 'object' || this.models.has(def.model); }
 
   /** Hold `def` up; `done` runs once it is put down by the player (not when something else takes over). */
+  private get env(): ViewEnv { return { sound: (k) => paperSound(k, this.host.volume()), reduced: this.reduced.matches }; }
+
   show(def: CloseUpDef, done?: () => void) {
-    const env: ViewEnv = { sound: (k) => paperSound(k, this.host.volume()), reduced: this.reduced.matches };
+    const env = this.env;
     const view = def.kind === 'book' ? new BookView(def, env) : def.kind === 'paper' ? new PaperView(def, env) : this.extra(def, env);
     if (!view) { done?.(); return; }
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const hint = def.kind !== 'book' && def.caption ? def.caption : def.kind === 'book' ? (touch ? '点左右两边翻页' : '← → 翻页 · Esc 合上') : def.kind === 'paper' && def.back ? (touch ? '点一下翻面' : '空格翻面 · Esc 放下') : touch ? '' : 'Esc 放下';
+    this.present(view, def.kind, hint, def.kind === 'book' ? '合上' : '放下', done);
+  }
+
+  /** A combination lock; `submit` gets the wheels once the handle is pulled (Esc walks away without trying). */
+  lock(spec: LockSpec, submit: (code: string) => void) {
+    const view = new LockView(spec, this.env, (code) => { this.onClose = () => submit(code); void this.close(); });
+    this.present(view, 'lock', matchMedia('(pointer: coarse)').matches ? '上下拨动数字轮' : '拨动数字轮（滚轮 / ↑↓ / 直接按数字）· Enter 试试', '走开', undefined);
+  }
+
+  /** A name written in chalk under the question. */
+  chalk(prompt: string, submit: (text: string) => void) {
+    const view = new ChalkView(prompt, this.env, (text) => { this.onClose = () => submit(text); void this.close(); });
+    this.present(view, 'chalk', 'Enter 写好 · Esc 放下粉笔', '放下', undefined);
+  }
+
+  private present(view: CloseView, kind: string, hint: string, doneLabel: string, done: (() => void) | undefined) {
     this.teardown();
     this.view = view;
     this.onClose = done;
@@ -93,15 +114,12 @@ export class CloseUp {
     this.held.clear();
     closePanels(this.root);
     this.root.hidden = false;
-    this.root.dataset.kind = def.kind;
+    this.root.dataset.kind = kind;
     this.stage.append(view.el);
     this.host.onOpen?.();
     this.root.focus({ preventScroll: true });
-    const touch = matchMedia('(pointer: coarse)').matches;
-    this.hint.textContent = def.kind === 'book' ? (touch ? '点左右两边翻页' : '← → 翻页 · Esc 合上') : def.kind === 'paper' && def.back ? (touch ? '点一下翻面' : '空格翻面 · Esc 放下') : touch ? '' : 'Esc 放下';
-    this.doneBtn.textContent = def.kind === 'book' ? '合上' : '放下';
-    if (def.kind !== 'book' && def.kind !== 'paper' && def.caption) this.hint.textContent = def.caption;
-    else if (def.kind === 'paper' && def.caption) this.hint.textContent = def.caption;
+    this.hint.textContent = hint;
+    this.doneBtn.textContent = doneLabel;
     this.root.classList.remove('cu-out');
     void view.enter().then(() => this.sync());
     this.frame = requestAnimationFrame(this.tick);
@@ -165,7 +183,16 @@ export class CloseUp {
     if (!this.open) return;
     e.stopImmediatePropagation();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const v0 = this.view;
+    // a field being written in keeps its keys (and the input method) — only Esc and Enter mean anything to the stage
+    if (v0?.typing) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Escape') { e.preventDefault(); void this.close(); }
+      else if (e.key === 'Enter') { e.preventDefault(); (v0 as ChalkView).send(); }
+      return;
+    }
     e.preventDefault();
+    if (!this.leaving && v0?.key?.(e)) { this.sync(); return; }
     if (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     const v = this.view;
     if (!v || this.leaving) return;
@@ -185,13 +212,13 @@ export class CloseUp {
   private keyUp = (e: KeyboardEvent) => { this.held.delete(e.code); };
 
   private swallow = (e: Event) => {
-    if ((e.target as HTMLElement).closest?.('.cu-btn')) { e.stopPropagation(); return; }
+    if ((e.target as HTMLElement).closest?.('.cu-btn, input')) { e.stopPropagation(); return; }
     e.stopPropagation();
     if (e.cancelable) e.preventDefault();
   };
 
   private down = (e: PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.cu-btn')) return;
+    if ((e.target as HTMLElement).closest('.cu-btn, input, .cu-wheel')) return;
     e.stopPropagation();
     if (!e.isPrimary) return;
     this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };

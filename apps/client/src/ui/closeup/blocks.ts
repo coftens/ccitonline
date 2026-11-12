@@ -1,7 +1,7 @@
 import type { CloseBlock, CloseInk } from '@cziu/shared';
 import { sketch } from './sketches';
 
-const INK: Record<CloseInk, string> = { blue: '#203a7a', black: '#1d1b1a', red: '#a3241c', pencil: '#5c5a57', faded: '#5d5a6e', chalk: '#ece9de' };
+const INK: Record<CloseInk, string> = { blue: '#203a7a', black: '#1d1b1a', red: '#a3241c', pencil: '#5c5a57', faded: '#5d5a6e', chalk: '#ece9de', scratch: '#00000014' };
 /** 0 ballpoint · 1 brush pen · 2 楷 (someone careful) · 3 a hurried ballpoint */
 const HANDS = ["'Long Cang','KaiTi','STKaiti','Kaiti SC',serif", "'Ma Shan Zheng','KaiTi','STKaiti','Kaiti SC',serif", "'KaiTi','STKaiti','Kaiti SC','Long Cang',serif", "'Long Cang','KaiTi','STKaiti',serif"];
 export const PRINT = "'Songti SC','SimSun','STSong','Noto Serif SC','Source Han Serif SC',serif";
@@ -38,24 +38,27 @@ function block(b: CloseBlock): HTMLElement {
         e.append(a, el('s', 'cu-strike', b.strike), rest.join(b.strike));
       } else e.textContent = b.text;
       if (b.ink === 'chalk') e.classList.add('cu-chalk');
+      if (b.ink === 'scratch') e.classList.add('cu-scratch');
       return e;
     }
     case 'rows': {
       const t = el('div', 'cu-rows');
-      const widths = b.widths ?? b.cols.map(() => 1), total = widths.reduce((a, c) => a + c, 0);
+      const widths = b.widths ?? (b.cols.length ? b.cols : b.rows[0]?.cells ?? ['']).map(() => 1), total = widths.reduce((a, c) => a + c, 0);
       const tpl = widths.map((w) => `${(w / total * 100).toFixed(2)}%`).join(' ');
       const head = el('div', 'cu-row cu-row-head'); head.style.gridTemplateColumns = tpl;
       for (const c of b.cols) { const x = el('div', 'cu-cell', c); x.style.fontFamily = PRINT; head.append(x); }
-      t.append(head);
+      if (b.cols.length) t.append(head);
       b.rows.forEach((row, i) => {
         const r = el('div', 'cu-row'); r.style.gridTemplateColumns = tpl; r.dataset.row = String(i);
         if (row.fresh) r.classList.add('cu-fresh');
         row.cells.forEach((c, j) => {
-          const x = el('div', 'cu-cell', c);
+          const x = el('div', 'cu-cell', c === '✂' ? '' : c);
+          if (c === '✂') x.classList.add('cu-cut');
           x.style.fontFamily = HANDS[(i + j) % 2 ? 0 : 3]; x.style.color = INK[row.ink ?? 'blue'];
           x.style.transform = `rotate(${((hash(c + i) - .5) * 1.2).toFixed(2)}deg)`;
           r.append(x);
         });
+        if (row.ghost) { const g = el('div', 'cu-ghost', row.ghost); g.style.fontFamily = HANDS[2]; r.lastElementChild?.prepend(g); }
         if (row.ruled) r.append(ruledLine(hash(row.cells.join('') + i)));
         t.append(r);
       });

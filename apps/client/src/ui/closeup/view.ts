@@ -19,6 +19,10 @@ export interface CloseView {
   destroy(): void;
   /** while true the stage ignores input (a page in the air) */
   readonly busy: boolean;
+  /** a text field has the keys */
+  readonly typing?: boolean;
+  /** keys this view uses itself (wheels, digits); true when used */
+  key?(e: KeyboardEvent): boolean;
 }
 
 export interface ViewEnv { sound(kind: PaperSound): void; reduced: boolean }

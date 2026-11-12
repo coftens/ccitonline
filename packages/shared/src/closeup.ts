@@ -3,7 +3,7 @@
  * unfold, an object to turn over. The story that owns the prop owns its words: the 阿信 mysteries keep theirs here in
  * the shared package (they already are), 《第八节课》 keeps its on the server and sends a prop only when it is reached.
  */
-export type CloseInk = 'blue' | 'black' | 'red' | 'pencil' | 'faded' | 'chalk';
+export type CloseInk = 'blue' | 'black' | 'red' | 'pencil' | 'faded' | 'chalk' | 'scratch';
 
 /** One thing written, printed or stuck on a page. Pages are laid out top to bottom. */
 export type CloseBlock =
@@ -15,8 +15,9 @@ export type CloseBlock =
   | { k: 'hand'; text: string; ink?: CloseInk; size?: number; tilt?: number; strike?: string; align?: 'left' | 'center' | 'right'; indent?: boolean; hand?: number }
   /** a date line at the top of a diary entry */
   | { k: 'date'; text: string; ink?: CloseInk }
-  /** a ruled register. `ruled`: crossed out with one dead-straight line along a ruler; `fresh`: ink still wet */
-  | { k: 'rows'; cols: string[]; widths?: number[]; rows: { cells: string[]; ink?: CloseInk; ruled?: boolean; fresh?: boolean }[] }
+  /** a ruled register (no `cols`: a continuation without a header). `ruled`: crossed out with one dead-straight line along a ruler;
+   *  `fresh`: ink still wet; `ghost`: an older word still showing under the last cell */
+  | { k: 'rows'; cols: string[]; widths?: number[]; rows: { cells: string[]; ink?: CloseInk; ruled?: boolean; fresh?: boolean; ghost?: string }[] }
   /** a drawing the client knows how to draw (see the client's sketches) */
   | { k: 'sketch'; name: string; caption?: string; ink?: CloseInk; h?: number }
   /** a rubber stamp */
@@ -36,7 +37,7 @@ export type CloseUpDef =
       /** draw a ruler across this row of `rows` on this page, and a line along it */
       ruler?: { page: number; row: number } }
   /** a sheet: folded `fold` times, written on one or both sides; `seep`: the back's writing appears while you look */
-  | { kind: 'paper'; id: string; style: ClosePaperStyle; fold?: 0 | 1 | 2; front: CloseBlock[]; back?: CloseBlock[]; seep?: boolean; ratio?: number; caption?: string }
+  | { kind: 'paper'; id: string; style: ClosePaperStyle; fold?: 0 | 1 | 2; front: CloseBlock[]; back?: CloseBlock[]; seep?: boolean; ratio?: number; caption?: string; wear?: 'crumpled' | 'burnt' | 'damp' }
   /** an object the client models; `lines` are what is engraved / written on it */
   | { kind: 'object'; id: string; model: string; lines?: string[]; caption?: string };
 

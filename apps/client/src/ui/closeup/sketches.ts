@@ -63,6 +63,19 @@ export const SKETCHES: Record<string, () => string> = {
   /** the key, traced round */
   key: () => svg(160, 60, rough(ring(30, 30, 16, 81, 20), 82) + rough(ring(30, 30, 6, 83, 12), 84, .6, false) + rough([[46, 26], [140, 26], [140, 34], [46, 34]], 85)
     + rough([[118, 34], [118, 46], [126, 46], [126, 34]], 86, .7, false) + rough([[100, 34], [100, 42], [108, 42], [108, 34]], 87, .7, false)),
+  /** the five of them, photographed in front of the workshop; the fire took four, the fifth's face is rubbed away */
+  group_photo: () => {
+    const fig = (x: number, s: number, smear = false) => `<g transform="translate(${x} 0) scale(${s})" ${smear ? 'filter="url(#cu-smear)"' : ''}><ellipse cx="0" cy="70" rx="13" ry="15" fill="#2c2117"/><path d="M-30 150 C-28 108 -18 92 0 90 C18 92 28 108 30 150 Z" fill="#3a2a1c"/><path d="M-6 92 L0 104 L6 92" stroke="#e3d2ad" stroke-width="2" fill="none"/></g>`;
+    return `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><defs><filter id="cu-smear"><feGaussianBlur stdDeviation="2.6"/></filter>`
+      + `<linearGradient id="cu-ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59c76"/><stop offset=".62" stop-color="#8f7556"/><stop offset="1" stop-color="#6c5640"/></linearGradient>`
+      + `<radialGradient id="cu-ember" cx=".2" cy=".5" r=".9"><stop offset=".55" stop-color="#140904"/><stop offset=".78" stop-color="#3a1a08"/><stop offset=".86" stop-color="#7a4a1e"/><stop offset=".93" stop-color="#b08a5a" stop-opacity=".6"/><stop offset="1" stop-color="#b08a5a" stop-opacity="0"/></radialGradient></defs>`
+      + `<rect width="240" height="160" fill="url(#cu-ph)"/><rect y="0" width="240" height="40" fill="#cdb894" opacity=".5"/><path d="M0 40 H240" stroke="#5a4632" stroke-width="1" opacity=".5"/>`
+      + fig(40, .9) + fig(82, .95) + fig(124, .9) + fig(162, .95) + fig(206, .93, true)
+      + `<path d="M0 0 H176 C170 18 184 30 174 46 C166 60 182 74 172 90 C164 106 180 120 170 136 C166 148 176 156 172 160 H0 Z" fill="url(#cu-ember)"/>`
+      + `<rect width="240" height="160" fill="#000" opacity=".06"/></svg>`;
+  },
+  /** a one-inch ID photo, a boy in a school shirt, printed many times over */
+  id_photo: () => `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="80" fill="#9fb4c8"/><ellipse cx="30" cy="34" rx="12" ry="14" fill="#3b3430"/><path d="M8 80 C10 58 20 52 30 51 C40 52 50 58 52 80 Z" fill="#e8e4da"/><path d="M24 52 L30 62 L36 52" fill="none" stroke="#9a9488" stroke-width="1.4"/><rect width="60" height="80" fill="#000" opacity=".12"/></svg>`,
   /** 1999 年 11 月 (the 1st was a Monday): the 9th ringed in red over and over until the paper gave */
   november: () => {
     let cells = '';

@@ -718,7 +718,7 @@ export class WorldScene extends Phaser.Scene {
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
     const lamps = (world.meta.props ?? []).filter((p) => p.t === 'lamp').map((p) => ({ x: p.x, y: p.y }));
     this.wonder = new WonderUI({
-      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),
+      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),reading:()=>this.storyDialogue.open||this.closeup.open,lock:(spec,go)=>{this.storyContext=this.storyContextKey();this.closeup.lock(spec,go);},chalk:(prompt,go)=>{this.storyContext=this.storyContextKey();this.closeup.chalk(prompt,go);},
       openBag: () => this.play.bag.open('物品'), syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
       login: () => this.account.toggle(true), openClues: () => this.sem.journal.open('七不思议'),
       scene: this, card: this.card, send: (m) => this.net.send(m), pos: () => this.pos, level: () => this.level, myAcct: () => this.play.self?.acct ?? null, interiors: () => this.interiors, appearance: () => this.look, volume: (bus) => this.audio.volume(bus),
@@ -3713,6 +3713,8 @@ export class WorldScene extends Phaser.Scene {
       frozen: () => this.frozen(),
       /** 实物特写: hold up a bag item's prop (or a whole definition); its state while it is up */
       closeup: (what: string | CloseUpDef) => { const def = typeof what === 'string' ? ITEM_PROPS[what] : what; if (def) this.hold(def); return !!def; },
+      closeupLock: (digits: number, prompt: string) => { const w = window as unknown as { __lockTried?: string }; this.storyContext = this.storyContextKey(); this.closeup.lock({ kind: digits === 3 ? 'drawer' : 'case', digits, prompt }, (code) => { w.__lockTried = code; }); },
+      closeupChalk: (prompt: string) => { const w = window as unknown as { __chalkTried?: string }; this.storyContext = this.storyContextKey(); this.closeup.chalk(prompt, (text) => { w.__chalkTried = text; }); },
       closeupState: () => ({ open: this.closeup.open, kind: document.querySelector<HTMLElement>('.closeup')?.dataset.kind ?? null, status: document.querySelector('.cu-counter')?.textContent ?? '' }),
       sem: () => this.play.self?.sem ?? null,
       journal: (tab: string) => { this.sem.journal.open(tab); return byId('journal').innerText; },
