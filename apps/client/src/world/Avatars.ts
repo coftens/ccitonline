@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { liftPx } from './elevation';
-import { ACTIONS, EMOTES, RIDE_POSE, unpackState, type Peer, type SnapEntry, type FarmWoodAnimation } from '@cziu/shared';
+import { ACTIONS, EMOTES, RIDE_POSE, bikePassengerAt, unpackState, type Peer, type SnapEntry, type FarmWoodAnimation } from '@cziu/shared';
 import {
   CHAR_H, CHAR_W, DIRS, RIDE_FRAMES, SHEET_FRAMES, SIT_BACK_FRAME, SIT_FRAME, SIT_LEFT_FRAME, SIT_RIGHT_FRAME, WAVE_FRAMES,
   frameIndex, rideFrame,
@@ -12,7 +12,7 @@ import { TWO_SEAT_H, TWO_SEAT_W, twoSeatSheet } from '../art/twoSeatBike';
 import { EMOTE_H, EMOTE_W, emoteSheet } from '../art/emotes';
 import { PX_PER_M } from '../art/ground';
 import { LIE_DEPTH, UPPER_BUNK } from './Seats';
-import { RearSeatMotion, SnapshotClock, VisualMotion, sampleMotion } from '../net/motion';
+import { SnapshotClock, VisualMotion, sampleMotion } from '../net/motion';
 import { fishingPoseSheet } from '../art/fishingPose';
 
 const FONT = "'Fusion Pixel 12px Proportional SC', sans-serif";
@@ -265,7 +265,6 @@ interface Remote {
   ly: number;
   pedal: number;
   state: number;
-  rear: RearSeatMotion;
   visual: VisualMotion;
   forest?:{durationScale?:number;at:number;dir:number;grade:number;x:number;y:number;tool:ForestTool;allowMovement:boolean};
 }
@@ -305,7 +304,7 @@ export class RemotePlayers {
     avatar.setName(p.name);
     avatar.setVisible(false);
     const shadow = this.scene.add.ellipse(0, 0, 13, 5, 0x1a1410, 0.32).setVisible(false);
-    this.all.set(p.id, { peer: p, avatar, shadow, samples: [], seenAt: 0, walked: 0, lx: 0, ly: 0, pedal: 0, state: 0, rear: new RearSeatMotion(), visual: new VisualMotion() });
+    this.all.set(p.id, { peer: p, avatar, shadow, samples: [], seenAt: 0, walked: 0, lx: 0, ly: 0, pedal: 0, state: 0, visual: new VisualMotion() });
   }
 
   rename(p: Peer) {
@@ -434,7 +433,7 @@ export class RemotePlayers {
       const visible = r.samples.length > 0 && now - r.seenAt < 1500;
       if (!visible) {
         this.cancelForestAct(r.peer.id);
-        r.visual.reset(); r.rear.reset();
+        r.visual.reset();
         r.avatar.setVisible(false); r.shadow.setVisible(false);
         continue;
       }
@@ -442,10 +441,10 @@ export class RemotePlayers {
       const sample = r.visual.follow(sampleMotion(r.samples, at), now, PX_PER_M);
       const lead = this.localDriver(driverId) ?? (driver && now - driver.seenAt < 1500 ? { x: driver.lx / PX_PER_M, y: driver.ly / PX_PER_M, state: driver.state } : null);
       if (lead) {
-        const seat = r.rear.follow(lead, now);
+        // on the rear seat of the bicycle as it is drawn this frame, turns included: easing it made the rider slide off
+        const seat = bikePassengerAt(lead.x, lead.y, lead.state);
         sample.x = seat.x * PX_PER_M; sample.y = seat.y * PX_PER_M; sample.state = lead.state;
       }
-      else r.rear.reset();
       const { x, y } = sample; r.state = sample.state;
       const st = unpackState(sample.state);
       const moved = Math.hypot(x - r.lx, y - r.ly);

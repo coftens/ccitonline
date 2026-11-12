@@ -1,5 +1,3 @@
-import { bikePassengerAt } from '@cziu/shared';
-
 export interface MotionSample { at: number; x: number; y: number; state: number }
 
 /** Limit a late packet's correction to a plausible frame step; large teleports remain immediate. */
@@ -14,26 +12,6 @@ export class VisualMotion {
     const scale = !this.point || distance > 12 * pixelsPerMetre || distance <= maximum ? 1 : maximum / distance;
     this.point = { x: (this.point?.x ?? sample.x) + dx * scale, y: (this.point?.y ?? sample.y) + dy * scale };
     this.at = now; return { ...sample, ...this.point };
-  }
-}
-
-/** Ease the rear-seat offset when the bicycle turns, rather than moving the camera two metres at once. */
-export class RearSeatMotion {
-  private offset: { x: number; y: number } | null = null;
-  private at = 0;
-
-  reset() { this.offset = null; }
-
-  follow(driver: { x: number; y: number; state: number }, now: number) {
-    const target = bikePassengerAt(0, 0, driver.state);
-    if (!this.offset) this.offset = target;
-    else {
-      const blend = 1 - Math.exp(-Math.min(100, Math.max(0, now - this.at)) / 200);
-      this.offset.x += (target.x - this.offset.x) * blend;
-      this.offset.y += (target.y - this.offset.y) * blend;
-    }
-    this.at = now;
-    return { x: driver.x + this.offset.x, y: driver.y + this.offset.y, state: driver.state };
   }
 }
 
