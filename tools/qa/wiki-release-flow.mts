@@ -12,6 +12,7 @@ mkdirSync(output, { recursive: true });
 const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE);
 const browser = await chromium.launch({ executablePath: process.env.BROWSER, headless: true });
 const checks: string[] = [], pageErrors: string[] = [];
+const screenshots: { width: number; images: { src: string; complete: boolean; naturalWidth: number; naturalHeight: number }[] }[] = [];
 let routes = 0, imageResources = 0;
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -103,23 +104,43 @@ try {
   }
   checks.push(`All ${imageResources} referenced image resources return image MIME and data`);
 
+  const openRoute = async (hash: string) => {
+    await page.evaluate(async (h: string) => {
+      if (location.hash.slice(1) !== h) {
+        await new Promise<void>((done) => {
+          window.addEventListener('hashchange', () => done(), { once: true });
+          location.hash = h;
+        });
+      }
+      await new Promise(requestAnimationFrame);
+    }, hash);
+    await page.locator('#page h1').first().waitFor();
+  };
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
     for (const h of ['home', 'item-crop_tomato', 'item-farm_sprinkler', 'items', 'recipes-all', 'shop-seeds']) {
-      await page.goto(entry + '#' + h);
-      await page.locator('#page h1').first().waitFor();
+      await openRoute(h);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${width} ${h}`);
     }
-    await page.goto(entry + '#home');
+    await openRoute('home');
+    const images = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const images = [...document.querySelectorAll<HTMLImageElement>('#page img')];
+      await Promise.all(images.map((img) => img.decode()));
+      return images.map((img) => ({ src: img.currentSrc, complete: img.complete,
+        naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }));
+    });
+    assert(images.length > 0 && images.every((img: typeof images[number]) => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0));
+    screenshots.push({ width, images });
     await page.screenshot({ path: join(output, `home-${width}.png`), fullPage: false });
   }
-  checks.push('Six representative pages at 320 / 390 / 1280 px; screenshots saved');
+  checks.push('Six representative pages at 320 / 390 / 1280 px; screenshots saved after image decoding');
   const missing = await context.request.get(new URL('img/__wiki_missing__.png', entry).href);
   assert.equal(missing.status(), 404);
   checks.push('Missing Wiki image returns 404');
   assert.deepEqual(pageErrors, []);
 } finally {
   await browser.close();
-  writeFileSync(join(output, 'result.json'), JSON.stringify({ entry, checks, routes, imageResources, pageErrors }, null, 2) + '\n');
+  writeFileSync(join(output, 'result.json'), JSON.stringify({ entry, checks, routes, imageResources, screenshots, pageErrors }, null, 2) + '\n');
 }
 console.log(JSON.stringify({ entry, checks: checks.length, routes, imageResources, pageErrors: pageErrors.length, output }));
