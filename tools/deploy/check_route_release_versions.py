@@ -52,14 +52,15 @@ def packaged_fixture(build, deploy, root, release):
     return archive, manifest, data
 
 
-def manifest_checks(deploy, root, manifest_path, manifest):
+def manifest_checks(deploy, root, manifest_path, manifest, release, previous_release):
     rejected(lambda: deploy.load_manifest(manifest_path))
+    rejected(lambda: deploy.load_manifest(manifest_path, previous_release))
     cases = []
     value = copy.deepcopy(manifest)
-    value['routes']['assets'][1] = value['routes']['assets'][1].replace('r53', 'r52')
+    value['routes']['assets'][1] = value['routes']['assets'][1].replace(f'/releases/{release}/', f'/releases/{previous_release}/')
     cases.append(value)
     value = copy.deepcopy(manifest)
-    value['routes']['release'] = 'r52'
+    value['routes']['release'] = previous_release
     cases.append(value)
     value = copy.deepcopy(manifest)
     value['files'].append(copy.deepcopy(value['files'][0]))
@@ -71,19 +72,20 @@ def manifest_checks(deploy, root, manifest_path, manifest):
     for i, value in enumerate(cases):
         unsafe = root / f'unsafe-{i}.json'
         unsafe.write_text(json.dumps(value), encoding='utf-8')
-        rejected(lambda: deploy.load_manifest(unsafe, 'r53'))
+        rejected(lambda: deploy.load_manifest(unsafe, release))
 
 
-def stage_checks(deploy, root, archive, manifest_path, manifest, role):
+def stage_checks(deploy, root, archive, manifest_path, manifest, role, release_id, previous_release):
     base = root / role
-    old_name = 'routes-r52' if role == 'source' else 'r52'
-    new_name = 'routes-r53' if role == 'source' else 'r53'
+    old_name = f'routes-{previous_release}' if role == 'source' else previous_release
+    new_name = f'routes-{release_id}' if role == 'source' else release_id
     sub = 'apps/client/dist' if role == 'source' else ''
     previous = base / 'releases' / old_name
     old_static = previous / sub
     (old_static / 'assets').mkdir(parents=True)
     (old_static / 'index.html').write_text('old page')
-    (old_static / 'assets/old-r52.js').write_text('retained r52')
+    old_asset = f'assets/old-{previous_release}.js'
+    (old_static / old_asset).write_text(f'retained {previous_release}')
     shared = base / 'shared/data'
     runtime = previous / 'apps/server/src/main.ts'
     if role == 'source':
@@ -95,16 +97,16 @@ def stage_checks(deploy, root, archive, manifest_path, manifest, role):
     (base / 'current').symlink_to(previous, target_is_directory=True)
     layout = {role: (base, old_name, new_name, sub)}
     args = SimpleNamespace(role=role, phase='stage', archive=archive, manifest=manifest_path,
-                           release='r53', previous=old_name)
+                           release=release_id, previous=old_name)
     release = base / 'releases' / new_name
     with patch.object(deploy, 'LAYOUT', layout):
-        for invalid in ('../r52', 'r52/r53', 'C:/r52', '/r52', 'https://example.invalid', '', ' r52', 'r52 ', 'x' * 65, 'foreign'):
+        for invalid in (f'../{previous_release}', f'{previous_release}/{release_id}', f'C:/{previous_release}', f'/{previous_release}', 'https://example.invalid', '', f' {previous_release}', f'{previous_release} ', 'x' * 65, 'foreign'):
             unsafe = copy.copy(args)
             unsafe.previous = invalid
             rejected(lambda: deploy.deploy(unsafe))
             assert not release.exists()
         for label in ('next', 'rollback'):
-            pending = base / f'current.r53-{label}'
+            pending = base / f'current.{release_id}-{label}'
             pending.write_text('existing sentinel')
             rejected(lambda: deploy.deploy(args))
             assert not release.exists()
@@ -145,14 +147,14 @@ def stage_checks(deploy, root, archive, manifest_path, manifest, role):
         rejected(lambda: deploy.deploy(unsafe))
         assert not release.exists()
         if role == 'source' and os.name != 'posix':
-            print('SKIP source cp -a and atomic symlink checks require POSIX; path preflight passed')
+            print(f'SKIP source {previous_release}->{release_id} cp -a and atomic symlink checks require POSIX; path preflight passed')
             return
         deploy.deploy(args)
         assert (base / 'current').resolve() == previous
         deploy.verify(release / sub, manifest)
         assert (previous / sub / 'index.html').read_text() == 'old page'
         if role in ('source', 'domestic'):
-            assert (release / sub / 'assets/old-r52.js').read_text() == 'retained r52'
+            assert (release / sub / old_asset).read_text() == f'retained {previous_release}'
         if role == 'source':
             assert runtime.read_text() == 'retained authoritative runtime'
             assert (release / 'apps/server/src/main.ts').read_text() == runtime.read_text()
@@ -162,7 +164,7 @@ def stage_checks(deploy, root, archive, manifest_path, manifest, role):
         root_static = release / sub
         wrong_html = copy.deepcopy(manifest)
         html = (root_static / 'index.html').read_bytes()
-        wrong_bytes = html.replace(b'/releases/r53/', b'/releases/r52/')
+        wrong_bytes = html.replace(f'/releases/{release_id}/'.encode(), f'/releases/{previous_release}/'.encode())
         (root_static / 'index.html').write_bytes(wrong_bytes)
         for record in wrong_html['files']:
             if record['path'] == 'index.html':
@@ -181,8 +183,8 @@ def stage_checks(deploy, root, archive, manifest_path, manifest, role):
         module_path.unlink()
         module_path.write_bytes(original_module)
         if os.name != 'posix':
-            print(f'PASS {role} real r53 stage/current retention/hash and embedded route checks')
-            print(f'SKIP {role} atomic activation/rollback requires POSIX')
+            print(f'PASS {role} real {previous_release}->{release_id} stage/current retention/hash and embedded route checks')
+            print(f'SKIP {role} {previous_release}->{release_id} atomic activation/rollback requires POSIX')
             return
         args.phase = 'activate'
         health_calls = []
@@ -205,7 +207,7 @@ def stage_checks(deploy, root, archive, manifest_path, manifest, role):
             deploy.deploy(args)
         assert (base / 'current').resolve() == release
         assert all('restart' not in argv and 'reload' not in argv for argv in service_calls)
-        print(f'PASS {role} real r53 stage/atomic activation/rollback without runtime updates or restart')
+        print(f'PASS {role} real {previous_release}->{release_id} stage/atomic activation/rollback without runtime updates or restart')
 
 
 def main():
@@ -225,11 +227,13 @@ def main():
         root = Path(temporary)
         archive, manifest_path, manifest = packaged_fixture(build, deploy, root / 'r52', 'r52')
         assert manifest['routes'] == build.ROUTES
-        archive, manifest_path, manifest = packaged_fixture(build, deploy, root / 'r53', 'r53')
-        manifest_checks(deploy, root, manifest_path, manifest)
-        print('PASS actual r52/r53 packages, deterministic probes and manifest/version mismatch rejection')
-        for role in ('domestic', 'japan', 'source'):
-            stage_checks(deploy, root, archive, manifest_path, manifest, role)
+        for release_id, previous_release in (('r53', 'r52'), ('r54', 'r53')):
+            fixture_root = root / release_id
+            archive, manifest_path, manifest = packaged_fixture(build, deploy, fixture_root, release_id)
+            manifest_checks(deploy, fixture_root, manifest_path, manifest, release_id, previous_release)
+            print(f'PASS actual {previous_release}/{release_id} packages, deterministic probes and manifest/version mismatch rejection')
+            for role in ('domestic', 'japan', 'source'):
+                stage_checks(deploy, fixture_root, archive, manifest_path, manifest, role, release_id, previous_release)
     print('Versioned fixture checks finished; health/systemctl are mocks, no production server or data accessed')
 
 
