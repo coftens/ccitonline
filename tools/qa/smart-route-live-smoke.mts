@@ -194,6 +194,89 @@ const inputFrames = async (link: Link) => {
   await page.keyboard.down('ArrowRight'); await pause(300); await page.keyboard.up('ArrowRight');
   await until('live binary move and snapshot frames continue', () => link.binaryMove > moves && link.binarySnapshot > snapshots);
 };
+// Opt in with LIVE_MENU_BACK=1; inspect only visibility, focus and control geometry, never player text.
+const menuBackSmoke = async () => {
+  const shown = (selector: string) => page.locator(selector).first().isVisible();
+  const back = (panel: string) => page.locator(`${panel} .panel-back`).first();
+  const backShown = async (panel: string) => await back(panel).count() > 0 && await back(panel).isVisible();
+  const closed = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(
+    '#card, #map, #book, #login, #feedback, #pass-panel, #more-panel, #hud-help, #chat-box, .sheet, .pop, .story-dialogue',
+  )].every(element => element.hidden));
+  const menu = async () => {
+    await page.locator('#tb-more').click({ timeout: 5000 });
+    await until('anonymous campus menu opens', () => shown('#more-panel'), 5000);
+    assert(!await backShown('#more-panel'), 'toolbar menu must start with no visible back step');
+  };
+  const child = async (button: string, panel: string) => {
+    await page.locator(`#more-panel ${button}`).click({ timeout: 5000 });
+    await until('anonymous menu child opens with a back step', async () =>
+      await shown(panel) && !await shown('#more-panel') && await backShown(panel), 5000);
+  };
+  const returned = async (panel: string) => {
+    await until('anonymous child returns to campus menu', async () =>
+      await shown('#more-panel') && !await shown(panel), 5000);
+    assert(!await backShown('#more-panel'), 'returned root menu must have no visible back step');
+  };
+  const closeMenu = async () => {
+    await page.keyboard.press('Escape');
+    await until('second Escape closes anonymous menu', closed, 5000);
+  };
+  const inspectHead = async (panel: string) => {
+    const layout = await page.locator(panel).evaluate((element: HTMLElement) => ({
+      viewport: { width: innerWidth, height: innerHeight },
+      controls: [':scope > .card-head .panel-back', ':scope > .card-head .card-title', ':scope > .card-head .close'].map(selector => {
+        const control = element.querySelector<HTMLElement>(selector);
+        if (!control) return null;
+        const rect = control.getBoundingClientRect(), hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+          width: rect.width, height: rect.height, centerHit: hit === control || !!hit && control.contains(hit) };
+      }),
+    }));
+    const [returnBox, titleBox, closeBox] = layout.controls;
+    assert(returnBox && titleBox && closeBox, 'menu child must have return, title and close controls');
+    for (const box of [returnBox, titleBox, closeBox]) assert(box.left >= 0 && box.right <= layout.viewport.width + 1
+      && box.top >= 0 && box.bottom <= layout.viewport.height + 1, 'menu header must remain inside the viewport');
+    assert(returnBox.centerHit && closeBox.centerHit, 'return and close centers must be reachable');
+    assert(returnBox.width >= 44 && returnBox.height >= 44, 'return target must be at least 44 by 44 CSS pixels');
+    const separate = (a: typeof returnBox, b: typeof returnBox) => a.right <= b.left + 1 || b.right <= a.left + 1
+      || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+    assert(separate(returnBox, titleBox) && separate(titleBox, closeBox) && separate(returnBox, closeBox),
+      'return, title and close controls must not overlap');
+    return layout;
+  };
+  try {
+    stage = 'anonymous sound Escape return';
+    await menu(); await child('#tb-sound', '#sound-panel');
+    await page.keyboard.press('Escape'); await returned('#sound-panel'); await closeMenu();
+    check('anonymous menu sound Escape returns to menu, then closes it', { viewport: { width: 1280, height: 800 } });
+
+    stage = 'anonymous passport return button';
+    await menu(); await child('#tb-pass', '#pass-panel');
+    await back('#pass-panel').click({ timeout: 5000 }); await returned('#pass-panel'); await closeMenu();
+    check('anonymous passport return button survives rendering and reopens menu', { viewport: { width: 1280, height: 800 } });
+
+    stage = 'anonymous focused feedback Escape return';
+    await menu(); await child('#more-feedback', '#feedback');
+    await page.locator('#fb-text').focus({ timeout: 5000 });
+    assert(await page.locator('#fb-text').evaluate((element: HTMLElement) => document.activeElement === element),
+      'feedback textarea must be focused before Escape');
+    await page.keyboard.press('Escape'); await returned('#feedback'); await closeMenu();
+    check('anonymous focused feedback Escape returns to menu, then closes it', { focusedSelector: '#fb-text', textEntered: false });
+
+    for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      for (const [button, panel] of [['#tb-pass', '#pass-panel'], ['#more-feedback', '#feedback']] as const) {
+        stage = `anonymous ${viewport.width}px ${panel} header and return`;
+        await menu(); await child(button, panel);
+        const layout = await inspectHead(panel);
+        await back(panel).click({ timeout: 5000 }); await returned(panel); await closeMenu();
+        check(`anonymous ${viewport.width}px ${panel} return target and header fit`, layout);
+      }
+    }
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+};
 
 try {
   assert(process.env.PW_CORE && process.env.LIVE_ROUTE_ENTRY, 'PW_CORE and LIVE_ROUTE_ENTRY are required');
@@ -231,6 +314,10 @@ try {
   check(`live ${RELEASE} entry reaches anonymous online game and real binary frames`, {
     state: await minimalState(), selectedId: selected.id, domesticStartingFlowObserved: selected.url.startsWith('wss://47.100.217.181/'),
     probeDelayInjection: probeDelayInjection(), proxyEnabled, links: safeLinks(observation.links) });
+  if (process.env.LIVE_MENU_BACK === '1') {
+    stage = 'anonymous menu back flow'; console.log('Checking optional anonymous menu return controls');
+    await menuBackSmoke();
+  }
   await screenshot('01-live-baseline', await minimalState());
 
   const backup = before.realtime.candidates.find((candidate: any) => candidate.id !== selected.id
