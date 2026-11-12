@@ -124,7 +124,7 @@ import {
   REL_NAME,
 } from '@cziu/shared';
 import { Hud, byId } from './hud';
-import { closePanels } from './ui/Panels';
+import { closePanels, panelBack } from './ui/Panels';
 import { Joystick } from './joystick';
 import { PX_PER_M } from './art/ground';
 import { HEIGHT_SCALE, roofAtM } from './art/buildings';
@@ -1198,7 +1198,7 @@ export class WorldScene extends Phaser.Scene {
       } else if (e.key === 'h' || e.key === 'H') this.hud.toggleHelp();
       else if (e.key === 'k' || e.key === 'K') this.tasks.panel.toggle();
       else if (e.key === 'm' || e.key === 'M') { if (this.wonder.active) note('这里的地图是空白的', '任务中不能打开地图'); else this.map.toggle(this.pos); }
-      else if (e.key === 'Escape') { this.clearForestry(); this.farmingUI?.cancel(); this.fishing?.cancel(); closePanels(); this.map.close(); this.stopAutoWalk(); this.clearNav(); this.setFollow(null); }
+      else if (e.key === 'Escape') { if (panelBack()) return; this.clearForestry(); this.farmingUI?.cancel(); this.fishing?.cancel(); closePanels(); this.map.close(); this.stopAutoWalk(); this.clearNav(); this.setFollow(null); }
       else if (e.key === 'j' || e.key === 'J') this.sem.journal.toggle();
       else if (e.key === 'f' || e.key === 'F') {
         if (!this.play.has('flashlight')) note('没有手电筒', '合成：电池 + 塑料瓶 + 小灯泡 + 胶带（实训楼工作台）');

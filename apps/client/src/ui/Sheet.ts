@@ -1,5 +1,5 @@
 /** Small DOM helpers and the clipboard sheet (like 校园档案) the 第八批 panels are built on. */
-import { openPanel } from './Panels';
+import { openPanel, panelBack, trackPage } from './Panels';
 
 type Kids = (Node | string | null | undefined | false)[];
 
@@ -63,7 +63,12 @@ export class Sheet {
       h('div.card-head', null, this.titleEl, this.tagEl, btn('关闭', () => this.close(), { cls: 'close' })),
       this.tabsEl, this.body);
     keepKeys(this.el);
-    this.el.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') this.close(); });
+    this.el.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key !== 'Escape') return;
+      e.stopPropagation();
+      if (!panelBack()) this.close();
+    });
+    trackPage(this.el, () => ({ name: this.titleEl.textContent ?? '', restore: () => this.open() }));
     document.body.append(this.el);
     this.setTabs(tabs);
   }

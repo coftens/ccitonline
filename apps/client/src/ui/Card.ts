@@ -1,5 +1,5 @@
 import { byId } from '../hud';
-import { openPanel } from './Panels';
+import { openPanel, trackPage } from './Panels';
 
 export interface CardAction {
   label: string;
@@ -14,6 +14,8 @@ export interface CardSpec {
   /** one or more pages; each page is a list of nodes (rows, paragraphs …) */
   pages: Node[][];
   actions?: CardAction[];
+  /** how to show this card again as a previous page with fresh content; without it the same pages are shown */
+  reopen?: () => void;
 }
 
 /** A key / value row as in the original building card. */
@@ -47,6 +49,13 @@ export class Card {
   onShow: () => void = () => {};
 
   constructor() {
+    trackPage(this.el, () => {
+      const spec = this.spec, page = this.page, cls = this.el.className;
+      return {
+        key: cardKey(spec), name: spec?.title,
+        restore: () => { this.el.className = cls; if (spec?.reopen) spec.reopen(); else if (spec) this.show(spec, page); },
+      };
+    });
     this.el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const b = t.closest('button');
@@ -68,9 +77,9 @@ export class Card {
     return this.open ? this.spec?.title ?? null : null;
   }
 
-  show(spec: CardSpec) {
+  show(spec: CardSpec, page = 0) {
     this.spec = spec;
-    this.page = 0;
+    this.page = Math.min(page, spec.pages.length - 1);
     byId('card-title').textContent = spec.title;
     byId('card-cat').textContent = spec.tag;
     byId('card-cat').hidden = !spec.tag;
@@ -84,7 +93,7 @@ export class Card {
     }));
     acts.hidden = !spec.actions?.length;
     this.render();
-    openPanel(this.el);
+    openPanel(this.el, cardKey(spec));
     this.onShow();
   }
 
@@ -113,6 +122,9 @@ export class Card {
     byId('card-page').textContent = `${this.page + 1} / ${n}`;
   }
 }
+
+/** Cards are one element; each title is its own page in the back history (a re-render keeps its title). */
+const cardKey = (spec: CardSpec | null) => `card:${spec?.title ?? ''}`;
 
 let noteTimer = 0;
 

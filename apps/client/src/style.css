@@ -199,6 +199,10 @@ body.touch .hud-mapbtn { right: max(10px, env(safe-area-inset-right)); }
 #prompt b { margin-right: 6px; }
 #card { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); padding: 16px 20px; z-index: 9; }
 .card-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+/* 「‹ 返回」 to the page this one was opened from (ui/Panels.ts) */
+.panel-back { flex: none; margin-right: 4px; padding: 7px 10px; white-space: nowrap; }
+.pop > .panel-back { align-self: flex-start; justify-self: start; }
+#emote-panel > .panel-back { grid-column: 1 / -1; }
 .card-title { font-size: 24px; line-height: 28px; color: var(--wood-dk); }
 #card-body { font-size: 12px; line-height: 20px; }
 #card-body .row { display: flex; gap: 8px; }
