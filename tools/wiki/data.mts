@@ -108,7 +108,7 @@ const data = {
     starterItems: s.FARM_STARTER_ITEMS, starterTools: s.FARM_STARTER_TOOLS, materialShop: s.FARM_MATERIAL_SHOP, materialSources: s.FARM_MATERIAL_SOURCES, shareStations: s.FARM_SHARE_STATIONS, cookMethods: s.FARM_COOK_METHODS, tappers: s.FARM_TAPPERS,
   },
   sports: s.SPORTS_COURTS.map((c: any) => ({ id: c.id, sport: c.sport, name: c.name, match: c.match })),
-  rules: { band: s.BAND_RULES, sports: s.SPORTS_RULES, bike: s.BIKE_RULES, picnic: s.CAMPUS_PICNIC_RULES, clubFlowers: s.CLUB_FLOWER_RULES, shifts: s.CANTEEN_SHIFT_RULES, invitation: { seconds: s.INVITATION_REQUIRED_SECONDS, gift: s.REGISTRATION_GIFT, bonus: s.INVITED_REGISTRATION_BONUS, inviter: s.INVITER_REWARD } },
+  rules: { band: s.BAND_RULES, sports: s.SPORTS_RULES, bike: s.BIKE_RULES, picnic: s.CAMPUS_PICNIC_RULES, clubFlowers: s.CLUB_FLOWER_RULES, shifts: s.CANTEEN_SHIFT_RULES, invitation: { seconds: s.INVITATION_REQUIRED_SECONDS, coinBonus: s.INVITATION_COIN_BONUS, gift: s.REGISTRATION_GIFT, bonus: s.INVITED_REGISTRATION_BONUS, inviter: s.INVITER_REWARD } },
   canteens: s.CANTEEN_NAMES,
   spoilers: {
     mysteries: s.MYSTERIES.map((m: any) => ({ id: m.id, no: m.no, title: m.title, rumor: m.rumor, reward: m.reward, steps: m.steps.map((st: any) => ({
