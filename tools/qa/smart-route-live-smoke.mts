@@ -1,4 +1,5 @@
 /** Strict-TLS production smoke: isolated anonymous browser, no account/DB/API writes or teleport. */
+// LIVE_ROUTE_BASELINE_ONLY=1 omits fault injection; do not combine it with LIVE_START_ROUTE=domestic.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { BIN_MOVE, BIN_SNAP } from '@cziu/shared';
 
 const PUBLIC_ORIGINS = new Set(['https://47.100.217.181', 'https://jp.czcit.online:9443', 'https://czcit.online']);
 const DOMESTIC = 'https://47.100.217.181', RELEASE = process.env.LIVE_ROUTE_RELEASE ?? 'r52';
+const baselineOnly = process.env.LIVE_ROUTE_BASELINE_ONLY === '1';
 assert(/^r[1-9][0-9]{0,7}$/.test(RELEASE), 'LIVE_ROUTE_RELEASE must be a simple release version');
 const out = resolve('output/playwright/smart-route-live', new Date().toISOString().replace(/[:.]/g, '-'));
 mkdirSync(out, { recursive: true });
@@ -35,6 +37,8 @@ const until = async (label: string, test: () => unknown, timeout = 45000) => {
   while (!await test()) { assert(Date.now() < deadline, 'timeout: ' + label); await pause(100); }
 };
 const safeLinks = (links: Link[]) => links.map(({ pending: _pending, armSilence: _arm, silent: _silent, ...link }) => link);
+const faultInjectionPerformed = () => observations.some(item => item.blockedStatic > 0
+  || item.links.some(link => link.droppedDown > 0 || link.delayedProbeReplies > 0));
 const minimalState = () => page.evaluate(() => {
   const app = (window as any).__cziu, route = app?.netRoutes?.();
   const assets = (window as any).__CAMPUS_STATIC_DIAGNOSTICS__?.(), delay = app?.netDiagnostics?.();
@@ -280,8 +284,12 @@ const menuBackSmoke = async () => {
 
 try {
   assert(process.env.PW_CORE && process.env.LIVE_ROUTE_ENTRY, 'PW_CORE and LIVE_ROUTE_ENTRY are required');
+  assert(process.env.LIVE_ROUTE_BASELINE_ONLY === undefined || ['0', '1'].includes(process.env.LIVE_ROUTE_BASELINE_ONLY),
+    'LIVE_ROUTE_BASELINE_ONLY must be absent, 0 or 1');
   assert(process.env.LIVE_START_ROUTE === undefined || process.env.LIVE_START_ROUTE === 'domestic',
     'LIVE_START_ROUTE must be absent or domestic');
+  assert(!baselineOnly || process.env.LIVE_START_ROUTE !== 'domestic',
+    'LIVE_ROUTE_BASELINE_ONLY=1 cannot use LIVE_START_ROUTE=domestic because it injects probe delays');
   domesticStart = process.env.LIVE_START_ROUTE === 'domestic';
   const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE);
   const entry = new URL(process.env.LIVE_ROUTE_ENTRY!);
@@ -322,7 +330,7 @@ try {
 
   const backup = before.realtime.candidates.find((candidate: any) => candidate.id !== selected.id
     && candidate.sampleCount >= 3 && candidate.rttMs !== null && candidate.unavailableMs === 0);
-  if (backup) {
+  if (!baselineOnly && backup) {
     stage = 'real downstream silence'; console.log('Waiting for real 12-second application silence timeout');
     first.armSilence = true;
     await until('fresh valid forwarded latency starts silence', () => first.silent, 7000);
@@ -342,40 +350,50 @@ try {
         state: await minimalState(), links: safeLinks(observation.links) });
     await screenshot('02-live-silence-recovered', await minimalState());
   } else checks.push({ name: 'real downlink silence failover', passed: false,
-    details: { skipped: true, reason: 'Only one healthy live realtime candidate was reachable from this browser.', state: before } });
+    details: { skipped: true, reason: baselineOnly ? 'Baseline-only mode: downstream silence injection was not run.'
+      : 'Only one healthy live realtime candidate was reachable from this browser.', state: before } });
 
-  stage = 'cold backup static startup'; console.log('Checking new-context startup with domestic release requests blocked');
-  const cold = await open(entry, 'domestic-static-blocked', true), coldState = await minimalState();
-  assert(cold.observation.blockedStatic > 0);
-  assert(coldState.static?.release === RELEASE && coldState.static.lastBase && !coldState.static.lastBase.startsWith(DOMESTIC + '/'));
-  assert(cold.observation.staticResponses.every(response => response.path.startsWith('/releases/' + RELEASE + '/')));
-  const success = cold.observation.staticResponses.filter(response => response.status === 200 && response.origin !== DOMESTIC);
-  assert(success.some(response => response.path.endsWith('/' + cold.config.entry.module)));
-  assert(cold.config.entry.css.every((path: string) => success.some(response => response.path.endsWith('/' + path))));
-  assert(success.some(response => response.path.endsWith('.woff2')));
-  check('cold strict-TLS browser starts the same release from live backup module/CSS/font assets', {
-    state: coldState, blockedDomesticRequests: cold.observation.blockedStatic,
-    entry: cold.config.entry, backupStaticResponses: success.map(({ origin, path }) => ({ origin, path })) });
-  await screenshot('03-live-static-backup', coldState);
+  if (baselineOnly) checks.push({ name: 'cold strict-TLS browser starts the same release from live backup module/CSS/font assets',
+    passed: false, details: { skipped: true, reason: 'Baseline-only mode: domestic static request blocking was not run.' } });
+  else {
+    stage = 'cold backup static startup'; console.log('Checking new-context startup with domestic release requests blocked');
+    const cold = await open(entry, 'domestic-static-blocked', true), coldState = await minimalState();
+    assert(cold.observation.blockedStatic > 0);
+    assert(coldState.static?.release === RELEASE && coldState.static.lastBase && !coldState.static.lastBase.startsWith(DOMESTIC + '/'));
+    assert(cold.observation.staticResponses.every(response => response.path.startsWith('/releases/' + RELEASE + '/')));
+    const success = cold.observation.staticResponses.filter(response => response.status === 200 && response.origin !== DOMESTIC);
+    assert(success.some(response => response.path.endsWith('/' + cold.config.entry.module)));
+    assert(cold.config.entry.css.every((path: string) => success.some(response => response.path.endsWith('/' + path))));
+    assert(success.some(response => response.path.endsWith('.woff2')));
+    check('cold strict-TLS browser starts the same release from live backup module/CSS/font assets', {
+      state: coldState, blockedDomesticRequests: cold.observation.blockedStatic,
+      entry: cold.config.entry, backupStaticResponses: success.map(({ origin, path }) => ({ origin, path })) });
+    await screenshot('03-live-static-backup', coldState);
+  }
   assert(observations.every(item => !item.authenticatedFrame && item.pageErrors === 0 && item.relayErrors === 0));
-  const report = { passed: true, publicEntry, release: RELEASE, strictTls: true, proxyEnabled,
+  assert(!baselineOnly || !faultInjectionPerformed(), 'baseline-only mode must never inject faults');
+  const report = { passed: true, publicEntry, release: RELEASE, strictTls: true, proxyEnabled, baselineOnly,
+    faultInjectionPerformed: faultInjectionPerformed(),
     startRoute: domesticStart ? 'domestic' : 'automatic', probeDelayInjection: probeDelayInjection(), checks,
     observations: observations.map(({ links, ...item }) => ({ ...item, links: safeLinks(links) })),
     limits: ['Live public HTTPS/WSS endpoints in a new browser; no persistent profile, account or account token.',
       'Only anonymous hello, latency, appearance and normal binary movement reach realtime servers; other mutations including tp are suppressed.',
       'Server messages are forwarded unchanged but never persisted; output contains only counts and public route diagnostics.',
-      'Silence drops only the selected real game connection after forwarding a fresh matching valid latency reply; closes are not simulated.',
-      'Domestic-start mode adds 600ms to real Japan probe replies and 1000ms to real CDN probe replies; this is controlled fault injection, not natural carrier timing.',
+      ...(baselineOnly ? ['Baseline-only mode omits downstream silence and domestic static blocking; no fault injection is performed.'] : [
+        'Silence drops only the selected real game connection after forwarding a fresh matching valid latency reply; closes are not simulated.',
+        'Domestic-start mode adds 600ms to real Japan probe replies and 1000ms to real CDN probe replies; this is controlled fault injection, not natural carrier timing.']),
       'Screenshot crops contain only a QA overlay of actual minimal diagnostics, avoiding player names/chat/roster.',
       'No physical device, mainland carrier baseline, account persistence, inventory action or production API write is tested.',
       'If domestic TLS is unreachable without a supplied local proxy, only actually reachable Japan/CDN routes are covered.'] };
   writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(JSON.stringify({ passed: true, checks: checks.filter(item => item.passed).length,
+  console.log(JSON.stringify({ passed: true, baselineOnly, faultInjectionPerformed: report.faultInjectionPerformed,
+    checks: checks.filter(item => item.passed).length,
     skipped: checks.filter(item => !item.passed).length, out }));
 } catch (error) {
   const current = page ? await minimalState().catch(() => null) : null;
   if (page && current) await screenshot('failure-diagnostics', current).catch(() => {});
-  writeFileSync(join(out, 'failure.json'), JSON.stringify({ passed: false, stage, publicEntry, strictTls: true, proxyEnabled,
+  writeFileSync(join(out, 'failure.json'), JSON.stringify({ passed: false, stage, publicEntry, strictTls: true, proxyEnabled, baselineOnly,
+    faultInjectionPerformed: faultInjectionPerformed(),
     startRoute: domesticStart ? 'domestic' : 'automatic', probeDelayInjection: probeDelayInjection(),
     errorClass: error instanceof Error ? error.name : 'Error', checks, current,
     observations: observations.map(({ links, ...item }) => ({ ...item, links: safeLinks(links) })) }, null, 2) + '\n');
