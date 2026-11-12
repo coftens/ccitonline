@@ -1,6 +1,7 @@
 import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
 import {CloseUp} from './ui/closeup/CloseUp';
-import {ITEM_PROPS,splitAtCue,type CloseUpCue,type CloseUpDef} from '@cziu/shared';
+import {Lighting,type Light,type LightFrame} from './world/Lighting';
+import {ITEM_PROPS,PATROLLED,isNight,splitAtCue,type CloseUpCue,type CloseUpDef,type InteriorBuilding} from '@cziu/shared';
 import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
@@ -499,6 +500,10 @@ export class WorldScene extends Phaser.Scene {
   private stalls!: StallUI;
   private storyDialogue!: StoryDialogue;
   private closeup!: CloseUp;
+  private lighting!: Lighting;
+  /** where the flashlight points (eased toward the way the player faces) */
+  private beamAngle = 0;
+  private exitSignCache = new Map<string, { x: number; y: number }[]>();
   private storyContext='';
   private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
@@ -863,6 +868,8 @@ export class WorldScene extends Phaser.Scene {
     };
     this.guards = new Guards(this, Math.max(1, Math.round(this.dpr)));
     this.glints = new Glints(this);
+    this.lighting = new Lighting(this);
+    this.events.once('shutdown', () => this.lighting.destroy());
     this.book = new Book({
       animals: () => this.pets.bestiary(),
       world, colors: CATEGORY_COLOR,
@@ -1178,7 +1185,8 @@ export class WorldScene extends Phaser.Scene {
     } else if (gs === 'lost') note('保安：「……人呢？」', '手电筒的光晃了两下，慢慢走远了');
     else if (gs === 'caught') this.caught();
     const fv = this.facingVec();
-    this.glints.update(this.sem.glints(), { x: this.pos.x, y: this.pos.y, dx: fv[0], dy: fv[1], on: this.lightOn && this.play.has('flashlight') > 0 && this.dayNight.dark > 0.35 }, this.pos, now, dt);
+    this.updateLighting(cam, ibNow, fv, now, dt);
+    this.glints.update(this.sem.glints(), { x: this.pos.x, y: this.pos.y, dx: fv[0], dy: fv[1], on: !this.lighting.active && this.lightOn && this.play.has('flashlight') > 0 && this.dayNight.dark > 0.35 }, this.pos, now, dt);
     const w = this.weather.weather;
     this.regime.update(t, `<span class="ppl">${w.text}${w.temp !== undefined ? ` ${w.temp}°C` : ''}</span>`);
     this.hudTimer -= deltaMs;
@@ -1399,6 +1407,48 @@ export class WorldScene extends Phaser.Scene {
     byId('zoom-in').addEventListener('click', () => this.zoomStep(1));
     byId('zoom-out').addEventListener('click', () => this.zoomStep(-1));
   }
+
+  /**
+   * Real light: after lights-out a patrolled building goes dark except for its green exit signs, the guards' torches
+   * and the player's own; outdoors at night the player's torch adds a warm beam. Both stop at walls (Lighting).
+   */
+  private updateLighting(cam: Phaser.Cameras.Scene2D.Camera, ib: InteriorBuilding | null, fv: [number, number], now: number, dt: number) {
+    const torchOn = this.lightOn && this.play.has('flashlight') > 0 || this.testTorch;
+    let da = Math.atan2(fv[1], fv[0]) - this.beamAngle;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    this.beamAngle += da * Math.min(1, dt * 9);
+    // a hand holding it: never perfectly still
+    const sway = this.reducedMotion ? 0 : Math.sin(now / 930) * .022 + Math.sin(now / 410) * .009;
+    const torch = (reach: number, power: number): Light => ({ x: this.pos.x + Math.cos(this.beamAngle) * .3, y: this.pos.y + Math.sin(this.beamAngle) * .3, dir: this.beamAngle + sway, half: .34, reach, power, color: [1, .93, .78] });
+    const fl = this.level && ib ? ib.floor(this.level.f) : null;
+    let frame: LightFrame = { mode: 'off', ambient: [1, 1, 1], lights: [], blocked: () => false };
+    if (!this.wonder.active && fl && this.level && PATROLLED.includes(this.level.b) && isNight(this.clock.now().sec)) {
+      // eyes used to the dark: a little of the room right around you, the rest is what the lights reach
+      const lights: Light[] = [{ x: this.pos.x, y: this.pos.y, reach: 2.8, power: .3, color: [.8, .85, 1] }];
+      if (torchOn) lights.push(torch(10.5, 1));
+      for (const s of this.guards.spots) lights.push({ x: s.x + s.dx * .3, y: s.y + s.dy * .3, dir: Math.atan2(s.dy, s.dx), half: .46, reach: 7, power: .95, color: [1, .95, .8] });
+      for (const e of this.exitSigns(ib!, this.level.f)) lights.push({ ...e, reach: 3.4, power: .55, color: [.3, 1, .5] });
+      frame = { mode: 'dark', ambient: [.15, .17, .26], lights, blocked: (x, y) => !fl.open(x, y) };
+    } else if (!this.level && torchOn && this.dayNight.dark > .35 && !this.farmingUI?.active && !this.wonder.active) {
+      frame = { mode: 'night', ambient: [0, 0, 0], lights: [torch(11, .5)], blocked: (x, y) => this.world.isBlockedAt(x, y) };
+    }
+    this.lighting.update(frame, cam);
+  }
+
+  /** green exit signs: one in every stair core of this floor */
+  private exitSigns(ib: InteriorBuilding, f: number): { x: number; y: number }[] {
+    const key = `${this.level?.b}:${f}`;
+    let out = this.exitSignCache.get(key);
+    if (!out) {
+      const at = ib.at(f);
+      out = at.plan.regions.filter((r) => r.k === 'stairs').map((r) => { const w = at.wings[r.w], u = (r.r[0] + r.r[2]) / 2, v = (r.r[1] + r.r[3]) / 2; return { x: w.x(u, v), y: w.y(u, v) }; });
+      this.exitSignCache.set(key, out);
+    }
+    return out;
+  }
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** browser checks: light the torch without owning one */
+  private testTorch = false;
 
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
@@ -3736,6 +3786,8 @@ export class WorldScene extends Phaser.Scene {
       interact: () => { this.updateHud(); this.interact(); return { riding: this.riding?.i ?? null, sitting: this.me.sitting, card: this.card.title }; },
       click: (x: number, y: number) => { this.clickAt(x * PX_PER_M, y * PX_PER_M); return { card: this.card.title, walking: !!this.autoWalk }; },
       level: () => this.level,
+      torch: (on: boolean) => { this.testTorch = on; },
+      face: (dx: number, dy: number) => { this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; },
       seen: (id: number) => this.remotes.where(id),
       /** my player id, and a remote player's pose as I receive it (宿舍: lying in a bunk) */
       me: () => this.net.me?.id ?? null,
