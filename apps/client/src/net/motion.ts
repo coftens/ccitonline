@@ -1,6 +1,25 @@
-import { bikePassengerAt } from '@cziu/shared';
+import { RIDE_POSE, unpackState } from '@cziu/shared';
 
 export interface MotionSample { at: number; x: number; y: number; state: number }
+
+const sideways = (dir: number) => dir === 1 || dir === 2;
+
+/**
+ * A ridden bicycle turns where it turned instead of cutting the corner. Between two ticks whose headings cross
+ * (one along x, the other along y), go along the old heading to the corner, turn there, then go along the new
+ * one; a straight line would slide the bike and its rear rider sideways while the sprite still faced the old way.
+ */
+function rideCorner(a: MotionSample, b: MotionSample, t: number, at: number): MotionSample | null {
+  const sa = unpackState(a.state), sb = unpackState(b.state);
+  if (sa.pose !== RIDE_POSE || sb.pose !== RIDE_POSE || sideways(sa.dir) === sideways(sb.dir)) return null;
+  const corner = sideways(sa.dir) ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+  const first = Math.hypot(corner.x - a.x, corner.y - a.y), second = Math.hypot(b.x - corner.x, b.y - corner.y);
+  if (first + second < 1e-6) return null;
+  const d = t * (first + second);
+  if (d <= first) { const k = first ? d / first : 0; return { at, x: a.x + (corner.x - a.x) * k, y: a.y + (corner.y - a.y) * k, state: a.state }; }
+  const k = second ? (d - first) / second : 1;
+  return { at, x: corner.x + (b.x - corner.x) * k, y: corner.y + (b.y - corner.y) * k, state: b.state };
+}
 
 /** Limit a late packet's correction to a plausible frame step; large teleports remain immediate. */
 export class VisualMotion {
@@ -17,26 +36,6 @@ export class VisualMotion {
   }
 }
 
-/** Ease the rear-seat offset when the bicycle turns, rather than moving the camera two metres at once. */
-export class RearSeatMotion {
-  private offset: { x: number; y: number } | null = null;
-  private at = 0;
-
-  reset() { this.offset = null; }
-
-  follow(driver: { x: number; y: number; state: number }, now: number) {
-    const target = bikePassengerAt(0, 0, driver.state);
-    if (!this.offset) this.offset = target;
-    else {
-      const blend = 1 - Math.exp(-Math.min(100, Math.max(0, now - this.at)) / 200);
-      this.offset.x += (target.x - this.offset.x) * blend;
-      this.offset.y += (target.y - this.offset.y) * blend;
-    }
-    this.at = now;
-    return { x: driver.x + this.offset.x, y: driver.y + this.offset.y, state: driver.state };
-  }
-}
-
 /** Keep server tick spacing when the network delivers several snapshots in one burst. */
 export class SnapshotClock {
   private raw: number | null = null;
@@ -46,10 +45,18 @@ export class SnapshotClock {
   delay = 150;
   shift = 0;
   private renderedAt = -Infinity;
+  private calledAt = -Infinity;
 
-  /** Increasing the jitter buffer may pause briefly, but must not rewind the scene. */
+  /**
+   * The scene time to draw. It never rewinds, and when the jitter buffer grows or shrinks it runs between 0.75x and
+   * 1.25x real time until it is back on schedule: jumping straight there made remote players (and a bicycle seen
+   * from its rear seat) stop dead or lurch forward. A gap of half a second or more, e.g. a hidden tab, is joined at once.
+   */
   renderAt(now: number): number {
-    this.renderedAt = Math.max(this.renderedAt, now - this.delay);
+    const target = now - this.delay, elapsed = Math.max(0, now - this.calledAt);
+    this.calledAt = now;
+    if (!Number.isFinite(this.renderedAt) || Math.abs(target - this.renderedAt) > 500) this.renderedAt = Math.max(this.renderedAt, target);
+    else this.renderedAt += Math.min(elapsed * 1.25, Math.max(elapsed * .75, target - this.renderedAt));
     return this.renderedAt;
   }
 
@@ -80,6 +87,8 @@ export function sampleMotion(samples: readonly MotionSample[], at: number): Moti
     const previous = samples[samples.length - 2], dt = latest.at - previous.at;
     const ahead = Math.min(150, at - latest.at);
     if (!(latest.state & 4) || dt <= 0) return latest;
+    // just after a bicycle turned the last step is a corner, not a heading to keep going along
+    if (unpackState(latest.state).pose === RIDE_POSE && (latest.state & 3) !== (previous.state & 3)) return latest;
     const vx = (latest.x - previous.x) / dt, vy = (latest.y - previous.y) / dt;
     // Teleports and corrupt samples must never become runaway predictions.
     if (Math.hypot(vx, vy) > .3) return latest;
@@ -89,7 +98,7 @@ export function sampleMotion(samples: readonly MotionSample[], at: number): Moti
     const a = samples[i - 1], b = samples[i];
     if (a.at > at) continue;
     const t = Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at)));
-    return { at, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, state: t < .5 ? a.state : b.state };
+    return rideCorner(a, b, t, at) ?? { at, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, state: t < .5 ? a.state : b.state };
   }
   return latest;
 }
