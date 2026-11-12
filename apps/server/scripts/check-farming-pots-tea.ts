@@ -63,7 +63,7 @@ try{
  check('rain wets outdoor pots but greenhouse pots remain dry and fertilized manual watering retains 48 hours',()=>{
   reset();const a=account();indoor(a);const p=putPot(a);seed(a,p.id);const q=putPot(a,100,3);seed(a,q.id,'cabbage',100,3);now=FARM_EPOCH+FARM_DAY_MS+1000;assert(pot(a).moistUntil>now);assert.equal(pot(a,100,3).moistUntil,0);const z=putPot(a,104,3);store.db.prepare('update farm_accounts set xp=? where acct=?').run(FARM_XP_LEVELS[3],a);game.give(a,'farm_retaining_soil');assert(call(a,'pot-fertilize',{id:z.id,kind:'retaining'},near(104,3),a).changed);assert(potAct(a,104,3).changed);assert.equal(pot(a,104,3).moistUntil,now+2*FARM_DAY_MS);
  });
- check('charged watering mixes pots and ground without double watering underlying soil or charging one unit per medium',()=>{
+  check('charged watering spends one per dry pot or ground cell without charging underlying soil twice',()=>{
   reset();const a=account();store.db.prepare('update farm_accounts set water=3,water_left=100 where acct=?').run(a);for(const[c,r]of [[20,20],[19,20],[21,20],[20,21],[19,21],[21,21],[20,22],[19,22],[21,22]])assert(act(a,c,r,'hoe').changed);const p=putPot(a);assert.deepEqual(call(a,'start',{tool:'water',c:20,r:20,dir:0},near(20,20),a),{});now+=FARM_CHARGE_MS*3+1;const result=call(a,'pot-act',{id:p.id,plantId:null,c:20,r:20,tool:'water',dir:0},near(20,20),a);assert(result.changed);assert.equal(result.effect!.cells.length,9);assert.equal(farm.personal(a).waterLeft,91);assert(pot(a).moistUntil>now);assert.equal(farm.view(a,a).plots.find(p=>p.c===20&&p.r===20)!.moistUntil,0);assert(!potAct(a,20,20).changed);
  });
  check('scythe sweeps mixed crop pots and ground while ordinary baskets refuse dedicated scythe pot crops',()=>{
