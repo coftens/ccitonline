@@ -18,8 +18,8 @@ import { loadFarmAssets } from '/src/art/farmAssets.ts';
 import { Invitation } from '/src/ui/Invitation.ts';
 import { RegistrationWelcome } from '/src/ui/RegistrationWelcome.ts';
 await loadFarmAssets(); await document.fonts.ready;
-window.me={id:1,name:'园艺同学'}; window.gift={items:{bread:1,water:2,farm_wood:6,farm_fiber:2,farm_bread:1},invited:true,inviterName:'种菜学姐',seen:false};
-window.inviteState={eligible:false,playedSeconds:599.9,requiredSeconds:600,code:null,invitedCount:0,reward:{farm_bread:1,farm_fiber:2}};
+window.me={id:1,name:'园艺同学'}; window.gift={items:{bread:1,water:2,farm_wood:6,farm_fiber:2,farm_bread:1},coins:200,invited:true,inviterName:'种菜学姐',seen:false};
+window.inviteState={eligible:false,playedSeconds:599.9,requiredSeconds:600,code:null,invitedCount:0,reward:{farm_bread:1,farm_fiber:2},rewardCoins:200};
 window.requests=[]; window.deferred=[]; window.defer=false; window.clipboardMode='fail'; window.copied='';
 const api=async(method,path)=>{window.requests.push({method,path});if(window.defer)return new Promise(resolve=>window.deferred.push(resolve));if(path==='me/welcome/seen'){window.gift.seen=true;return {ok:true};}if(path==='me/welcome')return {welcome:structuredClone(window.gift)};return structuredClone(window.inviteState);};
 Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{if(window.clipboardMode==='fail')throw Error('blocked fixture');window.copied=text;}}});
@@ -44,6 +44,8 @@ try {
     assert(shape.left>=0 && shape.top>=0 && shape.right<=layout.width && shape.bottom<=layout.height);
     assert(!shape.overflow); assert(shape.items.every(i=>i.opacity==='1'&&i.height>0)); assert(shape.buttons.every(h=>h>=44)); assert.equal(shape.title,'24px');
     assert.equal(await page.locator('.welcome-item').count(),5);
+    assert.match(await page.locator('.welcome-coins').innerText(),/校园币 \+200/);
+    assert.match(await page.locator('.welcome-status').innerText(),/校园币已计入余额/);
     await page.screenshot({path:resolve(out,`${layout.name}-gift.png`)});
     const before=await page.evaluate(()=>window.requests.length); await page.keyboard.press('Escape');
     assert.equal(await page.locator('#registration-welcome').count(),0); assert.equal(await page.evaluate(()=>window.requests.length),before);
@@ -52,10 +54,12 @@ try {
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.path==='me/welcome/seen').length),1);
     checks.push(`${layout.name}: confirmed receipt fits, all items readable, 44px controls, Esc preserves unread, acknowledgment posts seen once`);
     await page.evaluate(()=>window.showInvitation());
+    assert.equal(await page.locator('.invitation-coins').innerText(),'校园币 +200');
     assert(await page.getByRole('button',{name:'生成邀请链接'}).isDisabled());
     assert.match(await page.locator('.invitation-status').innerText(),/9分59秒/);
     await page.screenshot({path:resolve(out,`${layout.name}-locked.png`)});
     await page.evaluate(()=>{window.inviteState={...window.inviteState,eligible:true,playedSeconds:600.001,code:'fixture-public-code',invitedCount:2};return window.invitation.refresh();});
+    assert.match(await page.locator('.invitation-status').innerText(),/另加赠 200 校园币/);
     await page.getByRole('button',{name:'复制邀请链接'}).click();
     const link=await page.getByRole('textbox',{name:'邀请链接'}).inputValue(); assert.match(link,/\?invite=fixture-public-code$/);
     assert.equal(new URL(link).pathname,'/'); assert.equal(new URL(link).hash,'');
@@ -71,6 +75,10 @@ try {
       await page.waitForTimeout(30); assert.equal(await page.evaluate(()=>window.welcome.unread),false);
       checks.push('late invitation and welcome responses cannot cross account reset');
     }
+    await page.evaluate(()=>{window.defer=false;window.gift={...window.gift,coins:0};return window.showGift();});
+    assert.equal(await page.locator('.welcome-coins').count(),0);
+    assert.equal(await page.locator('.welcome-status').innerText(),'这些物品已经放入背包');
+    await page.evaluate(()=>window.welcome.close());
     await context.close();
   }
   assert.deepEqual(errors,[]); writeFileSync(resolve(out,'report.json'),JSON.stringify({checks,errors,limits:['Network responses, accounts and balances are explicit component fixtures.','Actual production components, CSS, image assets and Chrome DOM are used.','No real registration award or physical mobile device is claimed.']},null,2)); console.log(`${checks.length} invitation component groups passed`);

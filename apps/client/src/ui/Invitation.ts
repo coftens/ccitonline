@@ -1,4 +1,4 @@
-import { ITEM_BY_ID, type InvitationPreview, type InvitationState } from '@cziu/shared';
+import { INVITATION_COIN_BONUS, ITEM_BY_ID, type InvitationPreview, type InvitationState } from '@cziu/shared';
 import { itemImg } from '../art/items';
 import { btn, h } from './Sheet';
 import './Invitation.css';
@@ -48,7 +48,7 @@ export class Invitation {
       const preview = await response.json() as InvitationPreview;
       if (this.pending !== code) return;
       this.preview = preview;
-      this.notice.textContent = preview.valid ? `${preview.inviterName ?? '同学'} 邀请你来校园 · 报到时多一份小礼` : '邀请已失效，将按普通注册报到';
+      this.notice.textContent = preview.valid ? `${preview.inviterName ?? '同学'} 邀请你来校园 · 注册后双方各加赠 ${INVITATION_COIN_BONUS} 校园币和邀请物资` : '邀请已失效，将按普通注册报到';
     })().catch(error => { if (this.pending === code) this.notice.textContent = '邀请暂未确认，创建账号时会重试'; throw error; });
     this.previewRequest = request;
     void request.finally(() => { if (this.previewRequest === request) this.previewRequest = null; }).catch(() => undefined);
@@ -92,8 +92,10 @@ export class Invitation {
     }
     const played = Math.floor(state.playedSeconds), required = state.requiredSeconds;
     const progress = h('progress', { max: required + 1, value: Math.min(required + 1, played), 'aria-label': '邀请资格游玩进度' });
-    const status = h('div.invitation-status', { role: 'status', 'aria-live': 'polite' }, this.message || (state.eligible ? '同学通过链接注册，你们各获一份小礼。' : `已游玩 ${Math.floor(played / 60)}分${played % 60}秒 · 超过 ${Math.floor(required / 60)} 分钟可邀请`));
-    const rewards = h('div.invitation-rewards', null, ...Object.entries(state.reward).map(([id, count]) => h('span', null, itemImg(id, true, 1), `${ITEM_BY_ID[id]?.name ?? id} ×${count}`)));
+    const rewardCoins = state.rewardCoins ?? 0;
+    const status = h('div.invitation-status', { role: 'status', 'aria-live': 'polite' }, this.message || (state.eligible ? `同学通过链接注册，你们各获邀请物资${rewardCoins ? `，另加赠 ${rewardCoins} 校园币` : ''}。` : `已游玩 ${Math.floor(played / 60)}分${played % 60}秒 · 超过 ${Math.floor(required / 60)} 分钟可邀请`));
+    const rewards = h('div.invitation-rewards', null, ...Object.entries(state.reward).map(([id, count]) => h('span', null, itemImg(id, true, 1), `${ITEM_BY_ID[id]?.name ?? id} ×${count}`)),
+      rewardCoins ? h('span.invitation-coins', null, `校园币 +${rewardCoins}`) : null);
     const action = btn(this.generating ? '准备中……' : state.code ? '复制邀请链接' : '生成邀请链接', () => void this.generate(), { disabled: !state.eligible || this.generating });
     this.entry.replaceChildren(head, status, ...(state.eligible ? [] : [progress]), rewards, action);
     if (this.fallbackLink) this.entry.append(h('input.invitation-link', { value: this.fallbackLink, readOnly: true, 'aria-label': '邀请链接' }));

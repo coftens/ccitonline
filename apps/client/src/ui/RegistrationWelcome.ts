@@ -7,7 +7,7 @@ import './RegistrationWelcome.css';
 const SEEN_KEY = 'cziu.welcome.seen';
 interface Host { account(): { id: number; name: string } | null; api<T>(method: string, path: string): Promise<T>; changed(): void }
 
-/** This is a receipt for inventory already granted by the registration transaction. */
+/** This is a receipt for rewards already granted by the registration transaction. */
 export class RegistrationWelcome {
   private gift: RegistrationGift | null = null;
   private revision = 0;
@@ -58,7 +58,8 @@ export class RegistrationWelcome {
     this.close();
     const revision = this.revision;
     const title = h('h2', { id: 'registration-welcome-title' }, '欢迎来到像素常信');
-    const status = h('div.welcome-status', { role: 'status', 'aria-live': 'polite' }, '这些物品已经放入背包');
+    const coins = gift.coins ?? 0;
+    const status = h('div.welcome-status', { role: 'status', 'aria-live': 'polite' }, coins ? '物品已放入背包，校园币已计入余额' : '这些物品已经放入背包');
     const close = btn('稍后看', () => this.close());
     const proceed = btn('收好，出发', () => void acknowledge());
     let saving = false;
@@ -79,7 +80,8 @@ export class RegistrationWelcome {
       h('div.welcome-head', null, h('span', null, '校园报到 · 欢迎礼包'), close),
       h('div.welcome-body', null, h('div.welcome-parcel', { 'aria-hidden': 'true' }, itemImg('parcel', true, 4)), title,
         h('p.welcome-name', null, `${account.name}，报到成功`),
-        gift.invited ? h('p.welcome-inviter', null, `${gift.inviterName ?? '同学'} 邀请你来逛校园，多一份见面礼。`) : h('p.welcome-inviter', null, '带上这份小礼，慢慢认识你的校园。'), items),
+        gift.invited ? h('p.welcome-inviter', null, `${gift.inviterName ?? '同学'} 邀请你来逛校园，多一份见面礼。`) : h('p.welcome-inviter', null, '带上这份小礼，慢慢认识你的校园。'),
+        coins ? h('p.welcome-coins', null, `邀请加礼 · 校园币 +${coins}`) : null, items),
       h('div.welcome-footer', null, status, proceed));
     root.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); this.close(); } });
     for (const type of ['keyup', 'keypress', 'pointerdown', 'pointerup', 'click', 'wheel']) root.addEventListener(type, e => e.stopPropagation());

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { COINS, FARM_AREA, FARM_STARTER_ITEMS, INVITED_REGISTRATION_BONUS, INVITER_REWARD, ITEM_BY_ID, REGISTRATION_GIFT, INVENTORY_RULES, type CampusMeta } from '@cziu/shared';
+import { COINS, FARM_AREA, FARM_STARTER_ITEMS, INVITATION_COIN_BONUS, INVITED_REGISTRATION_BONUS, INVITER_REWARD, ITEM_BY_ID, REGISTRATION_GIFT, INVENTORY_RULES, type CampusMeta } from '@cziu/shared';
 import { Store } from '../src/store';
 import { Game } from '../src/game';
 import { Farming } from '../src/farming';
@@ -33,6 +33,7 @@ const register = (code?: unknown) => {
   return result;
 };
 const bag = (id: number) => JSON.parse(String(db.prepare('select bag from accounts where id=?').get(id)!.bag));
+const coins = (id: number) => Number(db.prepare('select coins from accounts where id=?').get(id)!.coins);
 const sum = (...parts: Readonly<Record<string, number>>[]) => {
   const result: Record<string, number> = {};
   for (const part of parts) for (const [id, n] of Object.entries(part)) result[id] = (result[id] ?? 0) + n;
@@ -42,6 +43,7 @@ const totals = (id: number) => ({ ...inventoryTotals(game.inventory.state(id).sl
 
 try {
   check('reward catalog contains existing items with modest positive quantities', () => {
+    assert.equal(INVITATION_COIN_BONUS, 200);
     for (const bundle of [REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS, INVITER_REWARD]) {
       for (const [id, n] of Object.entries(bundle)) { assert(ITEM_BY_ID[id]); assert(Number.isSafeInteger(n) && n > 0); }
     }
@@ -90,7 +92,7 @@ try {
   let normalId = 0;
   check('ordinary registration receives exact basic gift, no farm ownership or extra coins', () => {
     const result = register(); normalId = result.account.id;
-    assert.deepEqual(result.welcome, { items: REGISTRATION_GIFT, invited: false, seen: false });
+    assert.deepEqual(result.welcome, { items: REGISTRATION_GIFT, coins: 0, invited: false, seen: false });
     assert.deepEqual(bag(normalId), REGISTRATION_GIFT); assert.deepEqual(totals(normalId), REGISTRATION_GIFT);
     assert.equal(Number(db.prepare('select coins from accounts where id=?').get(normalId)!.coins), COINS.start);
     assert(!game.inventory.state(normalId).slots.some(s => s?.item.startsWith('farm_tool_')));
@@ -98,14 +100,19 @@ try {
   });
   let invitedId = 0;
   check('one invited registration grants both exact rewards and a single durable binding', () => {
-    const before = bag(timed), result = register(inviteCode); invitedId = result.account.id;
+    const before = bag(timed), coinsBefore = coins(timed), result = register(inviteCode); invitedId = result.account.id;
     assert.equal(result.inviterId, timed); assert.equal(result.welcome.invited, true);
     assert.deepEqual(result.welcome.items, sum(REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS));
     assert.deepEqual(bag(invitedId), result.welcome.items); assert.deepEqual(totals(invitedId), bag(invitedId));
     assert.deepEqual(bag(timed), sum(before, INVITER_REWARD)); assert.equal(game.invitations.state(timed).invitedCount, 1);
+    assert.equal(result.welcome.coins, INVITATION_COIN_BONUS);
+    assert.equal(coins(invitedId), COINS.start + INVITATION_COIN_BONUS);
+    assert.equal(coins(timed), coinsBefore + INVITATION_COIN_BONUS);
+    assert.equal(game.invitations.state(timed).rewardCoins, INVITATION_COIN_BONUS);
+    assert(!('coins' in bag(invitedId)) && !('coins' in bag(timed)));
   });
   check('welcome reads, repeated seen and existing-account register/login never repeat a reward', () => {
-    const before = bag(invitedId), inviterBefore = bag(timed);
+    const before = bag(invitedId), inviterBefore = bag(timed), balances = [coins(invitedId), coins(timed)];
     game.invitations.welcome(invitedId); game.invitations.seen(invitedId); game.invitations.seen(invitedId);
     assert.equal(game.invitations.welcome(invitedId)?.seen, true);
     const row = db.prepare('select user,name from accounts where id=?').get(invitedId)!;
@@ -113,26 +120,46 @@ try {
     assert.equal(typeof duplicate, 'string'); assert.equal(store.login(String(row.user), 'wrong-password'), null);
     assert.deepEqual(bag(invitedId), before); assert.deepEqual(bag(timed), inviterBefore);
     assert.equal(game.invitations.state(timed).invitedCount, 1);
+    assert.deepEqual([coins(invitedId), coins(timed)], balances);
   });
   check('malformed, nonexistent or banned invitation falls back to ordinary registration', () => {
+    const inviterBefore = coins(timed), countBefore = game.invitations.state(timed).invitedCount;
     for (const code of [null, {}, 'broken', 'x'.repeat(32)]) {
-      assert.equal(game.invitations.preview(code).valid, false); assert.equal(register(code).welcome.invited, false);
+      assert.equal(game.invitations.preview(code).valid, false);
+      const result = register(code);
+      assert.equal(result.welcome.invited, false); assert.equal(result.welcome.coins, 0);
+      assert.equal(coins(result.account.id), COINS.start);
     }
     db.prepare('update accounts set banned_until=? where id=?').run(now + 10000, timed);
-    assert.equal(game.invitations.preview(inviteCode).valid, false); assert.equal(register(inviteCode).welcome.invited, false);
+    assert.equal(game.invitations.preview(inviteCode).valid, false);
+    const banned = register(inviteCode);
+    assert.equal(banned.welcome.invited, false); assert.equal(banned.welcome.coins, 0);
+    assert.equal(coins(banned.account.id), COINS.start);
     assert.equal(game.invitations.generate(timed).eligible, false);
     db.prepare('update accounts set banned_until=0 where id=?').run(timed);
     assert.equal(game.invitations.preview(inviteCode).valid, true);
+    assert.equal(coins(timed), inviterBefore); assert.equal(game.invitations.state(timed).invitedCount, countBefore);
   });
-  check('late award failure rolls back new account, session, both inventories, discovery and binding', () => {
+  check('late award failure rolls back new account, session, both balances, inventories, discovery and binding', () => {
     const snapshot = () => ({ accounts: store.count('accounts'), sessions: store.count('sessions'),
-      inviter: db.prepare('select bag,found,inventory_stacks,inventory_revision from accounts where id=?').get(timed),
+      inviter: db.prepare('select coins,bag,found,inventory_stacks,inventory_revision from accounts where id=?').get(timed),
       referrals: Number(db.prepare('select count(*) n from invitation_referrals').get()!.n),
       gifts: Number(db.prepare('select count(*) n from registration_gifts').get()!.n) });
     const before = snapshot();
     db.exec("create trigger fail_gift before insert on registration_gifts begin select raise(abort,'test gift failure'); end");
     assert.throws(() => register(inviteCode), /test gift failure/);
     assert.deepEqual(snapshot(), before); db.exec('drop trigger fail_gift');
+  });
+  check('incomplete newcomer coin credit rolls back the prior inviter award and entire registration', () => {
+    const snapshot = () => ({ accounts: store.count('accounts'), sessions: store.count('sessions'),
+      inviter: db.prepare('select coins,bag,found,inventory_stacks,inventory_revision from accounts where id=?').get(timed),
+      referrals: Number(db.prepare('select count(*) n from invitation_referrals').get()!.n),
+      gifts: Number(db.prepare('select count(*) n from registration_gifts').get()!.n) });
+    const before = snapshot();
+    db.exec(`create trigger ignore_newcomer_coins before update of coins on accounts when new.id <> ${timed}
+      begin select raise(ignore); end`);
+    assert.throws(() => register(inviteCode), /Registration coins were not fully granted/);
+    assert.deepEqual(snapshot(), before); db.exec('drop trigger ignore_newcomer_coins');
   });
   check('a completely occupied inventory expands while preserving each existing exact stack', () => {
     const full = account().account.id; game.active(full, 601);
@@ -142,16 +169,47 @@ try {
     const slots = items.map(item => ({ stackId: randomUUID(), item, count: INVENTORY_RULES.stackMax }));
     db.prepare('update accounts set bag=?,inventory_stacks=?,inventory_order=?,inventory_version=1 where id=?')
       .run(JSON.stringify(Object.fromEntries(items.map(id => [id, INVENTORY_RULES.stackMax]))), JSON.stringify(slots), JSON.stringify(items), full);
-    const before = bag(full); register(code);
+    const before = bag(full), coinsBefore = coins(full), newcomer = register(code);
     const after = game.inventory.state(full);
     assert.deepEqual(after.slots.slice(0, 24), slots); assert(after.slots.length > 24);
     assert.deepEqual(bag(full), sum(before, INVITER_REWARD)); assert.deepEqual(totals(full), bag(full));
+    assert.equal(coins(full), coinsBefore + INVITATION_COIN_BONUS);
+    assert.equal(coins(newcomer.account.id), COINS.start + INVITATION_COIN_BONUS);
   });
   check('inviter need not be online, and two different newcomers each receive one binding', () => {
-    const before = bag(timed), count = game.invitations.state(timed).invitedCount;
-    register(inviteCode); register(inviteCode);
+    const before = bag(timed), coinsBefore = coins(timed), count = game.invitations.state(timed).invitedCount;
+    const first = register(inviteCode), second = register(inviteCode);
     assert.deepEqual(bag(timed), sum(before, INVITER_REWARD, INVITER_REWARD));
     assert.equal(game.invitations.state(timed).invitedCount, count + 2);
+    assert.equal(coins(timed), coinsBefore + 2 * INVITATION_COIN_BONUS);
+    for (const result of [first, second]) assert.equal(coins(result.account.id), COINS.start + INVITATION_COIN_BONUS);
+  });
+  check('legacy invited and ordinary receipts migrate coins as zero once without retroactive awards', () => {
+    const legacy = new Store(join(out, 'legacy-gifts.db'));
+    legacy.db.exec(`alter table accounts add column coins integer not null default 123;
+      alter table accounts add column bag text not null default '{}';
+      create table registration_gifts (acct integer primary key, items text not null, invited integer not null,
+        inviter_name text, seen integer not null default 0, created integer not null);`);
+    const oldAccounts = [false, true].map((invited, index) => {
+      const result = legacy.register(`gift_legacy_${index}`, randomUUID(), `旧礼包${index}`, '');
+      assert(typeof result !== 'string');
+      const items = invited ? sum(REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS) : { ...REGISTRATION_GIFT };
+      legacy.db.prepare('update accounts set bag=? where id=?').run(JSON.stringify(items), result.account.id);
+      legacy.db.prepare('insert into registration_gifts(acct,items,invited,inviter_name,created) values(?,?,?,?,?)')
+        .run(result.account.id, JSON.stringify(items), invited ? 1 : 0, invited ? '旧邀请人' : null, 1);
+      return { id: result.account.id, items, invited };
+    });
+    for (let restart = 0; restart < 2; restart++) {
+      const migrated = new Game(legacy.db, meta, join(out, 'legacy-gift-photos'));
+      for (const old of oldAccounts) {
+        assert.deepEqual(migrated.invitations.welcome(old.id), { items: old.items, coins: 0, invited: old.invited,
+          ...(old.invited ? { inviterName: '旧邀请人' } : {}), seen: false });
+        assert.equal(Number(legacy.db.prepare('select coins from accounts where id=?').get(old.id)!.coins), 123);
+        assert.deepEqual({ ...inventoryTotals(migrated.inventory.state(old.id).slots) }, old.items);
+      }
+      assert.equal(legacy.db.prepare('pragma table_info(registration_gifts)').all().filter(row => row.name === 'coins').length, 1);
+    }
+    legacy.db.close();
   });
   check('legacy migration takes only recorded daily seconds once; restart counts no downtime', () => {
     const legacy = new Store(join(out, 'legacy.db'));
@@ -177,12 +235,14 @@ try {
     assert.deepEqual(bag(id), combined);
   });
   check('reopened database preserves code, gift read state, binding and both inventories', () => {
-    const before = { timed: bag(timed), newcomer: bag(invitedId), state: game.invitations.state(timed), gift: game.invitations.welcome(invitedId) };
+    const before = { timed: bag(timed), newcomer: bag(invitedId), coins: [coins(timed), coins(invitedId)],
+      state: game.invitations.state(timed), gift: game.invitations.welcome(invitedId) };
     const reopened = new Store(join(out, 'test.db'));
     game = new Game(reopened.db, meta, join(out, 'photos'));
     assert.deepEqual(game.invitations.state(timed), before.state); assert.deepEqual(game.invitations.welcome(invitedId), before.gift);
     assert.deepEqual({ ...inventoryTotals(game.inventory.state(timed).slots) }, before.timed);
     assert.deepEqual({ ...inventoryTotals(game.inventory.state(invitedId).slots) }, before.newcomer);
+    assert.deepEqual([timed, invitedId].map(id => Number(reopened.db.prepare('select coins from accounts where id=?').get(id)!.coins)), before.coins);
     reopened.db.close();
   });
   writeFileSync(join(out, 'report.json'), JSON.stringify({ passed: true, checks,
