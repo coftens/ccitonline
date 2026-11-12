@@ -1,0 +1,698 @@
+<title>像素常信百科</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+@font-face { font-family: "FusionPixel"; src: url(data:font/woff2;base64,__FONT__) format("woff2"); font-display: swap; }
+/* Layout: a Stardew-wiki article — page TOC and site chapters in a left rail, one parchment sheet whose right edge
+   carries the infobox, green section bars inside infoboxes and navboxes — dressed in the game's own wood HUD. */
+:root {
+  --bg: #d8c091;        /* desk under the sheets */
+  --sheet: #fbefd2;     /* parchment */
+  --sheet-dk: #f1dcab;
+  --ink: #3e2512;
+  --ink-dim: #7a5532;
+  --wood: #b5642a;
+  --wood-lt: #e39a4c;
+  --wood-dk: #5a2a0c;
+  --rule: #d6b274;
+  --bar: #3f8a2e;       /* wiki section bars */
+  --bar-ink: #fffbea;
+  --accent: #ea5415;    /* 校徽橙 */
+  --link: #a33b0c;
+  --chip: #f5e2b6;
+  --shadow: rgba(60, 30, 8, .28);
+  --pixel: "FusionPixel", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #18211c; --sheet: #2a2820; --sheet-dk: #34311f; --ink: #f1e2c2; --ink-dim: #c7ad83; --wood: #8a4f24; --wood-lt: #b8743a;
+    --wood-dk: #2e1606; --rule: #5b4a2d; --bar: #3d6e2f; --bar-ink: #f4f1dc; --accent: #ff8a4c; --link: #ffb27a; --chip: #3a3524; --shadow: rgba(0,0,0,.5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #18211c; --sheet: #2a2820; --sheet-dk: #34311f; --ink: #f1e2c2; --ink-dim: #c7ad83; --wood: #8a4f24; --wood-lt: #b8743a;
+  --wood-dk: #2e1606; --rule: #5b4a2d; --bar: #3d6e2f; --bar-ink: #f4f1dc; --accent: #ff8a4c; --link: #ffb27a; --chip: #3a3524; --shadow: rgba(0,0,0,.5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.75 var(--body); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ic, img.pix { image-rendering: pixelated; }
+.dim { color: var(--ink-dim); }
+
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--wood); border-bottom: 4px solid var(--wood-dk); box-shadow: inset 0 -3px 0 var(--wood-lt), 0 2px 0 var(--shadow); }
+.top-in { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.logo { display: flex; align-items: center; gap: 10px; color: #fff6dc; font: 24px/1 var(--pixel); white-space: nowrap; text-shadow: 2px 2px 0 var(--wood-dk); }
+.logo:hover { text-decoration: none; }
+.logo small { font: 12px/1 var(--pixel); opacity: .85; }
+.search { position: relative; flex: 1; max-width: 440px; margin-left: auto; }
+.search input { width: 100%; font: 15px var(--body); padding: 8px 12px; border: 3px solid var(--wood-dk); background: var(--sheet); color: var(--ink); box-shadow: inset 0 2px 0 var(--sheet-dk); }
+.results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--sheet); border: 3px solid var(--wood-dk); box-shadow: 0 4px 0 var(--shadow); max-height: 62vh; overflow: auto; }
+.results a { display: flex; align-items: center; gap: 8px; padding: 6px 10px; color: var(--ink); border-bottom: 1px solid var(--rule); }
+.results a.on, .results a:hover { background: var(--sheet-dk); text-decoration: none; }
+.results .k { margin-left: auto; font: 12px var(--pixel); color: var(--ink-dim); white-space: nowrap; }
+.menu-btn { display: none; font: 12px var(--pixel); background: var(--sheet); color: var(--ink); border: 3px solid var(--wood-dk); padding: 6px 10px; cursor: pointer; }
+
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap.portal { grid-template-columns: minmax(0, 1fr); }
+.wrap.portal nav.side { display: none; }
+nav.side { align-self: start; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 66px); max-height: calc(100vh - 84px); overflow: auto; display: grid; gap: 12px; }
+.rail { background: var(--sheet); border: 3px solid var(--wood-dk); box-shadow: inset 0 0 0 2px var(--wood-lt), 0 3px 0 var(--shadow); padding: 8px 12px 12px; }
+.rail h4 { margin: 8px 0 2px; font: 12px/1.6 var(--pixel); color: var(--wood); letter-spacing: .06em; }
+.rail h4:first-child { margin-top: 0; }
+.rail a { display: flex; align-items: center; gap: 6px; padding: 1px 4px; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.rail a.on { background: var(--sheet-dk); color: var(--accent); font-weight: 700; }
+.rail .toc a { font-size: 13px; color: var(--link); }
+.rail .toc a.sub { padding-left: 16px; }
+main { min-width: 0; }
+.sheet { background: var(--sheet); border: 3px solid var(--wood-dk); box-shadow: inset 0 0 0 3px var(--wood-lt), inset 0 0 0 6px var(--wood), 0 4px 0 var(--shadow); padding: 24px 30px 30px; }
+.crumb { font: 12px var(--pixel); color: var(--ink-dim); }
+h1 { font: 36px/1.25 var(--pixel); margin: 4px 0 14px; padding-bottom: 8px; border-bottom: 3px double var(--rule); display: flex; align-items: center; gap: 12px; text-wrap: balance; }
+h2 { font: 24px/1.3 var(--pixel); margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid var(--rule); color: var(--wood-dk); text-wrap: balance; }
+:root[data-theme="dark"] h2 { color: var(--wood-lt); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h2 { color: var(--wood-lt); } }
+h3 { font-size: 16px; margin: 18px 0 6px; }
+p, ul, ol { max-width: 72ch; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 2px 0; }
+.lead { font-size: 16px; }
+.hat { font-size: 14px; color: var(--ink-dim); font-style: italic; margin: -4px 0 10px; }
+.note { border-left: 4px solid var(--bar); background: var(--sheet-dk); padding: 8px 12px; margin: 12px 0; max-width: 72ch; }
+.note.warn { border-color: var(--accent); }
+blockquote.quote { margin: 4px 0 14px; padding: 6px 0 6px 44px; position: relative; font-size: 15px; max-width: 60ch; }
+blockquote.quote::before { content: "\201C"; position: absolute; left: 6px; top: -8px; font: 52px/1 Georgia, serif; color: var(--rule); }
+blockquote.quote cite { display: block; font-style: normal; font-size: 13px; color: var(--ink-dim); text-align: right; }
+kbd { font: 12px var(--pixel); background: var(--chip); border: 2px solid var(--wood-dk); border-bottom-width: 4px; padding: 0 6px; white-space: nowrap; }
+
+.ic { display: inline-block; flex: none; background-image: url(img/icons.png); background-repeat: no-repeat; vertical-align: middle; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px 0 1px; color: var(--link); white-space: nowrap; line-height: 1.6; }
+.chip b { font-weight: 400; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+
+.tw { overflow-x: auto; margin: 10px 0 16px; border: 2px solid var(--wood-dk); max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--sheet); }
+th { font: 12px/1.5 var(--pixel); text-align: left; background: var(--bar); color: var(--bar-ink); padding: 6px 8px; white-space: nowrap; }
+td { padding: 5px 8px; border-top: 1px solid var(--rule); vertical-align: middle; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--sheet-dk) 55%, transparent); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nw { white-space: nowrap; }
+.season { display: inline-block; font: 12px/1.45 var(--pixel); padding: 0 5px; margin-right: 3px; color: #fff; }
+.s-spring { background: #4f9a3a; } .s-summer { background: #c9821a; } .s-autumn { background: #b5532a; } .s-winter { background: #4a7bb0; }
+
+figure { margin: 14px 0; }
+figure img { display: block; width: 100%; max-width: 100%; height: auto; border: 3px solid var(--wood-dk); box-shadow: 0 3px 0 var(--shadow); background: var(--sheet-dk); }
+figcaption { font-size: 13px; color: var(--ink-dim); margin-top: 5px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.gallery figure { margin: 0; }
+.float { float: right; clear: right; width: min(44%, 360px); margin: 4px 0 12px 20px; }
+
+.infobox { float: right; clear: right; width: 290px; margin: 0 0 16px 22px; background: var(--sheet-dk); border: 3px solid var(--wood-dk); box-shadow: inset 0 0 0 2px var(--wood-lt); font-size: 14px; }
+.infobox .ib-h { font: 24px/1.3 var(--pixel); padding: 10px 10px 4px; text-align: center; }
+.infobox .ib-pic { display: grid; place-items: center; padding: 6px 12px 10px; }
+.infobox .ib-pic img { display: block; max-width: 100%; border: 2px solid var(--wood-dk); }
+.infobox .ib-d { padding: 0 14px 10px; text-align: center; font-style: italic; color: var(--ink-dim); line-height: 1.6; }
+.infobox .ib-s { background: var(--bar); color: var(--bar-ink); font: 12px/1.8 var(--pixel); text-align: center; }
+.infobox dl { margin: 0; display: grid; grid-template-columns: 82px minmax(0, 1fr); }
+.infobox dt { font: 12px/1.6 var(--pixel); color: var(--bar-ink); background: color-mix(in srgb, var(--bar) 78%, var(--sheet)); padding: 5px 8px; border-top: 1px solid var(--sheet); }
+.infobox dd { margin: 0; min-width: 0; padding: 4px 8px; border-top: 1px solid var(--rule); background: var(--sheet); line-height: 1.6; }
+
+.navbox { clear: both; margin: 28px 0 0; border: 2px solid var(--wood-dk); background: var(--sheet); font-size: 14px; }
+.navbox + .navbox { margin-top: 10px; }
+.navbox .nb-h { background: var(--bar); color: var(--bar-ink); font: 12px/2 var(--pixel); text-align: center; }
+.navbox .nb-r { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-top: 1px solid var(--sheet); }
+.navbox .nb-g { background: color-mix(in srgb, var(--bar) 78%, var(--sheet)); color: var(--bar-ink); font: 12px/1.6 var(--pixel); padding: 6px 8px; display: flex; align-items: center; }
+.navbox .nb-l { padding: 5px 10px; line-height: 1.9; }
+.navbox .nb-l a.on { font-weight: 700; color: var(--ink); }
+.navbox .nb-l span.sep { color: var(--ink-dim); padding: 0 5px; }
+.cats { clear: both; margin-top: 12px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--sheet-dk); font-size: 13px; }
+
+.hero { position: relative; border: 3px solid var(--wood-dk); box-shadow: 0 4px 0 var(--shadow); margin-bottom: 14px; }
+.hero img { display: block; width: 100%; height: 280px; object-fit: cover; }
+.hero-t { position: absolute; left: 22px; right: 22px; bottom: 16px; color: #fff6dc; text-shadow: 2px 2px 0 #2b1405, -1px -1px 0 #2b1405; }
+.hero-t h1 { color: #fff6dc; margin: 0; padding: 0; border: 0; font-size: 36px; }
+.hero-t p { margin: 4px 0 0; font: 12px/1.6 var(--pixel); }
+.welcome { text-align: center; font-size: 16px; margin: 4px auto 16px; max-width: 70ch; }
+.portal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pbox { background: var(--sheet); border: 2px solid var(--wood-dk); box-shadow: 0 3px 0 var(--shadow); }
+.pbox.wide { grid-column: 1 / -1; }
+.pbox h3 { margin: 0; background: var(--bar); color: var(--bar-ink); font: 12px/2.2 var(--pixel); text-align: center; }
+.pbox ul { list-style: none; margin: 0; padding: 8px 12px 12px; max-width: none; }
+.pbox li a { display: inline-flex; align-items: center; gap: 6px; }
+.pbox .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; padding: 8px 12px 12px; }
+.pbox .cols h5 { margin: 6px 0 2px; font: 12px var(--pixel); color: var(--wood); }
+.pbox .cols a { display: block; line-height: 1.8; }
+.about { background: var(--sheet); border: 2px solid var(--wood-dk); margin-bottom: 12px; }
+.about h3 { margin: 0; background: var(--bar); color: var(--bar-ink); font: 12px/2.2 var(--pixel); text-align: center; }
+.about p { margin: 0; padding: 10px 16px 12px; max-width: none; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.tiles a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--sheet-dk); border: 1px solid var(--rule); color: var(--ink); }
+.tiles a:hover { border-color: var(--accent); text-decoration: none; }
+.stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }
+.stats span { font: 12px var(--pixel); background: var(--chip); border: 2px solid var(--rule); padding: 3px 8px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; }
+.filters button { font: 12px var(--pixel); padding: 4px 10px; background: var(--chip); color: var(--ink); border: 2px solid var(--wood-dk); cursor: pointer; }
+.filters button.on { background: var(--bar); color: var(--bar-ink); }
+.filters input { font: 14px var(--body); padding: 5px 8px; border: 2px solid var(--wood-dk); background: var(--sheet); color: var(--ink); min-width: 0; flex: 1 1 160px; max-width: 280px; }
+.avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.avatars div { text-align: center; font-size: 12px; background: var(--sheet-dk); border: 2px solid var(--rule); padding: 6px 2px; }
+.avatars i { display: block; margin: 0 auto 4px; width: 48px; height: 84px; background-image: url(img/avatars.png); background-size: auto 84px; image-rendering: pixelated; }
+.foot { clear: both; margin-top: 22px; font-size: 13px; color: var(--ink-dim); border-top: 3px double var(--rule); padding-top: 10px; }
+
+@media (max-width: 1080px) { .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  nav.side { position: static; max-height: none; display: none; }
+  nav.side.open { display: grid; }
+  .wrap.portal nav.side.open { display: grid; }
+  .menu-btn { display: inline-block; }
+  .logo small { display: none; }
+  .sheet { padding: 16px 16px 24px; }
+  .infobox, .float { float: none; width: auto; margin: 0 0 14px; }
+  h1 { font-size: 24px; }
+  .hero img { height: 190px; }
+  .hero-t h1 { font-size: 24px; }
+  .navbox .nb-r { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .portal-grid { grid-template-columns: minmax(0, 1fr); } .logo span.t { font-size: 12px; } .search { max-width: none; } }
+</style>
+
+<header class="top"><div class="top-in">
+  <a class="logo" href="#home"><span id="logo-ic" aria-hidden="true"></span><span class="t">像素常信百科</span><small>Pixel CZIU Wiki</small></a>
+  <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="side">目录</button>
+  <div class="search"><input id="q" type="search" placeholder="搜索物品、地点、人物、玩法……" autocomplete="off" aria-label="搜索百科"><div class="results" id="results" hidden></div></div>
+</div></header>
+<div class="wrap" id="wrap">
+  <nav class="side" id="side" aria-label="目录"></nav>
+  <main><article class="sheet" id="page"></article></main>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const PAGES = /*__PAGES__*/null;
+const PEOPLE = /*__PEOPLE__*/null;
+const ICON_IDS = /*__ICONS__*/null;
+const AVATAR_NAMES = /*__AVATARS__*/null;
+</script>
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const by = (list, key) => new Map(list.map((x) => [x[key], x]));
+const ICON = new Map(ICON_IDS.map((id, i) => [id, i]));
+const ITEM = by(D.items, 'id');
+const PAGE = by(PAGES, 'id');
+const PLACE = by(D.places, 'id');
+const PERSON = by(PEOPLE, 'id');
+const PET = new Map(D.animals.residents.map((r) => [String(r.id), r]));
+const PLANT_ITEM = by(D.plants, 'item'), PLANT_SEED = by(D.plants, 'seed');
+const FRUIT = by(D.fruitTrees, 'fruit'), SAPLING = by(D.fruitTrees, 'sapling');
+const FISH = by(D.fish, 'id');
+const FAC = new Map(Object.entries(D.farm.facilities).map(([k, f]) => [f.item, { key: k, ...f }]));
+const DEV = new Map(Object.values(D.farm.devices).map((d) => [d.item, d]));
+const FERT = new Map(Object.values(D.farm.fertilizers).map((f) => [f.item, f]));
+const SCARE = new Map(Object.values(D.farm.scarecrows).map((s) => [s.item, s]));
+const TAPPER = new Map(Object.values(D.farm.tappers).map((t) => [t.item, t]));
+const SEASON = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
+const CAT_NAME = { gate: '校门', admin: '行政', library: '图书馆', teach: '教学楼', lab: '实训楼', dining: '食堂', dorm: '宿舍', shop: '商业', service: '服务', sport: '运动', landscape: '景观', bridge: '桥', utility: '设施' };
+const CAT_PHRASE = { gate: '一座校门', admin: '学校的行政办公楼', library: '学校的图书馆', teach: '一栋教学楼', lab: '一栋实训楼', dining: '一座学生食堂', dorm: '一栋学生公寓', shop: '一处商铺', service: '一处校园服务点', sport: '一处运动场地', landscape: '一处校园景观', bridge: '一座桥', utility: '一处后勤设施' };
+const PLACE_SHOT = { north_gate: 'north_gate', south_gate: 'south_gate', library: 'library', jieti: 'jxl', jxl_a: 'jxl', jxl_b: 'jxl', wenbo: 'wenbo', sx_a: 'sx', sx_b: 'sx', gyhlw: 'gyhlw', admin: 'admin', canteen1: 'canteen1', canteen2: 'canteen2', mixue: 'mixue', cotti: 'mixue', dorm_4: 'dorms', dorm_5: 'dorms', dorm_6: 'dorms', aux_west: 'aux_west', mart_n: 'aux_west', mart_s: 'aux_west', sf_express: 'sf_express', stadium: 'stadium', stand: 'stadium', gym: 'gym', basketball: 'basketball', plaza_center: 'plaza_center', sunken_plaza: 'sunken_plaza', art_corridor: 'art_corridor', swan_lake: 'swan_lake', sakura: 'sakura', liu_statue: 'liu_statue', xiaoyoulin: 'xiaoyoulin', waterfront: 'waterfront', br_jinling: 'bridge', plaza_club: 'plaza_club', rescue_station: 'rescue', campus_farm: 'farm' };
+const SHOP_KIND = { forge: '农具工坊', seeds: '种子与育苗铺', machines: '农机灌溉店', kitchen: '丰收加工坊' };
+const WORK = by(D.farm.works, 'kind');
+
+// ---------------------------------------------------------------- small renderers
+function icon(id, size = 32) {
+  const i = ICON.get(id);
+  if (i === undefined) return '';
+  return `<span class="ic" aria-hidden="true" style="width:${size}px;height:${size}px;background-size:${32 * size}px auto;background-position:-${(i % 32) * size}px -${Math.floor(i / 32) * size}px"></span>`;
+}
+const name = (id) => ITEM.get(id)?.name ?? id;
+const chip = (id, n) => ITEM.has(id) ? `<a class="chip" href="#item-${id}">${icon(id, 24)}${esc(name(id))}${n > 1 ? `<b>×${n}</b>` : ''}</a>` : esc(id);
+const stacks = (list, any) => list.map(([id, n]) => chip(id, n)).join(' ') + (any ? ' <span class="dim">（任一品质）</span>' : '');
+const seasons = (list) => (list ?? []).map((s) => `<span class="season s-${s}">${SEASON[s]}</span>`).join('') || '—';
+const mins = (m) => m == null ? '—' : m >= 1440 && m % 1440 === 0 ? `${m / 1440} 天` : m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`;
+const hm = (sec) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')}`;
+const pageLink = (id, text) => `<a href="#${id}">${esc(text ?? PAGE.get(id)?.t ?? id)}</a>`;
+const placeName = (id) => PLACE.get(id)?.name ?? ({ dorm_e: '东侧宿舍区', station: '救助站附近', lab: '实训楼', south_gate: '南大门' }[id] ?? id);
+const placeLink = (id) => PLACE.has(id) ? `<a href="#place-${id}">${esc(placeName(id))}</a>` : esc(placeName(id));
+const personLink = (id) => PERSON.has(id) ? `<a href="#person-${id}">${esc(PERSON.get(id).name)}</a>` : id;
+const shopLink = (kind) => `<a href="#shop-${kind}">${esc(SHOP_KIND[kind])}</a>`;
+const lvl = (n) => n ? `农耕 ${n} 级` : '无';
+function table(head, rows, opts = {}) {
+  const th = head.map((h) => `<th>${h}</th>`).join('');
+  const tr = rows.map((r) => `<tr>${r.map((c, i) => `<td${opts.num?.includes(i) ? ' class="n"' : opts.nw?.includes(i) ? ' class="nw"' : ''}>${c ?? '—'}</td>`).join('')}</tr>`).join('');
+  return `<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
+}
+const fig = (file, cap, cls = '') => `<figure class="${cls}"><img src="img/${file}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
+const req = (r) => [r.lv ? (r.kind === '校园合成' ? `手艺 ${r.lv} 级` : `农耕 ${r.lv} 级`) : '', r.coins ? `${r.coins} 币` : '', r.min ? mins(r.min) : ''].filter(Boolean).join(' · ') || '—';
+function recipeTable(list, opts = {}) {
+  if (!list.length) return '<p>暂无。</p>';
+  const head = ['名称', '材料', '产出', opts.noStation ? null : '在哪做', '条件'].filter(Boolean);
+  return table(head, list.map((r) => [esc(r.name), stacks(r.in, r.any), stacks(r.out), opts.noStation ? null : stationLink(r.station), req(r)].filter((c, i) => !(opts.noStation && i === 3))));
+}
+function stationLink(st) {
+  const shop = Object.entries(SHOP_KIND).find(([, n]) => st.startsWith(n));
+  if (shop) return `<a href="#shop-${shop[0]}">${esc(st)}</a>`;
+  const fac = [...FAC.values()].find((f) => f.name === st);
+  if (fac) return chip(fac.item);
+  if (st.startsWith('A栋实训楼')) return `<a href="#place-sx_a">${esc(st)}</a>`;
+  return esc(st);
+}
+const recipesWhere = (fn) => D.recipes.filter(fn);
+function effect(it) {
+  const parts = [];
+  if (it.food) parts.push(`饱腹 +${it.food}`);
+  if (it.buff) parts.push(`${({ int: '学识', fit: '体能', cha: '魅力', cra: '手艺' }[it.buff] ?? '属性')}加成`);
+  if (it.aff) parts.push(`好感 +${it.aff}`);
+  return parts.join(' · ') || '—';
+}
+function infobox({ title, pic, desc, sections }) {
+  return `<aside class="infobox"><div class="ib-h">${esc(title)}</div>${pic ? `<div class="ib-pic">${pic}</div>` : ''}${desc ? `<div class="ib-d">${esc(desc)}</div>` : ''}${sections.filter((s) => s.rows.length).map((s) => `<div class="ib-s">${esc(s.h)}</div><dl>${s.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`).join('')}</aside>`;
+}
+
+// ---------------------------------------------------------------- categories (分类) and navboxes (页底导航)
+const CATS = new Map();
+function cat(key, label, h, t, ic) { if (!CATS.has(key)) CATS.set(key, { label, members: [] }); CATS.get(key).members.push({ h, t, ic }); }
+for (const it of D.items) cat(`item-${it.cat}`, D.itemCats[it.cat], `item-${it.id}`, it.name, it.id);
+for (const p of D.plants) for (const s of p.seasons) cat(p.wild ? `wild-${s}` : `season-${s}`, p.wild ? `${SEASON[s]}季野生作物` : `${SEASON[s]}季作物`, `item-${p.item}`, p.name, p.item);
+for (const t of D.fruitTrees) cat('fruit', '果树', `item-${t.fruit}`, t.name, t.fruit);
+for (const f of D.fish.filter((x) => x.kind === 'fish')) cat('fish', '鱼类', `item-${f.id}`, f.name, f.id);
+for (const id of [...FAC.keys(), ...DEV.keys(), ...TAPPER.keys()]) if (ITEM.has(id)) cat('equipment', '设备与设施', `item-${id}`, name(id), id);
+for (const id of FERT.keys()) if (ITEM.has(id)) cat('fertilizer', '肥料', `item-${id}`, name(id), id);
+for (const id of SCARE.keys()) if (ITEM.has(id)) cat('scarecrow', '稻草人', `item-${id}`, name(id), id);
+for (const r of D.recipes.filter((x) => x.kind === '料理')) { const [id] = r.out[0]; if (!CATS.get('dish')?.members.some((m) => m.h === `item-${id}`)) cat('dish', '料理', `item-${id}`, name(id), id); }
+for (const s of Object.values(D.shops)) for (const id of s.items) if (!CATS.get('campus-shop')?.members.some((m) => m.h === `item-${id}`)) cat('campus-shop', '校园商店商品', `item-${id}`, name(id), id);
+for (const p of D.places) cat(`place-${p.cat}`, `${CAT_NAME[p.cat] ?? p.cat}`, `place-${p.id}`, p.name);
+for (const p of PEOPLE) cat('people', '校园人物', `person-${p.id}`, p.name);
+for (const r of D.animals.residents) cat('pets', '常驻小动物', `pet-${r.id}`, r.name);
+function catsOf(h) { return [...CATS].filter(([, c]) => c.members.some((m) => m.h === h)).map(([k, c]) => `<a href="#cat-${k}">${esc(c.label)}</a>`); }
+const catBar = (h, extra = []) => { const list = [...extra, ...catsOf(h)]; return list.length ? `<div class="cats">分类：${list.join(' · ')}</div>` : ''; };
+
+const L = (h, t, ic) => ({ h, t, ic });
+const itemL = (id) => L(`item-${id}`, name(id), id);
+const NAV = {
+  crops: () => ({ t: '作物', rows: [...['spring', 'summer', 'autumn', 'winter'].map((s) => [`${SEASON[s]}季`, D.plants.filter((p) => !p.wild && p.seasons.includes(s)).map((p) => itemL(p.item))]), ['野生', D.plants.filter((p) => p.wild).map((p) => itemL(p.item))], ['果树', D.fruitTrees.map((t) => itemL(t.fruit))]] }),
+  equipment: () => {
+    const g = (keys) => keys.map((k) => D.farm.facilities[k]?.item).filter((id) => ITEM.has(id)).map(itemL);
+    return { t: '设备与设施', rows: [
+      ['喷灌', Object.values(D.farm.devices).filter((d) => d.item !== 'farm_scarecrow').map((d) => itemL(d.item))],
+      ['加工', g(['seed_maker', 'preserves_jar', 'juicer', 'dehydrator', 'oil_maker', 'soy_processor', 'compost_bin', 'heavy_furnace', 'crystalarium', 'bee_house'])],
+      ['储物', g(['chest', 'big_chest', 'hopper'])],
+      ['种养', [...g(['mushroom_log', 'magma_bed', 'truffle_shelter']), ...[...TAPPER.keys()].filter((id) => ITEM.has(id)).map(itemL)]],
+      ['其他', g(['solar_panel', 'lightning_rod', 'harvester_hut', 'blessing_statue'])],
+      ['肥料', [...FERT.keys()].filter((id) => ITEM.has(id)).map(itemL)],
+      ['稻草人', [...SCARE.keys()].filter((id) => ITEM.has(id)).map(itemL)],
+    ] };
+  },
+  fish: () => ({ t: '钓鱼', rows: [['常见', 'common'], ['少见', 'uncommon'], ['稀有', 'rare']].map(([n, r]) => [n, D.fish.filter((f) => f.kind === 'fish' && f.rarity === r).map((f) => itemL(f.id))]).concat([['其他', D.fish.filter((f) => f.kind !== 'fish').map((f) => itemL(f.id))]]) }),
+  places: () => ({ t: '地点', rows: Object.keys(CAT_NAME).map((c) => [CAT_NAME[c], D.places.filter((p) => p.cat === c).map((p) => L(`place-${p.id}`, p.name))]).filter((r) => r[1].length) }),
+  people: () => ({ t: '人物与动物', rows: [
+    ['农事店主', PEOPLE.filter((p) => p.group === 'shop').map((p) => L(`person-${p.id}`, p.name))],
+    ['食堂', PEOPLE.filter((p) => p.group === 'canteen').map((p) => L(`person-${p.id}`, p.name))],
+    ['其他', PEOPLE.filter((p) => p.group === 'other').map((p) => L(`person-${p.id}`, p.name))],
+    ['小动物', D.animals.residents.map((r) => L(`pet-${r.id}`, r.name))],
+  ] }),
+  shops: () => ({ t: '商店', rows: [['校园', Object.values(D.shops).map((s) => L(`place-${s.place[0]}`, s.name))], ['实践园', Object.keys(SHOP_KIND).map((k) => L(`shop-${k}`, SHOP_KIND[k]))]] }),
+  dishes: () => ({ t: '料理', rows: [['料理', CATS.get('dish').members]], wide: true }),
+  campusFood: () => ({ t: '校园美食', rows: Object.values(D.shops).filter((s) => s.items.some((id) => ITEM.get(id)?.food)).map((s) => [s.name, s.items.filter((id) => ITEM.get(id)?.food).map(itemL)]) }),
+  group: (g) => ({ t: g, rows: [[g, PAGES.filter((p) => p.g === g && !p.hidden).map((p) => L(p.id, p.t, p.ic))]] }),
+};
+function navbox(key, current, arg) {
+  const nb = (key === 'group' ? NAV.group(arg) : NAV[key]?.());
+  if (!nb) return '';
+  const rows = nb.rows.filter(([, links]) => links.length).map(([g, links]) => `<div class="nb-r"><div class="nb-g">${esc(g)}</div><div class="nb-l">${links.map((l) => `<a href="#${l.h}"${l.h === current ? ' class="on"' : ''}>${esc(l.t)}</a>`).join('<span class="sep">•</span>')}</div></div>`).join('');
+  return `<nav class="navbox" aria-label="${esc(nb.t)}"><div class="nb-h">${esc(nb.t)}</div>${rows}</nav>`;
+}
+
+// ---------------------------------------------------------------- data tables used by prose ({{t:name:arg}})
+const T = {
+  keys: () => table(['按键', '作用'], [
+    ['<kbd>W A S D</kbd> / 方向键', '走路'], ['<kbd>Shift</kbd>', '按住跑步（骑车时加速）'], ['<kbd>E</kbd>', '查看、说话、翻找、上下单车；卡片里翻到下一页'], ['<kbd>空格</kbd>', '坐下 / 站起'],
+    ['点击地面、人物、楼宇', '自动走过去'], ['<kbd>滚轮</kbd> / <kbd>+</kbd> <kbd>−</kbd>', '缩放视野'], ['<kbd>M</kbd>', '校园地图'], ['<kbd>Tab</kbd>', '校园档案'], ['<kbd>B</kbd>', '背包'],
+    ['<kbd>J</kbd>', '学期手账'], ['<kbd>K</kbd>', '已接任务'], ['<kbd>P</kbd>', '打卡护照'], ['<kbd>F</kbd>', '手电筒（需要先做一个）'], ['<kbd>Enter</kbd>', '聊天'], ['<kbd>H</kbd>', '操作说明'],
+    ['<kbd>Esc</kbd>', '退回上一页；没有上一页时关闭面板'], ['<kbd>1</kbd>–<kbd>8</kbd>', '农田快捷栏选物品'],
+  ]),
+  regime: () => table(['时段', '名称', '校园里'], D.campus.regime.map((r) => [`${hm(r.from)}–${hm(r.to)}`, `<b>${esc(r.name)}</b>`, esc(r.hint)]), { nw: [0] }),
+  bells: () => table(['节次', '上课', '下课'], D.campus.bells.map((b, i) => [`第 ${i + 1} 节`, hm(b[0]), hm(b[1])]), { num: [1, 2] }),
+  stats: () => table(['属性', '怎么提高'], Object.values(D.campus.stats).map((s) => [`<b style="color:${s.color}">${esc(s.name)}</b>`, esc(s.how)])),
+  grades: () => table(['学分', '年级'], D.campus.grades.map(([n, g]) => [n, esc(g)]).concat([[D.campus.graduate.credits, `可以去${placeLink('admin')}毕业`]]), { num: [0] }),
+  ranks: () => table(['声望', '称号'], D.campus.ranks.map(([n, r]) => [n, esc(r)]), { num: [0] }),
+  rep: () => table(['做什么', '声望'], [['每天第一次登录', D.campus.rep.login], ['盖一枚护照章', D.campus.rep.stamp], ['和校园人物说话', D.campus.rep.npc], ['和小动物互动', D.campus.rep.pet], ['评价食堂', D.campus.rep.rate], ['完成一次跑腿委托', D.campus.rep.quest], ['意见反馈被采纳', D.campus.rep.adopted]].map(([a, b]) => [a, `+${b}`]).concat([['<b>每天上限</b>', `<b>${D.campus.rep.cap}</b>`]]), { num: [1] }),
+  gates: () => table(['功能', '身份', '声望', '信用'], Object.values(D.campus.gates).map((g) => [esc(g.what), D.campus.roles[g.role], g.rep || '—', g.credit || '—']), { num: [2, 3] }),
+  achievements: () => table(['', '成就', '条件'], D.achievements.map((a) => [`<kbd>${esc(a.mark)}</kbd>`, `<b>${esc(a.name)}</b>`, esc(a.how)])),
+  passport: () => table(['#', '地点', '分类'], D.passport.map((id, i) => [i + 1, placeLink(id), CAT_NAME[PLACE.get(id)?.cat] ?? '—']), { num: [0] }),
+  titles: () => `<p>${D.campus.titles.map((t) => `<kbd>${esc(t)}</kbd>`).join(' ')}</p>`,
+  shops: () => Object.values(D.shops).map((s) => `<h3>${esc(s.name)}</h3><p class="dim">在 ${s.place.map(placeLink).join('、')}${s.verb ? ` · ${esc(s.verb)}` : ''}</p>` + shopTable(s)).join(''),
+  jobs: () => table(['工作', '地点', '提升属性', '内容'], D.jobs.map((j) => [`<b>${esc(j.name)}</b>`, j.place.map(placeLink).join('、'), j.stats.map((k) => D.campus.stats[k].name).join('、'), esc(j.desc)])),
+  quests: () => table(['委托', '委托人', '物品', '酬劳', '委托人说'], D.quests.map((q) => [`<b>${esc(q.title)}</b>`, esc(q.who), chip(q.item), `${q.coins[0]}–${q.coins[1]} 币`, esc(q.ask)]), { nw: [3] }),
+  spots: () => [['户外', D.spots.outdoor], ['室内家具', D.spots.indoor]].map(([k, o]) => `<h3>${k}</h3>` + table(['翻找处', '动作', '可能翻到（权重）'], Object.values(o).map((s) => [`<b>${esc(s.name)}</b>`, esc(s.verb), s.loot.map(([id, w]) => `${chip(id)}<b class="dim">${w}</b>`).join(' ')]))).join(''),
+  crafting: () => recipeTable(recipesWhere((r) => r.kind === '校园合成')),
+  gacha: () => `<div class="tiles">${D.gacha.pool.map((id) => `<a href="#item-${id}">${icon(id, 32)}${esc(name(id))}</a>`).join('')}</div>`,
+  mysteries: () => D.mysteries.map((m) => `<h3>${m.no}. ${esc(m.title)}</h3><p>${esc(m.rumor)}</p>`).join(''),
+  residents: () => table(['', '名字', '种类', '常在', '介绍'], D.animals.residents.map((r) => [`<img class="pix" src="img/animal-${r.id}.png" alt="" width="64">`, `<a href="#pet-${r.id}"><b>${esc(r.name)}</b></a>`, `${r.species === 'cat' ? '猫' : '狗'} · ${esc(coatName(r.coat))}`, esc(zoneName(r.zone)), esc(r.intro)])),
+  coats: () => `<div class="avatars">${D.animals.coats.map((c) => `<div><img class="pix" src="img/coat-${c.id}.png" alt="" style="width:72px;height:auto;display:block;margin:0 auto 4px">${esc(c.name)}</div>`).join('')}</div>`,
+  personas: () => table(['性格', '表现'], D.animals.personas.map((p) => [`<b>${esc(p.name)}</b>`, esc(p.desc)])),
+  petFood: () => table(['零食 / 玩具', '给谁', '好感', '价格'], D.items.filter((i) => i.feeds || i.play).map((i) => [chip(i.id), (i.feeds ?? i.play) === 'cat' ? '猫' : '狗', i.aff ? `+${i.aff}` : '—', i.price ? `${i.price} 币` : '—']), { num: [2, 3] }),
+  clubs: () => table(['社团', '聊起花瓶时'], D.clubs.map((c) => [`<b>${esc(c.name)}</b>`, esc((c.talk ?? []).join(' '))])),
+  relations: () => table(['关系', '双人动作'], D.campus.relations.map((r) => [`<b>${esc(r.name)}</b>`, r.acts.map((a) => esc(D.campus.duo[a]?.name ?? a)).join('、')])),
+  emotes: () => `<p><b>表情：</b>${D.campus.emotes.map(esc).join('、')}</p><p><b>动作：</b>${D.campus.actions.map(esc).join('、')}</p>`,
+  avatars: () => `<div class="avatars">${AVATAR_NAMES.map((n, i) => `<div><i style="background-position:-${i * 48}px 0"></i>${esc(n)}</div>`).join('')}</div>`,
+  fish: () => table(['', '名称', '稀有度', '体长', '收购价', '说明'], D.fish.filter((f) => f.kind === 'fish').map((f) => [icon(f.id, 32), `<a href="#item-${f.id}">${esc(f.name)}</a>`, rarity(f.rarity), `${f.minSize}–${f.maxSize} cm`, `${f.price} 币`, esc(f.desc)]), { num: [4], nw: [3] }),
+  fishJunk: () => `<div class="tiles">${D.fish.filter((f) => f.kind !== 'fish').map((f) => `<a href="#item-${f.id}">${icon(f.id, 32)}${esc(f.name)}</a>`).join('')}</div>`,
+  fishNodes: () => table(['采集点', '得到', '冷却'], D.fishing.nodes.map((n) => [esc(n.name), chip(n.item, n.n), `${Math.round(n.cooldownMs / 60000)} 分钟`])),
+  cropSeason: (s) => {
+    const list = D.plants.filter((p) => (s === 'wild' ? p.wild : !p.wild && p.seasons.includes(s)));
+    return table(['', '作物', '季节', '首熟', '再生', '每格', '种子'], list.map((p) => [icon(p.item, 32), `<a href="#item-${p.item}"><b>${esc(p.name)}</b></a>`, seasons(p.seasons), mins(p.minutes), p.regrow ? mins(p.regrow) : '—', p.yield, chip(p.seed)]), { num: [5], nw: [3, 4] });
+  },
+  fruitTrees: () => table(['', '果树', '结果', '树苗', '价格', '解锁'], D.fruitTrees.map((t) => [icon(t.fruit, 32), `<a href="#item-${t.fruit}"><b>${esc(t.treeName)}</b></a>`, seasons([t.season]), chip(t.sapling), `${t.price} 币`, lvl(t.level)]), { num: [4] }),
+  woodTrees: () => table(['树', '种子', '价格', '解锁', '采集器产出'], D.woodTrees.map((t) => [`<b>${esc(t.name)}</b>`, chip(t.seed), t.price ? `${t.price} 币` : '—', lvl(t.level), t.output ? `${chip(t.output)} / ${mins(t.minutes)}` : '—'])),
+  levels: () => table(['等级', '累计经验'], D.farm.levels.map((x, i) => [`${i} 级`, x]), { num: [1] }),
+  qualities: () => table(['品质', '加成档'], Object.entries(D.farm.qualities).map(([k, n]) => [`<b>${esc(n)}</b>`, `+${D.farm.qualityBonus[k]}`]), { num: [1] }),
+  professions: () => table(['专精', '效果'], Object.values(D.farm.professions).map((p) => [`<b>${esc(p.name)}</b>`, esc(p.desc)])),
+  upgrades: () => table(['升级到', '费用', '金属锭', '锄头 / 水壶范围'], D.farm.upgrades.map((u, i) => [D.farm.gradeNames[i + 1], `${u.coins} 币`, stacks(Object.entries(u.materials)), `${D.farm.hoes[i + 1].w}×${D.farm.hoes[i + 1].h}`]), { num: [1] }),
+  scythes: () => table(['镰刀', '范围', '怎么得到'], D.farm.scythes.map((s, i) => [`<b>${esc(s.name)}</b>`, `${s.cells} 格（${esc(s.shape)}）`, i === 0 ? '初始赠送' : `农耕 ${D.farm.scytheUpgrades[i - 1]?.level} 级，${D.farm.scytheUpgrades[i - 1]?.coins} 币 + ${stacks(Object.entries(D.farm.scytheUpgrades[i - 1]?.materials ?? {}))}`])),
+  devices: () => table(['设备', '范围', '解锁', '价格', '材料'], Object.values(D.farm.devices).map((d) => [chip(d.item), esc(d.range), lvl(d.level), `${d.coins} 币`, stacks(Object.entries(d.materials))]).concat([[`<b>${esc(D.farm.tractor.name)}</b>`, '行驶时连续 3 格作业', '无', `${D.farm.tractor.coins} 币`, stacks(Object.entries(D.farm.tractor.materials))]]), { num: [3] }),
+  facilities: () => table(['设施', '解锁', '价格', '材料'], Object.values(D.farm.facilities).map((f) => [chip(f.item), lvl(f.level), f.coins ? `${f.coins} 币` : '—', stacks(Object.entries(f.materials))]), { num: [2] }),
+  fertilizers: () => table(['肥料', '类型', '解锁', '价格', '效果'], Object.values(D.farm.fertilizers).map((f) => [chip(f.item), `${({ speed: '生长', quality: '品质', retaining: '保水' }[f.family] ?? f.family)} ${f.tier} 档`, lvl(f.level), f.price ? `${f.price} 币` : '—', esc(f.desc)]), { num: [3] }),
+  scarecrows: () => table(['稻草人', '半径', '保护格数', '说明'], Object.values(D.farm.scarecrows).map((s) => [chip(s.item), s.reach, s.coverage, esc(s.description ?? '')]), { num: [1, 2] }),
+  seedGroups: () => table(['种子包', '价格', '解锁', '说明'], D.farm.seedGroups.map((g) => [chip(g.item), `${g.price} 币`, lvl(g.level), g.inputs ? `也可用 ${stacks(Object.entries(g.inputs))} 换` : '随机长出当季作物'])),
+  enchantments: () => table(['附魔', '精通点', '适用', '效果'], Object.values(D.farm.enchantments).map((e) => [`<b>${esc(e.name)}</b>`, e.points, e.tools.map((t) => ({ hoe: '锄头', water: '水壶', axe: '斧头', pickaxe: '镐子', scythe: '镰刀' }[t] ?? t)).join('、'), esc(e.desc)]), { num: [1] }),
+  blessings: () => table(['祝福', '次数', '效果'], Object.values(D.farm.blessings).map((b) => [`<b>${esc(b.name)}</b>`, b.uses ?? '—', esc(b.desc)]), { num: [1] }),
+  debris: () => table(['杂物', '工具', '掉落'], Object.values(D.farm.debris).map((d) => [`<b>${esc(d.name)}</b>`, ({ scythe: '镰刀', axe: '斧头', pickaxe: '镐子', hoe: '锄头' }[d.tool] ?? d.tool) + (d.grade ? `（至少${D.farm.gradeNames[d.grade]}）` : ''), stacks(Object.entries(d.drops))])),
+  starter: () => `<p><b>农具：</b>${D.farm.starterTools.map((id) => `<kbd>${({ farm_tool_hoe: '锄头', farm_tool_water: '水壶', farm_tool_harvest: '收获篮', farm_tool_pickaxe: '镐子', farm_tool_axe: '斧头', farm_tool_scythe: '镰刀' }[id] ?? id)}</kbd>`).join(' ')}</p><p><b>种子与零件：</b>${Object.entries(D.farm.starterItems).map(([id, n]) => chip(id, n)).join(' ')}</p>`,
+  orders: () => table(['订单', '需要', '酬劳', '交到'], D.farm.orders.map((o) => [`<b>${esc(o.title)}</b>`, stacks(Object.entries(o.input)), `${o.coins} 币 · 声望 +${o.rep}`, placeLink(o.place)])),
+  materialShop: () => table(['矿料', '价格'], Object.entries(D.farm.materialShop).map(([id, p]) => [chip(id), `${p} 币`]), { num: [1] }),
+  recipes: (arg) => { const [field, value] = arg.split('='); return recipeTable(recipesWhere((r) => field === 'kind' ? r.kind === value : r.station === value), { noStation: field === 'station' }); },
+  machineRecipes: (machine) => { const list = recipesWhere((r) => r.kind === '加工' && r.station === machine); return `<p class="dim">共 ${list.length} 种。</p>` + recipeTable(list, { noStation: true }); },
+  shifts: () => table(['规则', '数值'], [['每天可上班', `${D.rules.shifts.perDay} 次`], ['每班轮数', `${D.rules.shifts.rounds} 轮`], ['满分', D.rules.shifts.fullScore], ['及格线', D.rules.shifts.minScore], ['每次失误扣分', D.rules.shifts.mistakeScore], ['供菜声望', `+${D.rules.shifts.supplyRep}`]], { num: [1] }),
+  sports: () => table(['场地', '项目', '对战'], D.sports.map((c) => [`<b>${esc(c.name)}</b>`, ({ football: '足球', basketball: '篮球', tennis: '网球', badminton: '羽毛球' }[c.sport] ?? c.sport), c.match ? '可以组队对战' : '单人练习'])),
+  placeIndex: () => Object.keys(CAT_NAME).map((c) => { const list = D.places.filter((p) => p.cat === c); return list.length ? `<h2>${CAT_NAME[c]}</h2>` + table(['地点', '简介'], list.map((p) => [`<a href="#place-${p.id}"><b>${esc(p.name)}</b></a>`, esc((p.intro[0] ?? p.aliases.join('、')).replace(/^[^：]*：/, ''))])) : ''; }).join(''),
+  people: () => table(['人物', '身份', '在哪'], PEOPLE.map((p) => [`<a href="#person-${p.id}"><b>${esc(p.name)}</b></a>`, esc(p.role), esc(p.where)])),
+  quizCount: () => String(D.campus.quizCount),
+  farmShops: () => table(['店铺', '店主', '经营'], D.farm.works.map((w) => [`<a href="#shop-${w.kind}"><b>${esc(w.name)}</b></a><br><span class="dim">${esc(w.alias)}</span>`, personLink(PEOPLE.find((x) => x.shop === w.kind)?.id), esc(w.service)])),
+};
+const coatName = (id) => D.animals.coats.find((c) => c.id === id)?.name ?? id;
+const zoneName = (id) => D.animals.zones.find((z) => z.id === id)?.name ?? placeName(id);
+const rarity = (r) => ({ common: '常见', uncommon: '少见', rare: '稀有' }[r] ?? '—');
+function shopTable(s) { return table(['', '商品', '价格', '效果'], s.items.map((id) => { const it = ITEM.get(id) ?? {}; return [icon(id, 32), `<a href="#item-${id}">${esc(it.name ?? id)}</a>`, it.price ? `${it.price} 币` : '—', effect(it)]; }), { num: [2] }); }
+
+// ---------------------------------------------------------------- prose pages
+function renderBody(src) {
+  return src
+    .replace(/\{\{i:([\w-]+)(?::(\d+))?\}\}/g, (_, id, n) => chip(id, Number(n) || 0))
+    .replace(/\{\{ic:([\w-]+)(?::(\d+))?\}\}/g, (_, id, n) => icon(id, Number(n) || 32))
+    .replace(/\{\{t:(\w+)(?::([^}]*))?\}\}/g, (_, k, arg) => (T[k] ? T[k](arg) : ''))
+    .replace(/\{\{img:([^|}]+)\|([^|}]*)(?:\|(\w+))?\}\}/g, (_, f, c, cls) => fig(f, c, cls ?? ''))
+    .replace(/\{\{gallery:([^}]+)\}\}/g, (_, list) => `<div class="gallery">${list.split(';').map((x) => { const [f, c] = x.split('|'); return fig(f.trim(), (c ?? '').trim()); }).join('')}</div>`)
+    .replace(/\{\{place:([\w-]+)\}\}/g, (_, id) => placeLink(id))
+    .replace(/\{\{person:([\w-]+)\}\}/g, (_, id) => personLink(id))
+    .replace(/\{\{shop:(\w+)\}\}/g, (_, k) => shopLink(k))
+    .replace(/\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g, (_, id, text) => pageLink(id, text));
+}
+function proseFoot(p) { return [...(p.nav ?? []).map((k) => navbox(k, p.id)), navbox('group', p.id, p.g)].join('') + catBar(p.id, [`<a href="#home">${esc(p.g)}</a>`]); }
+function renderPage(p) {
+  const box = p.box ? infobox({ title: p.t, pic: p.box.img ? `<img src="img/${p.box.img}" alt="">` : icon(p.ic, 96), desc: p.box.desc, sections: [{ h: '信息', rows: (p.box.rows ?? []).map(([k, v]) => [k, renderBody(v)]) }] }) : '';
+  return `<div class="crumb"><a href="#home">首页</a> · ${esc(p.g)}</div><h1>${p.ic ? icon(p.ic, 48) : ''}${esc(p.t)}</h1>${box}${renderBody(p.body)}${proseFoot(p)}`;
+}
+
+// ---------------------------------------------------------------- entity pages
+function sourcesOf(it) {
+  const rec = (keys) => (keys ?? []).filter((k) => /^r\d/.test(k)).map((k) => D.recipes[Number(k.slice(1))]);
+  const other = (it.src ?? []).filter((k) => !/^r\d/.test(k)).map((k) => {
+    const [kind, ref] = k.split(':');
+    if (kind === 'shop') { const s = D.shops[ref]; return `${esc(s.name)}有卖（${s.place.map(placeLink).join('、')}），${ITEM.get(it.id)?.price ?? '?'} 币。`; }
+    if (kind === 'spot') { const s = D.spots.outdoor[ref] ?? D.spots.indoor[ref]; return `${esc(s.name)}：${esc(s.verb)}时可能翻到，见${pageLink('scavenge', '搜寻')}。`; }
+    if (kind === 'fishing') return `在校园的河里${pageLink('fishing', '钓鱼')}。`;
+    if (kind === 'gacha') return `${pageLink('gacha', '校园盲盒')}里抽到。`;
+    if (kind === 'grow') { const p = D.plants.find((x) => x.id === ref); return `在个人农田种 ${chip(p.seed)}，${mins(p.minutes)}后收获。`; }
+    if (kind === 'tree') { const t = D.fruitTrees.find((x) => x.id === ref); return `${esc(t.treeName)}在${SEASON[t.season]}季结果（树苗 ${chip(t.sapling)}）。`; }
+    return '';
+  }).filter(Boolean);
+  return { recipes: rec(it.src), other, uses: rec(it.use) };
+}
+function usesOf(it) {
+  return (it.use ?? []).filter((k) => !/^r\d/.test(k)).map((k) => {
+    const [kind, ref] = k.split(':');
+    if (kind === 'quest') { const q = D.quests.find((x) => x.id === ref); return `跑腿委托「${esc(q.title)}」要送的东西（${esc(q.who)}）。见${pageLink('errands', '跑腿委托')}。`; }
+    if (kind === 'order') { const o = D.farm.orders.find((x) => x.id === ref); return `${placeLink(o.place)}的采购单「${esc(o.title)}」需要它。见${pageLink('orders', '采购与供货')}。`; }
+    if (kind === 'grow') { const p = D.plants.find((x) => x.id === ref); return `种下后长出 ${chip(p.item)}。`; }
+    if (kind === 'tree') { const t = D.fruitTrees.find((x) => x.id === ref); return `种下后长成${esc(t.treeName)}，结 ${chip(t.fruit)}。`; }
+    return '';
+  }).filter(Boolean);
+}
+function groupedRecipes(list) {
+  const groups = new Map();
+  for (const r of list) { const k = r.kind === '加工' ? r.station : r.kind; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  return [...groups].map(([k, rs]) => `<h3>${esc(k)}</h3>` + recipeTable(rs, { noStation: rs.every((r) => r.station === rs[0].station) && rs[0].kind === '加工' })).join('');
+}
+function itemPage(id) {
+  const it = ITEM.get(id);
+  if (!it) return notFound();
+  const h = `item-${id}`, src = sourcesOf(it), uses = usesOf(it);
+  const plant = PLANT_ITEM.get(id), seedOf = PLANT_SEED.get(id), fruit = FRUIT.get(id), sap = SAPLING.get(id), fish = FISH.get(id);
+  const fac = FAC.get(id), dev = DEV.get(id), fert = FERT.get(id), scare = SCARE.get(id), tap = TAPPER.get(id);
+  const shops = Object.values(D.shops).filter((s) => s.items.includes(id));
+  const make = src.recipes[0];
+  let lead, navs = [], sections = [];
+  const info = [['分类', `<a href="#cat-item-${it.cat}">${esc(D.itemCats[it.cat] ?? it.cat)}</a>`]];
+  const craft = [];
+  if (plant) {
+    lead = `<b>${esc(it.name)}</b>是一种${plant.seasons.map((s) => SEASON[s]).join('、')}季${plant.wild ? '野生' : ''}作物，由 ${chip(plant.seed)} 在个人农田种下后约 ${mins(plant.minutes)}成熟${plant.regrow ? `，之后每 ${mins(plant.regrow)}可以再收一茬` : '，收获后需要重新播种'}。每格收获 ${plant.yield} 份。`;
+    info.push(['种子', chip(plant.seed)], ['季节', seasons(plant.seasons)], ['成熟需', mins(plant.minutes)]);
+    if (plant.regrow) info.push(['再生', mins(plant.regrow)]);
+    info.push(['每格产量', plant.yield], ['农耕经验', plant.xp]);
+    if (plant.price) info.push(['种子价格', `${plant.price} 币`]);
+    sections.push(`<h2>种植</h2><ul><li>适合季节：${seasons(plant.seasons)}。换季时不适合新季节的植株会枯萎。${plant.seasons.length > 1 ? '这是跨季作物，在这些季节之间会继续生长。' : ''}</li><li>土壤湿润时才生长；在${pageLink('greenhouse', '温室')}里四季都能种。</li>${plant.trellis ? '<li>棚架作物：植株会挡路，要给自己留出通道。</li>' : ''}${plant.giant ? `<li>在 3×3 的格子里全部种它并都长熟，每天有 1% 的机会长成巨型作物。</li>` : ''}${plant.use ? `<li>主要用途：${esc(plant.use)}。</li>` : ''}</ul>`);
+    navs.push('crops');
+  } else if (seedOf) {
+    lead = `<b>${esc(it.name)}</b>可以在个人农田播种，长出 ${chip(seedOf.item)}。适合${plant ? '' : seedOf.seasons.map((s) => SEASON[s]).join('、')}季，约 ${mins(seedOf.minutes)}成熟。`;
+    info.push(['长出', chip(seedOf.item)], ['季节', seasons(seedOf.seasons)], ['成熟需', mins(seedOf.minutes)]);
+    if (seedOf.price) info.push(['价格', `${seedOf.price} 币`]);
+    navs.push('crops');
+  } else if (fruit) {
+    lead = `<b>${esc(it.name)}</b>是${esc(fruit.treeName)}在${SEASON[fruit.season]}季结的果实。树苗在${shopLink('seeds')}购买，农耕 ${fruit.level} 级解锁。`;
+    info.push(['果树', esc(fruit.treeName)], ['季节', seasons([fruit.season])], ['树苗', chip(fruit.sapling)]);
+    navs.push('crops');
+  } else if (sap) {
+    lead = `<b>${esc(it.name)}</b>是${esc(sap.treeName)}的树苗，种在没有耕过的地上，成年后在${SEASON[sap.season]}季结 ${chip(sap.fruit)}。`;
+    info.push(['结果', chip(sap.fruit)], ['季节', seasons([sap.season])], ['价格', `${sap.price} 币`], ['解锁', lvl(sap.level)]);
+    navs.push('crops');
+  } else if (fish && fish.kind === 'fish') {
+    lead = `<b>${esc(it.name)}</b>是一种${rarity(fish.rarity)}的鱼，可以在校园的河里${pageLink('fishing', '钓到')}，体长 ${fish.minSize}–${fish.maxSize} cm。溪畔渔屋收购价 ${fish.price} 校园币。`;
+    info.push(['稀有度', rarity(fish.rarity)], ['体长', `${fish.minSize}–${fish.maxSize} cm`], ['收购价', `${fish.price} 币`]);
+    navs.push('fish');
+  } else if (fish) {
+    lead = `<b>${esc(it.name)}</b>是在校园的河里${pageLink('fishing', '钓鱼')}时可能钓上来的东西。`;
+    navs.push('fish');
+  } else if (fac || dev || tap) {
+    const f = fac ?? dev ?? tap;
+    const station = fac?.name;
+    lead = `<b>${esc(it.name)}</b>是实践园的一种${fac && recipesWhere((r) => r.station === station).length ? '加工设备' : '设备'}，在${shopLink('machines')}购买${f.level ? `，农耕 ${f.level} 级解锁` : ''}。只能放在自己的农田或温室里，可以完整收回。`;
+    if (dev?.range) info.push(['范围', esc(dev.range)]);
+    craft.push(['解锁', lvl(f.level)], ['价格', f.coins ? `${f.coins} 币` : '—'], ['材料', stacks(Object.entries(f.materials ?? {}))]);
+    if (station) { const list = recipesWhere((r) => r.kind === '加工' && r.station === station); if (list.length) sections.push(`<h2>产品</h2><p>${esc(it.name)}能做 ${list.length} 种东西。放入原料后过一段时间取出成品。</p>` + recipeTable(list, { noStation: true })); }
+    navs.push('equipment');
+  } else if (fert) {
+    lead = `<b>${esc(it.name)}</b>是一种${({ speed: '生长', quality: '品质', retaining: '保水' }[fert.family] ?? '')}肥料。${esc(fert.desc)}`;
+    info.push(['类型', `${({ speed: '生长', quality: '品质', retaining: '保水' }[fert.family] ?? fert.family)} ${fert.tier} 档`], ['解锁', lvl(fert.level)]);
+    if (fert.price) info.push(['价格', `${fert.price} 币`]);
+    navs.push('equipment');
+  } else if (scare) {
+    lead = `<b>${esc(it.name)}</b>放在农田里，可以保护周围 ${scare.coverage} 格作物不被鸟吃。${esc(scare.description ?? '')}`;
+    info.push(['半径', scare.reach], ['保护格数', scare.coverage]);
+    navs.push('equipment');
+  } else if (shops.length) {
+    lead = `<b>${esc(it.name)}</b>是一种${esc(D.itemCats[it.cat] ?? '')}，在${shops.map((s) => esc(s.name)).join('、')}有卖${it.price ? `，${it.price} 校园币` : ''}。`;
+    navs.push('campusFood');
+  } else if (make && make.kind === '料理') {
+    lead = `<b>${esc(it.name)}</b>是一道农家料理，在${shopLink('kitchen')}用自己种的食材做。`;
+    navs.push('dishes');
+  } else {
+    lead = `<b>${esc(it.name)}</b>：${esc(it.desc)}`;
+  }
+  if (it.food) info.push(['饱腹', `+${it.food}`]);
+  if (it.buff || it.aff) info.push(['效果', effect(it)]);
+  if (it.price && !fish && !seedOf) info.push(['价格', `${it.price} 币`]);
+  if ((it.feeds ?? it.play)) info.push(['给', (it.feeds ?? it.play) === 'cat' ? '猫' : '狗']);
+  if (make && !craft.length) craft.push(['在哪做', stationLink(make.station)], ['材料', stacks(make.in, make.any)], ...(make.lv || make.coins || make.min ? [['条件', req(make)]] : []));
+  const box = infobox({ title: it.name, pic: icon(id, 96), desc: it.desc, sections: [{ h: '信息', rows: info }, { h: fac || dev || tap ? '购买' : '制作', rows: craft }] });
+  const how = `<h2>获得方式</h2>${it.how ? `<p>${esc(it.how)}。</p>`.replace('。。', '。') : ''}${src.other.length ? `<ul>${src.other.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}${src.recipes.length ? recipeTable(src.recipes) : ''}`;
+  const usage = uses.length || src.uses.length ? `<h2>用途</h2>${uses.length ? `<ul>${uses.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}${groupedRecipes(src.uses)}` : `<h2>用途</h2><p>${it.food ? '可以直接吃，恢复饱腹度。' : it.cat === 'keep' ? '收藏品，留在背包里作纪念。' : '暂时没有配方用到它。'}</p>`;
+  return `<div class="crumb"><a href="#home">首页</a> · <a href="#items">物品</a> · <a href="#cat-item-${it.cat}">${esc(D.itemCats[it.cat] ?? '')}</a></div><h1>${icon(id, 48)}${esc(it.name)}</h1>${box}<p class="lead">${lead}</p>${sections.join('')}${how}${usage}${navs.map((k) => navbox(k, h)).join('')}${catBar(h)}`;
+}
+function placePage(id) {
+  const p = PLACE.get(id);
+  if (!p) return notFound();
+  const h = `place-${id}`, shot = PLACE_SHOT[id], stamp = D.passport.includes(id);
+  const shops = Object.values(D.shops).filter((s) => s.place.includes(id));
+  const jobs = D.jobs.filter((j) => j.place.includes(id));
+  const animals = D.animals.residents.filter((r) => r.zone === id);
+  const quests = D.quests.filter((q) => (q.from ?? []).includes(id));
+  const near = D.places.filter((q) => q.id !== id).map((q) => [q, Math.hypot(q.x - p.x, q.y - p.y)]).sort((a, b) => a[1] - b[1]).slice(0, 6);
+  const info = [['分类', `<a href="#cat-place-${p.cat}">${CAT_NAME[p.cat] ?? '—'}</a>`]];
+  if (p.aliases.length) info.push(['又叫', esc(p.aliases.join('、'))]);
+  if (p.contains.length) info.push(['里面有', esc(p.contains.join('、'))]);
+  info.push(['护照章', stamp ? `可以盖章（${pageLink('passport', '护照')}）` : '无']);
+  if (shops.length) info.push(['商店', shops.map((s) => esc(s.name)).join('、')]);
+  const box = infobox({ title: p.name, pic: shot ? `<img src="img/place-${shot}.jpg" alt="${esc(p.name)}实景">` : '', desc: '', sections: [{ h: '信息', rows: info }] });
+  const lead = `<b>${esc(p.name)}</b>是常信校园里${CAT_PHRASE[p.cat] ?? '的一处地点'}${p.aliases.length ? `，也叫${esc(p.aliases.join('、'))}` : ''}。`;
+  const parts = [
+    `<h2>介绍</h2>${p.intro.map((x) => `<p>${esc(x)}</p>`).join('') || '<p>这里还没有简介。</p>'}<p class="dim">在游戏里走到附近按 <kbd>E</kbd> 能看到介绍卡；按 <kbd>M</kbd> 打开地图可以搜索、导航或传送过来。</p>`,
+    shops.length ? `<h2>出售货物</h2>${shops.map((s) => `<h3>${esc(s.name)}</h3>${shopTable(s)}`).join('')}` : '',
+    jobs.length ? `<h2>勤工俭学</h2>${table(['工作', '提升属性', '内容'], jobs.map((j) => [`<b>${esc(j.name)}</b>`, j.stats.map((k) => D.campus.stats[k].name).join('、'), esc(j.desc)]))}<p>见${pageLink('jobs', '勤工俭学')}。</p>` : '',
+    quests.length ? `<h2>跑腿</h2><ul>${quests.map((q) => `<li>「${esc(q.title)}」从这里取 ${chip(q.item)}。</li>`).join('')}</ul>` : '',
+    animals.length ? `<h2>常驻小动物</h2><ul>${animals.map((a) => `<li><a href="#pet-${a.id}"><b>${esc(a.name)}</b></a>：${esc(a.intro)}</li>`).join('')}</ul>` : '',
+    `<h2>附近</h2><p>${near.map(([q, d]) => `${placeLink(q.id)} <span class="dim">约 ${Math.round(d)} 米</span>`).join('　')}</p>`,
+  ];
+  return `<div class="crumb"><a href="#home">首页</a> · <a href="#places">地点</a> · <a href="#cat-place-${p.cat}">${CAT_NAME[p.cat] ?? ''}</a></div><h1>${esc(p.name)}</h1>${box}<p class="lead">${lead}</p>${parts.join('')}${navbox('places', h)}${catBar(h)}`;
+}
+function personPage(id) {
+  const p = PERSON.get(id);
+  if (!p) return notFound();
+  const h = `person-${id}`;
+  const box = infobox({ title: p.name, pic: p.img ? `<img src="img/${p.img}" alt="">` : '', desc: '', sections: [{ h: '信息', rows: [['身份', esc(p.role)], ['在哪', p.place ? placeLink(p.place) : esc(p.where)], ...(p.shop ? [['店铺', shopLink(p.shop)]] : []), ...(p.since ? [['以前', esc(p.since)]] : [])] }] });
+  return `<div class="crumb"><a href="#home">首页</a> · <a href="#npcs">校园人物</a></div><h1>${esc(p.name)}</h1>${box}${(p.quote ?? WORK.get(p.shop)?.owner.greeting) ? `<blockquote class="quote">「${esc(p.quote ?? WORK.get(p.shop).owner.greeting)}」<cite>—— ${esc(p.name)}</cite></blockquote>` : ''}${renderBody(p.body)}${navbox('people', h)}${catBar(h)}`;
+}
+function petPage(id) {
+  const r = PET.get(id);
+  if (!r) return notFound();
+  const h = `pet-${id}`, sp = r.species === 'cat' ? '猫' : '狗';
+  const persona = D.animals.personas.find((x) => x.id === r.persona);
+  const box = infobox({ title: r.name, pic: `<img class="pix" src="img/animal-${r.id}.png" alt="${esc(r.name)}" width="96">`, desc: r.intro, sections: [{ h: '信息', rows: [['种类', sp], ['毛色', esc(coatName(r.coat))], ['性格', esc(persona?.name ?? '')], ['常在', PLACE.has(r.zone) ? placeLink(r.zone) : esc(zoneName(r.zone))], ['项圈', r.collar && r.collar !== 'none' ? esc(r.collar) : '无']] }] });
+  const food = D.items.filter((i) => (i.feeds ?? i.play) === r.species);
+  return `<div class="crumb"><a href="#home">首页</a> · <a href="#animals">小动物</a></div><h1>${esc(r.name)}</h1>${box}<p class="lead"><b>${esc(r.name)}</b>是一只住在${esc(zoneName(r.zone))}的${esc(coatName(r.coat))}${coatName(r.coat).endsWith(sp) ? '' : sp}，性格${esc(persona?.name ?? '')}：${esc(persona?.desc ?? '')}。</p><h2>介绍</h2><p>${esc(r.intro)}</p><h2>喜欢的东西</h2><p>走近按 <kbd>E</kbd> 可以摸摸它、喂零食或者陪它玩，好感会慢慢涨。适合${sp}的零食和玩具：</p>${table(['', '名称', '好感', '价格'], food.map((i) => [icon(i.id, 32), `<a href="#item-${i.id}">${esc(i.name)}</a>`, i.aff ? `+${i.aff}` : '—', i.price ? `${i.price} 币` : '—']), { num: [2, 3] })}<p>零食在${placeLink('rescue_station')}小卖部和宿舍区超市都有卖。</p>${navbox('people', h)}${catBar(h)}`;
+}
+function shopPage(kind) {
+  const w = WORK.get(kind);
+  if (!w) return notFound();
+  const h = `shop-${kind}`, owner = PEOPLE.find((p) => p.shop === kind);
+  const box = infobox({ title: w.name, pic: '<img src="img/place-farm_street.jpg" alt="农业服务街">', desc: w.owner.greeting, sections: [{ h: '信息', rows: [['店主', owner ? personLink(owner.id) : esc(w.owner.name)], ['位置', `${pageLink('farm-shops', '农业服务街')}（${placeLink('campus_farm')}北侧）`], ['经营', esc(w.service)], ['又叫', esc(w.alias)]] }] });
+  const plants = D.plants.filter((p) => !p.wild);
+  const body = {
+    forge: `<h2>农具升级</h2><p>锄头、水壶、斧头、镐子都按普通 → 铜 → 钢 → 金 → 铱逐级升级，当场完成。</p>${T.upgrades()}<h2>镰刀</h2>${T.scythes()}<h2>熔炼</h2>${T.recipes('kind=冶炼')}<h2>补售矿料</h2>${T.materialShop()}<h2>精通与附魔</h2><p>见${pageLink('farm-advanced', '精通、附魔与祝福')}。</p>`,
+    seeds: `<h2>种子</h2>${table(['', '种子', '长出', '季节', '价格'], plants.map((p) => [icon(p.seed, 32), `<a href="#item-${p.seed}">${esc(name(p.seed))}</a>`, chip(p.item), seasons(p.seasons), p.price ? `${p.price} 币` : '—']), { num: [4] })}<h2>种子包</h2>${T.seedGroups()}<h2>果树苗</h2>${T.fruitTrees()}<h2>林木</h2>${T.woodTrees()}<h2>换种</h2>${T.recipes('kind=换种')}`,
+    machines: `<h2>喷灌与农机</h2>${T.devices()}<h2>设施</h2>${T.facilities()}<h2>肥料</h2>${T.fertilizers()}<h2>制作</h2>${recipeTable(recipesWhere((r) => r.station.startsWith('农机灌溉店') && r.kind !== '设施' && r.kind !== '装饰'), { noStation: true })}<h2>装饰</h2>${T.recipes('station=农机灌溉店 · 装饰')}`,
+    kitchen: `<h2>料理</h2><p>用自己种的食材在这里做料理。配方随农耕等级解锁。</p>${T.recipes('kind=料理')}`,
+  }[kind];
+  return `<div class="crumb"><a href="#home">首页</a> · <a href="#farm-shops">农业服务街</a></div><h1>${esc(w.name)}</h1>${box}<p class="lead"><b>${esc(w.name)}</b>（${esc(w.alias)}）是实践园北侧农业服务街上的一家店，店主是${owner ? personLink(owner.id) : esc(w.owner.name)}，经营${esc(w.service)}。走到门口按 <kbd>E</kbd> 打开。</p><p>店里有${w.details.map(esc).join('、')}。</p>${body}${navbox('shops', h)}${navbox('group', 'farm-shops', '实践园')}${catBar(h, ['<a href="#farm-shops">农事店</a>'])}`;
+}
+function catPage(key) {
+  const c = CATS.get(key);
+  if (!c) return notFound();
+  return `<div class="crumb"><a href="#home">首页</a> · 分类</div><h1>分类：${esc(c.label)}</h1><p>这个分类下共有 ${c.members.length} 个条目。</p><div class="tiles">${c.members.map((m) => `<a href="#${m.h}">${m.ic ? icon(m.ic, 32) : ''}<span>${esc(m.t)}</span></a>`).join('')}</div>`;
+}
+let itemFilter = 'all', itemQuery = '';
+function itemsPage() {
+  const btns = [['all', '全部'], ...Object.entries(D.itemCats)].map(([k, n]) => `<button type="button" data-cat="${k}" class="${itemFilter === k ? 'on' : ''}">${esc(n)}</button>`).join('');
+  return `<div class="crumb"><a href="#home">首页</a> · 资料</div><h1>${icon('crop_tomato', 48)}全部物品</h1><p class="lead">游戏里一共有 <b>${D.items.length}</b> 件物品（不含剧情线索）。点分类筛选，或者输入名字查找。</p><div class="filters">${btns}<input id="item-q" type="search" placeholder="筛选名称或说明" value="${esc(itemQuery)}" aria-label="筛选物品"></div><div id="item-list"></div>`;
+}
+function itemRows() {
+  const q = itemQuery.trim();
+  const list = D.items.filter((i) => (itemFilter === 'all' || i.cat === itemFilter) && (!q || i.name.includes(q) || (i.desc ?? '').includes(q)));
+  const shown = list.slice(0, 300);
+  $('#item-list').innerHTML = `<p class="dim">${list.length} 件${list.length > shown.length ? `，先列出前 ${shown.length} 件` : ''}。</p>` + table(['', '名称', '分类', '说明'], shown.map((i) => [icon(i.id, 32), `<a href="#item-${i.id}"><b>${esc(i.name)}</b></a>`, esc(D.itemCats[i.cat] ?? i.cat), esc(i.desc)]), { nw: [1, 2] });
+}
+function notFound() { return `<h1>没有这一页</h1><p>回到 <a href="#home">首页</a> 看看。</p>`; }
+
+// ---------------------------------------------------------------- main page (portal)
+function homePage() {
+  const p = PAGE.get('home');
+  const g = (name) => PAGES.filter((x) => x.g === name && x.id !== 'home' && !x.hidden).map((x) => `<li><a href="#${x.id}">${x.ic ? icon(x.ic, 16) : ''}${esc(x.t)}</a></li>`).join('');
+  const box = (title, inner, cls = '') => `<section class="pbox ${cls}"><h3>${esc(title)}</h3>${inner}</section>`;
+  const entries = PAGES.length + D.items.length + D.places.length + PEOPLE.length + D.animals.residents.length + 4;
+  const placeCols = Object.keys(CAT_NAME).map((c) => { const l = D.places.filter((x) => x.cat === c); return l.length ? `<div><h5>${CAT_NAME[c]}</h5>${l.map((x) => `<a href="#place-${x.id}">${esc(x.name)}</a>`).join('')}</div>` : ''; }).join('');
+  const itemCols = Object.entries(D.itemCats).map(([k, n]) => `<li><a href="#cat-item-${k}">${esc(n)}</a> <span class="dim">${CATS.get(`item-${k}`)?.members.length ?? 0}</span></li>`).join('');
+  const people = PEOPLE.map((x) => `<li><a href="#person-${x.id}">${esc(x.name)}</a> <span class="dim">${esc(x.role)}</span></li>`).join('') + D.animals.residents.map((r) => `<li><a href="#pet-${r.id}">${esc(r.name)}</a> <span class="dim">${r.species === 'cat' ? '猫' : '狗'}</span></li>`).join('');
+  return `<div class="hero"><img src="img/${p.hero}" alt="天鹅湖"><div class="hero-t"><h1>像素常信百科</h1><p>${esc(p.sub)}</p></div></div>
+<p class="welcome">欢迎来到<b>像素常信百科</b>。《像素常信》把常州信息职业技术大学按 1:1 画成了像素世界，本站共收录 <b>${entries}</b> 个条目，数据随游戏版本生成（${esc(D.generated)}）。</p>
+<div class="about"><h3>关于</h3><p>${renderBody(p.body)}</p></div>
+<div class="portal-grid">
+${box('入门', `<ul>${g('入门')}</ul>`)}${box('校园', `<ul>${g('校园')}</ul>`)}${box('校园生活', `<ul>${g('校园生活')}</ul>`)}${box('活动', `<ul>${g('活动')}</ul>`)}
+${box('实践园', `<ul>${g('实践园')}</ul>`)}${box('农事店', `<ul>${Object.keys(SHOP_KIND).map((k) => `<li><a href="#shop-${k}">${esc(SHOP_KIND[k])}</a></li>`).join('')}</ul>`)}${box('人与动物', `<ul>${g('人与动物')}${people}</ul>`)}${box('物品', `<ul><li><a href="#items">全部物品</a></li><li><a href="#recipes-all">全部配方</a></li>${itemCols}<li><a href="#cat-fish">鱼类</a></li><li><a href="#cat-dish">料理</a></li><li><a href="#cat-equipment">设备与设施</a></li></ul>`)}
+${box('地点', `<div class="cols">${placeCols}</div>`, 'wide')}
+</div>`;
+}
+
+// ---------------------------------------------------------------- shell: rail, toc, routing, search
+function railNav(active) {
+  const groups = [];
+  for (const p of PAGES) { if (p.hidden || p.id === 'home') continue; let g = groups.find((x) => x.g === p.g); if (!g) groups.push(g = { g: p.g, list: [] }); g.list.push(p); }
+  return `<div class="rail">${groups.map((g) => `<h4>${esc(g.g)}</h4>${g.list.map((p) => `<a href="#${p.id}"${p.id === active ? ' class="on"' : ''}>${p.ic ? icon(p.ic, 16) : ''}${esc(p.t)}</a>`).join('')}`).join('')}</div>`;
+}
+function toc() {
+  const hs = [...document.querySelectorAll('#page h2, #page h3')].filter((x) => !x.closest('.navbox, .infobox, .pbox, .about'));
+  if (hs.filter((x) => x.tagName === 'H2').length < 3) return '';
+  hs.forEach((x, i) => { x.id = `s${i}`; });
+  return `<div class="rail toc"><h4>本页目录</h4>${hs.map((x) => `<a href="javascript:void 0" data-to="${x.id}" class="${x.tagName === 'H3' ? 'sub' : ''}">${esc(x.textContent)}</a>`).join('')}</div>`;
+}
+function route() {
+  const h = location.hash.slice(1) || 'home';
+  let html, active = h;
+  const pre = (p) => h.startsWith(p) ? h.slice(p.length) : null;
+  if (h === 'home') html = homePage();
+  else if (pre('item-') !== null) { html = itemPage(pre('item-')); active = 'items'; }
+  else if (pre('place-') !== null) { html = placePage(pre('place-')); active = 'places'; }
+  else if (pre('person-') !== null) { html = personPage(pre('person-')); active = 'npcs'; }
+  else if (pre('pet-') !== null) { html = petPage(pre('pet-')); active = 'animals'; }
+  else if (pre('shop-') !== null) { html = shopPage(pre('shop-')); active = 'farm-shops'; }
+  else if (pre('cat-') !== null) html = catPage(pre('cat-'));
+  else if (h === 'items') html = itemsPage();
+  else if (PAGE.has(h)) html = renderPage(PAGE.get(h));
+  else html = notFound();
+  $('#wrap').classList.toggle('portal', h === 'home');
+  $('#page').innerHTML = html + `<div class="foot">本站内容由游戏数据生成，图标与截图取自游戏画面；部分实践园素材来自《星露谷物语》，说明见${pageLink('about', '关于本百科')}。人物与剧情均为虚构。</div>`;
+  $('#side').innerHTML = toc() + railNav(active);
+  const title = $('#page h1')?.textContent;
+  document.title = h === 'home' ? '像素常信百科' : `${title} · 像素常信百科`;
+  if (h === 'items') {
+    itemRows();
+    document.querySelectorAll('.filters button').forEach((b) => b.addEventListener('click', () => { itemFilter = b.dataset.cat; document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('on', x === b)); itemRows(); }));
+    $('#item-q').addEventListener('input', (e) => { itemQuery = e.target.value; itemRows(); });
+  }
+  $('#side').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false');
+  window.scrollTo(0, 0);
+}
+$('#side').addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-to]');
+  if (!a) return;
+  e.preventDefault();
+  document.getElementById(a.dataset.to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  $('#side').classList.remove('open');
+});
+const INDEX = [
+  ...PAGES.filter((p) => !p.hidden).map((p) => ({ t: p.t, h: p.id, k: p.g, ic: p.ic })),
+  ...D.places.map((p) => ({ t: p.name, h: `place-${p.id}`, k: '地点', a: p.aliases.join(' ') })),
+  ...PEOPLE.map((p) => ({ t: p.name, h: `person-${p.id}`, k: '人物' })),
+  ...D.animals.residents.map((r) => ({ t: r.name, h: `pet-${r.id}`, k: '小动物' })),
+  ...Object.keys(SHOP_KIND).map((k) => ({ t: SHOP_KIND[k], h: `shop-${k}`, k: '农事店', a: WORK.get(k)?.alias })),
+  ...D.items.map((i) => ({ t: i.name, h: `item-${i.id}`, k: D.itemCats[i.cat] ?? '物品', ic: i.id })),
+  ...[...CATS].map(([k, c]) => ({ t: `分类：${c.label}`, h: `cat-${k}`, k: '分类' })),
+];
+let hits = [], cursor = 0;
+function search(q) {
+  q = q.trim();
+  const box = $('#results');
+  if (!q) { box.hidden = true; return; }
+  hits = INDEX.filter((x) => x.t.includes(q) || (x.a ?? '').includes(q)).sort((a, b) => (a.t.indexOf(q) - b.t.indexOf(q)) || (a.t.length - b.t.length)).slice(0, 14);
+  cursor = 0;
+  box.innerHTML = hits.length ? hits.map((x, i) => `<a href="#${x.h}" class="${i === cursor ? 'on' : ''}">${x.ic ? icon(x.ic, 24) : ''}<span>${esc(x.t)}</span><span class="k">${esc(x.k)}</span></a>`).join('') : '<a>没有找到</a>';
+  box.hidden = false;
+}
+$('#q').addEventListener('input', (e) => search(e.target.value));
+$('#q').addEventListener('keydown', (e) => {
+  const box = $('#results');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(hits.length, 1); box.querySelectorAll('a').forEach((a, i) => a.classList.toggle('on', i === cursor)); }
+  if (e.key === 'Enter' && hits[cursor]) { location.hash = hits[cursor].h; box.hidden = true; e.target.value = ''; e.target.blur(); }
+  if (e.key === 'Escape') box.hidden = true;
+});
+$('#results').addEventListener('click', () => { $('#results').hidden = true; $('#q').value = ''; });
+document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $('#results').hidden = true; });
+$('#menu-btn').addEventListener('click', () => { const open = $('#side').classList.toggle('open'); $('#menu-btn').setAttribute('aria-expanded', String(open)); });
+$('#logo-ic').outerHTML = icon('crop_tomato', 32);
+window.addEventListener('hashchange', route);
+route();
+})();
+</script>
