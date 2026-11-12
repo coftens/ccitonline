@@ -18,6 +18,7 @@ import './wonderScenes.css';
 import { VEHICLES, vehicleSprite } from '../art/vehicles';
 import { FirstPerson, type FpSprite } from './FirstPerson';
 import { lockDigits, type LockKind, type LockSpec } from './closeup/lock';
+import type { Light, RGB } from '../world/Lighting';
 import { para, type Card } from './Card';
 import { btn, flash, h, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
@@ -668,6 +669,41 @@ export class WonderUI {
     }
   }
 
+  /**
+   * The run's light for the scene lighting (world/Lighting): the torch the player carries and a little around them,
+   * candles and old service lamps in the rooms, the street lamp that flickers when something is near. Everything else
+   * is the mood's darkness; the light stops at walls, so a corridor is dark until you look down it.
+   */
+  lightFrame(me: { x: number; y: number }, dir: number, now: number): { ambient: RGB; lights: Light[] } | null {
+    const r = this.run;
+    if (!r) return null;
+    if (now < this.blackout) return { ambient: [0, 0, 0], lights: [] };
+    const m = r.mood, dark = m.dark ?? .8, view = m.view ?? 8, a = Math.max(.025, (1 - dark) * .85);
+    const ambient: RGB = m.other ? [a * 2.4, a * .45, a * .45] : [a * .75, a * .82, a * 1.3];
+    const closest = this.chasers.reduce((d, c) => Math.min(d, Math.hypot(c.x - me.x, c.y - me.y)), Infinity), panic = closest < 12 ? 1 - closest / 12 : 0;
+    // hands shake when something is close
+    const shake = this.reducedMotion.matches ? 0 : panic * (Math.sin(now / 47) * .05 + Math.sin(now / 83) * .03);
+    const warm: RGB = m.other ? [1, .5, .42] : [1, .92, .76];
+    const lights: Light[] = [
+      { x: me.x, y: me.y, reach: Math.max(2.2, view * .4), power: .5, color: m.other ? [1, .6, .55] : [.82, .85, 1] },
+      { x: me.x + Math.cos(dir) * .3, y: me.y + Math.sin(dir) * .3, dir: dir + shake, half: .42, reach: view * 1.35, power: 1, color: warm },
+    ];
+    const lp = this.nearLamp;
+    if (lp && !this.h.level() && !(now < this.lampOff && Math.floor(now / 70) % 2)) lights.push({ x: lp.x, y: lp.y, reach: 6, power: .8, color: [1, .82, .55] });
+    const l = this.h.level();
+    for (const d of this.visual) {
+      if (!l || d.at.b !== l.b || d.at.f !== l.f || Math.hypot(d.at.x - me.x, d.at.y - me.y) > 18) continue;
+      const flicker = this.reducedMotion.matches ? 1 : .9 + .1 * Math.sin(now / 130 + d.at.x * 7) * Math.sin(now / 470 + d.at.y);
+      if (d.kind === 'candle') lights.push({ x: d.at.x, y: d.at.y, reach: 2.4, power: .75 * flicker, color: [1, .7, .38] });
+      else if (d.kind === 'service_light') lights.push({ x: d.at.x, y: d.at.y, reach: 3.4, power: .6 * (now % 4100 < 90 ? .2 : 1), color: [.72, .95, .9] });
+      else if (d.kind === 'mirror') lights.push({ x: d.at.x, y: d.at.y, reach: 1.6, power: .25, color: [.65, .8, .82] });
+      else if (d.kind === 'fuse_box') lights.push({ x: d.at.x, y: d.at.y, reach: 1.8, power: now % 2300 < 120 ? .9 : .12, color: [1, .7, .35] });
+    }
+    return { ambient, lights };
+  }
+  /** the scene lighting draws the darkness (the veil then only adds the tint, the red of panic and the flash) */
+  lit = false;
+
   private drawVeil(cam: Phaser.Cameras.Scene2D.Camera, r: WRunView, me: { x: number; y: number }, now: number, closest: number) {
     const cv = this.veil, W = innerWidth, H = innerHeight;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -677,6 +713,7 @@ export class WonderUI {
     const m = r.mood, dark = m.dark ?? 0.8;
     const panic = closest < 12 ? 1 - closest / 12 : 0;
     if (now < this.blackout) { g.fillStyle = 'rgb(2,2,4)'; g.fillRect(0, 0, W, H); return; }
+    if (this.lit && !this.fp.on) return this.washes(g, W, H, m, now, panic);
     g.fillStyle = m.other ? `rgba(26,0,0,${dark})` : `rgba(4,5,12,${dark})`;
     g.fillRect(0, 0, W, H);
     // the light you carry: the view radius; it shakes when something is near
@@ -707,6 +744,11 @@ export class WonderUI {
         const color=g.createRadialGradient(x,y,0,x,y,radius);color.addColorStop(0,warm?'#d3a65e21':'#8fb9a91a');color.addColorStop(1,'#0000');g.globalCompositeOperation='source-over';g.fillStyle=color;g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
       }
     }
+    this.washes(g, W, H, m, now, panic);
+  }
+
+  /** colour over everything: the mood's tint, the red of something close, the flash of a scare */
+  private washes(g: CanvasRenderingContext2D, W: number, H: number, m: WRunView['mood'], now: number, panic: number) {
     g.globalCompositeOperation = 'source-over';
     if (m.tint) { g.fillStyle = m.tint + '40'; g.fillRect(0, 0, W, H); }
     if (panic > 0) { g.fillStyle = `rgba(160,0,0,${0.22 * panic * (0.6 + 0.4 * Math.sin(now / 130))})`; g.fillRect(0, 0, W, H); }

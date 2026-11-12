@@ -1422,7 +1422,11 @@ export class WorldScene extends Phaser.Scene {
     const torch = (reach: number, power: number): Light => ({ x: this.pos.x + Math.cos(this.beamAngle) * .3, y: this.pos.y + Math.sin(this.beamAngle) * .3, dir: this.beamAngle + sway, half: .34, reach, power, color: [1, .93, .78] });
     const fl = this.level && ib ? ib.floor(this.level.f) : null;
     let frame: LightFrame = { mode: 'off', ambient: [1, 1, 1], lights: [], blocked: () => false };
-    if (!this.wonder.active && fl && this.level && PATROLLED.includes(this.level.b) && isNight(this.clock.now().sec)) {
+    // 《第八节课》: the run's darkness, the torch it hands you, its candles and lamps
+    const run = this.wonder.active && !this.wonder.fp.on ? this.wonder.lightFrame(this.pos, this.beamAngle + sway, now) : null;
+    this.wonder.lit = !!run;
+    if (run) frame = { mode: 'dark', ambient: run.ambient, lights: run.lights, blocked: fl ? (x, y) => !fl.open(x, y) : (x, y) => this.world.isBlockedAt(x, y) };
+    else if (!this.wonder.active && fl && this.level && PATROLLED.includes(this.level.b) && isNight(this.clock.now().sec)) {
       // eyes used to the dark: a little of the room right around you, the rest is what the lights reach
       const lights: Light[] = [{ x: this.pos.x, y: this.pos.y, reach: 2.8, power: .3, color: [.8, .85, 1] }];
       if (torchOn) lights.push(torch(10.5, 1));
