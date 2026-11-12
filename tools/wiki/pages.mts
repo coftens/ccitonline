@@ -4,6 +4,8 @@
  * {{img:file|caption[|float]}} picture · {{gallery:file|caption;…}} · [[page|text]] link.
  * Numbers that the rules own come from tables, so prose only states what the tables cannot.
  */
+import { WONDER_TICKET_REQUIREMENTS, INVITATION_REQUIRED_SECONDS, INVITATION_COIN_BONUS } from '@cziu/shared';
+
 export interface WikiPage { id: string; t: string; g: string; ic?: string; tile?: string; hero?: string; sub?: string; hidden?: boolean; spoiler?: boolean; nav?: string[]; box?: { img?: string; desc?: string; rows?: [string, string][] }; body: string }
 /** Named campus people; `shop` links a 农事店 and lends its greeting as the page quote. */
 export interface WikiPerson { id: string; name: string; role: string; where: string; group: 'shop' | 'canteen' | 'other'; place?: string; shop?: string; since?: string; quote?: string; img?: string; body: string }
@@ -22,8 +24,11 @@ export const PAGES: WikiPage[] = [
 <li><b>本校学生</b>：用姓名和学号完成认证的同学。评价食堂、登记小动物、提名评论这些功能需要这个身份（见[[life]]）。</li>
 </ul>
 <h2>注册见面礼</h2>
-<p>新注册的账号会收到 {{i:bread}} {{i:water:2}} {{i:farm_wood:4}} {{i:farm_fiber:2}}。被同学邀请注册、并在线满 10 分钟后，你会再得到 {{i:farm_bread}} {{i:farm_wood:2}}，邀请你的人得到 {{i:farm_bread}} {{i:farm_fiber:2}}。</p>
+<p>新注册的账号会收到 {{i:bread}} {{i:water:2}} {{i:farm_wood:4}} {{i:farm_fiber:2}}。</p>
 <p>每个账号起步有 30 校园币，之后每天第一次登录再给 5 币。</p>
+<h2>邀请同学</h2>
+<p>累计在线游玩严格超过 ${INVITATION_REQUIRED_SECONDS / 60} 分钟后，可以在账号面板生成并复制自己的邀请链接。</p>
+<p>通过有效邀请链接注册的新同学额外得到 {{i:farm_bread}} {{i:farm_wood:2}} 和 <b>${INVITATION_COIN_BONUS} 校园币</b>；邀请人得到 {{i:farm_bread}} {{i:farm_fiber:2}} 和 <b>${INVITATION_COIN_BONUS} 校园币</b>。双方奖励在新同学注册成功时自动到账。</p>
 <h2>第一天可以做什么</h2>
 <ol>
 <li>按 <kbd>H</kbd> 看一遍[[controls|操作说明]]，按 <kbd>M</kbd> 打开校园地图。</li>
@@ -134,7 +139,7 @@ export const PAGES: WikiPage[] = [
 <h2>饱腹度</h2>
 <p>饱腹度满值 100，新账号从 80 开始，每小时下降约 40。低于 30 时状态栏会提醒「有点饿」，低于 10 时就跑不动了。吃东西能补回来：食堂的饭、超市的零食、实践园自己做的料理都可以吃。见[[shops]]。</p>
 <h2>校园币</h2>
-<p>校园里通用的钱。新账号有 30 币，每天第一次登录 +5。跑腿委托、勤工俭学、卖鱼、食堂采购单和丰收分享都能挣到校园币。</p>
+<p>校园里通用的钱。新账号有 30 币，每天第一次登录 +5。跑腿委托、勤工俭学、卖鱼、食堂采购单和丰收分享都能挣到校园币。通过有效邀请链接注册时，邀请人和新同学各额外获得 ${INVITATION_COIN_BONUS} 校园币，邀请方法见[[start|新手指南]]。</p>
 <h2>声望</h2>
 <p>声望代表你在校园里的知名度，每天最多加 30 点。累积到一定数值会换称号。</p>
 {{t:rep}}
@@ -231,7 +236,7 @@ export const PAGES: WikiPage[] = [
 <div class="note warn">这里只写怎么进去和规则。完整步骤、答案和结局在[[wonders-guide|七不思议攻略]]，人物和来龙去脉在[[story|剧情与人物]]，进入前都会先提醒剧透。</div>
 <h2>门票</h2>
 <p>在第一食堂三楼学生服务中心的活动柜台领取 {{i:wonders_ticket}}。领取时要同时满足：</p>
-<ul><li>护照 20 枚章全部集齐；</li><li>16 个成就中完成至少 10 个；</li><li>累计完成至少 9 次每日委托；</li><li>付 100 校园币。</li></ul>
+<ul><li>护照 20 枚章全部集齐；</li><li>16 个成就中完成至少 ${WONDER_TICKET_REQUIREMENTS.achievements} 个；</li><li>累计完成至少 ${WONDER_TICKET_REQUIREMENTS.errands} 次每日委托；</li><li>付 ${WONDER_TICKET_REQUIREMENTS.price} 校园币。</li></ul>
 <p>在背包里使用门票后永久开放，之后暂停、续玩、重玩都不再收费。</p>
 <h2>入社考核与开始</h2>
 <p>使用门票后会接到「入社考核」：先完成两条校园小调查，再收集三条线索，打开文博楼 502 的门。所有队员都要是本校学生并各自通过考核。队长在文博楼 502 开房间，1–4 人，推荐 2–4 人。</p>
@@ -608,7 +613,7 @@ export const PAGES: WikiPage[] = [
 { id: 'wonders-guide', t: '七不思议攻略', g: '剧透区', ic: 'wonders_ticket', spoiler: true, nav: [], body: `
 <p class="lead"><b>七不思议攻略</b>写出《第八节课》从门票、入社考核到两个结局的全部步骤和答案。规则和进入条件见[[wonders|七不思议]]，故事背景见[[story|剧情与人物]]。</p>
 <h2>门票</h2>
-<p>第一食堂 3F 学生服务中心的活动柜台领取 {{i:wonders_ticket}}：护照 20 枚章集齐、成就至少 10 个、累计完成 9 次每日委托，再付 100 校园币。在背包里使用后永久开放。</p>
+<p>第一食堂 3F 学生服务中心的活动柜台领取 {{i:wonders_ticket}}：护照 20 枚章集齐、成就至少 ${WONDER_TICKET_REQUIREMENTS.achievements} 个、累计完成 ${WONDER_TICKET_REQUIREMENTS.errands} 次每日委托，再付 ${WONDER_TICKET_REQUIREMENTS.price} 校园币。在背包里使用后永久开放。</p>
 <h2>入社考核</h2>
 <p>每位队员都要自己完成。三样线索分别给出一个数字：旧校报的那条消息排在第 <b>7</b> 版，值班日志写着巡楼 <b>3</b> 次，饭卡余额 <b>5</b> 元，所以抽屉密码是 735。</p>
 {{t:wondersPre}}
