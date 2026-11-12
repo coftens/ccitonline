@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import WebSocket from 'ws';
-import { INVITER_REWARD, REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS, type InvitationState, type RegistrationGift, type ServerMsg } from '@cziu/shared';
+import { COINS, INVITATION_COIN_BONUS, INVITER_REWARD, REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS, type InvitationState, type RegistrationGift, type ServerMsg } from '@cziu/shared';
 import { Store } from '../src/store';
 
 const out = resolve('output/invitations/http', randomUUID()); mkdirSync(out, { recursive: true });
@@ -63,6 +63,7 @@ const sum = (...parts: Readonly<Record<string, number>>[]) => {
   return result;
 };
 const bag = (acct: number) => JSON.parse(String(db.prepare('select bag from accounts where id=?').get(acct)!.bag));
+const coins = (acct: number) => Number(db.prepare('select coins from accounts where id=?').get(acct)!.coins);
 const pass = (label: string) => { checks.push(label); console.log(`PASS ${label}`); };
 try {
   await until('isolated server ready', () => ready);
@@ -73,8 +74,9 @@ try {
   pass('private endpoints require authentication; invalid public preview reveals no account');
 
   const hostCreds = credentials(), host = await register(hostCreds);
-  assert.deepEqual(host.welcome, { items: REGISTRATION_GIFT, invited: false, seen: false });
+  assert.deepEqual(host.welcome, { items: REGISTRATION_GIFT, coins: 0, invited: false, seen: false });
   assert.deepEqual(bag(host.account.id), REGISTRATION_GIFT);
+  assert.equal(coins(host.account.id), COINS.start);
   const blocked = await api<InvitationState>('POST', 'me/invitation', host.token, { playedSeconds: 999999 });
   assert.equal(blocked.status, 403); assert.equal(blocked.body.eligible, false); assert.equal(blocked.body.code, null);
   pass('ordinary HTTP registration grants basic gift; client cannot forge played time');
@@ -96,56 +98,81 @@ try {
   db.prepare('update accounts set lifetime_online_sec=601 where id=?').run(host.account.id);
   const invitation = await api<InvitationState>('POST', 'me/invitation', host.token);
   assert.equal(invitation.status, 200); assert(invitation.body.code); const code = invitation.body.code;
+  assert.equal(invitation.body.rewardCoins, INVITATION_COIN_BONUS);
   assert.equal((await api<InvitationState>('POST', 'me/invitation', host.token)).body.code, code);
   assert.deepEqual((await api('GET', `invitation?code=${code}`)).body, { valid: true, inviterName: host.account.name });
   pass('qualified generation reuses one random code; preview returns only name and validity');
 
   const liveA = await connect(host), liveB = await connect(host), markA = liveA.events.length, markB = liveB.events.length;
+  const inviterCoinsBefore = coins(host.account.id);
   const newcomerCreds = credentials(), newcomer = await register(newcomerCreds, code);
   assert.deepEqual(newcomer.welcome.items, sum(REGISTRATION_GIFT, INVITED_REGISTRATION_BONUS));
   assert.equal(newcomer.welcome.invited, true); assert.equal(newcomer.welcome.inviterName, host.account.name);
+  assert.equal(newcomer.welcome.coins, INVITATION_COIN_BONUS);
+  assert.equal(coins(newcomer.account.id), COINS.start + INVITATION_COIN_BONUS);
+  assert.equal(coins(host.account.id), inviterCoinsBefore + INVITATION_COIN_BONUS);
   for (const [events, start] of [[liveA.events, markA], [liveB.events, markB]] as const) {
-    await until('both inviter windows receive exact awarded inventory', () => events.slice(start).some(m => m.t === 'self' && m.s?.bag.farm_bread === 1 && m.s.bag.farm_fiber === 4));
+    await until('both inviter windows receive exact awarded inventory and campus coins', () => events.slice(start).some(m => m.t === 'self'
+      && m.s?.bag.farm_bread === 1 && m.s.bag.farm_fiber === 4 && m.s.coins === inviterCoinsBefore + INVITATION_COIN_BONUS));
   }
   assert.deepEqual(bag(host.account.id), sum(REGISTRATION_GIFT, INVITER_REWARD));
-  pass('invited registration grants exact bonus and pushes the inviter reward to both live windows');
+  pass('invited registration credits 200 campus coins to both parties and pushes the inviter rewards to both live windows');
 
   const receipt = await api<{ welcome: RegistrationGift }>('GET', 'me/welcome', newcomer.token);
   assert.deepEqual(receipt.body.welcome, newcomer.welcome);
-  const unchanged = bag(newcomer.account.id);
+  const unchanged = bag(newcomer.account.id), unchangedCoins = [coins(newcomer.account.id), coins(host.account.id)];
   await api('POST', 'me/welcome/seen', newcomer.token); await api('POST', 'me/welcome/seen', newcomer.token);
   assert.equal((await api<{ welcome: RegistrationGift }>('GET', 'me/welcome', newcomer.token)).body.welcome.seen, true);
   assert.equal((await api('POST', 'register', undefined, { ...newcomerCreds, invite: code })).status, 400);
   const login = await api<{ token: string }>('POST', 'login', undefined, { ...newcomerCreds, invite: code });
   assert.equal(login.status, 200); assert.deepEqual(bag(newcomer.account.id), unchanged);
   assert.equal((await api<InvitationState>('GET', 'me/invitation', host.token)).body.invitedCount, 1);
+  assert.deepEqual([coins(newcomer.account.id), coins(host.account.id)], unchangedCoins);
   pass('welcome is durable and read-only; seen, duplicate registration and login do not grant again');
 
   await close(liveA.ws); await close(liveB.ws);
+  const beforePair = coins(host.account.id);
   const pair = await Promise.all([register(credentials(), code), register(credentials(), code)]);
   assert.notEqual(pair[0].account.id, pair[1].account.id);
   assert.deepEqual(bag(host.account.id), sum(REGISTRATION_GIFT, INVITER_REWARD, INVITER_REWARD, INVITER_REWARD));
   assert.equal((await api<InvitationState>('GET', 'me/invitation', host.token)).body.invitedCount, 3);
+  assert.equal(coins(host.account.id), beforePair + 2 * INVITATION_COIN_BONUS);
+  for (const member of pair) {
+    assert.equal(member.welcome.coins, INVITATION_COIN_BONUS);
+    assert.equal(coins(member.account.id), COINS.start + INVITATION_COIN_BONUS);
+  }
   const reconnect = await connect(host);
-  assert(reconnect.events.some(m => m.t === 'self' && m.s?.bag.farm_bread === 3)); await close(reconnect.ws);
+  assert(reconnect.events.some(m => m.t === 'self' && m.s?.bag.farm_bread === 3 && m.s.coins === beforePair + 2 * INVITATION_COIN_BONUS)); await close(reconnect.ws);
   pass('concurrent different newcomers each bind once; offline inviter receives the durable total on reconnect');
 
+  const coinsBeforeInvalid = coins(host.account.id);
   const malformed = await register(credentials(), 'invalid'); assert.equal(malformed.welcome.invited, false);
+  assert.equal(malformed.welcome.coins, 0); assert.equal(coins(malformed.account.id), COINS.start);
   db.prepare('update accounts set banned_until=? where id=?').run(Date.now() + 300000, host.account.id);
   assert.deepEqual((await api('GET', `invitation?code=${code}`)).body, { valid: false });
   assert.equal((await api('GET', 'me/invitation', host.token)).status, 401);
   const banned = await register(credentials(), code); assert.deepEqual(banned.welcome.items, REGISTRATION_GIFT);
+  assert.equal(banned.welcome.coins, 0); assert.equal(coins(banned.account.id), COINS.start);
   db.prepare('update accounts set banned_until=0 where id=?').run(host.account.id);
+  assert.equal(coins(host.account.id), coinsBeforeInvalid);
   pass('malformed or banned invitations preserve ordinary registration and give no inviter reward');
 
-  const beforeFailure = { accounts: store.count('accounts'), sessions: store.count('sessions'), bag: bag(host.account.id),
-    referrals: Number(db.prepare('select count(*) n from invitation_referrals').get()!.n) };
+  const failureSnapshot = () => ({ accounts: store.count('accounts'), sessions: store.count('sessions'), bag: bag(host.account.id), coins: coins(host.account.id),
+    referrals: Number(db.prepare('select count(*) n from invitation_referrals').get()!.n),
+    gifts: Number(db.prepare('select count(*) n from registration_gifts').get()!.n) });
+  const beforeFailure = failureSnapshot();
   db.exec("create trigger fail_http_gift before insert on registration_gifts begin select raise(abort,'fixture award failure'); end");
   const failure = await api('POST', 'register', undefined, { ...credentials(), invite: code }); assert.equal(failure.status, 500);
   db.exec('drop trigger fail_http_gift');
-  assert.deepEqual({ accounts: store.count('accounts'), sessions: store.count('sessions'), bag: bag(host.account.id),
-    referrals: Number(db.prepare('select count(*) n from invitation_referrals').get()!.n) }, beforeFailure);
-  pass('HTTP award failure rolls back account, session, referral and inviter inventory');
+  assert.deepEqual(failureSnapshot(), beforeFailure);
+  pass('HTTP late award failure rolls back account, session, referral, receipts and both coin awards');
+
+  db.exec(`create trigger ignore_http_newcomer_coins before update of coins on accounts when new.id <> ${host.account.id}
+    begin select raise(ignore); end`);
+  const coinFailure = await api('POST', 'register', undefined, { ...credentials(), invite: code }); assert.equal(coinFailure.status, 500);
+  db.exec('drop trigger ignore_http_newcomer_coins');
+  assert.deepEqual(failureSnapshot(), beforeFailure);
+  pass('HTTP incomplete newcomer coin credit also rolls back the already-granted inviter reward');
 
   writeFileSync(join(out, 'report.json'), JSON.stringify({ passed: true, checks, twoSocketMeasuredMs: measuredMs,
     limits: ['Production HTTP and real WebSockets on a disposable server; no browser UI or physical phone.',
