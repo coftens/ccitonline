@@ -332,7 +332,7 @@ export type ServerMsg = import('./farmStarter').FarmClaimedMessage
   /** put the player here (a teleport to someone, possibly into a building) */
   | { t: 'warp'; b: string | null; f: number; x: number; y: number }
   /** 第九批: a story card (a mystery step, the graduation, a quiz result) */
-  | { t: 'reveal'; title: string; tag: string; pages: string[] }
+  | { t: 'reveal'; title: string; tag: string; pages: string[]; myst?: string; step?: number }
   /** a job shift may start (ok) or not (the toast says why) */
   | { t: 'job'; job: string; ok: boolean };
 

@@ -25,7 +25,7 @@ export interface SemPos extends Pos {
 export interface SemResult {
   toast?: string;
   sub?: string;
-  reveal?: { title: string; tag: string; pages: string[] };
+  reveal?: { title: string; tag: string; pages: string[]; myst?: string; step?: number };
   /** the job may start / not */
   job?: { job: string; ok: boolean };
   /** the self state changed (send it) */
@@ -404,7 +404,7 @@ export class Semester {
       sub = `学分 +${m.reward.credits} · 声望 +${rep} · ${this.xpText(s, gains, before)}`;
       pages.push(`——七不思议之${'一二三四五六七'[m.no - 1]}「${m.title}」解开了！（${solved} / ${MYSTERIES.length}）  ${sub}`);
     }
-    return done({ reveal: { title: m.title, tag: `七不思议 · 之${'一二三四五六七'[m.no - 1]}`, pages }, toast: step + 1 === m.steps.length ? `「${m.title}」解开了！` : undefined, sub, card });
+    return done({ reveal: { title: m.title, tag: `七不思议 · 之${'一二三四五六七'[m.no - 1]}`, pages, myst: m.id, step }, toast: step + 1 === m.steps.length ? `「${m.title}」解开了！` : undefined, sub, card });
   }
 }
 

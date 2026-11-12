@@ -6,7 +6,7 @@ import type {StoryLine} from './StoryDialogue';
  */
 import Phaser from 'phaser';
 import type { Interiors, WAct, WChaser, WRunView, WSpot, WView } from '@cziu/shared';
-import { WonderBlocker, storyLine, storyPageText } from '@cziu/shared';
+import { WonderBlocker, storyLine, storyPageText, type CloseUpCue, type CloseUpDef } from '@cziu/shared';
 import { frameIndex, type Dir } from '../art/character';
 import { PX_PER_M } from '../art/ground';
 import { STANDING, HORROR_W, HORROR_H, HORROR_FRAMES, buildChaserSheet, paintChaser, paintDecor, paintItem } from '../art/wonders';
@@ -22,7 +22,9 @@ import { btn, flash, h, keepKeys, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
-  story:(lines:StoryLine[])=>void;
+  story:(lines:StoryLine[],cue?:CloseUpCue|null)=>void;
+  /** hold a prop up (实物特写) */
+  hold:(def:CloseUpDef)=>void;
   scene: Phaser.Scene;
   card: Card;
   send: (m: { t: 'w'; op: string; id?: string; code?: string; spot?: number; acct?: number; host?: number; mode?: string }) => void;

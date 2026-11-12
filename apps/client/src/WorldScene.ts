@@ -1,4 +1,6 @@
 import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
+import {CloseUp} from './ui/closeup/CloseUp';
+import {ITEM_PROPS,splitAtCue,type CloseUpCue,type CloseUpDef} from '@cziu/shared';
 import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
@@ -496,9 +498,19 @@ export class WorldScene extends Phaser.Scene {
   private exteriorStairs: ExteriorStairs | null = null;
   private stalls!: StallUI;
   private storyDialogue!: StoryDialogue;
+  private closeup!: CloseUp;
   private storyContext='';
   private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
+  /** Story lines with a prop held up partway (实物特写): the lines before it, the prop(s), then the rest. */
+  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|null,done?:()=>void){
+    const defs=cue?[cue.def,...(cue.more??[])].filter(d=>this.closeup.supports(d)):[];
+    if(!cue||!defs.length){this.showStory(lines,done);return;}
+    const [before,after]=splitAtCue(lines,cue);
+    const hold=(i:number)=>{if(i<defs.length){this.hold(defs[i],()=>hold(i+1));return;}if(after.length)this.showStory(after,done);else done?.();};
+    if(before.length)this.showStory(before,()=>hold(0));else hold(0);
+  }
+  private hold(def:CloseUpDef,done?:()=>void){this.storyContext=this.storyContextKey();this.closeup.show(def,done);}
   /** A campus conversation; reading it to the end records which follow-up comes next (no reward either way). */
   private playStory(beat:StoryBeat){const mark=this.play.self?beat.mark??[]:[];this.showStory(beat.lines,mark.length?()=>{for(const id of mark)this.net.send({t:'story',op:'mark',id});}:undefined);}
   private guards!: Guards;
@@ -692,6 +704,8 @@ export class WorldScene extends Phaser.Scene {
     this.animals.onSound = (k) => this.audio.play(k);
     this.storyDialogue=new StoryDialogue(()=>{this.stopAutoWalk();this.input.keyboard?.resetKeys();this.farmingUI?.cancel();this.clearForestry();});
     this.events.once('shutdown',()=>this.storyDialogue.destroy());
+    this.closeup=new CloseUp({volume:()=>this.audio.volume('sfx'),onOpen:()=>{this.stopAutoWalk();this.input.keyboard?.resetKeys();this.farmingUI?.cancel();this.clearForestry();}});
+    this.events.once('shutdown',()=>this.closeup.destroy());
     this.stalls = new StallUI({
       card: this.card, send: (m) => this.net.send(m), acct: () => this.play.self?.acct ?? null, login: () => this.account.toggle(true),
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
@@ -704,7 +718,7 @@ export class WorldScene extends Phaser.Scene {
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
     const lamps = (world.meta.props ?? []).filter((p) => p.t === 'lamp').map((p) => ({ x: p.x, y: p.y }));
     this.wonder = new WonderUI({
-      story:lines=>this.showStory(lines),
+      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),
       openBag: () => this.play.bag.open('物品'), syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
       login: () => this.account.toggle(true), openClues: () => this.sem.journal.open('七不思议'),
       scene: this, card: this.card, send: (m) => this.net.send(m), pos: () => this.pos, level: () => this.level, myAcct: () => this.play.self?.acct ?? null, interiors: () => this.interiors, appearance: () => this.look, volume: (bus) => this.audio.volume(bus),
@@ -712,7 +726,7 @@ export class WorldScene extends Phaser.Scene {
     this.wonder.lamps = lamps;
     this.wonder.yawHint = () => { const [a, b] = this.facingVec(); return Math.atan2(b, a); };
     this.sem = new Semester({
-      story:lines=>this.showStory(lines),
+      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),
       world, card: this.card, audio: this.audio, send: (m) => this.net.send(m),
       self: () => this.play.self, clock: () => this.clock.now(),
       investigating: () => this.wonder.investigating,
@@ -1131,6 +1145,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.structures.fade(this.player.x, this.player.y);
     if(this.storyDialogue.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.storyDialogue.close();
+    if(this.closeup.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.closeup.cancel();
     this.stalls.promo(this.storyDialogue.open||this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
@@ -1387,7 +1402,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
-    return this.storyDialogue?.open || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
+    return this.storyDialogue?.open || this.closeup?.open || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
   }
 
   /** a mini-game / job is running (it owns the keys) */
@@ -3696,6 +3711,9 @@ export class WorldScene extends Phaser.Scene {
       /** 第九批: the prompt's text, whether the player is frozen by a dialog, seats near by, a hop on this floor */
       prompt: () => { this.updateHud(); return byId('prompt').hidden ? null : byId('prompt').innerText; },
       frozen: () => this.frozen(),
+      /** 实物特写: hold up a bag item's prop (or a whole definition); its state while it is up */
+      closeup: (what: string | CloseUpDef) => { const def = typeof what === 'string' ? ITEM_PROPS[what] : what; if (def) this.hold(def); return !!def; },
+      closeupState: () => ({ open: this.closeup.open, kind: document.querySelector<HTMLElement>('.closeup')?.dataset.kind ?? null, status: document.querySelector('.cu-counter')?.textContent ?? '' }),
       sem: () => this.play.self?.sem ?? null,
       journal: (tab: string) => { this.sem.journal.open(tab); return byId('journal').innerText; },
       space: () => { this.space(); return { sitting: this.me.sitting, card: this.card.title }; },
