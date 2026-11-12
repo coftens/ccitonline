@@ -3940,6 +3940,8 @@ export class WorldScene extends Phaser.Scene {
       fishingSound: (event: Parameters<Sound['fishing']>[0]) => this.audio.fishing(event),
       shop: (id: string) => this.play.shopCard(id),
       wonder: () => this.wonder.v,
+      /** a 七不思议 op as the panel would send it (the server's test-only ops need WONDERS_TEST) */
+      wonderSend: (op: string, mode?: string) => this.net.send({ t: 'w', op, mode }),
       wonderVisual: () => this.wonder.inspect(),
       wonderAim: (x: number, y: number) => { this.wonder.fp.yaw = Math.atan2(y - this.pos.y, x - this.pos.x); return { on: this.wonder.fp.on, yaw: this.wonder.fp.yaw }; },
       /** every prop and icon of the run on one sheet (art review) */

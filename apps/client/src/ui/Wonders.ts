@@ -16,7 +16,7 @@ import { visualDecor,wonderTheme,composeWonderRoom,stageWonderDecor,decorScale,t
 import { MirrorMotion } from './mirrorMotion';
 import './wonderScenes.css';
 import { VEHICLES, vehicleSprite } from '../art/vehicles';
-import { FirstPerson, type FpSprite } from './FirstPerson';
+import { FirstPerson, type FpFrame } from './FirstPerson';
 import { lockDigits, type LockKind, type LockSpec } from './closeup/lock';
 import type { Light, RGB } from '../world/Lighting';
 import { para, type Card } from './Card';
@@ -90,9 +90,6 @@ export class WonderUI {
   private readonly bigEl: HTMLElement;
   private readonly fpHelp: HTMLElement;
   private readonly mirrorMotion=new MirrorMotion();
-  private mirrorCanvas:HTMLCanvasElement|null=null;
-  private mirrorPaintAt=0;
-  private mirrorKey='';
   private mirrorStage='';
   private fpRoom='';
   private visual:VisualDecor[]=[];
@@ -174,7 +171,7 @@ export class WonderUI {
     clearTimeout(this.bigTimer);
     this.ghostAt = null; this.blackout = 0; this.lampOff = 0; this.lampAt = 0; this.nearLamp = null;
     this.effectLevel = ''; this.shownKey = '';this.decorVersion=-1;this.decorLevel='';
-    this.mirrorMotion.reset();this.mirrorCanvas=null;this.mirrorPending=null;this.mirrorKey='';this.mirrorStage='';this.fpRoom='';this.visual=[];
+    this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorStage='';this.fpRoom='';this.visual=[];
     document.body.classList.remove('w-scene-active','w-fp-active');
     this.veil.style.display = 'none';
   }
@@ -437,7 +434,7 @@ export class WonderUI {
     this.fpHelp.hidden = !fpNow;
     const fpRoom=fpNow?`${l!.b}:${l!.f}:${room}`:'';
     if(fpRoom!==this.fpRoom){
-      this.fpRoom=fpRoom;this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorKey='';this.mirrorStage='';
+      this.fpRoom=fpRoom;this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorStage='';
       const focus=this.visual.find(d=>['mirror','frost_unit','missing_board'].includes(d.kind)&&d.at.b===l?.b&&d.at.f===l?.f);
       const yaw=focus?Math.atan2(focus.at.y-me.y,focus.at.x-me.x):this.yawHint();
       this.fp.set(fpNow,yaw);if(fpNow)this.fp.yaw=yaw;
@@ -447,23 +444,18 @@ export class WonderUI {
     this.fpHelp.textContent=touch?'拖动画面转身 · 轮盘前后移动 · 点提示调查':'← → 转身 · ↑ ↓ 前后移动 · E 调查 · K 任务';
     if (fpNow) {
       const fl = this.h.interiors()!.floor(l!.b, l!.f)!;
-      const sp: FpSprite[] = this.chasers.filter((c) => c.b === l!.b && c.f === l!.f).map((c) => ({
-        x: c.x, y: c.y, h: 1.85, image: this.fpImage(`chaser:${c.look}:${c.moving ? Math.floor(now / 180) % 4 : 0}`, () => paintChaser(c.look, 0, c.moving ? Math.floor(now / 180) % 4 : 0)),
-      }));
-      for (const d of this.visual) if (d.at.b === l!.b && d.at.f === l!.f) {
-        if (d.kind === 'mirror') { // 镜子：里面的「你」比你慢半拍，然后不再动
-          const state=this.mirrorMotion.sample({at:now,x:me.x,y:me.y,yaw:this.fp.yaw,frame:Number((this.h.scene as unknown as {player:{frame:{name:number}}}).player.frame.name)%4},this.fp.sees(me,d.at,fl));
-          if(state.stage!==this.mirrorStage){if(state.stage==='frozen')this.sfx('buzz');else if(state.stage==='wrong')this.sfx('creak');this.mirrorStage=state.stage;}
-          const key=`${this.h.appearance()}:${state.stage}:${state.frame}:${Math.round(state.shift)}:${state.stage==='wrong'?Math.min(4,Math.floor((state.age-4600)/180)):0}`;
-          if(!this.mirrorCanvas||key!==this.mirrorKey&&now-this.mirrorPaintAt>90){this.mirrorCanvas=detailedMirror(this.h.appearance(),state);this.mirrorKey=key;this.mirrorPaintAt=now;}
-          sp.push({x:d.at.x,y:d.at.y,h:1.9,w:1.63,face:d.face,image:this.mirrorCanvas});
-        } else {
-          const flat=!STANDING.includes(d.kind),height=d.kind==='ceiling_rail'?.4:d.kind==='service_light'?.24:d.kind==='hanging_wrap'?1.95:d.kind==='doll'?.7:d.kind==='poster'?.65:d.kind==='frost_unit'?.85:d.kind==='missing_board'?1.45:d.kind==='closed_cubicle'?2.2:d.kind==='pipe_valves'?2.4:d.kind==='archive_boxes'?.65:d.kind==='shelf_front'?2.2:d.kind==='candle'?.4:d.kind==='hook'?2.4:flat?.5:1.25;
-          const sway=d.kind==='hanging_wrap'&&!this.reducedMotion.matches?Math.sin(now/2200+d.at.x)*.025:0;
-          sp.push({x:d.at.x+sway,y:d.at.y,h:height,w:d.kind==='ceiling_rail'?5.5:d.kind==='blood_pool'?2.4:undefined,flat,glow:d.kind==='candle'||d.kind==='service_light',base:d.kind==='ceiling_rail'?2.25:d.kind==='frost_unit'?1.5:d.kind==='class_blackboard'?1.0:d.kind==='missing_board'?.6:d.kind==='poster'?.8:d.kind==='service_light'?2.1:0,face:d.face,image:this.fpImage(`decor:${d.kind}:${d.text??''}`,()=>paintDecor(d.kind,d.text))});
-        }
+      const here = this.visual.filter((d) => d.at.b === l!.b && d.at.f === l!.f);
+      // 镜子：里面的「你」比你慢半拍，然后不再跟着你动
+      let mirror: FpFrame['mirror'] = null;
+      const glass = here.find((d) => d.kind === 'mirror');
+      if (glass) {
+        const state = this.mirrorMotion.sample({ at: now, x: me.x, y: me.y, yaw: this.fp.yaw, frame: Number((this.h.scene as unknown as { player: { frame: { name: number } } }).player.frame.name) % 4 }, this.fp.sees(me, glass.at, fl));
+        if (state.stage !== this.mirrorStage) { if (state.stage === 'frozen') this.sfx('buzz'); else if (state.stage === 'wrong') this.sfx('creak'); this.mirrorStage = state.stage; }
+        mirror = { state, pose: state.pose ?? { x: me.x, y: me.y, yaw: this.fp.yaw } };
       }
-      this.fp.draw(fl,me,sp,now,{theme:wonderTheme(fl,r.decor,!!r.mood.other),other:!!r.mood.other,view:r.mood.view??8});
+      this.fp.draw({ fl, me, now, theme: wonderTheme(fl, r.decor, !!r.mood.other), other: !!r.mood.other, decor: here, mirror,
+        chasers: this.chasers.filter((c) => c.b === l!.b && c.f === l!.f).map((c) => ({ x: c.x, y: c.y, key: `${c.id}:${c.look}`, image: () => paintChaser(c.look, 0, 0) })),
+        paint: (kind, text) => this.fpImage(`decor:${kind}:${text ?? ''}`, () => paintDecor(kind, text)) });
     }
     if(this.mirrorPending){
       const p=this.mirrorPending;
@@ -713,7 +705,8 @@ export class WonderUI {
     const m = r.mood, dark = m.dark ?? 0.8;
     const panic = closest < 12 ? 1 - closest / 12 : 0;
     if (now < this.blackout) { g.fillStyle = 'rgb(2,2,4)'; g.fillRect(0, 0, W, H); return; }
-    if (this.lit && !this.fp.on) return this.washes(g, W, H, m, now, panic);
+    // the scene lighting (or the 3D room, which lights itself) has the darkness: only the colour washes here
+    if (this.lit || this.fp.on) return this.washes(g, W, H, m, now, panic);
     g.fillStyle = m.other ? `rgba(26,0,0,${dark})` : `rgba(4,5,12,${dark})`;
     g.fillRect(0, 0, W, H);
     // the light you carry: the view radius; it shakes when something is near

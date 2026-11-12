@@ -1,6 +1,6 @@
 /** The reflection follows recorded movement, then keeps its own pose. No gameplay state is predicted here. */
 export interface MirrorPose { at: number; x: number; y: number; yaw: number; frame: number }
-export interface MirrorState { stage: 'following'|'frozen'|'wrong'; frame: number; shift: number; age: number }
+export interface MirrorState { stage: 'following'|'frozen'|'wrong'; frame: number; shift: number; age: number; /** where the one in the mirror stands and faces */ pose?: { x: number; y: number; yaw: number } }
 export class MirrorMotion {
   private history:MirrorPose[]=[];
   private lastAt=0;
@@ -22,6 +22,6 @@ export class MirrorMotion {
     const pose=this.frozen??delayed;
     const lateral=(pose.x-this.anchor.x)*-Math.sin(this.anchor.yaw)+(pose.y-this.anchor.y)*Math.cos(this.anchor.yaw);
     const turn=Math.atan2(Math.sin(pose.yaw-this.anchor.yaw),Math.cos(pose.yaw-this.anchor.yaw));
-    return {stage:age>=4600?'wrong':age>=3200?'frozen':'following',frame:pose.frame,shift:Math.max(-7,Math.min(7,-lateral*4-turn*3)),age};
+    return {stage:age>=4600?'wrong':age>=3200?'frozen':'following',frame:pose.frame,shift:Math.max(-7,Math.min(7,-lateral*4-turn*3)),age,pose:{x:pose.x,y:pose.y,yaw:pose.yaw}};
   }
 }
