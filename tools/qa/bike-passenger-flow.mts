@@ -35,7 +35,7 @@ try{
  const record=(p:any,other:number)=>p.evaluate(`(()=>{const w=window;w.__seat=[];const t0=performance.now();function tick(){const z=w.__cziu,o=z.remoteMotion(${other}),s=z.state();if(o)w.__seat.push({t:performance.now()-t0,self:{x:s.x,y:s.y},other:o});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
  await record(front,rearId);await record(rear,frontId);
  // and, every frame on all three screens, the sprites themselves: one bicycle that carries the rear rider
- const sprites=(p:any)=>p.evaluate(`(()=>{const w=window;w.__ride=[];const t0=performance.now();function tick(){w.__ride.push({...w.__cziu.rides(),t:performance.now()});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
+ const sprites=(p:any)=>p.evaluate(`(()=>{const w=window;w.__ride=[];const t0=performance.now();function tick(frameAt){w.__ride.push({...w.__cziu.rides(),t:performance.now(),frameAt});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
  await sprites(front);await sprites(rear);await sprites(watcher);
  await watcher.evaluate(`(()=>{const w=window;w.__seat=[];const t0=performance.now();function tick(){const z=w.__cziu,a=z.remoteMotion(${frontId}),b=z.remoteMotion(${rearId});if(a&&b)w.__seat.push({front:a,rear:b});if(performance.now()-t0<12000)requestAnimationFrame(tick);}requestAnimationFrame(tick);})()`);
  // the driver turns every 1.2 s; meanwhile the rear rider presses ←/→/↑/↓ as if trying to steer
@@ -72,16 +72,18 @@ try{
  const faults=Object.fromEntries(Object.entries(rides).map(([k,v]:[string,any[]])=>[k,{frames:v.length,faults:spriteFaults(v,k as any)}]));
  console.log(JSON.stringify(Object.fromEntries(Object.entries(faults).map(([k,v])=>[k,{frames:v.frames,faults:v.faults.length,first:v.faults[0]??null}]))));
  /** while the bicycle keeps one heading, every frame moves it forward by a small step: no shaking back, no jumps */
+ // Use each motion source's elapsed time: Phaser delta for the local bike, RemotePlayers.update(now) for remotes.
  const shake=(frames:any[],screen:'driver'|'rear'|'watcher')=>{
   const way=[[0,1],[-1,0],[1,0],[0,-1]];let back=0,jump=0,steps=0,last:any=null,turnedAt=-99;const bad:any[]=[];
   frames.forEach((f,i)=>{const bike=screen==='driver'?f.me:f.remotes[frontId];if(!bike)return;const dir=screen==='driver'?f.me.dir:bike.state&3;
    if(last&&last.dir!==dir)turnedAt=i;
-   if(last&&last.dir===dir&&i-turnedAt>5){const [dx,dy]=way[dir],along=(bike.x-last.x)*dx+(bike.y-last.y)*dy,side=Math.abs((bike.x-last.x)*dy-(bike.y-last.y)*dx);steps++;if(along<-.5||side>.5){back++;bad.push({i,since:i-turnedAt,along:+along.toFixed(2),side:+side.toFixed(2),dir});}if(Math.abs(along)>RIDE_SPRINT*16*(f.t-last.t)/1000*1.5+2){jump++;bad.push({i,since:i-turnedAt,jump:+along.toFixed(2),dir});}}
-   last={x:bike.x,y:bike.y,dir,t:f.t};});
+   if(last&&last.dir===dir&&i-turnedAt>5){const motionDelta=screen==='driver'?bike.deltaMs:bike.updatedAt-last.updatedAt;assert(Number.isFinite(motionDelta)&&motionDelta>=0,'valid motion source time');const [dx,dy]=way[dir],along=(bike.x-last.x)*dx+(bike.y-last.y)*dy,side=Math.abs((bike.x-last.x)*dy-(bike.y-last.y)*dx);steps++;if(along<-.5||side>.5){back++;bad.push({i,since:i-turnedAt,along:+along.toFixed(2),side:+side.toFixed(2),dir,dt:f.t-last.t,frameDelta:f.frameAt-last.frameAt,motionDelta});}if(Math.abs(along)>RIDE_SPRINT*16*motionDelta/1000*1.5+2){jump++;bad.push({i,since:i-turnedAt,jump:+along.toFixed(2),dir,dt:f.t-last.t,frameDelta:f.frameAt-last.frameAt,motionDelta});}}
+   last={x:bike.x,y:bike.y,dir,t:f.t,frameAt:f.frameAt,updatedAt:bike.updatedAt};});
   return {steps,back,jump,bad:bad.slice(0,20)};
  };
  const shakes=Object.fromEntries(Object.entries(rides).map(([k,v]:[string,any[]])=>[k,shake(v,k as any)]));
  console.log(JSON.stringify(shakes));
+ writeFileSync(join(out,'frame-motion.json'),JSON.stringify({rides,shakes,faults,result},null,1));
  for(const [k,v] of Object.entries(shakes)){assert(v.steps>200&&v.back===0&&v.jump===0,`${k} screen: the bicycle shakes ${JSON.stringify(v)}`);checks.push(`${k} screen: the bicycle and its rear rider only move forward between turns (${v.steps} frames, no backward or sideways step, never faster than a sprinting bike)`);}
  for(const [k,v] of Object.entries(faults)){assert(v.frames>200&&v.faults.length===0,`${k} screen: ${v.faults.length} frames where the rear rider is not part of the bicycle (${v.faults[0]})`);checks.push(`${k} screen: the rear rider is drawn as one body with the bicycle in all ${v.frames} frames`);}
  console.log(JSON.stringify(result));

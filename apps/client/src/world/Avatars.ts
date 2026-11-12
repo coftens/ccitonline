@@ -298,6 +298,7 @@ interface Remote {
 export class RemotePlayers {
   private readonly all = new Map<number, Remote>();
   private clock = new SnapshotClock();
+  private updatedAt = 0;
   /** colour variant of the bike a player rides (from the server's bike list) */
   bikeOf: (id: number) => number = () => 0;
   driverOf: (id: number) => number = () => 0;
@@ -404,9 +405,9 @@ export class RemotePlayers {
   forestActs(){return [...this.all.values()].filter(r=>r.forest).map(r=>({id:r.peer.id,tool:r.forest!.tool,allowMovement:r.forest!.allowMovement,dir:r.forest!.dir,grade:r.forest!.grade,at:r.forest!.at,texture:r.avatar.img.texture.key,frame:r.avatar.img.frame.name}));}
 
   /** Drawn bicycles and riders by player id, for checks. */
-  inspectRides(): Record<number, ReturnType<Avatar['inspectRide']> & { state: number }> {
-    const out: Record<number, ReturnType<Avatar['inspectRide']> & { state: number }> = {};
-    for (const r of this.all.values()) if (r.drawn) out[r.peer.id] = { ...r.avatar.inspectRide(), state: r.state };
+  inspectRides(): Record<number, ReturnType<Avatar['inspectRide']> & { state: number; updatedAt: number }> {
+    const out: Record<number, ReturnType<Avatar['inspectRide']> & { state: number; updatedAt: number }> = {};
+    for (const r of this.all.values()) if (r.drawn) out[r.peer.id] = { ...r.avatar.inspectRide(), state: r.state, updatedAt: this.updatedAt };
     return out;
   }
 
@@ -462,6 +463,7 @@ export class RemotePlayers {
   }
 
   update(now: number, zoom: number) {
+    this.updatedAt = now;
     const at = this.clock.renderAt(now);
     for (const r of [...this.all.values()].sort((a,b) => Number(!!this.driverOf(a.peer.id)) - Number(!!this.driverOf(b.peer.id)))) {
       const visible = r.samples.length > 0 && now - r.seenAt < 1500;
