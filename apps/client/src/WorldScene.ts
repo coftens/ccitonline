@@ -3916,7 +3916,7 @@ export class WorldScene extends Phaser.Scene {
       /** where a remote player is drawn now (metres, packed state) */
       remoteMotion: (id: number) => this.remotes.motion(id),
       /** the bicycles as drawn on this screen: own sprite and every remote player */
-      rides: () => ({ me: { ...this.me.inspectRide(), id: this.net.me?.id ?? -1, dir: DIRS.indexOf(this.facing) }, remotes: this.remotes.inspectRides() }),
+      rides: () => ({ me: { ...this.me.inspectRide(), id: this.net.me?.id ?? -1, dir: DIRS.indexOf(this.facing), deltaMs: Math.min(this.game.loop.delta, 100) }, remotes: this.remotes.inspectRides() }),
       netDiagnostics: () => this.net.diagnostics(),
       netRoutes: () => this.net.routeDiagnostics(),
       chat: (text: string, scope: 'near' | 'line' = 'near') => this.net.send({ t: 'chat', text, scope }),
