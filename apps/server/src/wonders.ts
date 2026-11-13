@@ -658,7 +658,7 @@ export class Wonders {
         ? ['「孙既白。」', '没有人答到。讲台上那页残页写的是「缺席」。照这本名册，他今晚没有来。', '名册不认，这一声就不算数。']
         : ['没有人点他的名字。黑板上的字又描了一遍：现在，交上来。']),
         '第七个位子不能一直空着。队伍里有一个人走过去，坐了下来。', '「到。」', '答到的是活人的声音。这一年的点名，对上了数。', '旁边那个人没有抬头。他还在等，等有人点他的名字。', '第二天，活动室的名册上，又有一个名字被尺子比着划掉了。公告栏多了一张招新启事，墨还没干。', '（结局一「补位」。点名册的原件还在某个地方。队长回文博楼 502 点「继续」，能从照镜子之前重来。）'];
-    this.all(r, { t: 'w', reveal: pages, title: e === 'true' ? '下课' : '第七个', prop: e === 'true' ? trueEndingCue(pages) : seatEndingCue(pages, [...r.members.values()].map((m) => m.name)) });
+    this.all(r, { t: 'w', reveal: pages, title: e === 'true' ? '下课' : '第七个', prop: e === 'true' ? trueEndingCue(pages) : seatEndingCue(pages, [...r.members.values()].map((m) => m.name)), end: true });
     r.ending = e;
     for (const m of r.members.values()) {
       // the reward once per ending: replaying from the retry save is for the story, not a farm

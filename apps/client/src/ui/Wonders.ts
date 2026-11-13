@@ -26,7 +26,8 @@ import { btn, flash, h, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
-  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null)=>void;
+  /** `pin`: keep it up even if the player is moved meanwhile (the ending, which arrives as the run closes) */
+  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,pin?:boolean)=>void;
   /** hold a prop up (实物特写) */
   hold:(def:CloseUpDef)=>void;
   /** a story page or a prop is in front of the player */
@@ -238,7 +239,7 @@ export class WonderUI {
   ghostAt: [number, number] | null = null;
   readonly fp: FirstPerson;
 
-  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue }) {
+  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue; end?: boolean }) {
     if (m.ghost) this.ghostAt = m.ghost;
     // a prop is being read: the door slamming, the big words and the sting wait until it is put down
     if (m.reveal && m.prop) this.holdFx = true;
@@ -249,7 +250,7 @@ export class WonderUI {
     if (m.v) this.apply(m.v);
     if (!later && m.sting) this.sting(m.sting);
     if (m.say) flash(m.say);
-    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)), m.prop);
+    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)), m.prop, !!m.end);
   }
   private holdFx = false;
   private heldFx: (() => void)[] = [];

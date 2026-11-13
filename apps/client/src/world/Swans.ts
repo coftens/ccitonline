@@ -122,6 +122,9 @@ export class Swans {
    * The swans' wake spells `text` on the lake near (x, y): they come by in a row across open water, and the lines their
    * wakes leave, crossing, read for a moment as figures; then it all smooths out. `done` once the water is still again.
    */
+  /** the swans are writing on the water (the story waits; the player watches) */
+  get busy(): boolean { return !!this.writing; }
+
   spell(text: string, near: { x: number; y: number }, done?: () => void): boolean {
     if (!this.swans.length) { done?.(); return false; }
     const W = text.length * 3.4 + 2, H = 6;

@@ -514,7 +514,10 @@ export class WorldScene extends Phaser.Scene {
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
   /** Story lines with a prop held up partway (实物特写): the lines before it, the prop(s), then the rest. */
   /** Story lines with props held up at points along them (实物特写): lines, the prop(s), more lines … */
-  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,done?:()=>void){
+  /** the story on screen stays even when the player is moved (the ending of 《第八节课》 sends everyone home as it plays) */
+  private storyPinned=false;private pinIdle=0;
+  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,done?:()=>void,pin=false){
+    if(pin){this.storyPinned=true;const after=done;done=()=>{this.storyPinned=false;after?.();};}
     // only props this client can show; a cue with none keeps its lines
     const list:CloseUpCue[]=[];
     for(const c of Array.isArray(cue)?cue:cue?[cue]:[]){const defs=[c.def,...(c.more??[])].filter(d=>this.closeup.supports(d)||isLakeWake(d));if(defs.length)list.push({...c,def:defs[0],more:defs.slice(1)});}
@@ -740,7 +743,7 @@ export class WorldScene extends Phaser.Scene {
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
     const lamps = (world.meta.props ?? []).filter((p) => p.t === 'lamp').map((p) => ({ x: p.x, y: p.y }));
     this.wonder = new WonderUI({
-      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),reading:()=>this.storyDialogue.open||this.closeup.open,lock:(spec,go)=>{this.storyContext=this.storyContextKey();this.closeup.lock(spec,go);},chalk:(prompt,go)=>{this.storyContext=this.storyContextKey();this.closeup.chalk(prompt,go);},
+      story:(lines,cue,pin)=>this.showStoryProp(lines,cue,undefined,pin),hold:def=>this.hold(def),reading:()=>this.storyDialogue.open||this.closeup.open,lock:(spec,go)=>{this.storyContext=this.storyContextKey();this.closeup.lock(spec,go);},chalk:(prompt,go)=>{this.storyContext=this.storyContextKey();this.closeup.chalk(prompt,go);},
       openBag: () => this.play.bag.open('物品'), hunger: () => this.play.self?.hunger ?? null, syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
       login: () => this.account.toggle(true), openClues: () => this.sem.journal.open('七不思议'),
       scene: this, card: this.card, send: (m) => this.net.send(m), pos: () => this.pos, level: () => this.level, myAcct: () => this.play.self?.acct ?? null, interiors: () => this.interiors, appearance: () => this.look, volume: (bus) => this.audio.volume(bus),
@@ -1168,6 +1171,9 @@ export class WorldScene extends Phaser.Scene {
       if(actor)this.plants.fadeWorkingTree(work.tree,actor.x*PX_PER_M,actor.y*PX_PER_M);
     }
     this.structures.fade(this.player.x, this.player.y);
+    // a pinned story follows the player wherever they are put; it lets go once nothing of it has been up for a while
+    if(this.storyPinned&&(this.storyDialogue.open||this.closeup.open||this.swans?.busy)){this.storyContext=this.storyContextKey();this.pinIdle=0;}
+    else if(this.storyPinned&&(this.pinIdle+=deltaMs)>1500)this.storyPinned=false;
     if(this.storyDialogue.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.storyDialogue.close();
     if(this.closeup.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.closeup.cancel();
     this.stalls.promo(this.storyDialogue.open||this.level || this.wonder.active||farmOn ? null : this.pos);
@@ -1487,7 +1493,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
-    return this.storyDialogue?.open || this.closeup?.open || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
+    return this.storyDialogue?.open || this.closeup?.open || !!this.swans?.busy || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
   }
 
   /** a mini-game / job is running (it owns the keys) */

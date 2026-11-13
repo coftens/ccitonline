@@ -308,7 +308,8 @@ export type ServerMsg = import('./farmStarter').FarmClaimedMessage
   | { t: 'lines'; line: number; lines: number[] }
   | { t: 'sys'; text: string }
   /** 七不思议: the whole team view (v), story pages, a scare, a line of text */
-  | { t: 'w'; v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue }
+  /** `end`: the ending's pages — the run is over as they arrive, they stay up while the player is sent back to campus */
+  | { t: 'w'; v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue; end?: boolean }
   /** 七不思议: where the things chasing you are (5 Hz, run members only) */
   | { t: 'wm'; list: WChaser[] }
   /** 第九批 #12: every applied-for / claimed club stall (sent after welcome and whenever one changes) */
