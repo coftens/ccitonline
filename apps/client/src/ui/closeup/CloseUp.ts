@@ -82,7 +82,7 @@ export class CloseUp {
 
   /** models an object close-up can draw; without one the story reads its lines instead */
   readonly models = new Set<string>(OBJECT_MODELS);
-  supports(def: CloseUpDef): boolean { return def.kind === 'scene' ? def.scene !== 'shelf404' || objectsAvailable() : def.kind !== 'object' || this.models.has(def.model) && objectsAvailable(); }
+  supports(def: CloseUpDef): boolean { return def.kind === 'scene' ? def.scene !== 'swans' && (def.scene !== 'shelf404' || objectsAvailable()) : def.kind !== 'object' || this.models.has(def.model) && objectsAvailable(); }
 
   /** Hold `def` up; `done` runs once it is put down by the player (not when something else takes over). */
   private get env(): ViewEnv { return { sound: (k) => paperSound(k, this.host.volume()), reduced: this.reduced.matches }; }

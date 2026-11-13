@@ -10,7 +10,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /**
  * A moment the player does with their own hands inside a mystery step: sweep a torch along the shelves, turn a radio's
- * dial through the static, find the Plough in a telescope, watch the swans' wake. Nothing here is a lock — putting it
+ * dial through the static, find the Plough in a telescope. Nothing here is a lock — putting it
  * down (Esc) carries the story on just the same; doing it shows what the words then say.
  */
 abstract class Scene implements CloseView {
@@ -386,61 +386,13 @@ class StarsScene extends Scene {
   }
 }
 
-// =================================================================================================== the swans
-
-/** The lake at dawn from the railing: mist, four swans in a line, their wakes spreading and crossing — and for a moment the water looks like it says something. */
-class SwansScene extends Scene {
-  private readonly rings: { x: number; y: number; t: number }[] = [];
-  private lastRing = 0;
-
-  constructor(env: ViewEnv) {
-    super(env, '清晨的天鹅湖。雾很大，几只天鹅排成一排游了过来……');
-    this.start();
-  }
-
-  key(e: KeyboardEvent) { return !(e.code === 'Space' || e.key === 'Enter') || !this.done; }
-  protected clicked() { /* nothing to do but watch */ }
-
-  protected frame(now: number) {
-    const t = (now - this.t0) / 1000, g = this.cv.getContext('2d')!, pr = this.cv.width / this.w, W = this.w, H = this.h;
-    g.setTransform(pr, 0, 0, pr, 0, 0);
-    // water
-    const water = g.createLinearGradient(0, 0, 0, H); water.addColorStop(0, '#2a3e44'); water.addColorStop(1, '#13232a'); g.fillStyle = water; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 30; i++) { const y = (i * 37 + t * 6) % H, a = .03 + (i % 4) * .01; g.strokeStyle = `rgba(200,220,220,${a})`; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= W; x += 20) g.lineTo(x, y + Math.sin(x / 60 + t + i) * 2); g.stroke(); }
-    // the swans glide left to right, one behind the other
-    const swans = [0, 1, 2, 3].map((i) => ({ x: -80 + t * 34 - i * 70 + W * .1, y: H * .55 + Math.sin(i * 1.7) * 6 }));
-    if (now - this.lastRing > 380) { this.lastRing = now; for (const s of swans) if (s.x > -20 && s.x < W + 20) this.rings.push({ x: s.x - 8, y: s.y, t }); }
-    // the wake: rings that widen and fade
-    for (const r of this.rings) { const age = t - r.t, rad = 6 + age * 26, a = Math.max(0, .5 - age * .1); if (a <= 0) continue; g.strokeStyle = `rgba(230,240,240,${a})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(r.x, r.y, rad, rad * .42, 0, 0, 7); g.stroke(); }
-    while (this.rings.length && t - this.rings[0].t > 6) this.rings.shift();
-    // for a moment, where the wakes cross, the lines read as four figures
-    const show = clamp((t - 4.2) / 1.2, 0, 1) * clamp((8.6 - t) / 1.2, 0, 1);
-    if (show > 0) {
-      g.save(); g.globalAlpha = show * .55; g.strokeStyle = '#e8f2f2'; g.lineWidth = 2.2; g.font = `${Math.round(H * .26)}px 'Long Cang','KaiTi',serif`; g.textAlign = 'center';
-      ['2', '0', '0', '4'].forEach((d, i) => { const x = W * .5 + (i - 1.5) * W * .14, y = H * .62 + Math.sin(i + t) * 3; g.save(); g.translate(x, y); g.scale(1, .5); g.strokeText(d, 0, 0); g.restore(); });
-      g.restore();
-    }
-    if (t > 7 && !this.done) this.finish('……像四个数字：2 0 0 4。也许只是你想看见它。（空格 / 放下）');
-    for (const s of swans) {
-      if (s.x < -40 || s.x > W + 40) continue;
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(s.x + 4, s.y + 5, 26, 9, 0, 0, 7); g.fill();
-      g.fillStyle = '#f2f0ea'; g.beginPath(); g.ellipse(s.x, s.y, 26, 11, 0, 0, 7); g.fill();
-      g.beginPath(); g.ellipse(s.x - 6, s.y - 3, 14, 7, -.2, 0, 7); g.fill();
-      g.strokeStyle = '#f2f0ea'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(s.x + 18, s.y - 2); g.quadraticCurveTo(s.x + 30, s.y - 6, s.x + 30, s.y - 22); g.stroke();
-      g.fillStyle = '#d86a2a'; g.beginPath(); g.moveTo(s.x + 31, s.y - 24); g.lineTo(s.x + 40, s.y - 22); g.lineTo(s.x + 31, s.y - 19); g.fill();
-    }
-    // mist drifting over everything
-    for (let i = 0; i < 6; i++) { const x = ((i * 220 + t * (8 + i * 3)) % (W + 400)) - 200, y = H * (.2 + i * .13), m = g.createRadialGradient(x, y, 0, x, y, 260); m.addColorStop(0, 'rgba(210,220,220,.22)'); m.addColorStop(1, 'rgba(210,220,220,0)'); g.fillStyle = m; g.fillRect(0, 0, W, H); }
-    g.fillStyle = 'rgba(220,228,228,.12)'; g.fillRect(0, 0, W, H);
-  }
-}
-
 /** the scene view for a scene prop (null: it cannot be shown here, the story reads its words instead) */
 export function sceneView(def: SceneDef, env: ViewEnv, volume: () => number): CloseView | null {
   try {
     if (def.scene === 'shelf404') return new ShelfScene(env);
     if (def.scene === 'radio') return new RadioScene(env, volume);
     if (def.scene === 'stars') return new StarsScene(env);
-    return new SwansScene(env);
+    // the swans' wake is drawn on the lake itself (world/Swans.ts), not held up here
+    return null;
   } catch { return null; }
 }

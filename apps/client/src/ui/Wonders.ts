@@ -17,6 +17,8 @@ import { MirrorMotion } from './mirrorMotion';
 import './wonderScenes.css';
 import { VEHICLES, vehicleSprite } from '../art/vehicles';
 import { FirstPerson, type FpFrame } from './FirstPerson';
+import { WonderMusic } from './wonderMusic';
+import { HUNGER } from '@cziu/shared';
 import { lockDigits, type LockKind, type LockSpec } from './closeup/lock';
 import type { Light, RGB } from '../world/Lighting';
 import { para, type Card } from './Card';
@@ -44,6 +46,8 @@ export interface WonderHost {
   login: () => void;
   openClues: () => void;
   openBag: () => void;
+  /** the player's 饱腹 now (null: not known yet) */
+  hunger: () => number | null;
   syncProgress: () => void;
 }
 
@@ -54,8 +58,9 @@ export type WTarget =
   | { w: 'say'; lines: string[]; text: string; prop?: CloseUpCue }
   | { w: 'club'; text: string };
 
-const MUSIC_GAIN = 0.16;
 /** what each numbered lock is, so it looks like the thing in the room */
+/** how long one whole run takes a player who reads everything (minutes; from the 2026-11-13 playthrough) */
+const RUN_MINUTES = [60, 90] as const;
 const LOCKS: Record<string, LockKind> = { p_door: 'drawer', n_date: 'door', n_cold: 'padlock', n_eyes: 'case' };
 /** between the buildings the story walks through: [kind, x, y] metres */
 const OUTDOOR: [string, number, number][] = [
@@ -98,7 +103,10 @@ export class WonderUI {
   private lampAt = 0;
   private lampOff = 0;
   lamps: { x: number; y: number }[] = [];
-  private audio: { ctx: AudioContext; gain: GainNode; sfx: GainNode; amb: GainNode; oscs: OscillatorNode[]; beatAt: number; kind: string } | null = null;
+  private audio: { ctx: AudioContext; sfx: GainNode; amb: GainNode; beatAt: number } | null = null;
+  readonly music = new WonderMusic();
+  /** 「我害怕」 and the horror-music switch, on screen while a run is on */
+  private readonly soundBox: HTMLElement;
 
   constructor(private readonly h: WonderHost) {
     this.panel = new Sheet('wonders', '七不思议 · 校园调查', ['任务总览', '线索与物品'], (_t, b) => this.render(b));
@@ -112,6 +120,22 @@ export class WonderUI {
     document.body.append(this.bigEl);
     this.fpHelp = h_('div', { id:'w-fp-help',hidden:true }, '← → 转身 · ↑ ↓ 移动 · E 调查');
     document.body.append(this.fpHelp);
+    const scared = h_('button', { id: 'w-scared', type: 'button' }), horror = h_('button', { id: 'w-horror', type: 'button' });
+    this.soundBox = h_('div', { id: 'w-sound', hidden: true }, scared, horror);
+    document.body.append(this.soundBox);
+    const render = () => {
+      scared.textContent = this.music.braveOn ? '■ 停止播放' : '我害怕';
+      scared.classList.toggle('on', this.music.braveOn);
+      horror.textContent = `恐怖音乐：${this.music.horror ? '开' : '关'}`;
+      horror.classList.toggle('off', !this.music.horror);
+    };
+    this.music.onChange = render; render();
+    scared.addEventListener('click', async (e) => {
+      e.stopPropagation(); scared.blur();
+      const r = await this.music.scared(!this.music.braveOn);
+      if (r === 'missing') flash('还没有放「我害怕」的歌', '把有授权的音频放到 public/music/brave.mp3');
+    });
+    horror.addEventListener('click', (e) => { e.stopPropagation(); horror.blur(); this.music.setHorror(!this.music.horror); flash(this.music.horror ? '恐怖音乐已打开' : '恐怖音乐已关闭', this.music.horror ? '追逐、镜子和里世界会换成紧张的音乐' : '全程只放平静的探索音乐'); });
   }
 
   get run(): WRunView | null { return this.v?.run ?? null; }
@@ -135,6 +159,18 @@ export class WonderUI {
     this.h.syncProgress();
     if (this.h.myAcct()) this.h.send({ t: 'w', op: 'sync' });
     this.office.open();
+  }
+
+  /**
+   * Before setting out: how much 饱腹 the night takes. It drains with time (HUNGER.perSec), a whole run takes an hour or
+   * more, and below HUNGER.weak you cannot run — and some chases can only be won running.
+   */
+  private foodTip(): HTMLElement {
+    const now = this.h.hunger(), lo = Math.round(RUN_MINUTES[0] * 60 * HUNGER.perSec), hi = Math.round(RUN_MINUTES[1] * 60 * HUNGER.perSec);
+    const need = hi + HUNGER.weak + 10, short = now !== null && now < need;
+    const e = para(`备好吃的：一次通关约 ${RUN_MINUTES[0]}–${RUN_MINUTES[1]} 分钟，饱腹会掉 ${lo}–${hi}（每 ${Math.round(1 / HUNGER.perSec)} 秒 −1）；饱腹低于 ${HUNGER.weak} 就跑不动，而有几段追逐只能跑着躲开。` +
+      `出发前吃到 ${need} 以上，或在背包里带两份正餐（如鸡腿饭，饱腹 +55）路上吃。` + (now === null ? '' : `现在饱腹 ${Math.round(now)}${short ? '，不太够' : '，够了'}。`), short ? 'w-warn' : 'dim');
+    return e;
   }
 
   private renderOffice(b: HTMLElement) {
@@ -184,7 +220,7 @@ export class WonderUI {
     return { firstPerson: this.fp.on, decor: this.shown.length, effects: this.effects.size, lamp: this.nearLamp, mirrorStage:this.mirrorStage, mirrorPending:!!this.mirrorPending,groundTextures:this.groundTextures.length,tintedFurniture:this.furnitureTint.size,
       visual:this.visual.map(d=>({id:d.id,kind:d.kind,x:d.at.x,y:d.at.y,face:d.face})),
       flickering: performance.now() < this.lampOff, blackout: performance.now() < this.blackout,
-      sound: this.audio ? { state: this.audio.ctx.state, music: this.audio.gain.gain.value, effects: this.audio.sfx.gain.value, ambience: this.audio.amb.gain.value } : null };
+      sound: this.audio ? { state: this.audio.ctx.state, music: this.music.inspect(), effects: this.audio.sfx.gain.value, ambience: this.audio.amb.gain.value } : null };
   }
 
   canEnter(b: string): boolean { return !this.run || this.h.level()?.b === b || this.run.open.includes(b); }
@@ -348,7 +384,8 @@ export class WonderUI {
         if (pre.done) {
           const team = h_('div.w-section', null, h_('h3', null, '第八节课 · 出发准备'),
             para('1–4 人 · 可保存进度 · 本校认证学生参加', 'dim'),
-            para('这是包含追逐、突发音效和闪光的独立剧情。开始后使用专属路线，地图和传送暂时停用；可随时暂停返回校园。', 'dim'));
+            para('这是包含追逐、突发音效和闪光的独立剧情。开始后使用专属路线，大地图和传送暂时停用（右上角小地图照常可用）；可随时暂停返回校园。', 'dim'),
+            this.foodTip());
           if (!v.student) team.append(para('完成学生认证后可开启剧情。'), btn('查看账号认证', () => this.h.login()));
           else if (v.lobby) {
             const ready = v.lobby.members.every((m) => m.ready);
@@ -381,6 +418,7 @@ export class WonderUI {
     if (desk) this.deskSign.setPosition(desk.x * PX_PER_M, desk.y * PX_PER_M - 22).setScale(1 / cam.zoom);
     this.veil.style.display = r ? 'block' : 'none';
     document.body.classList.toggle('w-scene-active',!!r);
+    this.soundBox.hidden = !r;
     if (!r) { this.fp.set(false); this.fpHelp.hidden = true; return; }
     const l = this.h.level();
     const effectLevel = `${l?.b}:${l?.f}`;
@@ -681,7 +719,7 @@ export class WonderUI {
    * candles and old service lamps in the rooms, the street lamp that flickers when something is near. Everything else
    * is the mood's darkness; the light stops at walls, so a corridor is dark until you look down it.
    */
-  lightFrame(me: { x: number; y: number }, dir: number, now: number): { ambient: RGB; lights: Light[] } | null {
+  lightFrame(me: { x: number; y: number }, dir: number, now: number, hand: { x: number; y: number } = me): { ambient: RGB; lights: Light[] } | null {
     const r = this.run;
     if (!r) return null;
     if (now < this.blackout) return { ambient: [0, 0, 0], lights: [] };
@@ -693,7 +731,7 @@ export class WonderUI {
     const warm: RGB = m.other ? [1, .5, .42] : [1, .92, .76];
     const lights: Light[] = [
       { x: me.x, y: me.y, reach: Math.max(2.2, view * .4), power: .5, color: m.other ? [1, .6, .55] : [.82, .85, 1] },
-      { x: me.x + Math.cos(dir) * .3, y: me.y + Math.sin(dir) * .3, dir: dir + shake, half: .42, reach: view * 1.35, power: 1, color: warm },
+      { x: hand.x, y: hand.y, dir: dir + shake, half: .42, reach: view * 1.35, power: 1, color: warm },
     ];
     const lp = this.nearLamp;
     if (lp && !this.h.level() && !(now < this.lampOff && Math.floor(now / 70) % 2)) lights.push({ x: lp.x, y: lp.y, reach: 6, power: .8, color: [1, .82, .55] });
@@ -769,13 +807,11 @@ export class WonderUI {
   private ensureAudio() {
     if (this.audio) return this.audio;
     try {
-      const ctx = new AudioContext(), gain = ctx.createGain(), sfx = ctx.createGain(), amb = ctx.createGain();
-      gain.gain.value = MUSIC_GAIN * this.h.volume('music');
-      gain.connect(ctx.destination);
+      // stings and the heartbeat are made here; the music is real tracks (wonderMusic.ts)
+      const ctx = new AudioContext(), sfx = ctx.createGain(), amb = ctx.createGain();
       sfx.gain.value = this.h.volume('sfx'); sfx.connect(ctx.destination);
       amb.gain.value = this.h.volume('amb'); amb.connect(ctx.destination);
-      const oscs = [41.2, 43.7, 82.4].map((f, i) => { const o = ctx.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = i === 2 ? 0.12 : 0.3; o.connect(g).connect(gain); o.start(); return o; });
-      this.audio = { ctx, gain, sfx, amb, oscs, beatAt: 0, kind: '' };
+      this.audio = { ctx, sfx, amb, beatAt: 0 };
     } catch { return null; }
     return this.audio;
   }
@@ -785,10 +821,10 @@ export class WonderUI {
     if (!a) return;
     if (a.ctx.state === 'suspended') void a.ctx.resume();
     const chase = r.mood.music === 'chase' || closest < 12;
-    a.gain.gain.value = (chase ? MUSIC_GAIN * 1.6 : MUSIC_GAIN) * this.h.volume('music');
+    this.music.update({ ch: r.ch, chase, room: this.fp.on, other: !!r.mood.other }, this.h.volume('music'));
     a.sfx.gain.value = this.h.volume('sfx'); a.amb.gain.value = this.h.volume('amb');
-    // the heartbeat quickens with whatever is close
-    const gap = closest < 14 ? 300 + closest * 45 : chase ? 800 : 0;
+    // the heartbeat quickens with whatever is close (part of the horror: off with it)
+    const gap = !this.music.horror || this.music.braveOn ? 0 : closest < 14 ? 300 + closest * 45 : chase ? 800 : 0;
     if (gap && now - a.beatAt > gap) { a.beatAt = now; this.beat(a.ctx, a.sfx); }
   }
 
@@ -817,6 +853,7 @@ export class WonderUI {
   }
 
   private stopAudio() {
+    this.music.stop();
     if (this.audio) { void this.audio.ctx.close(); this.audio = null; }
   }
 }
