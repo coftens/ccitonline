@@ -4,6 +4,7 @@ import { STRUCT_FONT, paintStructure, structureText } from '../art/structures';
 import type { StallStructure } from '../art/clubs';
 import { addElevZones } from './elevation';
 import { removeStaticTexture, staticTexture } from '../rendering/texture';
+import { statics } from '../rendering/staticSet';
 
 type Box = [number, number, number, number];
 
@@ -125,6 +126,7 @@ export class StructureLayer {
       keys.push(key);
       const im = this.scene.add.image(p.x, p.y, key).setOrigin(0, 0).setDepth(p.depth).setVisible(this.visible);
       if (p.nightLift !== undefined) im.setData('nightLift', p.nightLift);
+      statics(this.scene).add(im);
       images.push(im);
       if (p.fade) this.faders.add(im);
     });

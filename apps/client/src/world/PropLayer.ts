@@ -4,6 +4,7 @@ import { PX_PER_M } from '../art/ground';
 import { propTextures } from '../art/props';
 import { vehicleSize, vehicleSprite, type Heading } from '../art/vehicles';
 import { staticTexture } from '../rendering/texture';
+import { statics } from '../rendering/staticSet';
 import {deliveryTricycleVehicle} from '../art/twoSeatBike';
 import type {DeliveryBikeAppearance} from '@cziu/shared';
 
@@ -43,6 +44,8 @@ export class PropLayer {
       const x = Math.round(p.x * PX_PER_M), y = Math.round(p.y * PX_PER_M);
       const img = scene.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y);
       this.images.push(img);
+      // bikes are ridden away; everything else stands where the map puts it
+      if (p.t !== 'bike') statics(scene).add(img);
       if (p.t === 'car') {
         // the footprint is the vehicle's top face, its south edge at the sprite's base
         const [l, w] = vehicleSize(p.v ?? 0);

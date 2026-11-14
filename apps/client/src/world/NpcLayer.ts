@@ -125,6 +125,9 @@ export class NpcLayer {
     // the overview zoom shows a map, not people
     const show = cam.zoom >= 0.5;
     for (let i = 0; i < this.states.length; i++) {
+      // people not drawn last frame are looked up every fourth frame, in turns: one walking into view from the
+      // margin is a few centimetres late, and a phone stops placing the whole campus's crowd 60 times a second
+      if ((i & 3) !== (frame & 3) && !this.bodies.has(i)) continue;
       const s = crowd.sample(i, t, this.states[i]);
       if (!show || !s.vis || s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
       this.mark[i] = frame;
