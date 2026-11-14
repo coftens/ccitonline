@@ -93,7 +93,8 @@ export class FarmSharingLayer {
   update(_now:number,pos:{x:number;y:number},active:boolean,dark=0,tint=0xffffff){
     if(this.destroyed)return;if(this.active&&!active)this.clearEffects();this.active=active;
     const v=this.scene.cameras.main.worldView,z=this.scene.cameras.main.zoom,now=Date.now()+this.offset;
-    const scale=this.scene.scale.width/Math.max(1,this.scene.game.canvas.getBoundingClientRect().width)/z;
+    // the canvas's CSS width as the scale manager knows it: reading it from the page would force a layout every frame
+    const scale=this.scene.scale.width/Math.max(1,this.scene.scale.displaySize.width)/z;
     const light=Math.max(0,Math.min(1,(dark-.2)/.65));this.illumination=light*light*(3-2*light);this.worldTint=tint;
     const lit=(channel:number,warm:number)=>Math.round(channel+(warm-channel)*this.illumination*.7);
     const basketTint=(lit(tint>>16,250)<<16)|(lit((tint>>8)&255,223)<<8)|lit(tint&255,176);

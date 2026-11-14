@@ -66,9 +66,10 @@ try {
       const r = el.getBoundingClientRect();
       const shade = el.querySelector('.cu-shade')!.getBoundingClientRect();
       const bar = el.querySelector('.cu-bar')!.getBoundingClientRect();
-      return { x: r.x, width: r.width, shadeX: shade.x, shadeW: shade.width, barX: bar.x, barRight: bar.right, scrollX };
+      return { x: r.x, width: r.width, shadeX: shade.x, shadeW: shade.width, barX: bar.x, barRight: bar.right, scrollLeft: el.scrollLeft };
     });
-    assert(Math.abs(finalBounds.x) < 1 && Math.abs(finalBounds.width - width) < 1 && finalBounds.barX >= 0,
+    assert(Math.abs(finalBounds.x) < 1 && Math.abs(finalBounds.width - width) < 1 && finalBounds.barX >= 0 &&
+      Math.abs(finalBounds.shadeX) < 1 && finalBounds.scrollLeft === 0,
       JSON.stringify(finalBounds));
     const controls = await page.locator('.cu-foot .cu-done').boundingBox();
     assert(controls && controls.x >= 0 && controls.x + controls.width <= width && controls.y + controls.height <= 844);

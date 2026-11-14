@@ -183,12 +183,16 @@ import { characterTexture } from './world/Avatars';
 import { Play } from './ui/Play';
 import { Pets } from './ui/Pets';
 import { btn, flash } from './ui/Sheet';
+import { cullToView } from './rendering/viewCull';
+import { statics } from './rendering/staticSet';
 
 /** World camera stays between 1× and 4×, like jlu.online; the large map has its own overview zoom. */
 const ZOOMS = [1, 2, 3, 4];
 const isLakeWake = (d: CloseUpDef) => d.kind === 'scene' && d.scene === 'swans';
 /** where a hand holding a torch is drawn, from the feet (m; the sprite is 1 × 1.75 m, -y is up the screen) */
 const HAND: Record<Facing, { x: number; y: number }> = { right: { x: .36, y: -.7 }, left: { x: -.36, y: -.7 }, down: { x: -.3, y: -.6 }, up: { x: .32, y: -1.02 } };
+/** panels besides sheets and pop-ups that hold the player still while open */
+const OVERLAY_IDS = ['login', 'feedback', 'pass-panel', 'hud-help'];
 
 /** Label colours by buildings.yaml category (warm Stardew palette; map legend reuses them). */
 const CATEGORY_COLOR: Record<string, string> = {
@@ -558,6 +562,7 @@ export class WorldScene extends Phaser.Scene {
 
   create() {
     const { world } = this;
+    cullToView(this);
     this.dormRooms = new DormRoomsUI({
       current: () => this.currentDormRoom(), student: () => this.account?.self?.role === 'student',
       loggedIn: () => !!this.account?.me, online: () => !!this.net?.online,
@@ -615,6 +620,8 @@ export class WorldScene extends Phaser.Scene {
     this.passport = new Passport(world.meta.labels);
     // ?season=spring|summer|autumn|winter previews another season (screenshots); otherwise the Beijing calendar
     this.plants = new PlantLayer(this, world, () => this.reblock(), season);
+    this.plants.onShow = (image) => this.dayNight.tintOne(image);
+    statics(this).onEnter = (image) => this.dayNight.tintOne(image);
     this.animals = new AnimalLayer(this, Math.max(1, Math.round(this.dpr)));
     // the animals walk on what stands still (the same for every client): wait for the plants
     void this.plants.load(`${import.meta.env.BASE_URL}campus/plants.json`).then(() => this.animalGround());
@@ -1150,6 +1157,7 @@ export class WorldScene extends Phaser.Scene {
     const wind = windOf(this.weather.weather);
     this.plants.setHidden(greenhouseOn);
     this.plants.sway(dt, now, cam, wind);
+    statics(this).update(cam);
     this.leaves.update(cam, dt, now, wind, !this.level&&!greenhouseOn, (x0, y0, x1, y1) => this.plants.shedders(x0, y0, x1, y1));
     if (this.level || farmOn) this.shadows.hide();
     else this.shadows.update(cam, this.dayNight.elevation, this.dayNight.azimuth, sunThrough(this.weather.weather), this.stillCasters, this.movingCasters);
@@ -1497,7 +1505,19 @@ export class WorldScene extends Phaser.Scene {
 
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
-    return this.storyDialogue?.open || this.closeup?.open || !!this.swans?.busy || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
+    return this.storyDialogue?.open || this.closeup?.open || !!this.swans?.busy || this.card.open || this.map.isOpen || this.book.open || this.busy || this.overlayOpen();
+  }
+
+  /** Live lists the browser keeps current: walking them each frame is far cheaper than a selector over the whole page. */
+  private readonly sheets = document.getElementsByClassName('sheet');
+  private readonly pops = document.getElementsByClassName('pop');
+
+  /** an open sheet, pop-up, login, feedback, pass or help panel */
+  private overlayOpen(): boolean {
+    for (const el of this.sheets) if (!(el as HTMLElement).hidden && el.classList.contains('panel')) return true;
+    for (const el of this.pops) if (!(el as HTMLElement).hidden) return true;
+    for (const id of OVERLAY_IDS) if (document.getElementById(id)?.hidden === false) return true;
+    return false;
   }
 
   /** a mini-game / job is running (it owns the keys) */

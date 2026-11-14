@@ -5,7 +5,8 @@
   --cu-leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='3' stitchTiles='stitch' result='t'/%3E%3CfeDiffuseLighting in='t' lighting-color='%23fff' surfaceScale='1.8'%3E%3CfeDistantLight azimuth='235' elevation='52'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
   --cu-paper: #f1e7cf;
 }
-.closeup { position: fixed; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; color: #f2e2b8; }
+/* Folded 3D pages extend past the stage; focusing a control must never scroll the whole overlay. */
+.closeup { position: fixed; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: clip; color: #f2e2b8; }
 .closeup[hidden] { display: none !important; }
 .cu-shade { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 62% at 50% 46%, #2c2216b8, #0b0805f2 72%); backdrop-filter: blur(3px) saturate(.6) brightness(.7); -webkit-backdrop-filter: blur(3px) saturate(.6) brightness(.7); animation: cu-in .4s ease both; }
 .closeup.cu-out .cu-shade { animation: cu-out .45s ease .12s both; }

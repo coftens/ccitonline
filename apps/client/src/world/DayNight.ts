@@ -3,6 +3,7 @@ import { hm, sunPosition, type World } from '@cziu/shared';
 import { PX_PER_M } from '../art/ground';
 import { NIGHT_TINT, type PaintMode } from '../art/buildings';
 import { TERRAIN_DEPTH } from '../art/terrain';
+import { statics } from '../rendering/staticSet';
 
 /** Tint by sun elevation (degrees): noon white, golden hour, dusk violet, then flat night from −6°. */
 const KEYS: [number, [number, number, number]][] = [
@@ -94,7 +95,7 @@ export class DayNight {
       this.lights.push(scene.add.image(x - 7, y - 58, 'glow_head').setDepth(y + 0.5));
       this.lights.push(scene.add.image(x + 7, y - 58, 'glow_head').setDepth(y + 0.5));
     }
-    for (const l of this.lights) l.setName('light').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    for (const l of this.lights) statics(scene).add(l.setName('light').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
   }
 
   /** ms = campus clock (epoch ms); sec = seconds of the Beijing day. */
@@ -121,18 +122,25 @@ export class DayNight {
 
   /** Tint every world image (cheap: a compare per object; only changed ones are touched). */
   private apply() {
+    for (const o of this.scene.children.list) if (o.type === 'Image') this.tintOne(o as Phaser.GameObjects.Image);
+  }
+
+  /** The time of day's tint on one world image (also for images coming back into the display list). */
+  tintOne(img: Phaser.GameObjects.Image) {
+    if (img.depth >= UI_DEPTH || img.name === 'light') return;
     const tint = this.tint;
-    // indoors the lights are on: three quarters of the way back to white
-    const soft = (c: number) => Math.round(c + (255 - c) * 0.75);
-    const indoor = (soft(tint >> 16) << 16) | (soft((tint >> 8) & 255) << 8) | soft(tint & 255);
-    for (const o of this.scene.children.list) {
-      if (o.type !== 'Image') continue;
-      const img = o as Phaser.GameObjects.Image;
-      if (img.depth >= UI_DEPTH || img.name === 'light') continue;
-      const lift = Number(img.getData('nightLift') ?? 0) * this.dark;
-      const lit = lift > 0 ? [tint >> 16, (tint >> 8) & 255, tint & 255].map(c => Math.round(c + (255 - c) * Math.min(1, lift))) : null;
-      const want = img.name === 'in' ? indoor : img.name.startsWith('bld:') && img.name !== 'bld:day' ? 0xffffff : lit ? (lit[0] << 16) | (lit[1] << 8) | lit[2] : tint;
-      if (img.tintTopLeft !== want) img.setTint(want);
+    // read without getData, which would give every plain image a data manager of its own
+    const lift = Number(img.data?.get('nightLift') ?? 0) * this.dark;
+    let want = tint;
+    if (img.name === 'in') {
+      // indoors the lights are on: three quarters of the way back to white
+      const soft = (c: number) => Math.round(c + (255 - c) * 0.75);
+      want = (soft(tint >> 16) << 16) | (soft((tint >> 8) & 255) << 8) | soft(tint & 255);
+    } else if (img.name.startsWith('bld:') && img.name !== 'bld:day') want = 0xffffff;
+    else if (lift > 0) {
+      const lit = [tint >> 16, (tint >> 8) & 255, tint & 255].map(c => Math.round(c + (255 - c) * Math.min(1, lift)));
+      want = (lit[0] << 16) | (lit[1] << 8) | lit[2];
     }
+    if (img.tintTopLeft !== want) img.setTint(want);
   }
 }
