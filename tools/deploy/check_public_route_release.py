@@ -17,6 +17,7 @@ MIME_TYPES = {
     ".html": ("text/html",), ".js": ("application/javascript", "text/javascript"),
     ".css": ("text/css",), ".woff2": ("font/woff2", "application/font-woff2"),
     ".bin": ("application/octet-stream",),
+    ".mp3": ("audio/mpeg", "audio/mp3"),
 }
 
 
@@ -37,12 +38,17 @@ def fetch(url: str) -> tuple[bytes, HTTPMessage]:
     return body, headers
 
 
-def check(manifest_path: Path, active: bool) -> dict:
+def check(manifest_path: Path, active: bool, story_audio: bool = False) -> dict:
     release = validate_release(json.loads(manifest_path.read_text(encoding="utf-8"))["release"])
     manifest = load_manifest(manifest_path, release)
     records = {record["path"]: record for record in manifest["files"]}
     font = next(path for path in records if path.endswith(".woff2"))
     paths = ["index.html", manifest["entry"]["module"], *manifest["entry"]["css"], font, "route-probe.bin"]
+    if story_audio:
+        audio = ["music/brave.mp3", *[f"music/wonder-{name}.mp3" for name in
+                 ("chase", "dread", "explore", "mystery", "night", "other")]]
+        assert set(audio).issubset(records), "Missing story audio in release manifest"
+        paths.extend(audio)
     results = []
     for base in manifest["routes"]["assets"]:
         origin = urllib.parse.urlsplit(base)
@@ -81,9 +87,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--active", action="store_true")
+    parser.add_argument("--story-audio", action="store_true", help="Also verify all seven story tracks on each node")
     parser.add_argument("--output", type=Path, help="New public-metadata-only evidence file")
     args = parser.parse_args()
-    report = check(args.manifest, args.active)
+    report = check(args.manifest, args.active, args.story_audio)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as stream:

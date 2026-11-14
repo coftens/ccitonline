@@ -1,5 +1,6 @@
 import { readRouteConfig } from './routeConfig';
 import { assetRouter, assetText, assetBytes } from './staticAssets';
+import { cssUrls, replaceCssUrls, stripWoffFallbacks } from './cssUrls';
 
 /** Fetch complete code, CSS and font bytes before evaluating the single client entry. */
 async function boot() {
@@ -19,16 +20,16 @@ async function boot() {
       Promise.all(entry.css.map(async path => {
         let css = await assetText('/' + path);
         // ES2022 browsers support WOFF2. Do not download an unused full WOFF fallback too.
-        css = css.replace(/(url\([^)]*\.woff2[^)]*\)\s*format\([^)]+\)),\s*url\([^)]*\.woff[^)]*\)\s*format\([^)]+\)/g, '$1');
-        const urls = [...new Set(Array.from(css.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g), match => match[2]))];
+        css = stripWoffFallbacks(css);
+        const urls = cssUrls(css);
         const replacements = await Promise.all(urls.map(async (url): Promise<[string, string]> => {
-          if (/^(data:|blob:|#)/.test(url)) return [url, url];
+          if (!url || /^(data:|blob:|#|\\#)/i.test(url)) return [url, url];
           const original = new URL(url, new URL('/' + path, location.href)).href;
           const bytes = await assetBytes(original), objectUrl = URL.createObjectURL(new Blob([bytes]));
           objectUrls.push(objectUrl); return [url, objectUrl];
         }));
         const lookup = new Map(replacements);
-        return css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, (_, _quote: string, url: string) => `url("${lookup.get(url) ?? url}")`);
+        return replaceCssUrls(css, lookup);
       })),
     ]);
     for (const css of styles) { const style = document.createElement('style'); style.textContent = css; document.head.append(style); }
