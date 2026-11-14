@@ -1,0 +1,23 @@
+name: 玩法建议
+description: 提出玩法、体验或协作改进建议
+title: "[建议] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 希望解决什么问题
+      description: 说明当前场景和遇到的不便。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的行为
+      description: 描述玩家如何操作，以及希望看到什么反馈。
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 可提供参考图、替代方案或相关 Issue；图片请脱敏。

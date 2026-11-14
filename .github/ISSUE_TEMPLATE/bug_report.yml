@@ -1,0 +1,41 @@
+name: 问题反馈
+description: 报告游戏功能、画面或交互问题
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: 请描述可复现的问题；截图请遮蔽姓名、聊天、账号信息，不要上传密码或管理凭据。
+  - type: input
+    id: version
+    attributes:
+      label: 游戏版本
+      placeholder: 例如 r59，或本地分支与提交
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 设备与浏览器
+      placeholder: 例如 Windows + Chrome，或手机型号 + 浏览器
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从进入游戏开始，说明依次做了什么。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期表现
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际表现
+      description: 可附脱敏截图或报错信息。
+    validations:
+      required: true
