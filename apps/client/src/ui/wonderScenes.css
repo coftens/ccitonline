@@ -25,3 +25,15 @@ body.w-scene-active #interaction-prompt #prompt { background:#1b2b23eb; color:#d
 body.w-scene-active #prompt b { color:#c9aa68; }
 body.w-scene-active #stick { background:#334236a6; border-color:#7a8864; box-shadow:inset 0 0 0 3px #15291e66; }
 body.w-scene-active #stick-knob { background:#bfbc91; border-color:#546747; }
+/* the 3D rooms: film grain and a darker edge over the render */
+#w-fp-grain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; image-rendering: pixelated; mix-blend-mode: overlay; opacity: .55; background: radial-gradient(ellipse 75% 70% at 50% 48%, #0000 55%, #000a 100%); }
+/* 「我害怕」 and the horror-music switch: small, out of the way under the corner map */
+#w-sound { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(290px, calc(env(safe-area-inset-top) + 290px)); z-index: 5; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+#w-sound[hidden] { display: none; }
+#w-sound button { font: inherit; font-size: 12px; line-height: 16px; padding: 5px 10px; border: 2px solid #3e2512; background: #f7e3b5; color: #3e2512; box-shadow: 0 2px 0 #3e2512; cursor: pointer; }
+#w-sound button:active { transform: translateY(1px); box-shadow: 0 1px 0 #3e2512; }
+#w-sound #w-scared { background: #ffd65a; }
+#w-sound #w-scared.on { background: #d2523c; color: #fff4e0; }
+#w-sound #w-horror.off { background: #c9c2ae; color: #5a4a3a; }
+@media (max-width: 720px) { #w-sound { top: max(196px, calc(env(safe-area-inset-top) + 196px)); } #w-sound button { font-size: 11px; padding: 4px 8px; } }
+.w-warn { color: #9a3a1c; font-weight: bold; }

@@ -45,6 +45,8 @@ export class Guards {
   private calmUntil = 0;
   /** the guard after the player right now (leaves his round; back on it when he gives up) */
   private chase: { i: number; x: number; y: number; unseen: number; lastX: number; lastY: number } | null = null;
+  /** draw the old flat beams (the scene's real lighting draws them otherwise) */
+  flatBeams = false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly k: number) {
     if (!scene.textures.exists(this.tex)) {
@@ -145,7 +147,8 @@ export class Guards {
       g.tag.setVisible(true).setPosition(Math.round(px), Math.round(py) - 30);
       // the beam
       const a0 = Math.atan2(dy, dx);
-      g.cone.setVisible(true).clear();
+      // the beam itself is lit by Lighting (it stops at walls); this flat cone is only for when that is off
+      g.cone.setVisible(this.flatBeams).clear();
       g.cone.fillStyle(0xfff1b0, 0.22);
       g.cone.beginPath();
       g.cone.moveTo(px, py - 6);

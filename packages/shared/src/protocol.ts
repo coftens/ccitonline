@@ -114,6 +114,7 @@ export interface RelationSpot {
   f: number;
 }
 import type { ExploreProgress, WonderAccess } from './progress';
+import type { CloseUpCue, CloseUpDef } from './closeup';
 
 /** Someone else on the line, as the roster knows them. */
 export interface Peer {
@@ -307,7 +308,8 @@ export type ServerMsg = import('./farmStarter').FarmClaimedMessage
   | { t: 'lines'; line: number; lines: number[] }
   | { t: 'sys'; text: string }
   /** 七不思议: the whole team view (v), story pages, a scare, a line of text */
-  | { t: 'w'; v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number] }
+  /** `end`: the ending's pages — the run is over as they arrive, they stay up while the player is sent back to campus */
+  | { t: 'w'; v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue; end?: boolean }
   /** 七不思议: where the things chasing you are (5 Hz, run members only) */
   | { t: 'wm'; list: WChaser[] }
   /** 第九批 #12: every applied-for / claimed club stall (sent after welcome and whenever one changes) */
@@ -332,7 +334,7 @@ export type ServerMsg = import('./farmStarter').FarmClaimedMessage
   /** put the player here (a teleport to someone, possibly into a building) */
   | { t: 'warp'; b: string | null; f: number; x: number; y: number }
   /** 第九批: a story card (a mystery step, the graduation, a quiz result) */
-  | { t: 'reveal'; title: string; tag: string; pages: string[] }
+  | { t: 'reveal'; title: string; tag: string; pages: string[]; myst?: string; step?: number }
   /** a job shift may start (ok) or not (the toast says why) */
   | { t: 'job'; job: string; ok: boolean };
 
@@ -369,11 +371,11 @@ export interface WAct {
   need?: number; hold?: number; held: number; seq: number; pass?: number; passes?: number; items?: string[];
 }
 export interface WRunView {
-  id: number; ver: number; ch: number; owner: number; act: WAct[]; items: { id: string; name: string; desc: string }[];
+  id: number; ver: number; ch: number; owner: number; act: WAct[]; items: { id: string; name: string; desc: string; prop?: CloseUpDef }[];
   /** Only the pages held by this player; persisted and handed over when they leave or fall. */
   notes?: string[];
   members: { acct: number; name: string; pid: number; online: boolean; down: boolean; watch: number }[];
-  decor: { id: string; kind: string; text?: string; say?: string[]; at: WSpot }[];
+  decor: { id: string; kind: string; text?: string; say?: string[]; prop?: CloseUpCue; at: WSpot }[];
   seals: string[]; open: string[]; mood: WMood; ending: string | null; fp: string[]; exit: boolean; check: WSpot | null;
 }
 export interface WView {

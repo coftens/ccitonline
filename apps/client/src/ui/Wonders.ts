@@ -6,7 +6,7 @@ import type {StoryLine} from './StoryDialogue';
  */
 import Phaser from 'phaser';
 import type { Interiors, WAct, WChaser, WRunView, WSpot, WView } from '@cziu/shared';
-import { WonderBlocker, storyLine, storyPageText } from '@cziu/shared';
+import { WonderBlocker, storyLine, storyPageText, type CloseUpCue, type CloseUpDef } from '@cziu/shared';
 import { frameIndex, type Dir } from '../art/character';
 import { PX_PER_M } from '../art/ground';
 import { STANDING, HORROR_W, HORROR_H, HORROR_FRAMES, buildChaserSheet, paintChaser, paintDecor, paintItem } from '../art/wonders';
@@ -16,13 +16,25 @@ import { visualDecor,wonderTheme,composeWonderRoom,stageWonderDecor,decorScale,t
 import { MirrorMotion } from './mirrorMotion';
 import './wonderScenes.css';
 import { VEHICLES, vehicleSprite } from '../art/vehicles';
-import { FirstPerson, type FpSprite } from './FirstPerson';
+import { FirstPerson, type FpFrame } from './FirstPerson';
+import { WonderMusic } from './wonderMusic';
+import { HUNGER } from '@cziu/shared';
+import { lockDigits, type LockKind, type LockSpec } from './closeup/lock';
+import type { Light, RGB } from '../world/Lighting';
 import { para, type Card } from './Card';
-import { btn, flash, h, keepKeys, Sheet } from './Sheet';
+import { btn, flash, h, Sheet } from './Sheet';
 import { ticketPreview } from './Ticket';
 
 export interface WonderHost {
-  story:(lines:StoryLine[])=>void;
+  /** `pin`: keep it up even if the player is moved meanwhile (the ending, which arrives as the run closes) */
+  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,pin?:boolean)=>void;
+  /** hold a prop up (实物特写) */
+  hold:(def:CloseUpDef)=>void;
+  /** a story page or a prop is in front of the player */
+  reading:()=>boolean;
+  /** a combination lock / a name in chalk (实物特写); the server checks what is tried */
+  lock:(spec:LockSpec,go:(code:string)=>void)=>void;
+  chalk:(prompt:string,go:(text:string)=>void)=>void;
   scene: Phaser.Scene;
   card: Card;
   send: (m: { t: 'w'; op: string; id?: string; code?: string; spot?: number; acct?: number; host?: number; mode?: string }) => void;
@@ -35,6 +47,8 @@ export interface WonderHost {
   login: () => void;
   openClues: () => void;
   openBag: () => void;
+  /** the player's 饱腹 now (null: not known yet) */
+  hunger: () => number | null;
   syncProgress: () => void;
 }
 
@@ -42,10 +56,13 @@ export type WTarget =
   | { w: 'ticket'; text: string }
   | { w: 'act'; a: WAct; spot: number; text: string }
   | { w: 'pre'; id: string; prompt?: string; text: string }
-  | { w: 'say'; lines: string[]; text: string }
+  | { w: 'say'; lines: string[]; text: string; prop?: CloseUpCue }
   | { w: 'club'; text: string };
 
-const MUSIC_GAIN = 0.16;
+/** what each numbered lock is, so it looks like the thing in the room */
+/** how long one whole run takes a player who reads everything (minutes; from the 2026-11-13 playthrough) */
+const RUN_MINUTES = [60, 90] as const;
+const LOCKS: Record<string, LockKind> = { p_door: 'drawer', n_date: 'door', n_cold: 'padlock', n_eyes: 'case' };
 /** between the buildings the story walks through: [kind, x, y] metres */
 const OUTDOOR: [string, number, number][] = [
   ['umbrella', 552, 462], ['crows', 545, 500], ['bike_down', 560, 482], ['poster', 548, 515], ['blood_trail', 556, 530], ['bag', 570, 520], ['papers', 590, 540],
@@ -79,9 +96,6 @@ export class WonderUI {
   private readonly bigEl: HTMLElement;
   private readonly fpHelp: HTMLElement;
   private readonly mirrorMotion=new MirrorMotion();
-  private mirrorCanvas:HTMLCanvasElement|null=null;
-  private mirrorPaintAt=0;
-  private mirrorKey='';
   private mirrorStage='';
   private fpRoom='';
   private visual:VisualDecor[]=[];
@@ -90,7 +104,10 @@ export class WonderUI {
   private lampAt = 0;
   private lampOff = 0;
   lamps: { x: number; y: number }[] = [];
-  private audio: { ctx: AudioContext; gain: GainNode; sfx: GainNode; amb: GainNode; oscs: OscillatorNode[]; beatAt: number; kind: string } | null = null;
+  private audio: { ctx: AudioContext; sfx: GainNode; amb: GainNode; beatAt: number } | null = null;
+  readonly music = new WonderMusic();
+  /** 「我害怕」 and the horror-music switch, on screen while a run is on */
+  private readonly soundBox: HTMLElement;
 
   constructor(private readonly h: WonderHost) {
     this.panel = new Sheet('wonders', '七不思议 · 校园调查', ['任务总览', '线索与物品'], (_t, b) => this.render(b));
@@ -104,6 +121,22 @@ export class WonderUI {
     document.body.append(this.bigEl);
     this.fpHelp = h_('div', { id:'w-fp-help',hidden:true }, '← → 转身 · ↑ ↓ 移动 · E 调查');
     document.body.append(this.fpHelp);
+    const scared = h_('button', { id: 'w-scared', type: 'button' }), horror = h_('button', { id: 'w-horror', type: 'button' });
+    this.soundBox = h_('div', { id: 'w-sound', hidden: true }, scared, horror);
+    document.body.append(this.soundBox);
+    const render = () => {
+      scared.textContent = this.music.braveOn ? '■ 停止播放' : '我害怕';
+      scared.classList.toggle('on', this.music.braveOn);
+      horror.textContent = `恐怖音乐：${this.music.horror ? '开' : '关'}`;
+      horror.classList.toggle('off', !this.music.horror);
+    };
+    this.music.onChange = render; render();
+    scared.addEventListener('click', async (e) => {
+      e.stopPropagation(); scared.blur();
+      const r = await this.music.scared(!this.music.braveOn);
+      if (r === 'missing') flash('还没有放「我害怕」的歌', '把有授权的音频放到 public/music/brave.mp3');
+    });
+    horror.addEventListener('click', (e) => { e.stopPropagation(); horror.blur(); this.music.setHorror(!this.music.horror); flash(this.music.horror ? '恐怖音乐已打开' : '恐怖音乐已关闭', this.music.horror ? '追逐、镜子和里世界会换成紧张的音乐' : '全程只放平静的探索音乐'); });
   }
 
   get run(): WRunView | null { return this.v?.run ?? null; }
@@ -127,6 +160,18 @@ export class WonderUI {
     this.h.syncProgress();
     if (this.h.myAcct()) this.h.send({ t: 'w', op: 'sync' });
     this.office.open();
+  }
+
+  /**
+   * Before setting out: how much 饱腹 the night takes. It drains with time (HUNGER.perSec), a whole run takes an hour or
+   * more, and below HUNGER.weak you cannot run — and some chases can only be won running.
+   */
+  private foodTip(): HTMLElement {
+    const now = this.h.hunger(), lo = Math.round(RUN_MINUTES[0] * 60 * HUNGER.perSec), hi = Math.round(RUN_MINUTES[1] * 60 * HUNGER.perSec);
+    const need = hi + HUNGER.weak + 10, short = now !== null && now < need;
+    const e = para(`备好吃的：一次通关约 ${RUN_MINUTES[0]}–${RUN_MINUTES[1]} 分钟，饱腹会掉 ${lo}–${hi}（每 ${Math.round(1 / HUNGER.perSec)} 秒 −1）；饱腹低于 ${HUNGER.weak} 就跑不动，而有几段追逐只能跑着躲开。` +
+      `出发前吃到 ${need} 以上，或在背包里带两份正餐（如鸡腿饭，饱腹 +55）路上吃。` + (now === null ? '' : `现在饱腹 ${Math.round(now)}${short ? '，不太够' : '，够了'}。`), short ? 'w-warn' : 'dim');
+    return e;
   }
 
   private renderOffice(b: HTMLElement) {
@@ -157,13 +202,13 @@ export class WonderUI {
 
   private clearRun() {
     this.chasers = [];
-    this.stopAudio(); this.clearDecor(); this.clearEffects(); this.pendingEffect = null;
+    this.stopAudio(); this.clearDecor(); this.clearEffects(); this.pendingEffect = null; this.holdFx = false; this.heldFx = [];
     for (const s of this.sprites.values()) { s.img.destroy(); s.tag.destroy(); }
     this.sprites.clear(); this.fp.set(false); this.fpHelp.hidden = true; this.bigEl.hidden = true;
     clearTimeout(this.bigTimer);
     this.ghostAt = null; this.blackout = 0; this.lampOff = 0; this.lampAt = 0; this.nearLamp = null;
     this.effectLevel = ''; this.shownKey = '';this.decorVersion=-1;this.decorLevel='';
-    this.mirrorMotion.reset();this.mirrorCanvas=null;this.mirrorPending=null;this.mirrorKey='';this.mirrorStage='';this.fpRoom='';this.visual=[];
+    this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorStage='';this.fpRoom='';this.visual=[];
     document.body.classList.remove('w-scene-active','w-fp-active');
     this.veil.style.display = 'none';
   }
@@ -176,7 +221,7 @@ export class WonderUI {
     return { firstPerson: this.fp.on, decor: this.shown.length, effects: this.effects.size, lamp: this.nearLamp, mirrorStage:this.mirrorStage, mirrorPending:!!this.mirrorPending,groundTextures:this.groundTextures.length,tintedFurniture:this.furnitureTint.size,
       visual:this.visual.map(d=>({id:d.id,kind:d.kind,x:d.at.x,y:d.at.y,face:d.face})),
       flickering: performance.now() < this.lampOff, blackout: performance.now() < this.blackout,
-      sound: this.audio ? { state: this.audio.ctx.state, music: this.audio.gain.gain.value, effects: this.audio.sfx.gain.value, ambience: this.audio.amb.gain.value } : null };
+      sound: this.audio ? { state: this.audio.ctx.state, music: this.music.inspect(), effects: this.audio.sfx.gain.value, ambience: this.audio.amb.gain.value } : null };
   }
 
   canEnter(b: string): boolean { return !this.run || this.h.level()?.b === b || this.run.open.includes(b); }
@@ -194,15 +239,21 @@ export class WonderUI {
   ghostAt: [number, number] | null = null;
   readonly fp: FirstPerson;
 
-  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number] }) {
+  message(m: { v?: WView; reveal?: string[]; title?: string; sting?: string; say?: string; big?: string; anim?: { kind: 'write' | 'door'; text?: string; at: WSpot }; ghost?: [number, number]; prop?: CloseUpCue; end?: boolean }) {
     if (m.ghost) this.ghostAt = m.ghost;
-    if (m.big) this.showBig(m.big);
-    if (m.anim) this.animate(m.anim);
+    // a prop is being read: the door slamming, the big words and the sting wait until it is put down
+    if (m.reveal && m.prop) this.holdFx = true;
+    const later = this.holdFx && !m.reveal && !!(m.big || m.anim || m.sting);
+    if (later) this.heldFx.push(() => { if (m.big) this.showBig(m.big); if (m.anim) this.animate(m.anim); if (m.sting) this.sting(m.sting); });
+    if (!later && m.big) this.showBig(m.big);
+    if (!later && m.anim) this.animate(m.anim);
     if (m.v) this.apply(m.v);
-    if (m.sting) this.sting(m.sting);
+    if (!later && m.sting) this.sting(m.sting);
     if (m.say) flash(m.say);
-    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)));
+    if (m.reveal) this.h.story(m.reveal.map(page=>storyLine(m.title??'七不思议',page)), m.prop, !!m.end);
   }
+  private holdFx = false;
+  private heldFx: (() => void)[] = [];
 
   move(list: WChaser[]) { this.chasers = list; }
 
@@ -251,7 +302,7 @@ export class WonderUI {
         if (closest >= 0) return { w: 'act', a, spot: closest, text: '抽出这个书架上的书' };
       }
     }
-    for (const d of v.run.decor) if (d.say && this.near({ ...(this.visual.find(p=>p.id===d.id)?.at??d.at), r: 1.8 })) return { w: 'say', lines: d.say, text: '看看' };
+    for (const d of v.run.decor) if (d.say && this.near({ ...(this.visual.find(p=>p.id===d.id)?.at??d.at), r: 1.8 })) return { w: 'say', lines: d.say, text: '看看', prop: d.prop };
     return null;
   }
 
@@ -259,9 +310,9 @@ export class WonderUI {
     switch (t.w) {
       case 'ticket': return this.openOffice();
       case 'pre':
-        if (t.prompt) return this.askCode(t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
+        if (t.prompt) return this.askCode(t.id, t.prompt, (code) => this.h.send({ t: 'w', op: 'pre', id: t.id, code }));
         return this.h.send({ t: 'w', op: 'pre', id: t.id });
-      case 'say': return this.h.story(t.lines.map(page=>storyLine('你看到',page)));
+      case 'say': return this.h.story(t.lines.map(page=>storyLine('你看到',page)), t.prop);
       case 'club': return this.panel.open();
       case 'act':
         if(t.a.id==='n_ch7'&&this.fp.on&&t.a.at){
@@ -270,18 +321,18 @@ export class WonderUI {
           this.mirrorPending={id:this.run!.id,node:t.a.id,at:t.a.at,until:performance.now()+1800};
           return;
         }
-        if (t.a.kind === 'code') return this.askCode(t.a.prompt ?? '答案', (code) => this.h.send({ t: 'w', op: 'act', id: t.a.id, code }));
+        if (t.a.kind === 'code') return this.askCode(t.a.id, t.a.prompt ?? '答案', (code) => this.h.send({ t: 'w', op: 'act', id: t.a.id, code }));
         return this.h.send({ t: 'w', op: 'act', id: t.a.id, spot: t.spot });
     }
   }
 
-  private askCode(prompt: string, go: (c: string) => void) {
-    const inp = h_('input.stall-in', { maxlength: 24, placeholder: prompt }) as HTMLInputElement;
-    const form = h_('div', null, para(prompt), inp);
-    keepKeys(form);
-    this.h.card.show({ title: '输入', tag: '解谜', pages: [[form]], actions: [{ label: '确定', run: () => go(inp.value) }] });
-    setTimeout(() => inp.focus(), 50);
+  /** Numbers go into the lock itself (its wheels stay where they were left); names are written on the board. */
+  private askCode(id: string, prompt: string, go: (c: string) => void) {
+    const digits = lockDigits(prompt);
+    if (digits) this.h.lock({ kind: LOCKS[id] ?? 'padlock', digits, prompt, last: this.tries.get(id) }, (code) => { this.tries.set(id, code); go(code); });
+    else this.h.chalk(prompt, go);
   }
+  private readonly tries = new Map<string, string>();
 
   // ---------------------------------------------------------------------------- panel and HUD
 
@@ -301,7 +352,7 @@ export class WonderUI {
         if (run.notes?.length) kids.push(h_('div.w-section', null, h_('h3', null, '我保管的纸页'), ...run.notes.map((line) => para(storyPageText(line)))));
         kids.push(h_('div.w-section', null, h_('h3', null, '队伍物品'), ...(run.items.length ? run.items.map((i) => {
           const cv = paintItem(i.id); cv.className = 'w-icon';
-          return h_('div.w-item', null, cv, h_('div', null, h_('b', null, i.name), para(i.desc, 'dim')));
+          return h_('div.w-item', null, cv, h_('div', null, h_('b', null, i.name), para(i.desc, 'dim'), i.prop ? btn(i.prop.kind === 'book' ? '翻开' : '拿起来看看', () => { this.panel.close(); this.h.hold(i.prop!); }) : null));
         }) : [para('新的发现会记录在这里。', 'dim')])));
       }
       if (v.ends.length) kids.push(para(`已完成的故事：${v.ends.map((e) => e === 'true' ? '「到」' : '「补位」').join('、')}`, 'dim'));
@@ -334,7 +385,8 @@ export class WonderUI {
         if (pre.done) {
           const team = h_('div.w-section', null, h_('h3', null, '第八节课 · 出发准备'),
             para('1–4 人 · 可保存进度 · 本校认证学生参加', 'dim'),
-            para('这是包含追逐、突发音效和闪光的独立剧情。开始后使用专属路线，地图和传送暂时停用；可随时暂停返回校园。', 'dim'));
+            para('这是包含追逐、突发音效和闪光的独立剧情。开始后使用专属路线，大地图和传送暂时停用（右上角小地图照常可用）；可随时暂停返回校园。', 'dim'),
+            this.foodTip());
           if (!v.student) team.append(para('完成学生认证后可开启剧情。'), btn('查看账号认证', () => this.h.login()));
           else if (v.lobby) {
             const ready = v.lobby.members.every((m) => m.ready);
@@ -360,12 +412,14 @@ export class WonderUI {
   // ---------------------------------------------------------------------------- each frame
 
   update(cam: Phaser.Cameras.Scene2D.Camera, now: number, dt: number, me: { x: number; y: number }) {
+    if (this.holdFx && !this.h.reading()) { this.holdFx = false; for (const f of this.heldFx.splice(0)) f(); }
     const r = this.run;
     const desk = this.desk(), level = this.h.level();
     this.deskSign.setVisible(!r && !!desk && level?.b === desk.b && level.f === desk.f);
     if (desk) this.deskSign.setPosition(desk.x * PX_PER_M, desk.y * PX_PER_M - 22).setScale(1 / cam.zoom);
     this.veil.style.display = r ? 'block' : 'none';
     document.body.classList.toggle('w-scene-active',!!r);
+    this.soundBox.hidden = !r;
     if (!r) { this.fp.set(false); this.fpHelp.hidden = true; return; }
     const l = this.h.level();
     const effectLevel = `${l?.b}:${l?.f}`;
@@ -419,7 +473,7 @@ export class WonderUI {
     this.fpHelp.hidden = !fpNow;
     const fpRoom=fpNow?`${l!.b}:${l!.f}:${room}`:'';
     if(fpRoom!==this.fpRoom){
-      this.fpRoom=fpRoom;this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorKey='';this.mirrorStage='';
+      this.fpRoom=fpRoom;this.mirrorMotion.reset();this.mirrorPending=null;this.mirrorStage='';
       const focus=this.visual.find(d=>['mirror','frost_unit','missing_board'].includes(d.kind)&&d.at.b===l?.b&&d.at.f===l?.f);
       const yaw=focus?Math.atan2(focus.at.y-me.y,focus.at.x-me.x):this.yawHint();
       this.fp.set(fpNow,yaw);if(fpNow)this.fp.yaw=yaw;
@@ -429,23 +483,18 @@ export class WonderUI {
     this.fpHelp.textContent=touch?'拖动画面转身 · 轮盘前后移动 · 点提示调查':'← → 转身 · ↑ ↓ 前后移动 · E 调查 · K 任务';
     if (fpNow) {
       const fl = this.h.interiors()!.floor(l!.b, l!.f)!;
-      const sp: FpSprite[] = this.chasers.filter((c) => c.b === l!.b && c.f === l!.f).map((c) => ({
-        x: c.x, y: c.y, h: 1.85, image: this.fpImage(`chaser:${c.look}:${c.moving ? Math.floor(now / 180) % 4 : 0}`, () => paintChaser(c.look, 0, c.moving ? Math.floor(now / 180) % 4 : 0)),
-      }));
-      for (const d of this.visual) if (d.at.b === l!.b && d.at.f === l!.f) {
-        if (d.kind === 'mirror') { // 镜子：里面的「你」比你慢半拍，然后不再动
-          const state=this.mirrorMotion.sample({at:now,x:me.x,y:me.y,yaw:this.fp.yaw,frame:Number((this.h.scene as unknown as {player:{frame:{name:number}}}).player.frame.name)%4},this.fp.sees(me,d.at,fl));
-          if(state.stage!==this.mirrorStage){if(state.stage==='frozen')this.sfx('buzz');else if(state.stage==='wrong')this.sfx('creak');this.mirrorStage=state.stage;}
-          const key=`${this.h.appearance()}:${state.stage}:${state.frame}:${Math.round(state.shift)}:${state.stage==='wrong'?Math.min(4,Math.floor((state.age-4600)/180)):0}`;
-          if(!this.mirrorCanvas||key!==this.mirrorKey&&now-this.mirrorPaintAt>90){this.mirrorCanvas=detailedMirror(this.h.appearance(),state);this.mirrorKey=key;this.mirrorPaintAt=now;}
-          sp.push({x:d.at.x,y:d.at.y,h:1.9,w:1.63,face:d.face,image:this.mirrorCanvas});
-        } else {
-          const flat=!STANDING.includes(d.kind),height=d.kind==='ceiling_rail'?.4:d.kind==='service_light'?.24:d.kind==='hanging_wrap'?1.95:d.kind==='doll'?.7:d.kind==='poster'?.65:d.kind==='frost_unit'?.85:d.kind==='missing_board'?1.45:d.kind==='closed_cubicle'?2.2:d.kind==='pipe_valves'?2.4:d.kind==='archive_boxes'?.65:d.kind==='shelf_front'?2.2:d.kind==='candle'?.4:d.kind==='hook'?2.4:flat?.5:1.25;
-          const sway=d.kind==='hanging_wrap'&&!this.reducedMotion.matches?Math.sin(now/2200+d.at.x)*.025:0;
-          sp.push({x:d.at.x+sway,y:d.at.y,h:height,w:d.kind==='ceiling_rail'?5.5:d.kind==='blood_pool'?2.4:undefined,flat,glow:d.kind==='candle'||d.kind==='service_light',base:d.kind==='ceiling_rail'?2.25:d.kind==='frost_unit'?1.5:d.kind==='class_blackboard'?1.0:d.kind==='missing_board'?.6:d.kind==='poster'?.8:d.kind==='service_light'?2.1:0,face:d.face,image:this.fpImage(`decor:${d.kind}:${d.text??''}`,()=>paintDecor(d.kind,d.text))});
-        }
+      const here = this.visual.filter((d) => d.at.b === l!.b && d.at.f === l!.f);
+      // 镜子：里面的「你」比你慢半拍，然后不再跟着你动
+      let mirror: FpFrame['mirror'] = null;
+      const glass = here.find((d) => d.kind === 'mirror');
+      if (glass) {
+        const state = this.mirrorMotion.sample({ at: now, x: me.x, y: me.y, yaw: this.fp.yaw, frame: Number((this.h.scene as unknown as { player: { frame: { name: number } } }).player.frame.name) % 4 }, this.fp.sees(me, glass.at, fl));
+        if (state.stage !== this.mirrorStage) { if (state.stage === 'frozen') this.sfx('buzz'); else if (state.stage === 'wrong') this.sfx('creak'); this.mirrorStage = state.stage; }
+        mirror = { state, pose: state.pose ?? { x: me.x, y: me.y, yaw: this.fp.yaw } };
       }
-      this.fp.draw(fl,me,sp,now,{theme:wonderTheme(fl,r.decor,!!r.mood.other),other:!!r.mood.other,view:r.mood.view??8});
+      this.fp.draw({ fl, me, now, theme: wonderTheme(fl, r.decor, !!r.mood.other), other: !!r.mood.other, decor: here, mirror,
+        chasers: this.chasers.filter((c) => c.b === l!.b && c.f === l!.f).map((c) => ({ x: c.x, y: c.y, key: `${c.id}:${c.look}`, image: () => paintChaser(c.look, 0, 0) })),
+        paint: (kind, text) => this.fpImage(`decor:${kind}:${text ?? ''}`, () => paintDecor(kind, text)) });
     }
     if(this.mirrorPending){
       const p=this.mirrorPending;
@@ -505,11 +554,26 @@ export class WonderUI {
       sc.tweens.add({ targets: d, scaleX: 0.08, x: px + 18, duration: 1400, ease: 'Sine.easeIn', onComplete: () => { this.effects.delete(d); d.destroy(); } });
       return;
     }
-    const t = sc.add.text(px, py - 46, '', { fontFamily: "'Fusion Pixel 12px Proportional SC', sans-serif", fontSize: '16px', color: '#f0ece0', backgroundColor: '#1f3a2a', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(1e6 - 30);
-    const chars = [...(a.text ?? '')];
-    this.effects.add(t);
-    chars.forEach((c, i) => sc.time.delayedCall(i * 520, () => { if (t.active) { t.setText(t.text + c); this.sfx('chalk'); } }));
-    sc.time.delayedCall(chars.length * 520 + 8000, () => { this.effects.delete(t); t.destroy(); });
+    // chalk on a board: the words come one stroke at a time in a hand, dust falling off each one (never a pop-up: this
+    // can happen mid-chase)
+    const fam = "'Ma Shan Zheng','KaiTi','STKaiti',serif", text = a.text ?? '', chars = [...text];
+    void document.fonts?.load(`16px "Ma Shan Zheng"`, text).catch(() => undefined);
+    const probe = sc.add.text(0, 0, text, { fontFamily: fam, fontSize: '16px' }).setVisible(false), bw = probe.width + 20, bh = probe.height + 10;
+    probe.destroy();
+    const top = py - 46 - bh, board = sc.add.graphics().setDepth(1e6 - 31).setName('in');
+    board.fillStyle(0x5a3a22, 1).fillRect(px - bw / 2 - 3, top - 3, bw + 6, bh + 6).fillStyle(0x203a2c, 1).fillRect(px - bw / 2, top, bw, bh);
+    board.fillStyle(0xffffff, .05).fillRect(px - bw / 2 + 4, top + 3, bw * .6, 2);
+    const t = sc.add.text(px - bw / 2 + 10, py - 46 - 4, '', { fontFamily: fam, fontSize: '16px', color: '#f2efe6' }).setOrigin(0, 1).setDepth(1e6 - 30).setResolution(3).setAlpha(.92);
+    this.effects.add(board); this.effects.add(t);
+    chars.forEach((c, i) => sc.time.delayedCall(i * 520, () => {
+      if (!t.active) return;
+      t.setText(t.text + c); this.sfx('chalk');
+      for (let k = 0; k < 5; k++) {
+        const d = sc.add.rectangle(t.x + t.width - 2 + Math.random() * 3, t.y - 4 - Math.random() * 6, 1, 1, 0xf2efe6, .8).setDepth(1e6 - 29).setName('in');
+        sc.tweens.add({ targets: d, y: d.y + 6 + Math.random() * 8, x: d.x + (Math.random() - .5) * 3, alpha: 0, duration: 500 + Math.random() * 500, onComplete: () => d.destroy() });
+      }
+    }));
+    sc.time.delayedCall(chars.length * 520 + 8000, () => { for (const o of [t, board]) { this.effects.delete(o); o.destroy(); } });
   }
 
   private sfx(kind: 'creak' | 'chalk' | 'engine' | 'horn' | 'buzz') {
@@ -651,6 +715,41 @@ export class WonderUI {
     }
   }
 
+  /**
+   * The run's light for the scene lighting (world/Lighting): the torch the player carries and a little around them,
+   * candles and old service lamps in the rooms, the street lamp that flickers when something is near. Everything else
+   * is the mood's darkness; the light stops at walls, so a corridor is dark until you look down it.
+   */
+  lightFrame(me: { x: number; y: number }, dir: number, now: number, hand: { x: number; y: number } = me): { ambient: RGB; lights: Light[] } | null {
+    const r = this.run;
+    if (!r) return null;
+    if (now < this.blackout) return { ambient: [0, 0, 0], lights: [] };
+    const m = r.mood, dark = m.dark ?? .8, view = m.view ?? 8, a = Math.max(.025, (1 - dark) * .85);
+    const ambient: RGB = m.other ? [a * 2.4, a * .45, a * .45] : [a * .75, a * .82, a * 1.3];
+    const closest = this.chasers.reduce((d, c) => Math.min(d, Math.hypot(c.x - me.x, c.y - me.y)), Infinity), panic = closest < 12 ? 1 - closest / 12 : 0;
+    // hands shake when something is close
+    const shake = this.reducedMotion.matches ? 0 : panic * (Math.sin(now / 47) * .05 + Math.sin(now / 83) * .03);
+    const warm: RGB = m.other ? [1, .5, .42] : [1, .92, .76];
+    const lights: Light[] = [
+      { x: me.x, y: me.y, reach: Math.max(2.2, view * .4), power: .5, color: m.other ? [1, .6, .55] : [.82, .85, 1] },
+      { x: hand.x, y: hand.y, dir: dir + shake, half: .42, reach: view * 1.35, power: 1, color: warm },
+    ];
+    const lp = this.nearLamp;
+    if (lp && !this.h.level() && !(now < this.lampOff && Math.floor(now / 70) % 2)) lights.push({ x: lp.x, y: lp.y, reach: 6, power: .8, color: [1, .82, .55] });
+    const l = this.h.level();
+    for (const d of this.visual) {
+      if (!l || d.at.b !== l.b || d.at.f !== l.f || Math.hypot(d.at.x - me.x, d.at.y - me.y) > 18) continue;
+      const flicker = this.reducedMotion.matches ? 1 : .9 + .1 * Math.sin(now / 130 + d.at.x * 7) * Math.sin(now / 470 + d.at.y);
+      if (d.kind === 'candle') lights.push({ x: d.at.x, y: d.at.y, reach: 2.4, power: .75 * flicker, color: [1, .7, .38] });
+      else if (d.kind === 'service_light') lights.push({ x: d.at.x, y: d.at.y, reach: 3.4, power: .6 * (now % 4100 < 90 ? .2 : 1), color: [.72, .95, .9] });
+      else if (d.kind === 'mirror') lights.push({ x: d.at.x, y: d.at.y, reach: 1.6, power: .25, color: [.65, .8, .82] });
+      else if (d.kind === 'fuse_box') lights.push({ x: d.at.x, y: d.at.y, reach: 1.8, power: now % 2300 < 120 ? .9 : .12, color: [1, .7, .35] });
+    }
+    return { ambient, lights };
+  }
+  /** the scene lighting draws the darkness (the veil then only adds the tint, the red of panic and the flash) */
+  lit = false;
+
   private drawVeil(cam: Phaser.Cameras.Scene2D.Camera, r: WRunView, me: { x: number; y: number }, now: number, closest: number) {
     const cv = this.veil, W = innerWidth, H = innerHeight;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -660,6 +759,8 @@ export class WonderUI {
     const m = r.mood, dark = m.dark ?? 0.8;
     const panic = closest < 12 ? 1 - closest / 12 : 0;
     if (now < this.blackout) { g.fillStyle = 'rgb(2,2,4)'; g.fillRect(0, 0, W, H); return; }
+    // the scene lighting (or the 3D room, which lights itself) has the darkness: only the colour washes here
+    if (this.lit || this.fp.on) return this.washes(g, W, H, m, now, panic);
     g.fillStyle = m.other ? `rgba(26,0,0,${dark})` : `rgba(4,5,12,${dark})`;
     g.fillRect(0, 0, W, H);
     // the light you carry: the view radius; it shakes when something is near
@@ -690,6 +791,11 @@ export class WonderUI {
         const color=g.createRadialGradient(x,y,0,x,y,radius);color.addColorStop(0,warm?'#d3a65e21':'#8fb9a91a');color.addColorStop(1,'#0000');g.globalCompositeOperation='source-over';g.fillStyle=color;g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
       }
     }
+    this.washes(g, W, H, m, now, panic);
+  }
+
+  /** colour over everything: the mood's tint, the red of something close, the flash of a scare */
+  private washes(g: CanvasRenderingContext2D, W: number, H: number, m: WRunView['mood'], now: number, panic: number) {
     g.globalCompositeOperation = 'source-over';
     if (m.tint) { g.fillStyle = m.tint + '40'; g.fillRect(0, 0, W, H); }
     if (panic > 0) { g.fillStyle = `rgba(160,0,0,${0.22 * panic * (0.6 + 0.4 * Math.sin(now / 130))})`; g.fillRect(0, 0, W, H); }
@@ -702,13 +808,11 @@ export class WonderUI {
   private ensureAudio() {
     if (this.audio) return this.audio;
     try {
-      const ctx = new AudioContext(), gain = ctx.createGain(), sfx = ctx.createGain(), amb = ctx.createGain();
-      gain.gain.value = MUSIC_GAIN * this.h.volume('music');
-      gain.connect(ctx.destination);
+      // stings and the heartbeat are made here; the music is real tracks (wonderMusic.ts)
+      const ctx = new AudioContext(), sfx = ctx.createGain(), amb = ctx.createGain();
       sfx.gain.value = this.h.volume('sfx'); sfx.connect(ctx.destination);
       amb.gain.value = this.h.volume('amb'); amb.connect(ctx.destination);
-      const oscs = [41.2, 43.7, 82.4].map((f, i) => { const o = ctx.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = i === 2 ? 0.12 : 0.3; o.connect(g).connect(gain); o.start(); return o; });
-      this.audio = { ctx, gain, sfx, amb, oscs, beatAt: 0, kind: '' };
+      this.audio = { ctx, sfx, amb, beatAt: 0 };
     } catch { return null; }
     return this.audio;
   }
@@ -718,10 +822,10 @@ export class WonderUI {
     if (!a) return;
     if (a.ctx.state === 'suspended') void a.ctx.resume();
     const chase = r.mood.music === 'chase' || closest < 12;
-    a.gain.gain.value = (chase ? MUSIC_GAIN * 1.6 : MUSIC_GAIN) * this.h.volume('music');
+    this.music.update({ ch: r.ch, chase, room: this.fp.on, other: !!r.mood.other }, this.h.volume('music'));
     a.sfx.gain.value = this.h.volume('sfx'); a.amb.gain.value = this.h.volume('amb');
-    // the heartbeat quickens with whatever is close
-    const gap = closest < 14 ? 300 + closest * 45 : chase ? 800 : 0;
+    // the heartbeat quickens with whatever is close (part of the horror: off with it)
+    const gap = !this.music.horror || this.music.braveOn ? 0 : closest < 14 ? 300 + closest * 45 : chase ? 800 : 0;
     if (gap && now - a.beatAt > gap) { a.beatAt = now; this.beat(a.ctx, a.sfx); }
   }
 
@@ -750,6 +854,7 @@ export class WonderUI {
   }
 
   private stopAudio() {
+    this.music.stop();
     if (this.audio) { void this.audio.ctx.close(); this.audio = null; }
   }
 }

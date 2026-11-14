@@ -96,3 +96,5 @@ export * from './farmFurnace';
 export * from './campusEconomy';
 
 export * from './invitations';
+export * from './closeup';
+export * from './mysteryProps';

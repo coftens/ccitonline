@@ -30,3 +30,27 @@
 
 下载与来源核对：2026-11-05。
 以上为独立作者的田园、咖啡厅、季节与夜晚音乐，不是《星露谷物语》原声。
+
+————————————————————
+《第八节课》剧情音乐（2026-11-13 加入）
+
+平时（探索）：
+- wonder-explore.mp3 —— "Exploration Theme"，CleytonKauffman
+  https://opengameart.org/content/exploration-theme （原文件 exploration_theme.ogg）
+- wonder-mystery.mp3 —— "Mysterious Ambience (song21)"，cynicmusic
+  https://opengameart.org/content/mysterious-ambience-song21 （原文件 song21_0.mp3；作者以多种授权发布，本项目按其中的 CC0 使用）
+- wonder-night.mp3 —— "Lonely Night"，Centurion_of_war
+  https://opengameart.org/content/lonely-night （原文件 night_tune3_0.ogg）
+
+紧张时刻（被追、第一人称房间、里世界；玩家可在剧情中关闭）：
+- wonder-chase.mp3 —— "Horror Cliché"，Indieteur
+  https://opengameart.org/content/horror-cliche （原文件 Horror Cliché_0.mp3）
+- wonder-other.mp3 —— "Horror Loop"，TinyWorlds
+  https://opengameart.org/content/horror-loop （原文件 horror_loop.mp3）
+- wonder-dread.mp3 —— "Insistent: background loop"，yd
+  https://opengameart.org/content/insistent-background-loop （原文件 Insistent.ogg）
+
+以上六曲授权均为 CC0 1.0 Universal：https://creativecommons.org/publicdomain/zero/1.0/
+本项目只做了统一音量（固定增益 + 限幅，不改动循环点）并转码为 160 kbps MP3，音乐内容未改编。下载与授权核对：2026-11-13。
+
+「我害怕」按钮播放 brave.mp3：本仓库不附带该文件，需由运营方放入一首自己有权使用的音频。

@@ -2,7 +2,7 @@ import type {StoryLine} from './StoryDialogue';
 import {
   CLASS_BUILDINGS, CLASS_ROOMS, CLASS_SIT_S, GACHA, GRADUATE, ITEM_BY_ID, JOBS, JOB_BY_ID, MYSTERIES, PERIOD_TIP, QUIZ, RECIPES,
   SEM_CAP, SPOT_ITEM, SPOT_STRUCT, STATS, STAT_KEYS, STUDY_BUILDINGS, STUDY_TICK_S, BELLS, WEEKDAY_NAMES, bellAt, fmtHM, gradeOf,
-  inWindow, periodAt, quizFor, spotId, statLevel, storyLine, xpForLevel,
+  inWindow, periodAt, quizFor, spotId, statLevel, storyLine, xpForLevel, ITEM_PROPS, MYSTERY_PROPS, type CloseUpCue, type CloseUpDef,
   type CampusTime, type ClientMsg, type Interiors, type JobDef, type Mystery, type MystStep, type SelfState, type SemState, type World,
 } from '@cziu/shared';
 import { itemImg } from '../art/items';
@@ -13,7 +13,9 @@ import type { MapMark } from './mapText';
 import { Sheet, btn, h } from './Sheet';
 
 export interface SemHooks {
-  story:(lines:StoryLine[])=>void;
+  story:(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null)=>void;
+  /** hold a prop up (实物特写) */
+  hold:(def:CloseUpDef)=>void;
   world: World;
   send(m: ClientMsg): void;
   card: Card;
@@ -101,9 +103,9 @@ export class Semester {
     this.syncTabs();
   }
 
-  reveal(m: { title: string; tag: string; pages: string[] }) {
+  reveal(m: { title: string; tag: string; pages: string[]; myst?: string; step?: number }) {
     this.h.audio.play('stamp');
-    this.h.story(m.pages.map(page=>storyLine(m.title,page)));
+    this.h.story(m.pages.map(page=>storyLine(m.title,page)), m.myst ? MYSTERY_PROPS[`${m.myst}:${m.step}`] : null);
   }
 
   onJob(m: { job: string; ok: boolean }) {
@@ -293,6 +295,8 @@ export class Semester {
     if (d.xp) out.push(btn(`读一遍（${STATS[d.xp[0]].name} +${d.xp[1]}）`, () => this.h.send({ t: 'sem', op: 'read', item: id })));
     if (id === 'cat_bed') out.push(h_('span.dim', null, '送到小动物救助站：走到门口按 E'));
     if (id === 'flashlight') out.push(h_('span.dim', null, '带在身上：夜里会亮（七不思议用得上）'));
+    const prop = ITEM_PROPS[id];
+    if (prop) out.push(btn(prop.kind === 'book' ? '翻开' : '拿起来看看', () => this.h.hold(prop)));
     if (d.cat === 'mat') {
       const uses = RECIPES.filter((r) => r.need[id]).map((r) => ITEM_BY_ID[r.out].name);
       if (uses.length) out.push(h_('span.dim', null, `能做：${uses.join('、')}（手账 → 合成）`));

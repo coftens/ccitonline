@@ -1,4 +1,7 @@
 import {StoryDialogue,type StoryLine} from './ui/StoryDialogue';
+import {CloseUp} from './ui/closeup/CloseUp';
+import {Lighting,type Light,type LightFrame} from './world/Lighting';
+import {ITEM_PROPS,PATROLLED,cueSegments,isNight,type CloseUpCue,type CloseUpDef,type InteriorBuilding} from '@cziu/shared';
 import {rescueStationStory,storyContext,type StoryBeat} from './ui/CampusStories';
 import {campusPicnicKeepsake,campusPicnicPhotoCrop} from './art/campusPicnicPhoto';
 import {FarmStarterGift} from './ui/FarmStarterGift';
@@ -183,6 +186,9 @@ import { btn, flash } from './ui/Sheet';
 
 /** World camera stays between 1× and 4×, like jlu.online; the large map has its own overview zoom. */
 const ZOOMS = [1, 2, 3, 4];
+const isLakeWake = (d: CloseUpDef) => d.kind === 'scene' && d.scene === 'swans';
+/** where a hand holding a torch is drawn, from the feet (m; the sprite is 1 × 1.75 m, -y is up the screen) */
+const HAND: Record<Facing, { x: number; y: number }> = { right: { x: .36, y: -.7 }, left: { x: -.36, y: -.7 }, down: { x: -.3, y: -.6 }, up: { x: .32, y: -1.02 } };
 
 /** Label colours by buildings.yaml category (warm Stardew palette; map legend reuses them). */
 const CATEGORY_COLOR: Record<string, string> = {
@@ -494,9 +500,40 @@ export class WorldScene extends Phaser.Scene {
   private exteriorStairs: ExteriorStairs | null = null;
   private stalls!: StallUI;
   private storyDialogue!: StoryDialogue;
+  private closeup!: CloseUp;
+  private lighting!: Lighting;
+  /** where the flashlight points (eased toward the way the player faces) */
+  private beamAngle = 0;
+  /** where the hand holding it is, from the feet (m; eased as the player turns) */
+  private torchHand = { x: 0, y: -.62 };
+  private exitSignCache = new Map<string, { x: number; y: number }[]>();
   private storyContext='';
   private storyContextKey(){return JSON.stringify([this.play?.self?.acct,this.net.line,this.level?.b,this.level?.f,this.farmingUI?.view?.owner,this.farmingUI?.view?.space,this.wonder?.active]);}
   private showStory(lines:StoryLine[],done?:()=>void){this.storyContext=this.storyContextKey();this.storyDialogue.show(lines,done);}
+  /** Story lines with a prop held up partway (实物特写): the lines before it, the prop(s), then the rest. */
+  /** Story lines with props held up at points along them (实物特写): lines, the prop(s), more lines … */
+  /** the story on screen stays even when the player is moved (the ending of 《第八节课》 sends everyone home as it plays) */
+  private storyPinned=false;private pinIdle=0;
+  private showStoryProp(lines:StoryLine[],cue?:CloseUpCue|CloseUpCue[]|null,done?:()=>void,pin=false){
+    if(pin){this.storyPinned=true;const after=done;done=()=>{this.storyPinned=false;after?.();};}
+    // only props this client can show; a cue with none keeps its lines
+    const list:CloseUpCue[]=[];
+    for(const c of Array.isArray(cue)?cue:cue?[cue]:[]){const defs=[c.def,...(c.more??[])].filter(d=>this.closeup.supports(d)||isLakeWake(d));if(defs.length)list.push({...c,def:defs[0],more:defs.slice(1)});}
+    if(!list.length){this.showStory(lines,done);return;}
+    const segs=cueSegments(lines,list);
+    const run=(i:number,j:number):void=>{
+      const seg=segs[i];if(!seg){done?.();return;}
+      if(j<0){if(seg.lines.length)this.showStory(seg.lines,()=>run(i,0));else run(i,0);return;}
+      if(j<seg.defs.length){this.hold(seg.defs[j],()=>run(i,j+1));return;}
+      run(i+1,-1);
+    };
+    run(0,-1);
+  }
+  private hold(def:CloseUpDef,done?:()=>void){
+    // 天鹅湖的暗号 is written on the lake itself, by the real swans, where the player stands
+    if(isLakeWake(def)){this.swans.spell('2004',this.pos,done);return;}
+    this.storyContext=this.storyContextKey();this.closeup.show(def,done);
+  }
   /** A campus conversation; reading it to the end records which follow-up comes next (no reward either way). */
   private playStory(beat:StoryBeat){const mark=this.play.self?beat.mark??[]:[];this.showStory(beat.lines,mark.length?()=>{for(const id of mark)this.net.send({t:'story',op:'mark',id});}:undefined);}
   private guards!: Guards;
@@ -690,6 +727,8 @@ export class WorldScene extends Phaser.Scene {
     this.animals.onSound = (k) => this.audio.play(k);
     this.storyDialogue=new StoryDialogue(()=>{this.stopAutoWalk();this.input.keyboard?.resetKeys();this.farmingUI?.cancel();this.clearForestry();});
     this.events.once('shutdown',()=>this.storyDialogue.destroy());
+    this.closeup=new CloseUp({volume:()=>this.audio.volume('sfx'),onOpen:()=>{this.stopAutoWalk();this.input.keyboard?.resetKeys();this.farmingUI?.cancel();this.clearForestry();}});
+    this.events.once('shutdown',()=>this.closeup.destroy());
     this.stalls = new StallUI({
       card: this.card, send: (m) => this.net.send(m), acct: () => this.play.self?.acct ?? null, login: () => this.account.toggle(true),
       role: () => this.play.role, studentPending: () => !!this.play.self?.pending,
@@ -702,15 +741,15 @@ export class WorldScene extends Phaser.Scene {
     this.stalls.onMine = () => { if (!byId('login').hidden) this.account.render(); };
     const lamps = (world.meta.props ?? []).filter((p) => p.t === 'lamp').map((p) => ({ x: p.x, y: p.y }));
     this.wonder = new WonderUI({
-      story:lines=>this.showStory(lines),
-      openBag: () => this.play.bag.open('物品'), syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
+      story:(lines,cue,pin)=>this.showStoryProp(lines,cue,undefined,pin),hold:def=>this.hold(def),reading:()=>this.storyDialogue.open||this.closeup.open,lock:(spec,go)=>{this.storyContext=this.storyContextKey();this.closeup.lock(spec,go);},chalk:(prompt,go)=>{this.storyContext=this.storyContextKey();this.closeup.chalk(prompt,go);},
+      openBag: () => this.play.bag.open('物品'), hunger: () => this.play.self?.hunger ?? null, syncProgress: () => { if (this.play.self) this.net.send({ t: 'explore', progress: stats.snapshot() }); },
       login: () => this.account.toggle(true), openClues: () => this.sem.journal.open('七不思议'),
       scene: this, card: this.card, send: (m) => this.net.send(m), pos: () => this.pos, level: () => this.level, myAcct: () => this.play.self?.acct ?? null, interiors: () => this.interiors, appearance: () => this.look, volume: (bus) => this.audio.volume(bus),
     });
     this.wonder.lamps = lamps;
     this.wonder.yawHint = () => { const [a, b] = this.facingVec(); return Math.atan2(b, a); };
     this.sem = new Semester({
-      story:lines=>this.showStory(lines),
+      story:(lines,cue)=>this.showStoryProp(lines,cue),hold:def=>this.hold(def),
       world, card: this.card, audio: this.audio, send: (m) => this.net.send(m),
       self: () => this.play.self, clock: () => this.clock.now(),
       investigating: () => this.wonder.investigating,
@@ -847,6 +886,8 @@ export class WorldScene extends Phaser.Scene {
     };
     this.guards = new Guards(this, Math.max(1, Math.round(this.dpr)));
     this.glints = new Glints(this);
+    this.lighting = new Lighting(this);
+    this.events.once('shutdown', () => this.lighting.destroy());
     this.book = new Book({
       animals: () => this.pets.bestiary(),
       world, colors: CATEGORY_COLOR,
@@ -1134,7 +1175,11 @@ export class WorldScene extends Phaser.Scene {
       if(actor)this.plants.fadeWorkingTree(work.tree,actor.x*PX_PER_M,actor.y*PX_PER_M);
     }
     this.structures.fade(this.player.x, this.player.y);
+    // a pinned story follows the player wherever they are put; it lets go once nothing of it has been up for a while
+    if(this.storyPinned&&(this.storyDialogue.open||this.closeup.open||this.swans?.busy)){this.storyContext=this.storyContextKey();this.pinIdle=0;}
+    else if(this.storyPinned&&(this.pinIdle+=deltaMs)>1500)this.storyPinned=false;
     if(this.storyDialogue.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.storyDialogue.close();
+    if(this.closeup.open&&(!this.net.online||this.storyContext!==this.storyContextKey()))this.closeup.cancel();
     this.stalls.promo(this.storyDialogue.open||this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubDisplays.update(this.level || this.wonder.active||farmOn ? null : this.pos);
     this.clubFlowersLayer.update(!this.level && !this.wonder.active && !farmOn, this.dayNight.tint, now);
@@ -1143,8 +1188,8 @@ export class WorldScene extends Phaser.Scene {
 
     this.updateNav();
     this.map.setPlayer(this.pos.x, this.pos.y);
-    byId('minimap').style.display = this.wonder.active ? 'none' : '';
-    if (!this.wonder.active) this.minimap.draw({
+    // the corner map stays on in 《第八节课》 too (where am I?); only the big map and teleports are off there
+    this.minimap.draw({
       x: this.pos.x, y: this.pos.y, dir: this.facingVec(), route: this.route?.pts ?? null, marks: this.mapMarks(),
       inside: this.level && this.interiors?.get(this.level.b) ? { ib: this.interiors.get(this.level.b)!.at(this.level.f), f: this.level.f } : null,
       peers: this.level ? [] : this.peerSpots(), place: byId('hud-place').textContent ?? '',
@@ -1167,7 +1212,8 @@ export class WorldScene extends Phaser.Scene {
     } else if (gs === 'lost') note('保安：「……人呢？」', '手电筒的光晃了两下，慢慢走远了');
     else if (gs === 'caught') this.caught();
     const fv = this.facingVec();
-    this.glints.update(this.sem.glints(), { x: this.pos.x, y: this.pos.y, dx: fv[0], dy: fv[1], on: this.lightOn && this.play.has('flashlight') > 0 && this.dayNight.dark > 0.35 }, this.pos, now, dt);
+    this.updateLighting(cam, ibNow, fv, now, dt);
+    this.glints.update(this.sem.glints(), { x: this.pos.x, y: this.pos.y, dx: fv[0], dy: fv[1], on: !this.lighting.active && this.lightOn && this.play.has('flashlight') > 0 && this.dayNight.dark > 0.35 }, this.pos, now, dt);
     const w = this.weather.weather;
     this.regime.update(t, `<span class="ppl">${w.text}${w.temp !== undefined ? ` ${w.temp}°C` : ''}</span>`);
     this.hudTimer -= deltaMs;
@@ -1389,9 +1435,69 @@ export class WorldScene extends Phaser.Scene {
     byId('zoom-out').addEventListener('click', () => this.zoomStep(-1));
   }
 
+  /**
+   * Real light: after lights-out a patrolled building goes dark except for its green exit signs, the guards' torches
+   * and the player's own; outdoors at night the player's torch adds a warm beam. Both stop at walls (Lighting).
+   */
+  private updateLighting(cam: Phaser.Cameras.Scene2D.Camera, ib: InteriorBuilding | null, fv: [number, number], now: number, dt: number) {
+    const torchOn = this.lightOn && this.play.has('flashlight') > 0 || this.testTorch;
+    let da = Math.atan2(fv[1], fv[0]) - this.beamAngle;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    this.beamAngle += da * Math.min(1, dt * 9);
+    // a hand holding it: never perfectly still
+    const sway = this.reducedMotion ? 0 : Math.sin(now / 930) * .022 + Math.sin(now / 410) * .009;
+    const fl = this.level && ib ? ib.floor(this.level.f) : null;
+    // the light leaves from the hand, not the feet: at the side when walking sideways, in front of the chest facing us,
+    // past the right shoulder when walking away (never out of the middle of the back)
+    const want = HAND[this.facing], ease = Math.min(1, dt * 10);
+    this.torchHand.x += (want.x - this.torchHand.x) * ease; this.torchHand.y += (want.y - this.torchHand.y) * ease;
+    const solid = (x: number, y: number) => fl ? !fl.open(x, y) : this.world.isBlockedAt(x, y);
+    let hand = { x: this.pos.x + this.torchHand.x, y: this.pos.y + this.torchHand.y };
+    // against a wall the hand would be inside it: bring it in until it is clear
+    for (let k = .75; k > 0 && solid(hand.x, hand.y); k -= .25) hand = { x: this.pos.x + this.torchHand.x * k, y: this.pos.y + this.torchHand.y * k };
+    if (solid(hand.x, hand.y)) hand = { ...this.pos };
+    const torch = (reach: number, power: number): Light => ({ x: hand.x, y: hand.y, dir: this.beamAngle + sway, half: .34, reach, power, color: [1, .93, .78] });
+    let frame: LightFrame = { mode: 'off', ambient: [1, 1, 1], lights: [], blocked: () => false };
+    // 《第八节课》: the run's darkness, the torch it hands you, its candles and lamps
+    const run = this.wonder.active && !this.wonder.fp.on ? this.wonder.lightFrame(this.pos, this.beamAngle + sway, now, hand) : null;
+    this.wonder.lit = !!run;
+    if (run) frame = { mode: 'dark', ambient: run.ambient, lights: run.lights, blocked: fl ? (x, y) => !fl.open(x, y) : (x, y) => this.world.isBlockedAt(x, y) };
+    else if (!this.wonder.active && fl && this.level && PATROLLED.includes(this.level.b) && isNight(this.clock.now().sec)) {
+      // eyes used to the dark: a little of the room right around you, the rest is what the lights reach
+      const lights: Light[] = [{ x: this.pos.x, y: this.pos.y, reach: 2.8, power: .3, color: [.8, .85, 1] }];
+      if (torchOn) lights.push(torch(10.5, 1));
+      for (const s of this.guards.spots) {
+        // the guard's torch is in his hand too
+        const gh = HAND[Math.abs(s.dx) > Math.abs(s.dy) ? (s.dx < 0 ? 'left' : 'right') : s.dy < 0 ? 'up' : 'down'];
+        const gx = s.x + gh.x, gy = s.y + gh.y, ok = !solid(gx, gy);
+        lights.push({ x: ok ? gx : s.x, y: ok ? gy : s.y, dir: Math.atan2(s.dy, s.dx), half: .46, reach: 7, power: .95, color: [1, .95, .8] });
+      }
+      for (const e of this.exitSigns(ib!, this.level.f)) lights.push({ ...e, reach: 3.4, power: .55, color: [.3, 1, .5] });
+      frame = { mode: 'dark', ambient: [.15, .17, .26], lights, blocked: (x, y) => !fl.open(x, y) };
+    } else if (!this.level && torchOn && this.dayNight.dark > .35 && !this.farmingUI?.active && !this.wonder.active) {
+      frame = { mode: 'night', ambient: [0, 0, 0], lights: [torch(11, .5)], blocked: (x, y) => this.world.isBlockedAt(x, y) };
+    }
+    this.lighting.update(frame, cam);
+  }
+
+  /** green exit signs: one in every stair core of this floor */
+  private exitSigns(ib: InteriorBuilding, f: number): { x: number; y: number }[] {
+    const key = `${this.level?.b}:${f}`;
+    let out = this.exitSignCache.get(key);
+    if (!out) {
+      const at = ib.at(f);
+      out = at.plan.regions.filter((r) => r.k === 'stairs').map((r) => { const w = at.wings[r.w], u = (r.r[0] + r.r[2]) / 2, v = (r.r[1] + r.r[3]) / 2; return { x: w.x(u, v), y: w.y(u, v) }; });
+      this.exitSignCache.set(key, out);
+    }
+    return out;
+  }
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** browser checks: light the torch without owning one */
+  private testTorch = false;
+
   /** A dialog card, the map, a clipboard panel (bag, shop …), the archive or a mini-game is open. */
   private frozen(): boolean {
-    return this.storyDialogue?.open || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
+    return this.storyDialogue?.open || this.closeup?.open || !!this.swans?.busy || this.card.open || this.map.isOpen || this.book.open || this.busy || !!document.querySelector('.panel.sheet:not([hidden]), .pop:not([hidden]), #login:not([hidden]), #feedback:not([hidden]), #pass-panel:not([hidden]), #hud-help:not([hidden])');
   }
 
   /** a mini-game / job is running (it owns the keys) */
@@ -3713,6 +3819,11 @@ export class WorldScene extends Phaser.Scene {
       /** 第九批: the prompt's text, whether the player is frozen by a dialog, seats near by, a hop on this floor */
       prompt: () => { this.updateHud(); return byId('prompt').hidden ? null : byId('prompt').innerText; },
       frozen: () => this.frozen(),
+      /** 实物特写: hold up a bag item's prop (or a whole definition); its state while it is up */
+      closeup: (what: string | CloseUpDef) => { const def = typeof what === 'string' ? ITEM_PROPS[what] : what; if (def) this.hold(def); return !!def; },
+      closeupLock: (digits: number, prompt: string) => { const w = window as unknown as { __lockTried?: string }; this.storyContext = this.storyContextKey(); this.closeup.lock({ kind: digits === 3 ? 'drawer' : 'case', digits, prompt }, (code) => { w.__lockTried = code; }); },
+      closeupChalk: (prompt: string) => { const w = window as unknown as { __chalkTried?: string }; this.storyContext = this.storyContextKey(); this.closeup.chalk(prompt, (text) => { w.__chalkTried = text; }); },
+      closeupState: () => ({ open: this.closeup.open, kind: document.querySelector<HTMLElement>('.closeup')?.dataset.kind ?? null, status: document.querySelector('.cu-counter')?.textContent ?? '' }),
       sem: () => this.play.self?.sem ?? null,
       journal: (tab: string) => { this.sem.journal.open(tab); return byId('journal').innerText; },
       space: () => { this.space(); return { sitting: this.me.sitting, card: this.card.title }; },
@@ -3733,6 +3844,8 @@ export class WorldScene extends Phaser.Scene {
       interact: () => { this.updateHud(); this.interact(); return { riding: this.riding?.i ?? null, sitting: this.me.sitting, card: this.card.title }; },
       click: (x: number, y: number) => { this.clickAt(x * PX_PER_M, y * PX_PER_M); return { card: this.card.title, walking: !!this.autoWalk }; },
       level: () => this.level,
+      torch: (on: boolean) => { this.testTorch = on; },
+      face: (dx: number, dy: number) => { this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; },
       seen: (id: number) => this.remotes.where(id),
       /** my player id, and a remote player's pose as I receive it (宿舍: lying in a bunk) */
       me: () => this.net.me?.id ?? null,
@@ -3881,6 +3994,8 @@ export class WorldScene extends Phaser.Scene {
       fishingSound: (event: Parameters<Sound['fishing']>[0]) => this.audio.fishing(event),
       shop: (id: string) => this.play.shopCard(id),
       wonder: () => this.wonder.v,
+      /** a 七不思议 op as the panel would send it (the server's test-only ops need WONDERS_TEST) */
+      wonderSend: (op: string, mode?: string) => this.net.send({ t: 'w', op, mode }),
       wonderVisual: () => this.wonder.inspect(),
       wonderAim: (x: number, y: number) => { this.wonder.fp.yaw = Math.atan2(y - this.pos.y, x - this.pos.x); return { on: this.wonder.fp.on, yaw: this.wonder.fp.yaw }; },
       /** every prop and icon of the run on one sheet (art review) */

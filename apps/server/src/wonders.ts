@@ -6,6 +6,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { WonderBlocker, floorRoute, roomFrame, unpackState, type Blocker, type Interiors, type Level, type WChaser, type WRunView, type WSpot, type WView, type WonderAccess } from '@cziu/shared';
 import { findRoom, DRESS, CARS, CLUB, DECOR, ITEMS, NODES, PRE, type ChaserDef, type Fx, type Mood, type Spot, type WNode } from './wonders-script';
+import { DECOR_PROPS, ITEM_PROPS_W, NODE_PROPS, PRE_PROPS, pageCue, seatEndingCue, trueEndingCue } from './wonders-props';
 
 export const PRIVATE_LINE = 100000;
 const MAX_TEAM = 4;
@@ -207,12 +208,15 @@ export class Wonders {
     const done = this.preState(acct);
     if (!this.investigating(acct)) return { done, active: [] as typeof PRE };
     let ch = false;
-    for (const st of PRE) if (st.myst && !done.includes(st.id) && (st.after ?? []).every((a) => done.includes(a)) && st.myst.every((m) => this.d.mystDone(acct, m))) { done.push(st.id); ch = true; this.pending.push([acct, st.text]); }
+    for (const st of PRE) if (st.myst && !done.includes(st.id) && (st.after ?? []).every((a) => done.includes(a)) && st.myst.every((m) => this.d.mystDone(acct, m))) { done.push(st.id); ch = true; this.pending.push([acct, st.text, st.id]); }
     if (ch) this.db.prepare('insert into wonder_pre (acct, json) values (?, ?) on conflict(acct) do update set json = excluded.json').run(acct, JSON.stringify(done));
     return { done, active: PRE.filter((s) => !done.includes(s.id) && (s.after ?? []).every((a) => done.includes(a))) };
   }
 
-  private pending: [number, string[]][] = [];
+  private pending: [number, string[], string][] = [];
+  /** the prop a 入社考核 step hands this player (实物特写) */
+  private preProp(id: string, name: string) { const c = PRE_PROPS[id]; return typeof c === 'function' ? c(name) : c; }
+  private nodeProp(r: Run, id: string) { const c = NODE_PROPS[id]; return typeof c === 'function' ? c([...r.members.values()].map((m) => m.name)) : c; }
 
   private active(r: Run): WNode[] {
     return NODES.filter((n) => !r.done.includes(n.id) && n.ch <= r.ch && (n.until === undefined || r.ch <= n.until) && (n.after ?? []).every((a) => r.done.includes(a)));
@@ -250,7 +254,7 @@ export class Wonders {
     const ends = (this.db.prepare('select ending from wonder_ends where acct = ?').all(acct) as { ending: string }[]).map((e) => e.ending);
     if (!r) {
       const { done, active } = this.preActive(acct);
-      for (const [a, text] of this.pending.splice(0)) { const q = this.d.byAcct(a); if (q) this.d.send(q, { t: 'w', reveal: text, title: '入社考核' }); }
+      for (const [a, text, id] of this.pending.splice(0)) { const q = this.d.byAcct(a); if (q) this.d.send(q, { t: 'w', reveal: text, title: '入社考核', prop: this.preProp(id, q.name) }); }
       const lobby = [...this.lobbies.values()].find((l) => l.acc.includes(acct)) ?? null;
       const save = this.db.prepare('select json from wonder_saves where owner = ?').get(acct) as { json: string } | undefined;
       const canJoin = lobby ? [] : this.d.nearby(p, 15).filter((q) => q.account && this.lobbies.has(q.account.id)).map((q) => ({ host: q.account!.id, name: q.name }));
@@ -278,9 +282,9 @@ export class Wonders {
     });
     return {
       run: {
-        id: r.id, ver: r.ver, ch: r.ch, owner: r.owner, act, items: r.items.map((id) => ({ id, ...ITEMS[id] })), notes: r.pageOf.get(acct) ?? [],
+        id: r.id, ver: r.ver, ch: r.ch, owner: r.owner, act, items: r.items.map((id) => ({ id, ...ITEMS[id], prop: ITEM_PROPS_W[id] })), notes: r.pageOf.get(acct) ?? [],
         members: [...r.members.values()].map((m) => { const q = this.d.byAcct(m.acct); return { acct: m.acct, name: m.name, pid: q?.id ?? 0, online: !m.left && !!q, down: !!m.down, watch: r.watch.get(m.acct) ?? 0 }; }),
-        decor: [...r.shown.map((id) => dec.get(id)).filter(Boolean).map((x) => ({ id: x!.id, kind: x!.kind, text: x!.text, say: x!.say, at: this.spot(x!.at) })), ...this.dressing(r.ch)],
+        decor: [...r.shown.map((id) => dec.get(id)).filter(Boolean).map((x) => ({ id: x!.id, kind: x!.kind, text: x!.text, say: x!.say, prop: DECOR_PROPS[x!.id], at: this.spot(x!.at) })), ...this.dressing(r.ch)],
         seals: this.ids(r.seals), open: r.open, mood: r.mood, ending: r.ending, fp: this.ids(r.fp), exit: this.canExit(r), check: r.check ? this.spot(r.check) : null,
       },
       access, ticketDesk: this.ticketDesk, participation: 'investigating', ends, pre: null, lobby: null, canJoin: [], save: null, club: this.spot(CLUB), student: true,
@@ -313,7 +317,7 @@ export class Wonders {
           points.sort((a,b)=>a.score-b.score);const q=points[0];
           if(!q){this.problems.push(`dress: no free placement ${d.room} ${kind}`);return;}
           used.push(q);
-          this.dressed!.push({ ch: d.ch, v: { id: `dr${n}_${i}`, kind, say, at: { b: d.b, f: d.f, x: q.x, y: q.y, r: 1.8 } } });
+          this.dressed!.push({ ch: d.ch, v: { id: `dr${n}_${i}`, kind, say, prop: say ? DECOR_PROPS[say[0]] : undefined, at: { b: d.b, f: d.f, x: q.x, y: q.y, r: 1.8 } } });
         };
         d.kinds.forEach((k, i) => put(k, undefined, i));
         d.say?.forEach(([k, t], i) => put(k, t, d.kinds.length + i));
@@ -431,7 +435,7 @@ export class Wonders {
     if (st.code && !st.code.includes(String(code ?? '').trim())) return this.d.toast(p, '密码不对');
     done.push(id);
     this.db.prepare('insert into wonder_pre (acct, json) values (?, ?) on conflict(acct) do update set json = excluded.json').run(acct, JSON.stringify(done));
-    this.d.send(p, { t: 'w', reveal: st.text, title: '入社考核' });
+    this.d.send(p, { t: 'w', reveal: st.text, title: '入社考核', prop: this.preProp(st.id, p.name) });
     this.sendView(p);
   }
 
@@ -626,9 +630,9 @@ export class Wonders {
         const q = this.d.byAcct(m.acct);
         const pages = mem.length >= k ? n.pages![i % k] : n.pages!.filter((_, j) => j % mem.length === i).flat();
         r.pageOf.set(m.acct, [...(r.pageOf.get(m.acct) ?? []), ...pages]);
-        if (q) this.d.send(q, { t: 'w', reveal: [...pages, ...(n.text ?? [])], title: n.title.slice(0, 14) });
+        if (q) this.d.send(q, { t: 'w', reveal: [...pages, ...(n.text ?? [])], title: n.title.slice(0, 14), prop: pageCue(pages) });
       });
-    } else if (n.text) this.all(r, { t: 'w', reveal: n.text, title: `第 ${n.ch} 章` });
+    } else if (n.text) this.all(r, { t: 'w', reveal: n.text, title: `第 ${n.ch} 章`, prop: this.nodeProp(r, n.id) });
     if (n.fx) this.fx(r, n.fx);
     // into the last chapter: keep the save from just before, so 结局一 can go back for the 原件 without replaying it all
     if (ch0 < 7 && r.ch >= 7 && before) r.retry = before;
@@ -654,7 +658,7 @@ export class Wonders {
         ? ['「孙既白。」', '没有人答到。讲台上那页残页写的是「缺席」。照这本名册，他今晚没有来。', '名册不认，这一声就不算数。']
         : ['没有人点他的名字。黑板上的字又描了一遍：现在，交上来。']),
         '第七个位子不能一直空着。队伍里有一个人走过去，坐了下来。', '「到。」', '答到的是活人的声音。这一年的点名，对上了数。', '旁边那个人没有抬头。他还在等，等有人点他的名字。', '第二天，活动室的名册上，又有一个名字被尺子比着划掉了。公告栏多了一张招新启事，墨还没干。', '（结局一「补位」。点名册的原件还在某个地方。队长回文博楼 502 点「继续」，能从照镜子之前重来。）'];
-    this.all(r, { t: 'w', reveal: pages, title: e === 'true' ? '下课' : '第七个' });
+    this.all(r, { t: 'w', reveal: pages, title: e === 'true' ? '下课' : '第七个', prop: e === 'true' ? trueEndingCue(pages) : seatEndingCue(pages, [...r.members.values()].map((m) => m.name)), end: true });
     r.ending = e;
     for (const m of r.members.values()) {
       // the reward once per ending: replaying from the retry save is for the story, not a farm

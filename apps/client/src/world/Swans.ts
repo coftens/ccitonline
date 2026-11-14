@@ -70,10 +70,14 @@ function swanTextures(scene: Phaser.Scene) {
 export class Swans {
   private readonly swans: { route: Route; phase: number; img: Phaser.GameObjects.Image; wake: Phaser.GameObjects.Image }[] = [];
   private readonly p = { x: 0, y: 0, dx: 0, dy: 0 };
+  /** 天鹅湖的暗号: the swans in a line across a stretch of open water, their wakes writing on it (see spell) */
+  private writing: { t0: number; x0: number; x1: number; y: number; g: Phaser.GameObjects.Graphics; text: string; done?: () => void } | null = null;
+  private isWater: (x: number, y: number) => boolean = () => false;
 
-  constructor(scene: Phaser.Scene, world: World) {
+  constructor(private readonly scene: Phaser.Scene, world: World) {
     const lake = world.meta.labels.find((l) => l.id === 'swan_lake');
     if (!lake) return;
+    this.isWater = (x, y) => world.classAt(x, y) === CLASS_BY_KEY.water.id;
     swanTextures(scene);
     const water = CLASS_BY_KEY.water.id;
     // open water: at least 2 m from any shore
@@ -114,12 +118,78 @@ export class Swans {
     }
   }
 
+  /**
+   * The swans' wake spells `text` on the lake near (x, y): they come by in a row across open water, and the lines their
+   * wakes leave, crossing, read for a moment as figures; then it all smooths out. `done` once the water is still again.
+   */
+  /** the swans are writing on the water (the story waits; the player watches) */
+  get busy(): boolean { return !!this.writing; }
+
+  spell(text: string, near: { x: number; y: number }, done?: () => void): boolean {
+    if (!this.swans.length) { done?.(); return false; }
+    const W = text.length * 3.4 + 2, H = 6;
+    const clear = (cx: number, cy: number) => { for (let y = cy - H / 2; y <= cy + H / 2; y += 1) for (let x = cx - W / 2; x <= cx + W / 2; x += 1) if (!this.isWater(x, y)) return false; return true; };
+    let best: { x: number; y: number } | null = null, bd = Infinity;
+    for (let y = near.y - 26; y <= near.y + 26; y += 1) for (let x = near.x - 34; x <= near.x + 34; x += 1) {
+      const d = Math.hypot(x - near.x, y - near.y); if (d < 5 || d >= bd || !clear(x, y)) continue;
+      best = { x, y }; bd = d;
+    }
+    if (!best) { done?.(); return false; }
+    this.writing?.g.destroy();
+    const g = this.scene.add.graphics().setDepth(best.y * PX_PER_M - 400);
+    this.writing = { t0: performance.now(), x0: best.x - W / 2 - 6, x1: best.x + W / 2 + 6, y: best.y, g, text, done };
+    return true;
+  }
+
+  private drawWriting(now: number) {
+    const w = this.writing!, t = (now - w.t0) / 1000, g = w.g;
+    g.clear();
+    const n = w.text.length, gap = 3.4, cw = 2.3, ch = 3.6, left = (w.x0 + w.x1) / 2 - ((n - 1) * gap) / 2 - cw / 2, top = w.y - ch / 2;
+    // the figures come up behind the swans as they pass, hold, then the water smooths them away
+    for (let i = 0; i < n; i++) {
+      const strokes = DIGITS[w.text[i]] ?? [];
+      // the swans (3.2 m/s, starting 6 m short of the stretch) reach this figure, and it comes up in their wake
+      const x = left + i * gap, reach = (x + cw / 2 - w.x0) / 3.2, passed = (t - reach) / 1.4;
+      const grow = Math.max(0, Math.min(1, passed)), fade = Math.max(0, Math.min(1, (11.2 - t) / 1.8));
+      if (grow <= 0 || fade <= 0) continue;
+      for (const pts of strokes) {
+        const seg = pts.map(([u, v]) => [(x + u * cw) * PX_PER_M, (top + v * ch) * PX_PER_M] as [number, number]);
+        let len = 0; for (let k = 1; k < seg.length; k++) len += Math.hypot(seg[k][0] - seg[k - 1][0], seg[k][1] - seg[k - 1][1]);
+        let left2 = len * grow;
+        // a ripple line is two thin crests a little apart, with small rings where they cross
+        for (const [off, a, wd] of [[-1.5, .55, 1.2], [1.5, .38, 1], [0, .18, 3]] as const) {
+          g.lineStyle(wd, 0xe6f4fa, a * fade);
+          g.beginPath(); g.moveTo(seg[0][0], seg[0][1] + off);
+          let rem = left2;
+          for (let k = 1; k < seg.length && rem > 0; k++) {
+            const L = Math.hypot(seg[k][0] - seg[k - 1][0], seg[k][1] - seg[k - 1][1]), f = Math.min(1, rem / L);
+            const wob = Math.sin(now / 420 + k + i) * .8;
+            g.lineTo(seg[k - 1][0] + (seg[k][0] - seg[k - 1][0]) * f + wob, seg[k - 1][1] + (seg[k][1] - seg[k - 1][1]) * f + off);
+            rem -= L;
+          }
+          g.strokePath();
+        }
+        left2 = 0;
+      }
+      // the rings the wake leaves where it turned
+      const ringA = .35 * fade * Math.max(0, 1 - passed / 3);
+      if (ringA > 0) { g.lineStyle(1, 0xe6f4fa, ringA); g.strokeEllipse((x + cw / 2) * PX_PER_M, w.y * PX_PER_M, (1 + passed) * PX_PER_M * 1.6, (1 + passed) * PX_PER_M * .7); }
+    }
+    if (t > 11.6) { g.destroy(); const d = w.done; this.writing = null; d?.(); }
+  }
+
   update(cam: Phaser.Cameras.Scene2D.Camera, t: CampusTime) {
     const v = cam.worldView;
     const show = cam.zoom >= 0.5;
     const now = performance.now();
-    for (const s of this.swans) {
-      s.route.at((t.sec * SPEED + s.phase) % s.route.len, this.p);
+    const w = this.writing;
+    if (w) this.drawWriting(now);
+    for (const [k, s] of this.swans.entries()) {
+      if (w && this.writing) {
+        // in a row across the stretch of water, left to right, one behind the other
+        const tt = (now - w.t0) / 1000, along = w.x0 + tt * 3.2 - k * 2.6;
+        this.p.x = Math.max(w.x0 - 40, Math.min(w.x1 + 40, along)); this.p.y = w.y + 3.4 + Math.sin(k * 1.7) * .3; this.p.dx = 1; this.p.dy = 0;
+      } else s.route.at((t.sec * SPEED + s.phase) % s.route.len, this.p);
       const x = Math.round(this.p.x * PX_PER_M), y = Math.round(this.p.y * PX_PER_M);
       const vis = show && x > v.x - 40 && x < v.right + 40 && y > v.y - 40 && y < v.bottom + 40;
       s.img.setVisible(vis);
@@ -133,3 +203,11 @@ export class Swans {
     }
   }
 }
+
+/** the figures as strokes in a 1 × 1 box (top-left origin), for the wake to write */
+const DIGITS: Record<string, [number, number][][]> = {
+  '2': [[[0, .2], [.18, .03], [.55, 0], [.9, .14], [.95, .38], [.7, .6], [0, 1], [1, 1]]],
+  '0': [Array.from({ length: 19 }, (_, i) => { const a = (i / 18) * Math.PI * 2 - Math.PI / 2; return [.5 + Math.cos(a) * .48, .5 + Math.sin(a) * .5] as [number, number]; })],
+  '4': [[[.72, 1], [.72, 0], [0, .68], [1, .68]]],
+  '1': [[[.3, .15], [.55, 0], [.55, 1]]],
+};
