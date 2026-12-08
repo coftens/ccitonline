@@ -70,4 +70,8 @@ npm run git:audit
 
 欢迎通过 Issue 反馈问题、提出玩法建议，并通过 Pull Request 贡献代码。请阅读 [贡献指南](CONTRIBUTING.md) 和 [项目规范](AGENTS.md)。提交反馈时，请隐去账号、真实姓名和其他个人信息。
 
-第三方素材请遵循各自的授权与署名要求。音乐来源见 [CREDITS](apps/client/public/music/CREDITS.txt)。
+## 开源许可
+
+本项目有权再许可的原创源代码与配套文档采用 [MIT License](LICENSE)。
+
+第三方代码、游戏素材、音乐、字体、地图数据和标识适用各自的授权。使用或再分发前，请查阅相应来源与授权说明。音乐的来源与授权见 [CREDITS](apps/client/public/music/CREDITS.txt)，词库和地理数据的署名及条款见 [词库授权](docs/licenses/Sensitive-lexicon-MIT.txt) 和 [地理数据授权](apps/server/src/geo-data/LICENSE.md)。
