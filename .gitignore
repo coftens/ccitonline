@@ -45,3 +45,7 @@ __pycache__/
 /信息学院平面图（CAD）/
 /学校平面图（AI）/
 /unused-test-photos/
+
+# Internal documents kept outside Git
+/docs/社团名单.md
+/docs/上线备案材料清单.md
